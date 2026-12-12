@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AS Aadhaar Desk</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-left">
+        <h1>UNION BANK OF INDIA</h1>
+        <p>SURI BRANCH</p>
+      </div>
+      <div class="header-right">
+        <img src="aadhaar.webp" alt="Aadhaar Logo" class="locked-logo-img" />
+      </div>
+    </header>
+
+    <nav class="mode-tabs" role="tablist">
+      <button type="button" class="mode-tab active" data-mode="agent">Agent</button>
+      <button type="button" class="mode-tab" data-mode="bank">Bank</button>
+      <button type="button" class="mode-tab" data-mode="bgl">BGL</button>
+    </nav>
+
+    <main class="form-card">
+      <form id="workEntryForm">
+        <div class="form-group">
+          <label for="autoDate">Date</label>
+          <input type="date" id="autoDate" name="autoDate" required />
+        </div>
+
+        <div class="form-group mode-field mode-agent mode-bank">
+          <label for="customerName">Customer Name</label>
+          <input type="text" id="customerName" name="customerName" placeholder="Enter customer name" />
+        </div>
+
+        <div class="form-group mode-field mode-agent">
+          <label for="agentName">Agent Name</label>
+          <input type="text" id="agentName" name="agentName" placeholder="Enter agent name" />
+        </div>
+
+        <div class="form-group mode-field mode-agent mode-bank">
+          <label>Work Details</label>
+          <div class="chips-container" id="workChips">
+            <button type="button" class="chip" data-value="NEW">NEW</button>
+            <button type="button" class="chip" data-value="DOB">DOB</button>
+            <button type="button" class="chip" data-value="BIO">BIO</button>
+            <button type="button" class="chip" data-value="GEN">GEN</button>
+            <button type="button" class="chip" data-value="MOB">MOB</button>
+            <button type="button" class="chip" data-value="NAME">NAME</button>
+          </div>
+        </div>
+
+        <div class="form-group mode-field mode-agent mode-bank">
+          <label for="taskStatus">Status</label>
+          <select id="taskStatus" name="taskStatus">
+            <option value="Completed">Completed</option>
+            <option value="Pending">Pending</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+
+        <div class="form-group mode-field mode-bank">
+          <label for="bankAmount">Bank Amount (₹)</label>
+          <input type="number" id="bankAmount" name="bankAmount" placeholder="0" min="0" step="any" />
+        </div>
+
+        <div class="form-group mode-field mode-bgl hidden">
+          <label for="bglAmount">BGL Amount (₹)</label>
+          <input type="number" id="bglAmount" name="bglAmount" placeholder="0" min="0" step="any" />
+        </div>
+
+        <div class="form-group mode-field mode-bgl hidden">
+          <label for="bglDeposit">BGL Deposit (₹)</label>
+          <input type="number" id="bglDeposit" name="bglDeposit" placeholder="0" min="0" step="any" />
+        </div>
+
+        <div class="form-group mode-field mode-bgl hidden">
+          <label for="bglSlipAttach">BGL Slip Attachment</label>
+          <input type="file" id="bglSlipAttach" name="bglSlipAttach" accept="image/*,.pdf" />
+        </div>
+
+        <div class="form-group mode-field mode-agent mode-bank mode-bgl">
+          <label for="expenses">Expenses (₹)</label>
+          <input type="number" id="expenses" name="expenses" placeholder="0" min="0" step="any" />
+        </div>
+
+        <button type="submit" id="submitBtn" class="submit-btn">Submit Entry</button>
+        <div id="statusMsg" class="status-msg" aria-live="polite"></div>
+      </form>
+    </main>
+
+    <footer class="app-footer">
+      <div class="sync-counts">
+        <span>Synced: <strong id="syncedCount">0</strong></span>
+        <span>Unuploaded: <strong id="unuploadedCount">0</strong></span>
+      </div>
+      <div class="footer-brand">Dulcis Puer Rex</div>
+      <div class="footer-help">HELP DESK: <a href="tel:9144607467">9144607467</a></div>
+    </footer>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
