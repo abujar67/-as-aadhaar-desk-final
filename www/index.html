@@ -19,7 +19,7 @@
       </div>
       <div class="header-actions">
         <span id="headerStaffBadge" class="staff-badge hidden"></span>
-        <!-- <button id="openAdminBtn" class="btn-header" type="button">Admin</button> -->
+        <button id="openAdminBtn" class="btn-header" type="button">Admin</button>
         <button id="logoutBtn" class="btn-header btn-logout hidden" type="button">Logout</button>
       </div>
     </header>
@@ -52,11 +52,7 @@
 
     <!-- Main Navigation -->
     <nav id="bottomNav" class="bottom-nav hidden" aria-label="Main Navigation">
-      <button type="button" class="nav-item active" data-tab="dashboard">
-        <span class="nav-icon" aria-hidden="true">▦</span>
-        <span class="nav-label">Dashboard</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="entry">
+      <button type="button" class="nav-item active" data-tab="entry">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25Zm17.7-10.04a1 1 0 0 0 0-1.42l-2.49-2.49a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.99-1.67Z"/></svg></span>
         <span class="nav-label">Entry</span>
       </button>
@@ -66,22 +62,14 @@
       </button>
       <button type="button" class="nav-item" data-tab="payment">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v2h-5.5a4.5 4.5 0 0 1 2.8 3H19v2h-2.5a4.5 4.5 0 0 1-4.5 4H9.4l6.3 5H12l-7-5.5V12h7a2.5 2.5 0 0 0 2.4-1.5H5v-2h9.4A2.5 2.5 0 0 0 12 7H5V4Z"/></svg></span>
-        <span class="nav-label">Due / Pay</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="ledger">
-        <span class="nav-icon" aria-hidden="true">▤</span>
-        <span class="nav-label">Ledger</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="reports">
-        <span class="nav-icon" aria-hidden="true">▥</span>
-        <span class="nav-label">Reports</span>
+        <span class="nav-label">Payment</span>
       </button>
     </nav>
 
     <!-- Main Authenticated App -->
     <main id="mainApp" class="main-app hidden">
       <!-- Accounting dashboard -->
-      <section id="tabDashboard" class="tab-panel">
+      <section id="tabDashboard" class="tab-panel hidden">
         <div class="page-heading">
           <div>
             <span class="eyebrow">AS INFOTECH · VERSION 2</span>
@@ -113,7 +101,7 @@
       </section>
 
       <!-- 1. ENTRY TAB -->
-      <section id="tabEntry" class="tab-panel hidden">
+      <section id="tabEntry" class="tab-panel">
         <div class="page-heading">
           <div>
             <span class="eyebrow">WORKSPACE OVERVIEW</span>
@@ -308,7 +296,7 @@
           </span>
         </div>
         <div class="card">
-          <h3 class="form-title">Record Agent Payment</h3>
+          <h3 class="form-title">Record Payment Made / Received</h3>
           <form id="paymentForm">
             <div class="form-group">
               <label for="payAgentSelect">Select Agent *</label>
@@ -320,6 +308,7 @@
             <div class="form-group">
               <label for="payAmount">Payment Amount (&#8377;) *</label>
               <input type="number" id="payAmount" min="1" step="0.01" placeholder="Enter payment amount" required />
+              <span class="hint">Record a payment toward this agent's balance; the remaining due updates immediately.</span>
             </div>
             <div class="form-group">
               <label for="payNote">Note (Optional)</label>
@@ -431,7 +420,7 @@
       <div id="reportResults" class="entries-list"></div>
     </section>
 
-    <footer id="deskSyncFooter" class="desk-sync-footer">
+    <footer id="deskSyncFooter" class="desk-sync-footer hidden">
       <div class="sync-status-row">
         <span class="sync-pill sync-pill-synced">
           <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -474,8 +463,6 @@
         </a>
       </div>
     </footer>
-  </main>
-      </section>
     </main>
 
   </div>
@@ -593,10 +580,6 @@
         <div class="admin-form-box">
           <h4>Set Agent Per-Piece Rate (Admin Only)</h4>
           <p class="hint">Agents from Agent Entries appear automatically below. Rejected entries are excluded from payable count.</p>
-          <div class="inline-add">
-            <input type="text" id="adminNewAgentInput" placeholder="Add agent manually (optional)" />
-            <button type="button" id="adminAddAgentBtn" class="btn btn-primary btn-sm">Add Agent</button>
-          </div>
         </div>
         <div id="adminAgentRatesList" class="admin-list"></div>
       </div>

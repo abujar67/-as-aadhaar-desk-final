@@ -330,7 +330,27 @@
 
   // ---------- Session & Auth ----------
   function getCurrentStaff() {
-    return readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
+    const session = readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
+    if (!session) return null;
+
+    const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
+      (member) => normalizeKey(member.id) === normalizeKey(session.id)
+    );
+    if (!staff || staff.status === "Blocked") {
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
+      return null;
+    }
+
+    const current = { id: staff.id, name: staff.name, bank: staff.bank, branch: staff.branch };
+    if (
+      current.id !== session.id ||
+      current.name !== session.name ||
+      current.bank !== session.bank ||
+      current.branch !== session.branch
+    ) {
+      writeJSON(STORAGE_KEYS.CURRENT_STAFF, current);
+    }
+    return current;
   }
 
   function updateAuthUI() {
@@ -341,6 +361,7 @@
     const logoutBtn = document.getElementById("logoutBtn");
     const badge = document.getElementById("headerStaffBadge");
     const headerBranch = document.getElementById("headerBranch");
+    const syncFooter = document.getElementById("deskSyncFooter");
 
     if (current) {
       loginSection.classList.add("hidden");
@@ -350,6 +371,10 @@
       badge.classList.remove("hidden");
       badge.textContent = `${current.name} (${current.id})`;
       headerBranch.textContent = `${current.bank} - ${current.branch}`;
+      syncFooter.classList.toggle(
+        "hidden",
+        document.querySelector(".nav-item.active")?.dataset.tab !== "entry"
+      );
       refreshAllViews();
     } else {
       loginSection.classList.remove("hidden");
@@ -357,6 +382,7 @@
       bottomNav.classList.add("hidden");
       logoutBtn.classList.add("hidden");
       badge.classList.add("hidden");
+      syncFooter.classList.add("hidden");
       headerBranch.textContent = "AADHAAR DATA ENTRY PORTAL";
     }
   }
@@ -375,23 +401,20 @@
     }
 
     const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-    const matched = staffList.find(
-      (s) => normalizeKey(s.id) === normalizeKey(staffId) && s.pin === pin
-    );
-
+    const matched = staffList.find((s) => normalizeKey(s.id) === normalizeKey(staffId));
     if (!matched) {
-      const idExists = staffList.find((s) => normalizeKey(s.id) === normalizeKey(staffId));
-      if (idExists && idExists.status === "Blocked") {
-        errEl.textContent = "Your account is blocked by Admin. Please contact Administrator.";
-      } else {
-        errEl.textContent = "Invalid Staff ID or PIN, or account has been deleted.";
-      }
+      errEl.textContent = "Staff account not found or deleted. Check your Staff ID.";
       errEl.classList.remove("hidden");
       return;
     }
 
     if (matched.status === "Blocked") {
       errEl.textContent = "Your account is blocked by Admin. Please contact Administrator.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+    if (matched.pin !== pin) {
+      errEl.textContent = "Incorrect PIN for this Staff ID.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -405,6 +428,7 @@
 
     document.getElementById("loginForm").reset();
     showToast(`Welcome, ${matched.name}!`);
+    switchMainTab("entry");
     updateAuthUI();
   }
 
@@ -423,9 +447,10 @@
     document.getElementById("tabEntry").classList.toggle("hidden", tabName !== "entry");
     document.getElementById("tabView").classList.toggle("hidden", tabName !== "view");
     document.getElementById("tabPayment").classList.toggle("hidden", tabName !== "payment");
-    document.getElementById("tabDue").classList.toggle("hidden", tabName !== "payment");
+    document.getElementById("tabDue").classList.add("hidden");
     document.getElementById("tabLedger").classList.toggle("hidden", tabName !== "ledger");
     document.getElementById("tabReports").classList.toggle("hidden", tabName !== "reports");
+    document.getElementById("deskSyncFooter").classList.toggle("hidden", tabName !== "entry" || !getCurrentStaff());
 
     if (tabName === "dashboard") {
       renderDashboard();
@@ -433,7 +458,6 @@
       renderViewTab();
     } else if (tabName === "payment") {
       renderPaymentTab();
-      renderDueTab();
     } else if (tabName === "ledger") {
       renderLedgerTab();
     } else if (tabName === "reports") {
@@ -475,6 +499,8 @@
     document.getElementById("cntAgent").textContent = agent;
     document.getElementById("cntBank").textContent = bank;
     document.getElementById("cntBgl").textContent = bgl;
+    document.getElementById("syncedCount").textContent = "0";
+    document.getElementById("unuploadedCount").textContent = entries.length;
   }
 
   function populateAgentDatalist() {
@@ -769,9 +795,11 @@
 
   function renderTotalView() {
     const filtered = getFilteredTotalEntries();
+    const statsMap = getAgentStatsMap();
     let agentTotal = 0;
     let agentExec = 0;
     let agentRej = 0;
+    let agentAmount = 0;
     let bankTotal = 0;
     let bankAmt = 0;
     let bglTotal = 0;
@@ -783,7 +811,10 @@
       if (e.type === "agent") {
         agentTotal += 1;
         if (e.status === "Rejected") agentRej += 1;
-        else agentExec += 1;
+        else {
+          agentExec += 1;
+          agentAmount += statsMap[normalizeKey(e.agentName)]?.rate || 0;
+        }
       } else if (e.type === "bank") {
         bankTotal += 1;
         bankAmt += Number(e.amount) || 0;
@@ -797,7 +828,8 @@
 
     document.getElementById("totalSummaryCards").innerHTML = `
       <div class="summary-card"><span class="s-label">Total Records</span><span class="s-val">${filtered.length}</span></div>
-      <div class="summary-card"><span class="s-label">Agent (Exec / Rej)</span><span class="s-val">${agentTotal} (${agentExec} / ${agentRej})</span></div>
+      <div class="summary-card"><span class="s-label">Agent Entries (Valid / Rejected)</span><span class="s-val">${agentTotal} (${agentExec} / ${agentRej})</span></div>
+      <div class="summary-card"><span class="s-label">Agent Payable Amount</span><span class="s-val">${formatMoney(agentAmount)}</span></div>
       <div class="summary-card"><span class="s-label">Bank (${bankTotal})</span><span class="s-val">${formatMoney(bankAmt)}</span></div>
       <div class="summary-card"><span class="s-label">BGL (${bglTotal}) Amt / Dep / Exp</span><span class="s-val">${formatMoney(bglAmt)} / ${formatMoney(bglDep)} / ${formatMoney(bglExp)}</span></div>
     `;
@@ -901,10 +933,11 @@
 
   function exportTotalEntryJpg() {
     const filtered = getFilteredTotalEntries();
+    const statsMap = getAgentStatsMap();
     const staff = getCurrentStaff();
     const maxRows = Math.min(filtered.length, 35);
     const width = 920;
-    const height = 220 + maxRows * 34 + 60;
+    const height = 232 + maxRows * 34 + 60;
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -917,24 +950,41 @@
     const branchText = staff ? `${staff.bank} - ${staff.branch} | Staff: ${staff.name}` : "AS Aadhaar Desk";
     drawReportHeader(ctx, width, "TOTAL ENTRY REPORT", `${branchText} | Generated: ${new Date().toLocaleString("en-IN")}`);
 
-    let agentCnt = 0, bankCnt = 0, bankAmt = 0, bglCnt = 0, bglAmt = 0;
+    let agentCnt = 0, agentValid = 0, agentRejected = 0, agentAmount = 0;
+    let bankCnt = 0, bankAmt = 0, bglCnt = 0, bglAmt = 0, bglDep = 0, bglExp = 0;
     filtered.forEach((e) => {
-      if (e.type === "agent") agentCnt++;
+      if (e.type === "agent") {
+        agentCnt++;
+        if (e.status === "Rejected") agentRejected++;
+        else {
+          agentValid++;
+          agentAmount += statsMap[normalizeKey(e.agentName)]?.rate || 0;
+        }
+      }
       else if (e.type === "bank") { bankCnt++; bankAmt += Number(e.amount) || 0; }
-      else if (e.type === "bgl") { bglCnt++; bglAmt += Number(e.bglAmount) || 0; }
+      else if (e.type === "bgl") {
+        bglCnt++;
+        bglAmt += Number(e.bglAmount) || 0;
+        bglDep += Number(e.bglDeposit) || 0;
+        bglExp += Number(e.expenses) || 0;
+      }
     });
 
     ctx.fillStyle = "#f1f5f9";
-    ctx.fillRect(20, 110, width - 40, 56);
+    ctx.fillRect(20, 110, width - 40, 64);
     ctx.fillStyle = "#0f172a";
     ctx.font = "bold 15px sans-serif";
     ctx.fillText(
-      `Total: ${filtered.length}   |   Agent Entries: ${agentCnt}   |   Bank: ${bankCnt} (${formatMoney(bankAmt)})   |   BGL: ${bglCnt} (${formatMoney(bglAmt)})`,
-      34,
-      143
+      `Total: ${filtered.length}   |   Agent: ${agentCnt} (${agentValid} valid / ${agentRejected} rejected)   |   Payable: ${formatMoney(agentAmount)}`,
+      34, 136
+    );
+    ctx.font = "13px sans-serif";
+    ctx.fillText(
+      `Bank: ${bankCnt} (${formatMoney(bankAmt)})   |   BGL: ${bglCnt} · Amount ${formatMoney(bglAmt)} · Deposit ${formatMoney(bglDep)} · Expenses ${formatMoney(bglExp)}`,
+      34, 158
     );
 
-    let y = 185;
+    let y = 182;
     ctx.fillStyle = "#0055a5";
     ctx.fillRect(20, y, width - 40, 32);
     ctx.fillStyle = "#ffffff";
@@ -1556,7 +1606,7 @@
               <strong>${escapeHtml(s.name)} (${escapeHtml(s.id)})</strong>
               <span class="badge ${badgeClass}">${escapeHtml(s.status)}</span>
             </div>
-            <div class="entry-meta">Bank: ${escapeHtml(s.bank)} &bull; Branch: ${escapeHtml(s.branch)} &bull; PIN: ${escapeHtml(s.pin)}</div>
+            <div class="entry-meta">Bank: ${escapeHtml(s.bank)} &bull; Branch: ${escapeHtml(s.branch)}</div>
             <div class="admin-item-actions">
               <button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(s.id)}">Edit</button>
               <button type="button" class="btn ${isBlocked ? "btn-success" : "btn-warning"} btn-xs" data-toggle-staff="${escapeHtml(s.id)}">${isBlocked ? "Unblock" : "Block"}</button>
@@ -1587,9 +1637,18 @@
       return;
     }
 
+    const currentBeforeSave = getCurrentStaff();
     const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-    const duplicate = staffList.find(
-      (s) => normalizeKey(s.id) === normalizeKey(id) && normalizeKey(s.id) !== normalizeKey(originalId)
+    const originalIndex = originalId
+      ? staffList.findIndex((s) => normalizeKey(s.id) === normalizeKey(originalId))
+      : -1;
+    if (originalId && originalIndex === -1) {
+      errEl.textContent = "This staff account no longer exists. Refresh the staff list and try again.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+    const duplicate = staffList.some(
+      (s, index) => index !== originalIndex && normalizeKey(s.id) === normalizeKey(id)
     );
     if (duplicate) {
       errEl.textContent = `Staff ID "${id}" already exists. Please use a unique Staff ID.`;
@@ -1598,23 +1657,18 @@
     }
 
     if (originalId) {
-      const idx = staffList.findIndex((s) => normalizeKey(s.id) === normalizeKey(originalId));
-      if (idx !== -1) {
-        staffList[idx] = { ...staffList[idx], name, id, bank, branch, pin, status };
-        writeJSON(STORAGE_KEYS.STAFF, staffList);
+      staffList[originalIndex] = { ...staffList[originalIndex], name, id, bank, branch, pin, status };
+      writeJSON(STORAGE_KEYS.STAFF, staffList);
 
-        const current = getCurrentStaff();
-        if (current && normalizeKey(current.id) === normalizeKey(originalId)) {
-          if (status === "Blocked") {
-            localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
-            updateAuthUI();
-          } else {
-            writeJSON(STORAGE_KEYS.CURRENT_STAFF, { id, name, bank, branch });
-            updateAuthUI();
-          }
+      if (currentBeforeSave && normalizeKey(currentBeforeSave.id) === normalizeKey(originalId)) {
+        if (status === "Blocked") {
+          localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
+        } else {
+          writeJSON(STORAGE_KEYS.CURRENT_STAFF, { id, name, bank, branch });
         }
-        showToast("Staff updated successfully!");
+        updateAuthUI();
       }
+      showToast("Staff updated successfully!");
     } else {
       staffList.push({
         name,
@@ -1718,11 +1772,14 @@
     initDefaults();
     populateBankBranchSelects();
     populateAccountingPeriodSelectors();
-    document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "dashboard"));
+    document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
 
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
     document.getElementById("logoutBtn").addEventListener("click", handleLogout);
+    document.getElementById("syncNowBtn").addEventListener("click", () => {
+      showToast("External sync is not configured. Entries remain saved on this device.");
+    });
 
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
@@ -1733,7 +1790,7 @@
     });
 
     document.querySelectorAll(".chips-group .chip-btn").forEach((chip) => {
-      chip.addEventListener("click", () =>{ const g = chip.closest(".chips-group"); if (g) g.querySelectorAll(".chip-btn").forEach((c) => c.classList.remove("selected")); chip.classList.add("selected"); }); //  chip.classList.toggle("selected"));
+      chip.addEventListener("click", () => chip.classList.toggle("selected"));
     });
 
     document.querySelectorAll("#agentStatusGroup .status-btn").forEach((btn) => {
@@ -1830,13 +1887,15 @@ if (brandLogo) {
     });
 
     document.getElementById("adminStaffList").addEventListener("click", (e) => {
-      const editId = e.target.getAttribute("data-edit-staff");
-      const toggleId = e.target.getAttribute("data-toggle-staff");
-      const delId = e.target.getAttribute("data-del-staff");
+      const target = e.target.closest("[data-edit-staff], [data-toggle-staff], [data-del-staff]");
+      if (!target) return;
+      const editId = target.getAttribute("data-edit-staff");
+      const toggleId = target.getAttribute("data-toggle-staff");
+      const delId = target.getAttribute("data-del-staff");
 
       if (editId) {
         const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-        const s = staffList.find((x) => x.id === editId);
+        const s = staffList.find((x) => normalizeKey(x.id) === normalizeKey(editId));
         if (!s) return;
         populateBankBranchSelects();
         document.getElementById("editStaffOriginalId").value = s.id;
@@ -1851,33 +1910,24 @@ if (brandLogo) {
         document.getElementById("cancelEditStaffBtn").classList.remove("hidden");
       } else if (toggleId) {
         const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-        const idx = staffList.findIndex((x) => x.id === toggleId);
+        const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(toggleId));
         if (idx === -1) return;
         const newStatus = staffList[idx].status === "Blocked" ? "Active" : "Blocked";
         staffList[idx].status = newStatus;
         writeJSON(STORAGE_KEYS.STAFF, staffList);
-
-        const current = getCurrentStaff();
-        if (current && normalizeKey(current.id) === normalizeKey(toggleId) && newStatus === "Blocked") {
-          localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
-          updateAuthUI();
-        }
+        updateAuthUI();
         renderAdminStaffList();
         showToast(`Staff ${staffList[idx].name} is now ${newStatus}.`);
       } else if (delId) {
         openConfirm(`Permanently delete staff "${delId}"? This cannot be undone.`, () => {
           let staffList = readJSON(STORAGE_KEYS.STAFF, []);
-          staffList = staffList.filter((x) => x.id !== delId);
+          staffList = staffList.filter((x) => normalizeKey(x.id) !== normalizeKey(delId));
           writeJSON(STORAGE_KEYS.STAFF, staffList);
 
-          const current = getCurrentStaff();
-          if (current && normalizeKey(current.id) === normalizeKey(delId)) {
-            localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
-            updateAuthUI();
-          }
-          if (document.getElementById("editStaffOriginalId").value === delId) {
+          if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(delId)) {
             resetStaffForm();
           }
+          updateAuthUI();
           renderAdminStaffList();
           showToast(`Staff "${delId}" deleted.`);
         });
@@ -1919,25 +1969,9 @@ if (brandLogo) {
       renderAdminBanksTab();
     });
 
-    document.getElementById("adminAddAgentBtn").addEventListener("click", () => {
-      const input = document.getElementById("adminNewAgentInput");
-      const name = input.value.trim();
-      if (!name) {
-        showToast("Enter an agent name.", "error");
-        return;
-      }
-      if (!ensureAgentRegistered(name)) {
-        showToast("Agent already exists.", "error");
-        return;
-      }
-      input.value = "";
-      renderAdminAgentRatesTab();
-      populateAgentDatalist();
-      showToast(`Agent "${name}" added.`);
-    });
-
     document.getElementById("adminAgentRatesList").addEventListener("click", (e) => {
-      const key = e.target.getAttribute("data-save-rate");
+      const button = e.target.closest("[data-save-rate]");
+      const key = button && button.getAttribute("data-save-rate");
       if (!key) return;
       const input = document.querySelector(`[data-rate-input="${key}"]`);
       const rate = Number(input ? input.value : 0);
@@ -1963,8 +1997,19 @@ if (brandLogo) {
     document.getElementById("confirmNoBtn").addEventListener("click", closeConfirm);
 
     window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEYS.STAFF || e.key === STORAGE_KEYS.CURRENT_STAFF || e.key === null) {
+        updateAuthUI();
+        renderAdminStaffList();
+      }
+      if (e.key === STORAGE_KEYS.BANKS || e.key === STORAGE_KEYS.BRANCHES || e.key === null) {
+        populateBankBranchSelects();
+        renderAdminBanksTab();
+      }
       if (e.key === STORAGE_KEYS.AGENTS || e.key === STORAGE_KEYS.ENTRIES || e.key === STORAGE_KEYS.PAYMENTS || e.key === null) {
         refreshAllViews();
+        if (!document.getElementById("adminTabRates").classList.contains("hidden")) {
+          renderAdminAgentRatesTab();
+        }
       }
     });
   });
