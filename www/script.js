@@ -207,6 +207,127 @@
     return stats;
   }
 
+  function getEntryAmount(entry, statsMap = getAgentStatsMap()) {
+    if (entry.type === "agent") {
+      if (entry.status === "Rejected") return 0;
+      const agent = statsMap[normalizeKey(entry.agentName)];
+      return agent ? agent.rate : 0;
+    }
+    if (entry.type === "bank") return Number(entry.amount) || 0;
+    if (entry.type === "bgl") return Number(entry.bglAmount) || 0;
+    return 0;
+  }
+
+  function dateInRange(dateKey, start, end) {
+    return (!start || dateKey >= start) && (!end || dateKey <= end);
+  }
+
+  function accountingRecords(start, end) {
+    const statsMap = getAgentStatsMap();
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, [])
+      .filter((entry) => dateInRange(entry.dateKey || "", start, end));
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, [])
+      .filter((payment) => dateInRange(payment.dateKey || "", start, end));
+    const amount = entries.reduce((sum, entry) => sum + getEntryAmount(entry, statsMap), 0);
+    const paid = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+    return { entries, payments, amount, paid, statsMap };
+  }
+
+  function dateKeyForDate(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function monthRange(year, month) {
+    const start = `${year}-${String(month + 1).padStart(2, "0")}-01`;
+    const end = dateKeyForDate(new Date(year, month + 1, 0));
+    return { start, end };
+  }
+
+  function getCurrentDueTotal(statsMap = getAgentStatsMap()) {
+    return Object.values(statsMap).reduce((sum, agent) => sum + Math.max(0, agent.dueAmount), 0);
+  }
+
+  function renderAccountingCard(label, value, detail = "") {
+    return `<div class="accounting-card"><span class="accounting-label">${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong>${detail ? `<span class="accounting-detail">${escapeHtml(detail)}</span>` : ""}</div>`;
+  }
+
+  function populateAccountingPeriodSelectors() {
+    const monthSelect = document.getElementById("dashboardMonth");
+    const yearSelect = document.getElementById("dashboardYear");
+    const now = new Date();
+    const months = Array.from({ length: 12 }, (_, index) =>
+      new Date(2000, index, 1).toLocaleString("en-IN", { month: "long" })
+    );
+    monthSelect.innerHTML = months.map((month, index) =>
+      `<option value="${index}">${month}</option>`
+    ).join("");
+    const currentYear = now.getFullYear();
+    const years = Array.from({ length: 11 }, (_, index) => currentYear - 5 + index);
+    yearSelect.innerHTML = years.map((year) => `<option value="${year}">${year}</option>`).join("");
+    monthSelect.value = String(now.getMonth());
+    yearSelect.value = String(currentYear);
+  }
+
+  function renderDashboard() {
+    const today = todayDateKey();
+    const todayRecords = accountingRecords(today, today);
+    const allStats = getAgentStatsMap();
+    const month = Number(document.getElementById("dashboardMonth").value);
+    const year = Number(document.getElementById("dashboardYear").value);
+    const selectedRange = monthRange(year, month);
+    const monthRecords = accountingRecords(selectedRange.start, selectedRange.end);
+    const monthName = new Date(year, month, 1).toLocaleString("en-IN", { month: "long" });
+
+    document.getElementById("dailyAccountingCards").innerHTML = [
+      renderAccountingCard("Today's entries", todayRecords.entries.length),
+      renderAccountingCard("Today's total amount", formatMoney(todayRecords.amount)),
+      renderAccountingCard("Payments recorded today", formatMoney(todayRecords.paid)),
+      renderAccountingCard("Outstanding agent due", formatMoney(getCurrentDueTotal(allStats)), "Current portfolio balance")
+    ].join("");
+
+    document.getElementById("monthlyAccountingCards").innerHTML = [
+      renderAccountingCard(`${monthName} entries`, monthRecords.entries.length, String(year)),
+      renderAccountingCard(`${monthName} total amount`, formatMoney(monthRecords.amount)),
+      renderAccountingCard(`${monthName} payments`, formatMoney(monthRecords.paid)),
+      renderAccountingCard(`${monthName} net balance`, formatMoney(monthRecords.amount - monthRecords.paid), "Work amount less payments recorded"),
+      renderAccountingCard("Current outstanding due", formatMoney(getCurrentDueTotal(allStats)))
+    ].join("");
+
+    const chart = document.getElementById("dailyActivityChart");
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (6 - index));
+      const key = dateKeyForDate(date);
+      return { key, label: date.toLocaleString("en-IN", { weekday: "short" }), ...accountingRecords(key, key) };
+    });
+    const max = Math.max(1, ...days.map((day) => day.amount), ...days.map((day) => day.paid));
+    chart.innerHTML = days.map((day) => `
+      <div class="chart-day" title="${escapeHtml(day.key)} · Work ${formatMoney(day.amount)} · Paid ${formatMoney(day.paid)}">
+        <div class="chart-bars">
+          <span class="chart-bar chart-work" style="height:${Math.max(3, day.amount / max * 100)}%"></span>
+          <span class="chart-bar chart-paid" style="height:${Math.max(3, day.paid / max * 100)}%"></span>
+        </div>
+        <span>${escapeHtml(day.label)}</span>
+      </div>
+    `).join("") + `<div class="chart-legend"><span><i class="legend-work"></i> Work amount</span><span><i class="legend-paid"></i> Payments recorded</span></div>`;
+
+    const previousDate = new Date(year, month - 1, 1);
+    const previousRange = monthRange(previousDate.getFullYear(), previousDate.getMonth());
+    const previousRecords = accountingRecords(previousRange.start, previousRange.end);
+    const comparisonRows = [
+      ["Work amount", monthRecords.amount, previousRecords.amount],
+      ["Payments", monthRecords.paid, previousRecords.paid],
+      ["Entries", monthRecords.entries.length, previousRecords.entries.length]
+    ];
+    document.getElementById("monthlyComparison").innerHTML = comparisonRows.map(([label, current, previous]) => {
+      const scale = Math.max(1, current, previous);
+      return `<div class="comparison-row"><span>${label}</span><div class="comparison-bars"><span class="comparison-current" style="width:${current / scale * 100}%"></span><span class="comparison-previous" style="width:${previous / scale * 100}%"></span></div><strong>${typeof current === "number" && label === "Entries" ? current : formatMoney(current)}</strong><small>Prev: ${label === "Entries" ? previous : formatMoney(previous)}</small></div>`;
+    }).join("") + `<div class="chart-legend"><span><i class="legend-current"></i>${escapeHtml(monthName)} ${year}</span><span><i class="legend-previous"></i>${previousDate.toLocaleString("en-IN", { month: "short", year: "numeric" })}</span></div>`;
+  }
+
   // ---------- Session & Auth ----------
   function getCurrentStaff() {
     return readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
@@ -298,14 +419,25 @@
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === tabName);
     });
+    document.getElementById("tabDashboard").classList.toggle("hidden", tabName !== "dashboard");
     document.getElementById("tabEntry").classList.toggle("hidden", tabName !== "entry");
     document.getElementById("tabView").classList.toggle("hidden", tabName !== "view");
     document.getElementById("tabPayment").classList.toggle("hidden", tabName !== "payment");
+    document.getElementById("tabDue").classList.toggle("hidden", tabName !== "payment");
+    document.getElementById("tabLedger").classList.toggle("hidden", tabName !== "ledger");
+    document.getElementById("tabReports").classList.toggle("hidden", tabName !== "reports");
 
-    if (tabName === "view") {
+    if (tabName === "dashboard") {
+      renderDashboard();
+    } else if (tabName === "view") {
       renderViewTab();
     } else if (tabName === "payment") {
       renderPaymentTab();
+      renderDueTab();
+    } else if (tabName === "ledger") {
+      renderLedgerTab();
+    } else if (tabName === "reports") {
+      renderReportsTab();
     } else {
       updateCounters();
     }
@@ -995,6 +1127,293 @@
     }
   }
 
+  function getAgentBranchBreakdown(statsMap = getAgentStatsMap()) {
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const grouped = new Map();
+    const agentEntries = new Map();
+    entries.forEach((entry) => {
+      const bank = entry.bankName || "Unknown bank";
+      const branch = entry.branchName || "Unknown branch";
+      const key = `${normalizeKey(bank)}|${normalizeKey(branch)}`;
+      if (!grouped.has(key)) grouped.set(key, { bank, branch, entries: 0, amount: 0, due: 0, paid: 0 });
+      const group = grouped.get(key);
+      group.entries += 1;
+      group.amount += getEntryAmount(entry, statsMap);
+      if (entry.type === "agent" && entry.status !== "Rejected") {
+        const agentKey = normalizeKey(entry.agentName);
+        if (!agentEntries.has(agentKey)) agentEntries.set(agentKey, []);
+        agentEntries.get(agentKey).push({ entry, group });
+      }
+    });
+
+    agentEntries.forEach((agentWork, agentKey) => {
+      const agentPayments = payments
+        .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === agentKey)
+        .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+      agentWork.sort((a, b) => new Date(a.entry.timestamp) - new Date(b.entry.timestamp));
+      let remainingPayments = agentPayments;
+      agentWork.forEach(({ entry, group }) => {
+        const workAmount = getEntryAmount(entry, statsMap);
+        const allocated = Math.min(workAmount, remainingPayments);
+        group.paid += allocated;
+        group.due += workAmount - allocated;
+        remainingPayments -= allocated;
+      });
+    });
+    return Array.from(grouped.values()).sort((a, b) =>
+      `${a.bank} ${a.branch}`.localeCompare(`${b.bank} ${b.branch}`)
+    );
+  }
+
+  function renderDueTab() {
+    const statsMap = getAgentStatsMap();
+    const agents = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
+    const totalDue = agents.reduce((sum, agent) => sum + Math.max(0, agent.dueAmount), 0);
+    const totalWork = agents.reduce((sum, agent) => sum + agent.totalAmount, 0);
+    const totalPaid = agents.reduce((sum, agent) => sum + agent.paidAmount, 0);
+    document.getElementById("dueTotals").innerHTML = [
+      renderAccountingCard("Agent work amount", formatMoney(totalWork)),
+      renderAccountingCard("Paid to agents", formatMoney(totalPaid)),
+      renderAccountingCard("Outstanding due", formatMoney(totalDue)),
+      renderAccountingCard("Unpaid accounts", agents.filter((agent) => agent.dueAmount > 0).length)
+    ].join("");
+
+    const search = document.getElementById("dueAgentSearch").value.trim().toLowerCase();
+    const status = document.getElementById("dueStatusFilter").value;
+    const filtered = agents.filter((agent) => {
+      if (!agent.name.toLowerCase().includes(search)) return false;
+      if (status === "unpaid" && agent.dueAmount <= 0) return false;
+      if (status === "paid" && agent.dueAmount > 0) return false;
+      return true;
+    });
+    const container = document.getElementById("dueAgentList");
+    container.innerHTML = filtered.length ? filtered.map((agent) => `
+      <article class="entry-item due-agent-item ${agent.dueAmount > 0 ? "has-due" : "is-paid"}">
+        <div class="entry-top">
+          <strong>${escapeHtml(agent.name)}</strong>
+          <span class="badge ${agent.dueAmount > 0 ? "badge-rejected" : "badge-executed"}">${agent.dueAmount > 0 ? "Outstanding" : "Fully paid"}</span>
+        </div>
+        <div class="agent-metrics">
+          <div class="metric-pill"><span>Work amount</span><strong>${formatMoney(agent.totalAmount)}</strong></div>
+          <div class="metric-pill"><span>Payments</span><strong>${formatMoney(agent.paidAmount)}</strong></div>
+          <div class="metric-pill"><span>Remaining due</span><strong class="${agent.dueAmount > 0 ? "due-highlight" : ""}">${formatMoney(Math.max(0, agent.dueAmount))}</strong></div>
+          <div class="metric-pill"><span>Valid work</span><strong>${agent.validCount}</strong></div>
+        </div>
+        <div class="report-actions"><button type="button" class="btn btn-outline btn-xs" data-ledger-agent="${escapeHtml(agent.key)}">Open ledger</button></div>
+      </article>
+    `).join("") : `<div class="empty-state">No accounts match this filter.</div>`;
+
+    const branchContainer = document.getElementById("bankBranchDueList");
+    const branchGroups = getAgentBranchBreakdown(statsMap);
+    branchContainer.innerHTML = branchGroups.length ? branchGroups.map((group) => `
+      <div class="entry-item">
+        <div class="entry-top"><strong>${escapeHtml(group.bank)} · ${escapeHtml(group.branch)}</strong><span>${group.entries} entries</span></div>
+        <div class="agent-metrics">
+          <div class="metric-pill"><span>Work amount</span><strong>${formatMoney(group.amount)}</strong></div>
+          <div class="metric-pill"><span>Agent due (oldest work first)</span><strong class="${group.due > 0 ? "due-highlight" : ""}">${formatMoney(group.due)}</strong></div>
+        </div>
+      </div>
+    `).join("") : `<div class="empty-state">No bank or branch entries recorded yet.</div>`;
+  }
+
+  function renderLedgerAgentOptions() {
+    const select = document.getElementById("ledgerAgentSelect");
+    const previous = select.value;
+    const search = document.getElementById("ledgerAgentSearch").value.trim().toLowerCase();
+    const agents = Object.values(getAgentStatsMap())
+      .filter((agent) => agent.name.toLowerCase().includes(search))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    select.innerHTML = `<option value="">Select an agent</option>` +
+      agents.map((agent) => `<option value="${escapeHtml(agent.key)}">${escapeHtml(agent.name)}</option>`).join("");
+    if (agents.some((agent) => agent.key === previous)) select.value = previous;
+    return select.value;
+  }
+
+  function renderLedgerTab() {
+    const selectedKey = renderLedgerAgentOptions();
+    const summary = document.getElementById("ledgerSummary");
+    const transactions = document.getElementById("ledgerTransactions");
+    if (!selectedKey) {
+      summary.innerHTML = "";
+      transactions.innerHTML = `<div class="empty-state">Search for and select an agent to view their ledger.</div>`;
+      return;
+    }
+
+    const stats = getAgentStatsMap()[selectedKey];
+    if (!stats) {
+      summary.innerHTML = "";
+      transactions.innerHTML = `<div class="empty-state">This agent has no account data.</div>`;
+      return;
+    }
+    summary.innerHTML = `<div class="accounting-cards ledger-summary">
+      ${renderAccountingCard("Total work amount", formatMoney(stats.totalAmount))}
+      ${renderAccountingCard("Total paid", formatMoney(stats.paidAmount))}
+      ${renderAccountingCard("Remaining due", formatMoney(Math.max(0, stats.dueAmount)))}
+    </div>`;
+
+    const items = [
+      ...stats.entries.map((entry) => ({
+        timestamp: entry.timestamp,
+        dateKey: entry.dateKey,
+        label: entry.status === "Rejected" ? "Rejected work (not payable)" : "Work entry",
+        detail: `${entry.customerName || "Customer"} · ${(entry.workDetails || []).join(", ")} · ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"}`,
+        amount: getEntryAmount(entry, getAgentStatsMap()),
+        kind: "work"
+      })),
+      ...readJSON(STORAGE_KEYS.PAYMENTS, [])
+        .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === selectedKey)
+        .map((payment) => ({
+          timestamp: payment.timestamp,
+          dateKey: payment.dateKey,
+          label: "Payment recorded",
+          detail: [payment.note, payment.staffName ? `By ${payment.staffName}` : ""].filter(Boolean).join(" · "),
+          amount: -(Number(payment.amount) || 0),
+          kind: "payment"
+        }))
+    ].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+    let balance = 0;
+    transactions.innerHTML = items.length ? items.map((item) => {
+      balance += item.amount;
+      return `<div class="entry-item ledger-transaction">
+        <div class="entry-top"><strong>${escapeHtml(item.label)}</strong><span class="${item.amount < 0 ? "ledger-credit" : item.kind === "work" ? "ledger-debit" : ""}">${item.amount < 0 ? "−" : item.amount > 0 ? "+" : ""}${formatMoney(Math.abs(item.amount))}</span></div>
+        <div class="entry-meta">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}${item.timestamp ? ` · ${escapeHtml(formatDateTime(item.timestamp))}` : ""}</div>
+        <div class="entry-meta">${escapeHtml(item.detail || "—")}</div>
+        <div class="ledger-running">Balance: ${formatMoney(balance)}</div>
+      </div>`;
+    }).join("") : `<div class="empty-state">No work or payments recorded for this agent yet.</div>`;
+  }
+
+  function getReportData() {
+    const start = document.getElementById("reportStartDate").value;
+    const end = document.getElementById("reportEndDate").value;
+    if (start && end && start > end) {
+      showToast("The start date must be on or before the end date.", "error");
+      return null;
+    }
+    const records = accountingRecords(start, end);
+    const groupBy = document.getElementById("reportGroupBy").value;
+    const groups = new Map();
+    const groupFor = (entry) => {
+      if (groupBy === "agent") return entry.agentName || "Non-agent entry";
+      if (groupBy === "bankBranch") return `${entry.bankName || "Unknown bank"} · ${entry.branchName || "Unknown branch"}`;
+      if (groupBy === "monthly") return (entry.dateKey || "").slice(0, 7) || "Unknown date";
+      return entry.dateKey || "Unknown date";
+    };
+    const ensureGroup = (key) => {
+      if (!groups.has(key)) groups.set(key, { label: key, entries: 0, amount: 0, paid: 0 });
+      return groups.get(key);
+    };
+    records.entries.forEach((entry) => {
+      const group = ensureGroup(groupFor(entry));
+      group.entries += 1;
+      group.amount += getEntryAmount(entry, records.statsMap);
+    });
+    records.payments.forEach((payment) => {
+      const key = groupBy === "agent"
+        ? payment.agentName || "Unknown agent"
+        : groupBy === "bankBranch"
+          ? `${payment.bankName || "Payment location not recorded"} · ${payment.branchName || "Unassigned"}`
+          : groupBy === "monthly"
+            ? (payment.dateKey || "").slice(0, 7) || "Unknown date"
+            : payment.dateKey || "Unknown date";
+      ensureGroup(key).paid += Number(payment.amount) || 0;
+    });
+    return { ...records, groups: Array.from(groups.values()).sort((a, b) => a.label.localeCompare(b.label)), start, end, groupBy };
+  }
+
+  function renderReportsTab() {
+    const data = getReportData();
+    if (!data) return;
+    document.getElementById("reportSummaryCards").innerHTML = [
+      renderAccountingCard("Entries", data.entries.length),
+      renderAccountingCard("Work amount", formatMoney(data.amount)),
+      renderAccountingCard("Payments recorded", formatMoney(data.paid)),
+      renderAccountingCard("Current agent due", formatMoney(getCurrentDueTotal(data.statsMap)))
+    ].join("");
+    const container = document.getElementById("reportResults");
+    container.innerHTML = data.groups.length ? data.groups.map((group) => `
+      <div class="entry-item">
+        <div class="entry-top"><strong>${escapeHtml(group.label)}</strong><span>${group.entries} entries</span></div>
+        <div class="agent-metrics">
+          <div class="metric-pill"><span>Work amount</span><strong>${formatMoney(group.amount)}</strong></div>
+          <div class="metric-pill"><span>Payments recorded</span><strong>${formatMoney(group.paid)}</strong></div>
+          <div class="metric-pill"><span>Period net</span><strong class="${group.amount - group.paid > 0 ? "due-highlight" : ""}">${formatMoney(group.amount - group.paid)}</strong></div>
+        </div>
+      </div>
+    `).join("") : `<div class="empty-state">No entries or payments in the selected date range.</div>`;
+  }
+
+  function downloadCsv(filename, rows) {
+    const csv = rows.map((row) => row.map((value) =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`
+    ).join(",")).join("\r\n");
+    const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast("Excel-compatible CSV downloaded.");
+  }
+
+  function exportReportCsv() {
+    const data = getReportData();
+    if (!data) return;
+    const rows = [
+      ["Group", "Entries", "Work amount (INR)", "Payments recorded (INR)", "Period net (INR)"],
+      ...data.groups.map((group) => [group.label, group.entries, group.amount, group.paid, group.amount - group.paid]),
+      ["TOTAL", data.entries.length, data.amount, data.paid, data.amount - data.paid]
+    ];
+    downloadCsv(`AS_Accounting_Report_${data.start || "all"}_${data.end || "all"}.csv`, rows);
+  }
+
+  function exportLedgerCsv() {
+    const key = document.getElementById("ledgerAgentSelect").value;
+    const stats = getAgentStatsMap()[key];
+    if (!stats) {
+      showToast("Select an agent before exporting the ledger.", "error");
+      return;
+    }
+    const rows = [["Date", "Transaction", "Details", "Debit (INR)", "Credit (INR)", "Running balance (INR)"]];
+    const items = [
+      ...stats.entries.map((entry) => ({
+        date: entry.dateKey || "",
+        timestamp: entry.timestamp,
+        label: entry.status === "Rejected" ? "Rejected work" : "Work entry",
+        details: `${entry.customerName || ""} ${(entry.workDetails || []).join(" ")}`.trim(),
+        debit: getEntryAmount(entry),
+        credit: 0
+      })),
+      ...readJSON(STORAGE_KEYS.PAYMENTS, [])
+        .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === key)
+        .map((payment) => ({
+          date: payment.dateKey || "",
+          timestamp: payment.timestamp,
+          label: "Payment",
+          details: payment.note || "",
+          debit: 0,
+          credit: Number(payment.amount) || 0
+        }))
+    ].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    let balance = 0;
+    items.forEach((item) => {
+      balance += item.debit - item.credit;
+      rows.push([item.date, item.label, item.details, item.debit, item.credit, balance]);
+    });
+    downloadCsv(`AS_Ledger_${stats.name.replace(/[^a-z0-9_-]+/gi, "_")}_${todayDateKey()}.csv`, rows);
+  }
+
+  function printAccountingView(view) {
+    document.body.dataset.printView = view;
+    window.print();
+    window.setTimeout(() => delete document.body.dataset.printView, 1000);
+  }
+
   function handlePaymentSubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
@@ -1027,13 +1446,15 @@
       timestamp: new Date().toISOString(),
       dateKey: todayDateKey(),
       staffId: staff.id,
-      staffName: staff.name
+      staffName: staff.name,
+      bankName: staff.bank,
+      branchName: staff.branch
     });
     writeJSON(STORAGE_KEYS.PAYMENTS, payments);
 
     document.getElementById("payAmount").value = "";
     document.getElementById("payNote").value = "";
-    renderPaymentTab();
+    refreshAllViews();
     showToast("Payment recorded!");
   }
 
@@ -1286,12 +1707,18 @@
     populateAgentDatalist();
     renderViewTab();
     renderPaymentTab();
+    renderDashboard();
+    renderDueTab();
+    renderLedgerTab();
+    renderReportsTab();
   }
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
     initDefaults();
     populateBankBranchSelects();
+    populateAccountingPeriodSelectors();
+    document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "dashboard"));
     updateAuthUI();
 
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
@@ -1339,6 +1766,35 @@
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
+    document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
+    document.getElementById("dashboardYear").addEventListener("change", renderDashboard);
+    document.getElementById("dueAgentSearch").addEventListener("input", renderDueTab);
+    document.getElementById("dueStatusFilter").addEventListener("change", renderDueTab);
+    document.getElementById("dueAgentList").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-ledger-agent]");
+      if (!button) return;
+      document.getElementById("ledgerAgentSearch").value = "";
+      renderLedgerAgentOptions();
+      document.getElementById("ledgerAgentSelect").value = button.dataset.ledgerAgent;
+      switchMainTab("ledger");
+    });
+    document.getElementById("ledgerAgentSearch").addEventListener("input", () => {
+      renderLedgerAgentOptions();
+      renderLedgerTab();
+    });
+    document.getElementById("ledgerAgentSelect").addEventListener("change", renderLedgerTab);
+    document.getElementById("exportLedgerBtn").addEventListener("click", exportLedgerCsv);
+    document.getElementById("printLedgerBtn").addEventListener("click", () => printAccountingView("ledger"));
+    ["reportStartDate", "reportEndDate", "reportGroupBy"].forEach((id) =>
+      document.getElementById(id).addEventListener("change", renderReportsTab)
+    );
+    document.getElementById("clearReportDatesBtn").addEventListener("click", () => {
+      document.getElementById("reportStartDate").value = "";
+      document.getElementById("reportEndDate").value = "";
+      renderReportsTab();
+    });
+    document.getElementById("exportReportBtn").addEventListener("click", exportReportCsv);
+    document.getElementById("printReportBtn").addEventListener("click", () => printAccountingView("reports"));
 
   const openAdminBtn = document.getElementById("openAdminBtn");
 if (openAdminBtn) {
@@ -1507,7 +1963,7 @@ if (brandLogo) {
     document.getElementById("confirmNoBtn").addEventListener("click", closeConfirm);
 
     window.addEventListener("storage", (e) => {
-      if (e.key === STORAGE_KEYS.AGENTS || e.key === STORAGE_KEYS.ENTRIES || e.key === null) {
+      if (e.key === STORAGE_KEYS.AGENTS || e.key === STORAGE_KEYS.ENTRIES || e.key === STORAGE_KEYS.PAYMENTS || e.key === null) {
         refreshAllViews();
       }
     });

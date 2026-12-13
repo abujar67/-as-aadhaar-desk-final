@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AS Aadhaar Desk</title>
+  <title>AS INFOTECH Aadhaar Desk · Version 2</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -52,7 +52,11 @@
 
     <!-- Main Navigation -->
     <nav id="bottomNav" class="bottom-nav hidden" aria-label="Main Navigation">
-      <button type="button" class="nav-item active" data-tab="entry">
+      <button type="button" class="nav-item active" data-tab="dashboard">
+        <span class="nav-icon" aria-hidden="true">▦</span>
+        <span class="nav-label">Dashboard</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="entry">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25Zm17.7-10.04a1 1 0 0 0 0-1.42l-2.49-2.49a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.99-1.67Z"/></svg></span>
         <span class="nav-label">Entry</span>
       </button>
@@ -62,14 +66,54 @@
       </button>
       <button type="button" class="nav-item" data-tab="payment">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v2h-5.5a4.5 4.5 0 0 1 2.8 3H19v2h-2.5a4.5 4.5 0 0 1-4.5 4H9.4l6.3 5H12l-7-5.5V12h7a2.5 2.5 0 0 0 2.4-1.5H5v-2h9.4A2.5 2.5 0 0 0 12 7H5V4Z"/></svg></span>
-        <span class="nav-label">Payment</span>
+        <span class="nav-label">Due / Pay</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="ledger">
+        <span class="nav-icon" aria-hidden="true">▤</span>
+        <span class="nav-label">Ledger</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="reports">
+        <span class="nav-icon" aria-hidden="true">▥</span>
+        <span class="nav-label">Reports</span>
       </button>
     </nav>
 
     <!-- Main Authenticated App -->
     <main id="mainApp" class="main-app hidden">
+      <!-- Accounting dashboard -->
+      <section id="tabDashboard" class="tab-panel">
+        <div class="page-heading">
+          <div>
+            <span class="eyebrow">AS INFOTECH · VERSION 2</span>
+            <h2>Accounting dashboard</h2>
+            <p>Daily activity and your live agent balance position.</p>
+          </div>
+        </div>
+        <div class="card period-toolbar">
+          <label for="dashboardMonth">Accounting period</label>
+          <div class="filter-row">
+            <select id="dashboardMonth" aria-label="Dashboard month"></select>
+            <select id="dashboardYear" aria-label="Dashboard year"></select>
+          </div>
+        </div>
+        <div id="dailyAccountingCards" class="accounting-cards"></div>
+        <div id="monthlyAccountingCards" class="accounting-cards"></div>
+        <div class="card chart-card">
+          <div class="section-heading">
+            <div><h3>Last 7 days</h3><p>Work amount and payments recorded</p></div>
+          </div>
+          <div id="dailyActivityChart" class="activity-chart" aria-label="Daily activity chart"></div>
+        </div>
+        <div class="card chart-card">
+          <div class="section-heading">
+            <div><h3>Monthly comparison</h3><p>Selected period compared with the previous month</p></div>
+          </div>
+          <div id="monthlyComparison" class="comparison-chart"></div>
+        </div>
+      </section>
+
       <!-- 1. ENTRY TAB -->
-      <section id="tabEntry" class="tab-panel">
+      <section id="tabEntry" class="tab-panel hidden">
         <div class="page-heading">
           <div>
             <span class="eyebrow">WORKSPACE OVERVIEW</span>
@@ -294,6 +338,97 @@
           <h3 class="form-title">Payment History</h3>
           <div id="paymentHistoryList" class="entries-list"></div>
         </div>
+    </section>
+
+    <!-- Agent due management -->
+    <section id="tabDue" class="tab-panel hidden">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">DUE MANAGEMENT</span>
+          <h2>Agent balances</h2>
+          <p>Review outstanding work, fully paid accounts, and payment history.</p>
+        </div>
+      </div>
+      <div id="dueTotals" class="accounting-cards"></div>
+      <div class="card filter-card">
+        <div class="filter-row">
+          <input id="dueAgentSearch" type="text" placeholder="Search agent name..." />
+          <select id="dueStatusFilter" aria-label="Filter agent balances">
+            <option value="unpaid">Outstanding</option>
+            <option value="paid">Fully paid</option>
+            <option value="all">All accounts</option>
+          </select>
+        </div>
+      </div>
+      <div id="dueAgentList" class="entries-list"></div>
+      <div class="card">
+        <h3 class="form-title">Bank &amp; branch work summary</h3>
+        <p class="hint">Work amounts are grouped by the bank and branch recorded with each entry. Agent payments remain on the agent account ledger.</p>
+        <div id="bankBranchDueList" class="entries-list"></div>
+      </div>
+    </section>
+
+    <!-- Individual account ledger -->
+    <section id="tabLedger" class="tab-panel hidden">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">ACCOUNT LEDGER</span>
+          <h2>Agent ledger</h2>
+          <p>Review dated work and payment transactions for an agent.</p>
+        </div>
+      </div>
+      <div class="card filter-card">
+        <div class="filter-row">
+          <input id="ledgerAgentSearch" type="text" placeholder="Search agent name..." />
+          <select id="ledgerAgentSelect" aria-label="Select agent">
+            <option value="">Select an agent</option>
+          </select>
+        </div>
+        <div class="report-actions">
+          <button type="button" id="printLedgerBtn" class="btn btn-outline btn-sm">Print / Save PDF</button>
+          <button type="button" id="exportLedgerBtn" class="btn btn-primary btn-sm">Export Excel (CSV)</button>
+        </div>
+      </div>
+      <div id="ledgerSummary"></div>
+      <div id="ledgerTransactions" class="entries-list"></div>
+    </section>
+
+    <!-- Date range and grouped reports -->
+    <section id="tabReports" class="tab-panel hidden">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">ACCOUNTING REPORTS</span>
+          <h2>Reports &amp; exports</h2>
+          <p>Build a date-range report and print it or export Excel-compatible data.</p>
+        </div>
+      </div>
+      <div class="card filter-card">
+        <div class="filter-row">
+          <div class="form-group">
+            <label for="reportStartDate">From</label>
+            <input type="date" id="reportStartDate" />
+          </div>
+          <div class="form-group">
+            <label for="reportEndDate">To</label>
+            <input type="date" id="reportEndDate" />
+          </div>
+        </div>
+        <div class="filter-row">
+          <select id="reportGroupBy" aria-label="Group report by">
+            <option value="daily">Daily</option>
+            <option value="monthly">Monthly</option>
+            <option value="agent">Agent-wise</option>
+            <option value="bankBranch">Bank &amp; branch-wise</option>
+          </select>
+          <button type="button" id="clearReportDatesBtn" class="btn btn-outline btn-sm">Clear dates</button>
+        </div>
+        <div class="report-actions">
+          <button type="button" id="printReportBtn" class="btn btn-outline btn-sm">Print / Save PDF</button>
+          <button type="button" id="exportReportBtn" class="btn btn-primary btn-sm">Export Excel (CSV)</button>
+        </div>
+      </div>
+      <div id="reportSummaryCards" class="accounting-cards"></div>
+      <div id="reportResults" class="entries-list"></div>
     </section>
 
     <footer id="deskSyncFooter" class="desk-sync-footer">

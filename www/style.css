@@ -2151,3 +2151,372 @@ input[type="file"]::file-selector-button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Version 2 accounting workspace */
+.app-container {
+  max-width: 1280px;
+}
+
+.bottom-nav {
+  max-width: 1280px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.nav-label {
+  white-space: nowrap;
+}
+
+.accounting-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.accounting-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.accounting-label,
+.accounting-detail {
+  display: block;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.accounting-card strong {
+  display: block;
+  margin: 4px 0;
+  color: var(--primary);
+  font-size: 1.18rem;
+  overflow-wrap: anywhere;
+}
+
+.accounting-detail {
+  font-size: 0.68rem;
+}
+
+.period-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+.period-toolbar > label {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.period-toolbar .filter-row {
+  min-width: min(440px, 60%);
+}
+
+.chart-card {
+  margin-bottom: 14px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.section-heading h3 {
+  color: var(--primary);
+  font-size: 1rem;
+}
+
+.section-heading p {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.activity-chart {
+  min-height: 190px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  padding: 12px 6px 0;
+}
+
+.chart-day {
+  min-width: 0;
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.chart-bars {
+  width: 100%;
+  height: 125px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.chart-bar {
+  width: min(22px, 35%);
+  min-height: 3px;
+  border-radius: 5px 5px 0 0;
+}
+
+.chart-work,
+.legend-work,
+.legend-current {
+  background: #3478c8;
+}
+
+.chart-paid,
+.legend-paid {
+  background: #2a9d72;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chart-legend i {
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  border-radius: 50%;
+}
+
+.comparison-row {
+  display: grid;
+  grid-template-columns: 105px minmax(80px, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+
+.comparison-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.comparison-bars span {
+  display: block;
+  height: 7px;
+  min-width: 2px;
+  border-radius: 10px;
+}
+
+.comparison-current,
+.legend-current {
+  background: #3478c8;
+}
+
+.comparison-previous,
+.legend-previous {
+  background: #b7c8dc;
+}
+
+.comparison-row small {
+  color: var(--muted);
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.ledger-summary {
+  margin-top: 4px;
+}
+
+.ledger-credit {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.ledger-debit {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.ledger-running {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+@media (min-width: 761px) {
+  .main-app {
+    padding: 22px 28px 110px;
+  }
+
+  .page-heading {
+    margin-bottom: 18px;
+  }
+
+  #tabDashboard {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+  }
+
+  #tabDashboard > .page-heading,
+  #tabDashboard > .period-toolbar,
+  #tabDashboard > .accounting-cards {
+    grid-column: 1 / -1;
+  }
+
+  #tabDashboard > .card {
+    width: auto;
+    margin: 0 0 14px;
+  }
+
+  .tab-panel:not(.hidden) {
+    min-height: calc(100vh - 220px);
+  }
+
+  .entry-form {
+    max-width: 760px;
+  }
+}
+
+@media (max-width: 760px) {
+  .accounting-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .accounting-card {
+    padding: 11px;
+  }
+
+  .accounting-card strong {
+    font-size: 1rem;
+  }
+
+  .period-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .period-toolbar .filter-row {
+    min-width: 0;
+    flex-direction: row;
+  }
+
+  .comparison-row {
+    grid-template-columns: 78px minmax(50px, 1fr) auto;
+    gap: 7px;
+  }
+
+  .comparison-row small {
+    grid-column: 2 / -1;
+    text-align: right;
+  }
+
+  .bottom-nav {
+    bottom: 0;
+    width: 100%;
+    padding: 3px 2px env(safe-area-inset-bottom);
+    border-radius: 0;
+  }
+
+  .nav-item {
+    min-width: 0;
+    min-height: 55px;
+    padding: 6px 1px;
+    font-size: 0.63rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .nav-item {
+    font-size: 0.56rem;
+  }
+
+  .activity-chart {
+    gap: 4px;
+  }
+
+  .comparison-row {
+    grid-template-columns: 68px minmax(42px, 1fr) auto;
+    font-size: 0.7rem;
+  }
+
+  .report-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+@media print {
+  body[data-print-view] {
+    background: #fff;
+  }
+
+  body[data-print-view] .app-header,
+  body[data-print-view] .bottom-nav,
+  body[data-print-view] .desk-sync-footer,
+  body[data-print-view] .toast,
+  body[data-print-view] .report-actions,
+  body[data-print-view] .period-toolbar,
+  body[data-print-view] .filter-card,
+  body[data-print-view] .page-heading {
+    display: none !important;
+  }
+
+  body[data-print-view] .app-container,
+  body[data-print-view] .main-app {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  body[data-print-view] #mainApp > .tab-panel {
+    display: none !important;
+  }
+
+  body[data-print-view="ledger"] #tabLedger,
+  body[data-print-view="reports"] #tabReports {
+    display: block !important;
+  }
+
+  body[data-print-view] .accounting-card,
+  body[data-print-view] .entry-item {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}
