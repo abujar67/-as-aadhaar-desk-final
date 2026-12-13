@@ -12,7 +12,7 @@
     PAYMENTS: "as_payments"
   };
 
-  const DEFAULT_ADMIN_PIN = "342939";
+  const DEFAULT_ADMIN_PIN = "02042021";
   const DEFAULT_BANKS = ["Union Bank", "UCO Bank"];
   const DEFAULT_BRANCHES = ["SURI", "MDBAZAR"];
 
