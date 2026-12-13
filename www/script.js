@@ -3,20 +3,18 @@
 
   const STORAGE_KEYS = {
     ADMIN_PIN: "as_admin_pin",
-    BANKS: "as_banks_list",
-    BRANCHES: "as_branches_list",
     STAFF: "as_staff_list",
     CURRENT_STAFF: "as_current_staff",
     ENTRIES: "as_entries",
     AGENTS: "as_agents",
     PAYMENTS: "as_payments",
     SALARY_PAYMENTS: "as_salary_payments",
-    ATTENDANCE: "as_staff_attendance"
+    ATTENDANCE: "as_staff_attendance",
+    SYNCED_ENTRY_IDS: "as_synced_entry_ids"
   };
 
   const DEFAULT_ADMIN_PIN = "02042021";
-  const DEFAULT_BANKS = ["Union Bank", "UCO Bank"];
-  const DEFAULT_BRANCHES = ["SURI", "MDBAZAR"];
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyHXP4uowtC2IlItPF7jGTSIgJAxHHvKGVzrsXKKZC15OOl7fJ1qsjKbaJ5ObwHsxLR2w/exec";
 
   // ---------- Storage Helpers ----------
   function readJSON(key, fallback) {
@@ -55,16 +53,23 @@
     if (!localStorage.getItem(STORAGE_KEYS.ADMIN_PIN)) {
       localStorage.setItem(STORAGE_KEYS.ADMIN_PIN, DEFAULT_ADMIN_PIN);
     }
-    const banks = readJSON(STORAGE_KEYS.BANKS, null);
-    if (!Array.isArray(banks) || banks.length === 0) {
-      writeJSON(STORAGE_KEYS.BANKS, DEFAULT_BANKS.slice());
-    }
-    const branches = readJSON(STORAGE_KEYS.BRANCHES, null);
-    if (!Array.isArray(branches) || branches.length === 0) {
-      writeJSON(STORAGE_KEYS.BRANCHES, DEFAULT_BRANCHES.slice());
-    }
-    if (!Array.isArray(readJSON(STORAGE_KEYS.STAFF, null))) {
+    const storedStaff = readJSON(STORAGE_KEYS.STAFF, null);
+    if (!Array.isArray(storedStaff)) {
       writeJSON(STORAGE_KEYS.STAFF, []);
+    } else {
+      const normalizedStaff = storedStaff.map((staff) => ({
+        ...staff,
+        id: String(staff.id || uid()),
+        mobileNumber: String(staff.mobileNumber || staff.id || "").trim(),
+        bankName: String(staff.bankName || staff.bank || "").trim(),
+        branchName: String(staff.branchName || staff.branch || "").trim(),
+        bank: String(staff.bankName || staff.bank || "").trim(),
+        branch: String(staff.branchName || staff.branch || "").trim(),
+        photo: String(staff.photo || "")
+      }));
+      if (JSON.stringify(normalizedStaff) !== JSON.stringify(storedStaff)) {
+        writeJSON(STORAGE_KEYS.STAFF, normalizedStaff);
+      }
     }
     if (!Array.isArray(readJSON(STORAGE_KEYS.ENTRIES, null))) {
       writeJSON(STORAGE_KEYS.ENTRIES, []);
@@ -81,6 +86,9 @@
     if (!Array.isArray(readJSON(STORAGE_KEYS.ATTENDANCE, null))) {
       writeJSON(STORAGE_KEYS.ATTENDANCE, []);
     }
+    if (!Array.isArray(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, null))) {
+      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []);
+    }
   }
 
   // ---------- Utility Helpers ----------
@@ -95,6 +103,14 @@
 
   function normalizeKey(str) {
     return String(str || "").trim().toLowerCase();
+  }
+
+  function normalizeMobileNumber(value) {
+    return String(value || "").trim().replace(/[\s()-]/g, "");
+  }
+
+  function staffInitials(name) {
+    return String(name || "").trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase() || "?";
   }
 
   function formatMoney(num) {
@@ -383,20 +399,24 @@
     if (!session) return null;
 
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
-      (member) => normalizeKey(member.id) === normalizeKey(session.id)
+      (member) => normalizeKey(member.mobileNumber || member.id) === normalizeKey(session.mobileNumber || session.id)
     );
     if (!staff || staff.status !== "Active") {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       return null;
     }
 
-    const current = { id: staff.id, name: staff.name, bank: staff.bank, branch: staff.branch };
-    if (
-      current.id !== session.id ||
-      current.name !== session.name ||
-      current.bank !== session.bank ||
-      current.branch !== session.branch
-    ) {
+    const current = {
+      id: staff.id,
+      name: staff.name,
+      mobileNumber: staff.mobileNumber || staff.id,
+      bankName: staff.bankName || staff.bank || "",
+      branchName: staff.branchName || staff.branch || "",
+      bank: staff.bankName || staff.bank || "",
+      branch: staff.branchName || staff.branch || "",
+      photo: staff.photo || ""
+    };
+    if (JSON.stringify(current) !== JSON.stringify(session)) {
       writeJSON(STORAGE_KEYS.CURRENT_STAFF, current);
     }
     return current;
@@ -407,19 +427,26 @@
     const loginSection = document.getElementById("loginSection");
     const mainApp = document.getElementById("mainApp");
     const bottomNav = document.getElementById("bottomNav");
-    const logoutBtn = document.getElementById("logoutBtn");
-    const badge = document.getElementById("headerStaffBadge");
     const headerBranch = document.getElementById("headerBranch");
     const syncFooter = document.getElementById("deskSyncFooter");
+    const brandAction = document.getElementById("brandAction");
+    const brandLogo = document.getElementById("brandLogo");
+    const avatarInitials = document.getElementById("staffAvatarInitials");
+    const brandText = document.querySelector(".brand-text");
+    const brandHeading = brandText.querySelector("h1");
 
     if (current) {
       loginSection.classList.add("hidden");
       mainApp.classList.remove("hidden");
       bottomNav.classList.remove("hidden");
-      logoutBtn.classList.remove("hidden");
-      badge.classList.remove("hidden");
-      badge.textContent = `${current.name} (${current.id})`;
-      headerBranch.textContent = `Bank: ${current.bank} · Branch: ${current.branch}`;
+      document.querySelector(".app-header").classList.add("staff-logged-in");
+      brandAction.setAttribute("aria-label", `Log out ${current.name}`);
+      brandLogo.src = current.photo || "A.S.jpg";
+      avatarInitials.textContent = staffInitials(current.name);
+      avatarInitials.classList.toggle("hidden", Boolean(current.photo));
+      brandLogo.classList.toggle("hidden", !current.photo);
+      brandHeading.classList.add("hidden");
+      headerBranch.textContent = current.name;
       syncFooter.classList.toggle(
         "hidden",
         document.querySelector(".nav-item.active")?.dataset.tab !== "entry"
@@ -429,8 +456,12 @@
       loginSection.classList.remove("hidden");
       mainApp.classList.add("hidden");
       bottomNav.classList.add("hidden");
-      logoutBtn.classList.add("hidden");
-      badge.classList.add("hidden");
+      document.querySelector(".app-header").classList.remove("staff-logged-in");
+      brandAction.setAttribute("aria-label", "Open Admin");
+      brandLogo.src = "A.S.jpg";
+      brandLogo.classList.remove("hidden");
+      avatarInitials.classList.add("hidden");
+      brandHeading.classList.remove("hidden");
       syncFooter.classList.add("hidden");
       headerBranch.textContent = "AADHAAR DATA ENTRY PORTAL";
     }
@@ -438,21 +469,23 @@
 
   function handleLogin(e) {
     e.preventDefault();
-    const staffId = document.getElementById("loginStaffId").value.trim();
+    const mobileNumber = normalizeMobileNumber(document.getElementById("loginMobileNumber").value);
     const pin = document.getElementById("loginPin").value.trim();
     const errEl = document.getElementById("loginError");
     errEl.classList.add("hidden");
 
-    if (!staffId || !pin) {
-      errEl.textContent = "Please enter both Staff ID and PIN.";
+    if (!mobileNumber || !pin) {
+      errEl.textContent = "Please enter both mobile number and PIN.";
       errEl.classList.remove("hidden");
       return;
     }
 
     const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-    const matched = staffList.find((s) => normalizeKey(s.id) === normalizeKey(staffId));
+    const matched = staffList.find((s) =>
+      normalizeMobileNumber(s.mobileNumber || s.id) === mobileNumber
+    );
     if (!matched) {
-      errEl.textContent = "Staff account not found or deleted. Check your Staff ID.";
+      errEl.textContent = "Staff account not found or deleted. Check your mobile number.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -465,7 +498,7 @@
       return;
     }
     if (matched.pin !== pin) {
-      errEl.textContent = "Incorrect PIN for this Staff ID.";
+      errEl.textContent = "Incorrect PIN for this mobile number.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -473,8 +506,12 @@
     writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
       id: matched.id,
       name: matched.name,
-      bank: matched.bank,
-      branch: matched.branch
+      mobileNumber: matched.mobileNumber || matched.id,
+      bankName: matched.bankName || matched.bank || "",
+      branchName: matched.branchName || matched.branch || "",
+      bank: matched.bankName || matched.bank || "",
+      branch: matched.branchName || matched.branch || "",
+      photo: matched.photo || ""
     });
 
     document.getElementById("loginForm").reset();
@@ -553,8 +590,10 @@
   // ---------- Entry Tab Logic ----------
   function updateCounters() {
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    document.getElementById("syncedCount").textContent = "0";
-    document.getElementById("unuploadedCount").textContent = entries.length;
+    const syncedIds = new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []));
+    const syncedCount = entries.filter((entry) => syncedIds.has(entry.id)).length;
+    document.getElementById("syncedCount").textContent = String(syncedCount);
+    document.getElementById("unuploadedCount").textContent = String(entries.length - syncedCount);
   }
 
   function populateAgentDatalist() {
@@ -1489,7 +1528,7 @@
     const previous = select.value;
     const staffList = readJSON(STORAGE_KEYS.STAFF, []).sort((a, b) => a.name.localeCompare(b.name));
     select.innerHTML = `<option value="">Select staff</option>` +
-      staffList.map((staff) => `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)} (${escapeHtml(staff.id)})</option>`).join("");
+      staffList.map((staff) => `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)} (${escapeHtml(staff.mobileNumber || staff.id)})</option>`).join("");
     if (staffList.some((staff) => normalizeKey(staff.id) === normalizeKey(previous))) select.value = previous;
     return select.value;
   }
@@ -1747,14 +1786,18 @@
       throw new Error("This is not a supported AS Aadhaar Desk backup.");
     }
     const arrayKeys = [
-      STORAGE_KEYS.BANKS, STORAGE_KEYS.BRANCHES, STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES,
-      STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE
+      STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.PAYMENTS,
+      STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE
     ];
     arrayKeys.forEach((key) => {
       if (typeof backup.data[key] !== "string") throw new Error(`Backup data for ${key} is missing.`);
       const parsed = JSON.parse(backup.data[key]);
       if (!Array.isArray(parsed)) throw new Error(`Backup data for ${key} is invalid.`);
     });
+    if (backup.data[STORAGE_KEYS.SYNCED_ENTRY_IDS] !== undefined) {
+      const syncedIds = JSON.parse(backup.data[STORAGE_KEYS.SYNCED_ENTRY_IDS]);
+      if (!Array.isArray(syncedIds)) throw new Error("Backup synced entry identifiers are invalid.");
+    }
     [STORAGE_KEYS.AGENTS, STORAGE_KEYS.CURRENT_STAFF].forEach((key) => {
       if (backup.data[key] === null && key === STORAGE_KEYS.CURRENT_STAFF) return;
       if (typeof backup.data[key] !== "string") throw new Error(`Backup data for ${key} is missing.`);
@@ -1779,6 +1822,9 @@
       let data;
       try {
         data = validateBackupData(JSON.parse(String(reader.result || "")));
+        if (!Object.prototype.hasOwnProperty.call(data, STORAGE_KEYS.SYNCED_ENTRY_IDS)) {
+          data[STORAGE_KEYS.SYNCED_ENTRY_IDS] = JSON.stringify([]);
+        }
       } catch (error) {
         showToast(error.message || "The backup file is invalid.", "error");
         return;
@@ -1919,83 +1965,87 @@
   }
 
   // ---------- Admin Panel Logic ----------
-  function populateBankBranchSelects() {
-    const banks = readJSON(STORAGE_KEYS.BANKS, DEFAULT_BANKS);
-    const branches = readJSON(STORAGE_KEYS.BRANCHES, DEFAULT_BRANCHES);
-
-    const bankSel = document.getElementById("staffBankSelect");
-    const branchSel = document.getElementById("staffBranchSelect");
-    const prevBank = bankSel.value;
-    const prevBranch = branchSel.value;
-
-    bankSel.innerHTML = banks.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("");
-    branchSel.innerHTML = branches.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("");
-
-    if (prevBank && banks.includes(prevBank)) bankSel.value = prevBank;
-    if (prevBranch && branches.includes(prevBranch)) branchSel.value = prevBranch;
-  }
-
-  function addBankName(name) {
-    const clean = String(name || "").trim();
-    if (!clean) {
-      showToast("Enter a bank name.", "error");
-      return false;
-    }
-    const banks = readJSON(STORAGE_KEYS.BANKS, DEFAULT_BANKS);
-    if (banks.some((b) => normalizeKey(b) === normalizeKey(clean))) {
-      showToast("Bank already exists.", "error");
-      return false;
-    }
-    banks.push(clean);
-    writeJSON(STORAGE_KEYS.BANKS, banks);
-    populateBankBranchSelects();
-    document.getElementById("staffBankSelect").value = clean;
-    renderAdminBanksTab();
-    showToast(`Added bank: ${clean}`);
-    return true;
-  }
-
-  function addBranchName(name) {
-    const clean = String(name || "").trim();
-    if (!clean) {
-      showToast("Enter a branch name.", "error");
-      return false;
-    }
-    const branches = readJSON(STORAGE_KEYS.BRANCHES, DEFAULT_BRANCHES);
-    if (branches.some((b) => normalizeKey(b) === normalizeKey(clean))) {
-      showToast("Branch already exists.", "error");
-      return false;
-    }
-    branches.push(clean);
-    writeJSON(STORAGE_KEYS.BRANCHES, branches);
-    populateBankBranchSelects();
-    document.getElementById("staffBranchSelect").value = clean;
-    renderAdminBanksTab();
-    showToast(`Added branch: ${clean}`);
-    return true;
-  }
-
-  function renderAdminBanksTab() {
-    const banks = readJSON(STORAGE_KEYS.BANKS, DEFAULT_BANKS);
-    const branches = readJSON(STORAGE_KEYS.BRANCHES, DEFAULT_BRANCHES);
-
-    document.getElementById("adminBankList").innerHTML = banks
-      .map((b, idx) => `<span class="tag-chip">${escapeHtml(b)} <button type="button" data-del-bank="${idx}" title="Remove">&times;</button></span>`)
-      .join("");
-
-    document.getElementById("adminBranchList").innerHTML = branches
-      .map((b, idx) => `<span class="tag-chip">${escapeHtml(b)} <button type="button" data-del-branch="${idx}" title="Remove">&times;</button></span>`)
-      .join("");
-  }
+  let staffPhotoProcessing = false;
+  let staffPhotoSelectionToken = 0;
 
   function resetStaffForm() {
+    staffPhotoSelectionToken += 1;
+    staffPhotoProcessing = false;
     document.getElementById("adminStaffForm").reset();
     document.getElementById("editStaffOriginalId").value = "";
+    document.getElementById("staffPhotoData").value = "";
+    document.getElementById("staffPhotoPreview").src = "";
+    document.getElementById("staffPhotoPreview").classList.add("hidden");
+    document.getElementById("staffPhotoHint").textContent = "A compressed photo is saved with the staff profile.";
     document.getElementById("staffFormHeading").textContent = "Add New Staff";
     document.getElementById("saveStaffBtn").textContent = "Add Staff";
     document.getElementById("cancelEditStaffBtn").classList.add("hidden");
     document.getElementById("staffStatusSelect").value = "Active";
     document.getElementById("adminStaffError").classList.add("hidden");
+  }
+
+  function compressStaffPhoto(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type.startsWith("image/")) {
+        reject(new Error("Choose a valid image file for the staff photo."));
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        reject(new Error("Staff photos must be 10 MB or smaller."));
+        return;
+      }
+      const objectUrl = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        const maxDimension = 360;
+        const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        if (!context) {
+          reject(new Error("Could not prepare the staff photo."));
+          return;
+        }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        try {
+          resolve(canvas.toDataURL("image/jpeg", 0.72));
+        } catch (error) {
+          reject(new Error(`Could not compress the staff photo: ${error.message || String(error)}`));
+        }
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error("Could not read the selected staff photo."));
+      };
+      image.src = objectUrl;
+    });
+  }
+
+  async function handleStaffPhotoChange(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const token = ++staffPhotoSelectionToken;
+    staffPhotoProcessing = true;
+    const hint = document.getElementById("staffPhotoHint");
+    const preview = document.getElementById("staffPhotoPreview");
+    hint.textContent = "Compressing photo…";
+    try {
+      const dataUrl = await compressStaffPhoto(file);
+      if (token !== staffPhotoSelectionToken) return;
+      document.getElementById("staffPhotoData").value = dataUrl;
+      preview.src = dataUrl;
+      preview.classList.remove("hidden");
+      hint.textContent = "Photo ready.";
+    } catch (error) {
+      if (token !== staffPhotoSelectionToken) return;
+      event.target.value = "";
+      hint.textContent = "A compressed photo is saved with the staff profile.";
+      showToast(error.message || String(error), "error");
+    } finally {
+      if (token === staffPhotoSelectionToken) staffPhotoProcessing = false;
+    }
   }
 
   function renderSalaryTab() {
@@ -2004,7 +2054,7 @@
     attendanceDate.max = todayDateKey();
     if (!attendanceDate.value) attendanceDate.value = todayDateKey();
     document.getElementById("salaryAttendanceStaff").textContent = currentStaff
-      ? `Attendance will be logged for ${currentStaff.name} (${currentStaff.id}).`
+      ? `Attendance will be logged for ${currentStaff.name} (${currentStaff.mobileNumber}).`
       : "Log in to record attendance.";
     const attendanceForm = document.getElementById("attendanceForm");
     attendanceForm.querySelector("button[type='submit']").disabled = !currentStaff;
@@ -2022,7 +2072,7 @@
     ].join("");
     document.getElementById("salaryStaffList").innerHTML = salaries.length ? salaries.map((item) => `
       <article class="admin-item salary-overview-item">
-        <div class="entry-top"><strong>${escapeHtml(item.staff.name)} (${escapeHtml(item.staff.id)})</strong><span>${escapeHtml(item.staff.bank || "")} · ${escapeHtml(item.staff.branch || "")}</span></div>
+        <div class="entry-top"><strong>${escapeHtml(item.staff.name)} (${escapeHtml(item.staff.mobileNumber || item.staff.id)})</strong><span>${escapeHtml(item.staff.bankName || item.staff.bank || "")} · ${escapeHtml(item.staff.branchName || item.staff.branch || "")}</span></div>
         <div class="salary-overview-grid">
           <div><span>Daily Rate</span><strong>${formatMoney(item.dailyRate)}/day</strong></div>
           <div><span>Worked Days</span><strong>${item.workDays.length}</strong></div>
@@ -2081,7 +2131,7 @@
     const staffSelect = document.getElementById("salaryStaffSelect");
     const selectedId = staffSelect.value;
     staffSelect.innerHTML = `<option value="">-- Select Staff --</option>` +
-      staffList.map((staff) => `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)} (${escapeHtml(staff.id)})</option>`).join("");
+      staffList.map((staff) => `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)} (${escapeHtml(staff.mobileNumber || staff.id)})</option>`).join("");
     if (staffList.some((staff) => normalizeKey(staff.id) === normalizeKey(selectedId))) staffSelect.value = selectedId;
     else if (staffList.length) staffSelect.value = staffList[0].id;
 
@@ -2096,7 +2146,7 @@
     const salaries = getStaffSalaryStats(staffList);
     document.getElementById("salaryStaffSummaryList").innerHTML = salaries.length ? salaries.map((item) => `
       <div class="admin-item salary-overview-item">
-        <div class="entry-top"><strong>${escapeHtml(item.staff.name)} (${escapeHtml(item.staff.id)})</strong>
+        <div class="entry-top"><strong>${escapeHtml(item.staff.name)} (${escapeHtml(item.staff.mobileNumber || item.staff.id)})</strong>
           <button type="button" class="btn btn-outline btn-xs" data-salary-staff="${escapeHtml(item.staff.id)}">Manage</button>
         </div>
         <div class="salary-overview-grid">
@@ -2127,7 +2177,7 @@
     const days = salary.workDays.slice().sort((a, b) => String(b.dateKey).localeCompare(String(a.dateKey)));
     capture.innerHTML = `
       <header class="salary-slip-header"><div><span class="eyebrow">AS INFOTECH · AADHAAR DESK</span><h3>DAILY STAFF SALARY STATEMENT</h3></div><strong>All work days</strong></header>
-      <div class="salary-slip-staff"><strong>${escapeHtml(selectedStaff.name)}</strong><span>Staff ID: ${escapeHtml(selectedStaff.id)}</span><span>${escapeHtml(selectedStaff.bank)} · ${escapeHtml(selectedStaff.branch)}</span></div>
+      <div class="salary-slip-staff"><strong>${escapeHtml(selectedStaff.name)}</strong><span>Mobile Number: ${escapeHtml(selectedStaff.mobileNumber || selectedStaff.id)}</span><span>${escapeHtml(selectedStaff.bankName || selectedStaff.bank)} · ${escapeHtml(selectedStaff.branchName || selectedStaff.branch)}</span></div>
       <div class="salary-slip-totals">
         <div><span>Daily Rate</span><strong>${formatMoney(salary.dailyRate)}/day</strong></div>
         <div><span>Worked Days × Rate</span><strong>${salary.workDays.length} × ${formatMoney(salary.dailyRate)} = ${formatMoney(salary.earned)}</strong></div>
@@ -2250,10 +2300,10 @@
         return `
           <div class="admin-item">
             <div class="entry-top">
-              <strong>${escapeHtml(s.name)} (${escapeHtml(s.id)})</strong>
+              <strong>${escapeHtml(s.name)} (${escapeHtml(s.mobileNumber || s.id)})</strong>
               <span class="badge ${badgeClass}">${escapeHtml(s.status)}</span>
             </div>
-            <div class="entry-meta">Bank: ${escapeHtml(s.bank)} &bull; Branch: ${escapeHtml(s.branch)}</div>
+            <div class="entry-meta">Bank: ${escapeHtml(s.bankName || s.bank)} &bull; Branch: ${escapeHtml(s.branchName || s.branch)}</div>
             <div class="entry-meta">Daily salary rate: ${formatMoney(s.salaryDailyRate ?? ((Number(s.salaryMonthly) || 0) / 30))}/day</div>
             <div class="admin-item-actions">
               <button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(s.id)}">Edit</button>
@@ -2270,17 +2320,28 @@
     e.preventDefault();
     const errEl = document.getElementById("adminStaffError");
     errEl.classList.add("hidden");
+    if (staffPhotoProcessing) {
+      errEl.textContent = "Wait for the staff photo to finish compressing before saving.";
+      errEl.classList.remove("hidden");
+      return;
+    }
 
     const originalId = document.getElementById("editStaffOriginalId").value.trim();
     const name = document.getElementById("staffNameInput").value.trim();
-    const id = document.getElementById("staffIdInput").value.trim();
-    const bank = document.getElementById("staffBankSelect").value.trim();
-    const branch = document.getElementById("staffBranchSelect").value.trim();
+    const mobileNumber = normalizeMobileNumber(document.getElementById("staffMobileNumberInput").value);
+    const bankName = document.getElementById("staffBankNameInput").value.trim();
+    const branchName = document.getElementById("staffBranchNameInput").value.trim();
     const pin = document.getElementById("staffPinInput").value.trim();
     const status = document.getElementById("staffStatusSelect").value || "Active";
+    const photo = document.getElementById("staffPhotoData").value;
 
-    if (!name || !id || !bank || !branch || !pin) {
-      errEl.textContent = "All required staff fields (Name, Staff ID, Bank, Branch, PIN) must be filled.";
+    if (!name || !mobileNumber || !bankName || !branchName || !pin) {
+      errEl.textContent = "Name, mobile number, bank, branch, and PIN are required.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+    if (!/^\+?\d{7,15}$/.test(mobileNumber)) {
+      errEl.textContent = "Enter a valid mobile number with 7 to 15 digits.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -2296,35 +2357,46 @@
       return;
     }
     const duplicate = staffList.some(
-      (s, index) => index !== originalIndex && normalizeKey(s.id) === normalizeKey(id)
+      (s, index) => index !== originalIndex &&
+        normalizeMobileNumber(s.mobileNumber || s.id) === mobileNumber
     );
     if (duplicate) {
-      errEl.textContent = `Staff ID "${id}" already exists. Please use a unique Staff ID.`;
+      errEl.textContent = `Mobile number "${mobileNumber}" is already assigned to another staff member.`;
       errEl.classList.remove("hidden");
       return;
     }
 
     if (originalId) {
-      const previousId = staffList[originalIndex].id;
-      staffList[originalIndex] = { ...staffList[originalIndex], name, id, bank, branch, pin, status };
+      staffList[originalIndex] = {
+        ...staffList[originalIndex],
+        name,
+        mobileNumber,
+        bankName,
+        branchName,
+        bank: bankName,
+        branch: branchName,
+        pin,
+        status,
+        photo
+      };
       const originalValues = new Map(
         [STORAGE_KEYS.STAFF, STORAGE_KEYS.ATTENDANCE, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.CURRENT_STAFF]
           .map((key) => [key, localStorage.getItem(key)])
       );
       try {
-        if (normalizeKey(previousId) !== normalizeKey(id)) {
-          [STORAGE_KEYS.ATTENDANCE, STORAGE_KEYS.SALARY_PAYMENTS].forEach((key) => {
-            const records = readJSON(key, []);
-            records.forEach((record) => {
-              if (normalizeKey(record.staffId) === normalizeKey(previousId)) record.staffId = id;
-            });
-            writeJSON(key, records);
-          });
-        }
         writeJSON(STORAGE_KEYS.STAFF, staffList);
         if (currentBeforeSave && normalizeKey(currentBeforeSave.id) === normalizeKey(originalId)) {
           if (status === "Blocked") localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
-          else writeJSON(STORAGE_KEYS.CURRENT_STAFF, { id, name, bank, branch });
+          else writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
+            id: staffList[originalIndex].id,
+            name,
+            mobileNumber,
+            bankName,
+            branchName,
+            bank: bankName,
+            branch: branchName,
+            photo
+          });
         }
       } catch (error) {
         originalValues.forEach((value, key) => {
@@ -2339,11 +2411,15 @@
       showToast("Staff updated successfully!");
     } else {
       staffList.push({
+        id: uid(),
         name,
-        id,
-        bank,
-        branch,
+        mobileNumber,
+        bankName,
+        branchName,
+        bank: bankName,
+        branch: branchName,
         pin,
+        photo,
         status: status || "Active",
         createdAt: new Date().toISOString()
       });
@@ -2388,14 +2464,10 @@
     });
     document.getElementById("adminTabStaff").classList.toggle("hidden", tabName !== "staff");
     document.getElementById("adminTabSalary").classList.toggle("hidden", tabName !== "salary");
-    document.getElementById("adminTabBanks").classList.toggle("hidden", tabName !== "banks");
     document.getElementById("adminTabRates").classList.toggle("hidden", tabName !== "rates");
 
     if (tabName === "staff") {
-      populateBankBranchSelects();
       renderAdminStaffList();
-    } else if (tabName === "banks") {
-      renderAdminBanksTab();
     } else if (tabName === "salary") {
       renderStaffSalaryTab();
     } else if (tabName === "rates") {
@@ -2440,19 +2512,71 @@
     renderReportsTab();
   }
 
+  async function syncAppData() {
+    const button = document.getElementById("syncNowBtn");
+    button.disabled = true;
+    button.textContent = "Syncing…";
+    try {
+      const staff = readJSON(STORAGE_KEYS.STAFF, []).map((member) => ({
+        ...member,
+        mobileNumber: member.mobileNumber || member.id,
+        bankName: member.bankName || member.bank || "",
+        branchName: member.branchName || member.branch || "",
+        photo: member.photo || ""
+      }));
+      const payload = {
+        action: "sync",
+        version: 2,
+        syncedAt: new Date().toISOString(),
+        staff,
+        entries: readJSON(STORAGE_KEYS.ENTRIES, []),
+        agents: readJSON(STORAGE_KEYS.AGENTS, {}),
+        payments: readJSON(STORAGE_KEYS.PAYMENTS, []),
+        salaryPayments: readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []),
+        attendance: readJSON(STORAGE_KEYS.ATTENDANCE, [])
+      };
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error(`Apps Script returned HTTP ${response.status}.`);
+      const responseText = await response.text();
+      if (responseText) {
+        let result;
+        try {
+          result = JSON.parse(responseText);
+        } catch (_error) {
+          throw new Error("Apps Script returned an unreadable response.");
+        }
+        if (result && result.success === false) {
+          throw new Error(result.message || "Apps Script rejected the sync.");
+        }
+      }
+      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, readJSON(STORAGE_KEYS.ENTRIES, []).map((entry) => entry.id));
+      updateCounters();
+      showToast("Data synced with Google Apps Script.");
+    } catch (error) {
+      showToast(`Sync failed: ${error.message || String(error)}`, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Sync Now";
+    }
+  }
+
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
     initDefaults();
-    populateBankBranchSelects();
     populateAccountingPeriodSelectors();
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
 
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
-    document.getElementById("logoutBtn").addEventListener("click", handleLogout);
-    document.getElementById("syncNowBtn").addEventListener("click", () => {
-      showToast("External sync is not configured. Entries remain saved on this device.");
+    document.getElementById("brandAction").addEventListener("click", () => {
+      if (getCurrentStaff()) handleLogout();
+      else openAdminPinModal();
     });
+    document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
 
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
@@ -2545,15 +2669,6 @@
       button.addEventListener("click", () => switchLogsView(button.dataset.logs));
     });
 
-  const openAdminBtn = document.getElementById("openAdminBtn");
-if (openAdminBtn) {
-  openAdminBtn.addEventListener("click", openAdminPinModal);
-}
-
-const brandLogo = document.getElementById("brandLogo");
-if (brandLogo) {
-  brandLogo.addEventListener("click", openAdminPinModal);
-}
     document.getElementById("closeAdminPinBtn").addEventListener("click", () => {
       document.getElementById("adminPinModal").classList.add("hidden");
     });
@@ -2569,6 +2684,7 @@ if (brandLogo) {
     });
 
     document.getElementById("adminStaffForm").addEventListener("submit", handleAdminStaffSubmit);
+    document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
     document.getElementById("saveStaffSalaryBtn").addEventListener("click", handleStaffSalarySave);
     document.getElementById("salaryPaymentForm").addEventListener("submit", handleStaffSalaryPaymentSubmit);
     document.getElementById("salaryStaffSelect").addEventListener("change", renderStaffSalaryTab);
@@ -2585,15 +2701,6 @@ if (brandLogo) {
     document.getElementById("downloadSalaryJpgBtn").addEventListener("click", () => exportStaffSalary("jpg"));
     document.getElementById("downloadSalaryPdfBtn").addEventListener("click", () => exportStaffSalary("pdf"));
     document.getElementById("cancelEditStaffBtn").addEventListener("click", resetStaffForm);
-    document.getElementById("inlineAddBankBtn").addEventListener("click", () => {
-      const val = document.getElementById("inlineNewBank").value;
-      if (addBankName(val)) document.getElementById("inlineNewBank").value = "";
-    });
-    document.getElementById("inlineAddBranchBtn").addEventListener("click", () => {
-      const val = document.getElementById("inlineNewBranch").value;
-      if (addBranchName(val)) document.getElementById("inlineNewBranch").value = "";
-    });
-
     document.getElementById("adminStaffList").addEventListener("click", (e) => {
       const target = e.target.closest("[data-edit-staff], [data-toggle-staff], [data-del-staff]");
       if (!target) return;
@@ -2605,15 +2712,22 @@ if (brandLogo) {
         const staffList = readJSON(STORAGE_KEYS.STAFF, []);
         const s = staffList.find((x) => normalizeKey(x.id) === normalizeKey(editId));
         if (!s) return;
-        populateBankBranchSelects();
         document.getElementById("editStaffOriginalId").value = s.id;
         document.getElementById("staffNameInput").value = s.name;
-        document.getElementById("staffIdInput").value = s.id;
-        document.getElementById("staffBankSelect").value = s.bank;
-        document.getElementById("staffBranchSelect").value = s.branch;
+        document.getElementById("staffMobileNumberInput").value = s.mobileNumber || s.id;
+        document.getElementById("staffBankNameInput").value = s.bankName || s.bank || "";
+        document.getElementById("staffBranchNameInput").value = s.branchName || s.branch || "";
         document.getElementById("staffPinInput").value = s.pin;
         document.getElementById("staffStatusSelect").value = s.status || "Active";
-        document.getElementById("staffFormHeading").textContent = `Edit Staff (${s.id})`;
+        document.getElementById("staffPhotoInput").value = "";
+        document.getElementById("staffPhotoData").value = s.photo || "";
+        const preview = document.getElementById("staffPhotoPreview");
+        preview.src = s.photo || "";
+        preview.classList.toggle("hidden", !s.photo);
+        document.getElementById("staffPhotoHint").textContent = s.photo
+          ? "Current photo is saved. Choose another image to replace it."
+          : "A compressed photo is saved with the staff profile.";
+        document.getElementById("staffFormHeading").textContent = `Edit Staff (${s.mobileNumber || s.id})`;
         document.getElementById("saveStaffBtn").textContent = "Update Staff";
         document.getElementById("cancelEditStaffBtn").classList.remove("hidden");
       } else if (toggleId) {
@@ -2640,41 +2754,6 @@ if (brandLogo) {
           showToast(`Staff "${delId}" deleted.`);
         });
       }
-    });
-
-    document.getElementById("addBankBtn").addEventListener("click", () => {
-      const val = document.getElementById("newBankInput").value;
-      if (addBankName(val)) document.getElementById("newBankInput").value = "";
-    });
-    document.getElementById("addBranchBtn").addEventListener("click", () => {
-      const val = document.getElementById("newBranchInput").value;
-      if (addBranchName(val)) document.getElementById("newBranchInput").value = "";
-    });
-    document.getElementById("adminBankList").addEventListener("click", (e) => {
-      const idx = e.target.getAttribute("data-del-bank");
-      if (idx === null) return;
-      const banks = readJSON(STORAGE_KEYS.BANKS, DEFAULT_BANKS);
-      if (banks.length <= 1) {
-        showToast("At least one bank must remain.", "error");
-        return;
-      }
-      banks.splice(Number(idx), 1);
-      writeJSON(STORAGE_KEYS.BANKS, banks);
-      populateBankBranchSelects();
-      renderAdminBanksTab();
-    });
-    document.getElementById("adminBranchList").addEventListener("click", (e) => {
-      const idx = e.target.getAttribute("data-del-branch");
-      if (idx === null) return;
-      const branches = readJSON(STORAGE_KEYS.BRANCHES, DEFAULT_BRANCHES);
-      if (branches.length <= 1) {
-        showToast("At least one branch must remain.", "error");
-        return;
-      }
-      branches.splice(Number(idx), 1);
-      writeJSON(STORAGE_KEYS.BRANCHES, branches);
-      populateBankBranchSelects();
-      renderAdminBanksTab();
     });
 
     document.getElementById("adminAgentRatesList").addEventListener("click", (e) => {
@@ -2716,10 +2795,6 @@ if (brandLogo) {
         if (!document.getElementById("adminTabSalary").classList.contains("hidden")) {
           renderStaffSalaryTab();
         }
-      }
-      if (e.key === STORAGE_KEYS.BANKS || e.key === STORAGE_KEYS.BRANCHES || e.key === null) {
-        populateBankBranchSelects();
-        renderAdminBanksTab();
       }
       if (e.key === STORAGE_KEYS.AGENTS || e.key === STORAGE_KEYS.ENTRIES || e.key === STORAGE_KEYS.PAYMENTS || e.key === null) {
         refreshAllViews();

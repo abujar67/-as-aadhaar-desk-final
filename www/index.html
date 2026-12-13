@@ -13,16 +13,14 @@
     <!-- Top Header -->
     <header class="app-header">
       <div class="brand-wrap">
-        <img id="brandLogo" style="cursor: pointer;" src="A.S.jpg" alt="AS" class="brand-logo" onerror="this.style.display='none'" />
+        <button id="brandAction" class="brand-action" type="button" aria-label="Open Admin">
+          <img id="brandLogo" src="A.S.jpg" alt="AS" class="brand-logo" />
+          <span id="staffAvatarInitials" class="staff-avatar-initials hidden" aria-hidden="true"></span>
+        </button>
         <div class="brand-text">
           <h1>AS INFOTECH</h1>
           <p id="headerBranch">AADHAAR DATA ENTRY PORTAL</p>
         </div>
-      </div>
-      <div class="header-actions">
-        <span id="headerStaffBadge" class="staff-badge hidden"></span>
-        <button id="openAdminBtn" class="btn-header" type="button">Admin</button>
-        <button id="logoutBtn" class="btn-header btn-logout hidden" type="button">Logout</button>
       </div>
     </header>
 
@@ -34,12 +32,12 @@
       <div class="card login-card">
         <div class="card-header">
           <h2>Staff Login</h2>
-          <p class="subtitle">Sign in with your Staff ID &amp; PIN</p>
+          <p class="subtitle">Sign in with your mobile number &amp; PIN</p>
         </div>
         <form id="loginForm" autocomplete="off">
           <div class="form-group">
-            <label for="loginStaffId">Staff ID</label>
-            <input type="text" id="loginStaffId" placeholder="Enter Staff ID" required />
+            <label for="loginMobileNumber">Mobile Number</label>
+            <input type="tel" id="loginMobileNumber" inputmode="tel" autocomplete="username" placeholder="Enter mobile number" required />
           </div>
           <div class="form-group">
             <label for="loginPin">PIN</label>
@@ -510,7 +508,6 @@
       <div class="admin-tabs">
         <button type="button" class="admin-tab-btn active" data-admintab="staff">Staff</button>
         <button type="button" class="admin-tab-btn" data-admintab="salary">Staff Salary</button>
-        <button type="button" class="admin-tab-btn" data-admintab="banks">Banks &amp; Branches</button>
         <button type="button" class="admin-tab-btn" data-admintab="rates">Agent Rates</button>
       </div>
 
@@ -525,26 +522,18 @@
               <input type="text" id="staffNameInput" placeholder="Full Name" required />
             </div>
             <div class="form-group">
-              <label for="staffIdInput">Staff ID *</label>
-              <input type="text" id="staffIdInput" placeholder="Unique Staff ID" required />
+              <label for="staffMobileNumberInput">Mobile Number *</label>
+              <input type="tel" id="staffMobileNumberInput" inputmode="tel" placeholder="Unique login mobile number" required />
             </div>
           </div>
           <div class="form-row-2">
             <div class="form-group">
-              <label for="staffBankSelect">Bank Name *</label>
-              <select id="staffBankSelect" required></select>
-              <div class="inline-add">
-                <input type="text" id="inlineNewBank" placeholder="Or add new bank" />
-                <button type="button" id="inlineAddBankBtn" class="btn btn-outline btn-xs">+Add</button>
-              </div>
+              <label for="staffBankNameInput">Bank Name *</label>
+              <input type="text" id="staffBankNameInput" placeholder="Enter bank name" required />
             </div>
             <div class="form-group">
-              <label for="staffBranchSelect">Branch Name *</label>
-              <select id="staffBranchSelect" required></select>
-              <div class="inline-add">
-                <input type="text" id="inlineNewBranch" placeholder="Or add new branch" />
-                <button type="button" id="inlineAddBranchBtn" class="btn btn-outline btn-xs">+Add</button>
-              </div>
+              <label for="staffBranchNameInput">Branch Name *</label>
+              <input type="text" id="staffBranchNameInput" placeholder="Enter branch name" required />
             </div>
           </div>
           <div class="form-row-2">
@@ -559,6 +548,13 @@
                 <option value="Blocked">Blocked</option>
               </select>
             </div>
+          </div>
+          <div class="form-group">
+            <label for="staffPhotoInput">Staff Photo <span class="hint">(optional)</span></label>
+            <input type="file" id="staffPhotoInput" accept="image/*" />
+            <input type="hidden" id="staffPhotoData" />
+            <img id="staffPhotoPreview" class="staff-photo-preview hidden" alt="Staff photo preview" />
+            <span id="staffPhotoHint" class="hint">A compressed photo is saved with the staff profile.</span>
           </div>
           <div id="adminStaffError" class="error-msg hidden"></div>
           <div class="form-actions-row">
@@ -626,26 +622,6 @@
           <button type="button" id="downloadSalaryPdfBtn" class="btn btn-primary btn-sm">Download PDF</button>
         </div>
         <div id="salarySlipCapture" class="salary-slip"></div>
-      </div>
-
-      <!-- Admin Tab 2: Banks & Branches -->
-      <div id="adminTabBanks" class="admin-tab-content hidden">
-        <div class="admin-form-box">
-          <h4>Manage Banks</h4>
-          <div class="inline-add">
-            <input type="text" id="newBankInput" placeholder="Enter new bank name" />
-            <button type="button" id="addBankBtn" class="btn btn-primary btn-sm">Add Bank</button>
-          </div>
-          <div id="adminBankList" class="tag-list"></div>
-        </div>
-        <div class="admin-form-box">
-          <h4>Manage Branches</h4>
-          <div class="inline-add">
-            <input type="text" id="newBranchInput" placeholder="Enter new branch name" />
-            <button type="button" id="addBranchBtn" class="btn btn-primary btn-sm">Add Branch</button>
-          </div>
-          <div id="adminBranchList" class="tag-list"></div>
-        </div>
       </div>
 
       <!-- Admin Tab 3: Agent Rates (Admin Only) -->
