@@ -1324,7 +1324,36 @@
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
 
-    document.getElementById("openAdminBtn").addEventListener("click", openAdminPinModal);
+  const openAdminBtn = document.getElementById("openAdminBtn");
+if (openAdminBtn) {
+  openAdminBtn.addEventListener("click", openAdminPinModal);
+}
+
+const brandLogo = document.getElementById("brandLogo");
+if (brandLogo) {
+  let logoTapCount = 0;
+  let logoTapTimer = null;
+
+  brandLogo.addEventListener("click", () => {
+    logoTapCount += 1;
+
+    if (!logoTapTimer) {
+      logoTapTimer = setTimeout(() => {
+        logoTapCount = 0;
+        logoTapTimer = null;
+      }, 2500); // ২.৫ সেকেন্ডের মধ্যে ৫ বার ট্যাপ করলে খুলবে
+    }
+
+    if (logoTapCount >= 5) {
+      logoTapCount = 0;
+      if (logoTapTimer) {
+        clearTimeout(logoTapTimer);
+        logoTapTimer = null;
+      }
+      openAdminPinModal();
+    }
+  });
+
     document.getElementById("closeAdminPinBtn").addEventListener("click", () => {
       document.getElementById("adminPinModal").classList.add("hidden");
     });
