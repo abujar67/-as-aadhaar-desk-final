@@ -238,6 +238,52 @@
           <h3 class="form-title">Payment History</h3>
           <div id="paymentHistoryList" class="entries-list"></div>
         </div>
+    </section>
+
+    <footer id="deskSyncFooter" class="desk-sync-footer">
+      <div class="sync-status-row">
+        <span class="sync-pill sync-pill-synced">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path fill="currentColor" d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-3.5-3.5 1.41-1.41L10 14.17l4.59-4.59L16 11l-6 6z"/>
+          </svg>
+          Synced: <strong id="syncedCount">0</strong>
+        </span>
+
+        <span class="sync-pill sync-pill-unuploaded">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path fill="currentColor" d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+          </svg>
+          Unuploaded: <strong id="unuploadedCount">0</strong>
+        </span>
+
+        <button type="button" id="syncNowBtn" class="btn btn-sm btn-primary sync-now-btn">
+          Sync Now
+        </button>
+      </div>
+
+      <div class="desk-meta-chips">
+        <span class="desk-meta-chip desk-founder-chip">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path fill="currentColor" d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+          </svg>
+          <span>Founder: <strong>Dulcis Puer Rex</strong></span>
+        </span>
+
+        <a
+          id="whatsappContactLink"
+          class="desk-meta-chip desk-whatsapp-chip"
+          href="https://wa.me/919144607467"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.82 14.02c-.24.68-1.4 1.3-1.92 1.38-.49.08-1.12.11-1.81-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.15-.19-1.18-1.57-1.18-2.99s.75-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.83 2.02.9 2.17.08.15.13.32.03.52-.1.19-.15.32-.3.49-.15.17-.31.38-.45.51-.15.15-.3.31-.13.6.17.29.77 1.27 1.65 2.05 1.13 1.01 2.09 1.32 2.38 1.47.29.15.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.66-.15.27.1 1.7.8 1.99.95.29.15.49.22.56.34.07.12.07.7-.17 1.38z"/>
+          </svg>
+          <span>9144607467</span>
+        </a>
+      </div>
+    </footer>
+  </main>
       </section>
     </main>
 
