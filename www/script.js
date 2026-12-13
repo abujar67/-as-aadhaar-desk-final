@@ -1290,7 +1290,7 @@
     });
 
     document.querySelectorAll(".chips-group .chip-btn").forEach((chip) => {
-      chip.addEventListener("click", () => chip.classList.toggle("selected"));
+      chip.addEventListener("click", () =>{ const g = chip.closest(".chips-group"); if (g) g.querySelectorAll(".chip-btn").forEach((c) => c.classList.remove("selected")); chip.classList.add("selected"); }); //  chip.classList.toggle("selected"));
     });
 
     document.querySelectorAll("#agentStatusGroup .status-btn").forEach((btn) => {
