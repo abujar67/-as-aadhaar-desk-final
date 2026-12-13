@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AS Aadhaar Desk</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="brand-text">
+        <h1>UNION BANK OF INDIA</h1>
+        <p id="headerBranch">SURI BRANCH</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="logoutBtn" class="logout-btn hidden">Logout</button>
+        <img src="aadhaar.webp" alt="Aadhaar Logo" id="aadhaarLogo" class="locked-logo-img" title="AS Aadhaar Desk" />
+      </div>
+    </header>
+
+    <!-- LOGIN SCREEN -->
+    <section id="loginScreen" class="card login-card">
+      <h2 class="section-title">Staff Login</h2>
+      <p class="section-subtitle">Enter your Staff ID to auto-load your profile and open desk</p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="staffIdInput">Staff ID *</label>
+          <input type="text" id="staffIdInput" placeholder="e.g. AS101" autocomplete="off" required />
+        </div>
+
+        <div id="staffPreviewBox" class="staff-preview hidden">
+          <div class="preview-row">
+            <span class="preview-label">Staff Name</span>
+            <span id="previewStaffName" class="preview-value">-</span>
+          </div>
+          <div class="preview-row">
+            <span class="preview-label">Branch</span>
+            <span id="previewStaffBranch" class="preview-value">-</span>
+          </div>
+          <div class="preview-row">
+            <span class="preview-label">Status</span>
+            <span id="previewStaffStatus" class="preview-badge">Active</span>
+          </div>
+        </div>
+
+        <button type="submit" id="loginBtn" class="btn-submit">Login &amp; Open Desk</button>
+        <p id="loginError" class="status-msg error"></p>
+      </form>
+
+      <div class="admin-trigger-row">
+        <button type="button" id="openAdminBtn" class="admin-link-btn">Admin</button>
+      </div>
+    </section>
+
+    <!-- MAIN ENTRY SCREEN -->
+    <section id="entryScreen" class="card hidden">
+      <div class="staff-badge">
+        <div>
+          <strong id="staffBadgeName">Staff Name</strong>
+          <span id="staffBadgeMeta" class="staff-meta">ID: - | Branch: -</span>
+        </div>
+        <span id="todayDateDisplay" class="date-pill">-</span>
+      </div>
+
+      <div class="mode-tabs" id="modeTabs">
+        <button type="button" class="mode-tab active" data-mode="Agent">Agent</button>
+        <button type="button" class="mode-tab" data-mode="Bank">Bank</button>
+        <button type="button" class="mode-tab" data-mode="BGL">BGL</button>
+      </div>
+
+      <form id="entryForm">
+        <div class="form-group" id="agentNameBox">
+          <label for="agentName">Agent Name *</label>
+          <input type="text" id="agentName" placeholder="Enter agent name" />
+        </div>
+
+        <div class="form-group hidden" id="bankBox">
+          <label for="bankName">Bank Name *</label>
+          <input type="text" id="bankName" value="Union Bank of India" placeholder="Enter bank name" />
+        </div>
+
+        <div class="form-group hidden" id="bglBox">
+          <label for="slipFile">Upload BGL Slip *</label>
+          <input type="file" id="slipFile" accept="image/*,.pdf" />
+          <div id="slipPreview" class="slip-preview">No file selected</div>
+        </div>
+
+        <div class="form-group">
+          <label>Work Type *</label>
+          <div class="chips" id="workChips">
+            <button type="button" class="chip" data-work="New Enrolment">New Enrolment</button>
+            <button type="button" class="chip" data-work="Biometric Update">Biometric Update</button>
+            <button type="button" class="chip" data-work="Demographic Update">Demographic Update</button>
+            <button type="button" class="chip" data-work="Mobile / Email Update">Mobile / Email Update</button>
+            <button type="button" class="chip" data-work="Document Update">Document Update</button>
+            <button type="button" class="chip" data-work="Other">Other</button>
+          </div>
+        </div>
+
+        <div class="form-group hidden" id="workOtherBox">
+          <label for="workOtherInput">Specify Other Work *</label>
+          <input type="text" id="workOtherInput" placeholder="Enter work details" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="totalWork">Total Work *</label>
+            <input type="number" id="totalWork" min="1" placeholder="e.g. 12" required />
+          </div>
+          <div class="form-group">
+            <label for="totalCash">Total Cash (&#8377;)</label>
+            <input type="number" id="totalCash" min="0" placeholder="e.g. 600" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="remarks">Remarks</label>
+          <textarea id="remarks" rows="2" placeholder="Optional notes..."></textarea>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-submit">Submit Entry</button>
+        <p id="statusMsg" class="status-msg"></p>
+      </form>
+
+      <div class="queue-bar">
+        <span>Synced: <strong id="syncedCount">0</strong> | Pending Queue: <strong id="queueCount">0</strong></span>
+        <button type="button" id="syncNowBtn" class="btn-sync hidden">Sync Queue</button>
+      </div>
+    </section>
+
+    <!-- ADMIN PIN MODAL -->
+    <div id="adminPinModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Admin Verification</h3>
+          <button type="button" id="closePinModalBtn" class="modal-close">&times;</button>
+        </div>
+        <form id="adminPinForm">
+          <div class="form-group">
+            <label for="adminPinInput">Enter Admin PIN</label>
+            <input type="password" id="adminPinInput" placeholder="Enter 6-digit PIN" maxlength="10" autocomplete="off" required />
+          </div>
+          <button type="submit" id="verifyPinBtn" class="btn-submit">Unlock Admin Panel</button>
+          <p id="pinError" class="status-msg error"></p>
+        </form>
+      </div>
+    </div>
+
+    <!-- SECRET ADMIN PANEL MODAL -->
+    <div id="adminPanelModal" class="modal-overlay hidden">
+      <div class="modal-card modal-large">
+        <div class="modal-header">
+          <h3>Admin Panel — Staff Management</h3>
+          <button type="button" id="closeAdminPanelBtn" class="modal-close">&times;</button>
+        </div>
+
+        <form id="adminStaffForm" class="admin-form">
+          <input type="hidden" id="editOriginalId" value="" />
+          <div class="admin-form-grid">
+            <div class="form-group">
+              <label for="adminStaffId">Staff ID *</label>
+              <input type="text" id="adminStaffId" placeholder="e.g. AS101" autocomplete="off" required />
+            </div>
+            <div class="form-group">
+              <label for="adminStaffName">Staff Name *</label>
+              <input type="text" id="adminStaffName" placeholder="Full Name" required />
+            </div>
+            <div class="form-group">
+              <label for="adminStaffBranch">Branch *</label>
+              <input type="text" id="adminStaffBranch" placeholder="e.g. SURI BRANCH" value="SURI BRANCH" required />
+            </div>
+          </div>
+          <div class="admin-form-actions">
+            <button type="submit" id="saveStaffBtn" class="btn-submit">Add Staff</button>
+            <button type="button" id="cancelEditBtn" class="btn-secondary hidden">Cancel Edit</button>
+          </div>
+          <p id="adminFormMsg" class="status-msg"></p>
+        </form>
+
+        <div class="admin-list-header">
+          <h4>Registered Staff (<span id="staffCount">0</span>)</h4>
+        </div>
+        <div id="adminStaffList" class="admin-staff-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
