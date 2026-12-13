@@ -1551,6 +1551,34 @@ input[type="file"]::file-selector-button {
   justify-content: space-between;
 }
 
+.desk-sync-footer .sync-status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.desk-sync-footer .sync-pill {
+  min-height: 28px;
+  padding: 4px 6px;
+  gap: 4px;
+  font-size: 0.64rem;
+  white-space: nowrap;
+}
+
+.desk-sync-footer .sync-pill .ui-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.desk-sync-footer .sync-now-btn {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 5px 8px;
+  font-size: 0.7rem;
+}
+
 .sync-pill,
 .desk-meta-chip {
   display: inline-flex;
@@ -1590,6 +1618,11 @@ input[type="file"]::file-selector-button {
 
 .desk-meta-chip strong {
   color: #445a76;
+}
+
+#tabEntry > .page-heading,
+#tabEntry > #entryCounters {
+  display: none;
 }
 
 .modal-overlay {
