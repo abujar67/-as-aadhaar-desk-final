@@ -6,8 +6,8 @@ const STAFF_DB_KEY = "as_aadhaar_staff_directory";
 const ADMIN_PIN = "342939";
 
 const DEFAULT_STAFF_LIST = [
-  { id: "AS101", name: "Staff Member 1", branch: "SURI BRANCH", blocked: false },
-  { id: "AS102", name: "Staff Member 2", branch: "SURI BRANCH", blocked: false }
+  { id: "AS101", name: "Staff Member 1", bank: "Union Bank of India", branch: "SURI BRANCH", blocked: false },
+  { id: "AS102", name: "Staff Member 2", bank: "Union Bank of India", branch: "SURI BRANCH", blocked: false }
 ];
 
 // DOM Elements
@@ -21,39 +21,41 @@ const loginForm = document.getElementById("loginForm");
 const staffIdInput = document.getElementById("staffIdInput");
 const staffPreviewBox = document.getElementById("staffPreviewBox");
 const previewStaffName = document.getElementById("previewStaffName");
+const previewStaffBank = document.getElementById("previewStaffBank");
 const previewStaffBranch = document.getElementById("previewStaffBranch");
 const previewStaffStatus = document.getElementById("previewStaffStatus");
+const loginBtn = document.getElementById("loginBtn");
 const loginError = document.getElementById("loginError");
-const openAdminBtn = document.getElementById("openAdminBtn");
 
 const staffBadgeName = document.getElementById("staffBadgeName");
 const staffBadgeMeta = document.getElementById("staffBadgeMeta");
 const todayDateDisplay = document.getElementById("todayDateDisplay");
 
 const modeTabs = document.querySelectorAll(".mode-tab");
+const entryForm = document.getElementById("entryForm");
 const agentNameBox = document.getElementById("agentNameBox");
-const bankBox = document.getElementById("bankBox");
-const bglBox = document.getElementById("bglBox");
 const agentNameInput = document.getElementById("agentName");
+const bankBox = document.getElementById("bankBox");
 const bankNameInput = document.getElementById("bankName");
+const bglBox = document.getElementById("bglBox");
 const slipFileInput = document.getElementById("slipFile");
 const slipPreview = document.getElementById("slipPreview");
 
-const workChips = document.querySelectorAll(".chip");
+const workChips = document.querySelectorAll("#workChips .chip");
 const workOtherBox = document.getElementById("workOtherBox");
 const workOtherInput = document.getElementById("workOtherInput");
 const totalWorkInput = document.getElementById("totalWork");
 const totalCashInput = document.getElementById("totalCash");
 const remarksInput = document.getElementById("remarks");
-const entryForm = document.getElementById("entryForm");
 const submitBtn = document.getElementById("submitBtn");
 const statusMsg = document.getElementById("statusMsg");
 
-const queueCountEl = document.getElementById("queueCount");
 const syncedCountEl = document.getElementById("syncedCount");
+const queueCountEl = document.getElementById("queueCount");
 const syncNowBtn = document.getElementById("syncNowBtn");
 
-// Admin Modals
+// Admin DOM
+const openAdminBtn = document.getElementById("openAdminBtn");
 const adminPinModal = document.getElementById("adminPinModal");
 const closePinModalBtn = document.getElementById("closePinModalBtn");
 const adminPinForm = document.getElementById("adminPinForm");
@@ -63,25 +65,24 @@ const pinError = document.getElementById("pinError");
 const adminPanelModal = document.getElementById("adminPanelModal");
 const closeAdminPanelBtn = document.getElementById("closeAdminPanelBtn");
 const adminStaffForm = document.getElementById("adminStaffForm");
-const editOriginalIdInput = document.getElementById("editOriginalId");
-const adminStaffIdInput = document.getElementById("adminStaffId");
-const adminStaffNameInput = document.getElementById("adminStaffName");
-const adminStaffBranchInput = document.getElementById("adminStaffBranch");
+const editOriginalId = document.getElementById("editOriginalId");
+const adminStaffId = document.getElementById("adminStaffId");
+const adminStaffName = document.getElementById("adminStaffName");
+const adminStaffBank = document.getElementById("adminStaffBank");
+const adminStaffBranch = document.getElementById("adminStaffBranch");
 const saveStaffBtn = document.getElementById("saveStaffBtn");
 const cancelEditBtn = document.getElementById("cancelEditBtn");
 const adminFormMsg = document.getElementById("adminFormMsg");
 const staffCountEl = document.getElementById("staffCount");
-const adminStaffListEl = document.getElementById("adminStaffList");
+const adminStaffList = document.getElementById("adminStaffList");
+const quickPickBtns = document.querySelectorAll(".quick-pick-btn");
 
 let currentMode = "Agent";
-let selectedWorkTypes = [];
 let bglSlipData = "";
 let bglSlipName = "";
-let logoTapCount = 0;
-let logoTapTimer = null;
 
-// --- STAFF DIRECTORY HELPERS ---
-function getStaffList() {
+// Staff Directory Helpers
+function getStaffDirectory() {
   try {
     const raw = localStorage.getItem(STAFF_DB_KEY);
     if (!raw) {
@@ -89,141 +90,187 @@ function getStaffList() {
       return [...DEFAULT_STAFF_LIST];
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [...DEFAULT_STAFF_LIST];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.map((s) => ({
+        ...s,
+        bank: s.bank || "Union Bank of India",
+        branch: s.branch || "SURI BRANCH",
+        blocked: Boolean(s.blocked)
+      }));
+    }
+    return [...DEFAULT_STAFF_LIST];
   } catch {
     return [...DEFAULT_STAFF_LIST];
   }
 }
 
-function saveStaffList(list) {
+function saveStaffDirectory(list) {
   localStorage.setItem(STAFF_DB_KEY, JSON.stringify(list));
 }
 
 function findStaffById(id) {
   const cleanId = (id || "").trim().toUpperCase();
   if (!cleanId) return null;
-  return getStaffList().find((s) => s.id.toUpperCase() === cleanId) || null;
+  const list = getStaffDirectory();
+  return list.find((s) => s.id.toUpperCase() === cleanId) || null;
 }
 
-// --- LOGIN & SESSION ---
-function updateStaffPreview() {
-  loginError.textContent = "";
-  const staff = findStaffById(staffIdInput.value);
-  if (!staff) {
-    staffPreviewBox.classList.add("hidden");
-    return;
+// Session Helpers
+function getSession() {
+  try {
+    const raw = localStorage.getItem(STAFF_SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
   }
-  previewStaffName.textContent = staff.name;
-  previewStaffBranch.textContent = staff.branch || "SURI BRANCH";
-  if (staff.blocked) {
-    previewStaffStatus.textContent = "Blocked";
-    previewStaffStatus.className = "preview-badge blocked";
-  } else {
-    previewStaffStatus.textContent = "Active";
-    previewStaffStatus.className = "preview-badge active";
-  }
-  staffPreviewBox.classList.remove("hidden");
 }
 
-staffIdInput.addEventListener("input", updateStaffPreview);
+function saveSession(session) {
+  localStorage.setItem(STAFF_SESSION_KEY, JSON.stringify(session));
+}
 
-function applySession(session) {
-  staffBadgeName.textContent = session.staffName;
-  staffBadgeMeta.textContent = `ID: ${session.staffId} | Branch: ${session.branch}`;
-  headerBranch.textContent = session.branch || "SURI BRANCH";
-  todayDateDisplay.textContent = new Date().toLocaleDateString("en-IN", {
+function clearSession() {
+  localStorage.removeItem(STAFF_SESSION_KEY);
+}
+
+function formatTodayDate() {
+  const now = new Date();
+  return now.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric"
   });
+}
+
+function applySession(session) {
+  if (!session) {
+    headerBranch.textContent = "AADHAAR DATA ENTRY PORTAL";
+    loginScreen.classList.remove("hidden");
+    entryScreen.classList.add("hidden");
+    logoutBtn.classList.add("hidden");
+    return;
+  }
+
+  const bank = session.bank || "Union Bank of India";
+  const branch = session.branch || "SURI BRANCH";
+
+  headerBranch.textContent = "AADHAAR DATA ENTRY PORTAL";
+  staffBadgeName.textContent = session.staffName;
+  staffBadgeMeta.textContent = `ID: ${session.staffId} | Bank: ${bank} | Branch: ${branch}`;
+  todayDateDisplay.textContent = formatTodayDate();
+  bankNameInput.value = bank;
+
   loginScreen.classList.add("hidden");
   entryScreen.classList.remove("hidden");
   logoutBtn.classList.remove("hidden");
-  updateQueueUI();
 }
 
-function logoutStaff() {
-  localStorage.removeItem(STAFF_SESSION_KEY);
-  entryScreen.classList.add("hidden");
-  loginScreen.classList.remove("hidden");
-  logoutBtn.classList.add("hidden");
-  headerBranch.textContent = "SURI BRANCH";
-  staffIdInput.value = "";
-  staffPreviewBox.classList.add("hidden");
+// Login Preview & Submit
+function updateStaffPreview() {
+  const staff = findStaffById(staffIdInput.value);
   loginError.textContent = "";
+
+  if (!staff) {
+    staffPreviewBox.classList.add("hidden");
+    previewStaffName.textContent = "-";
+    previewStaffBank.textContent = "-";
+    previewStaffBranch.textContent = "-";
+    previewStaffStatus.textContent = "-";
+    previewStaffStatus.className = "preview-badge";
+    loginBtn.disabled = false;
+    return;
+  }
+
+  staffPreviewBox.classList.remove("hidden");
+  previewStaffName.textContent = staff.name;
+  previewStaffBank.textContent = staff.bank || "Union Bank of India";
+  previewStaffBranch.textContent = staff.branch || "SURI BRANCH";
+
+  if (staff.blocked) {
+    previewStaffStatus.textContent = "Blocked";
+    previewStaffStatus.className = "preview-badge blocked";
+    loginBtn.disabled = true;
+    loginError.textContent = "This Staff ID is blocked. Please contact Admin.";
+  } else {
+    previewStaffStatus.textContent = "Active";
+    previewStaffStatus.className = "preview-badge active";
+    loginBtn.disabled = false;
+  }
 }
+
+staffIdInput.addEventListener("input", updateStaffPreview);
 
 loginForm.addEventListener("submit", (e) => {
   e.preventDefault();
   loginError.textContent = "";
-  const idVal = staffIdInput.value.trim().toUpperCase();
-  if (!idVal) {
+
+  const cleanId = staffIdInput.value.trim().toUpperCase();
+  if (!cleanId) {
     loginError.textContent = "Please enter your Staff ID.";
     return;
   }
-  const staff = findStaffById(idVal);
+
+  const staff = findStaffById(cleanId);
   if (!staff) {
-    loginError.textContent = "Invalid Staff ID. Please check or contact Admin.";
+    loginError.textContent = "Staff ID not found. Please contact Admin.";
     return;
   }
+
   if (staff.blocked) {
-    loginError.textContent = "Access Denied: This Staff ID is blocked. Contact Admin.";
+    loginError.textContent = "This Staff ID is blocked. Login not allowed.";
     return;
   }
+
   const session = {
     staffId: staff.id,
     staffName: staff.name,
-    branch: staff.branch || "SURI BRANCH",
-    loginTime: new Date().toISOString()
+    bank: staff.bank || "Union Bank of India",
+    branch: staff.branch || "SURI BRANCH"
   };
-  localStorage.setItem(STAFF_SESSION_KEY, JSON.stringify(session));
+
+  saveSession(session);
   applySession(session);
+  staffIdInput.value = "";
+  updateStaffPreview();
 });
 
-logoutBtn.addEventListener("click", logoutStaff);
+logoutBtn.addEventListener("click", () => {
+  clearSession();
+  applySession(null);
+});
 
-// Restore session on load
-(function restoreSession() {
-  getStaffList();
-  try {
-    const raw = localStorage.getItem(STAFF_SESSION_KEY);
-    if (!raw) return;
-    const session = JSON.parse(raw);
-    const staff = findStaffById(session.staffId);
-    if (!staff || staff.blocked) {
-      localStorage.removeItem(STAFF_SESSION_KEY);
-      return;
-    }
-    session.staffName = staff.name;
-    session.branch = staff.branch || "SURI BRANCH";
-    localStorage.setItem(STAFF_SESSION_KEY, JSON.stringify(session));
-    applySession(session);
-  } catch {
-    localStorage.removeItem(STAFF_SESSION_KEY);
-  }
-})();
+// Quick Picks in Admin Panel
+function syncQuickPickHighlights() {
+  quickPickBtns.forEach((btn) => {
+    const targetInput = document.getElementById(btn.dataset.target);
+    if (!targetInput) return;
+    const isMatch = targetInput.value.trim().toUpperCase() === btn.dataset.value.trim().toUpperCase();
+    btn.classList.toggle("active", isMatch);
+  });
+}
 
-// --- SECRET ADMIN PANEL ---
+quickPickBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const targetInput = document.getElementById(btn.dataset.target);
+    if (!targetInput) return;
+    targetInput.value = btn.dataset.value;
+    syncQuickPickHighlights();
+  });
+});
+
+adminStaffBank.addEventListener("input", syncQuickPickHighlights);
+adminStaffBranch.addEventListener("input", syncQuickPickHighlights);
+
+// Admin Modals & Staff Management
 function openPinModal() {
   adminPinInput.value = "";
   pinError.textContent = "";
   adminPinModal.classList.remove("hidden");
-  setTimeout(() => adminPinInput.focus(), 50);
+  adminPinInput.focus();
 }
 
 openAdminBtn.addEventListener("click", openPinModal);
-
-aadhaarLogo.addEventListener("click", () => {
-  logoTapCount += 1;
-  clearTimeout(logoTapTimer);
-  logoTapTimer = setTimeout(() => {
-    logoTapCount = 0;
-  }, 2500);
-  if (logoTapCount >= 5) {
-    logoTapCount = 0;
-    openPinModal();
-  }
-});
+aadhaarLogo.addEventListener("dblclick", openPinModal);
 
 closePinModalBtn.addEventListener("click", () => {
   adminPinModal.classList.add("hidden");
@@ -231,165 +278,172 @@ closePinModalBtn.addEventListener("click", () => {
 
 adminPinForm.addEventListener("submit", (e) => {
   e.preventDefault();
-  const pin = adminPinInput.value.trim();
-  if (pin !== ADMIN_PIN) {
+  if (adminPinInput.value.trim() === ADMIN_PIN) {
+    adminPinModal.classList.add("hidden");
+    resetAdminForm();
+    renderAdminStaffList();
+    adminPanelModal.classList.remove("hidden");
+  } else {
     pinError.textContent = "Invalid Admin PIN.";
-    return;
   }
-  adminPinModal.classList.add("hidden");
-  openAdminPanel();
 });
-
-function openAdminPanel() {
-  resetAdminForm();
-  renderAdminStaffList();
-  adminPanelModal.classList.remove("hidden");
-}
 
 closeAdminPanelBtn.addEventListener("click", () => {
   adminPanelModal.classList.add("hidden");
-  updateStaffPreview();
 });
 
 function resetAdminForm() {
-  editOriginalIdInput.value = "";
-  adminStaffIdInput.value = "";
-  adminStaffNameInput.value = "";
-  adminStaffBranchInput.value = "SURI BRANCH";
+  editOriginalId.value = "";
+  adminStaffId.value = "";
+  adminStaffName.value = "";
+  adminStaffBank.value = "";
+  adminStaffBranch.value = "";
   saveStaffBtn.textContent = "Add Staff";
   cancelEditBtn.classList.add("hidden");
   adminFormMsg.textContent = "";
   adminFormMsg.className = "status-msg";
+  syncQuickPickHighlights();
 }
 
 cancelEditBtn.addEventListener("click", resetAdminForm);
 
 adminStaffForm.addEventListener("submit", (e) => {
   e.preventDefault();
-  const originalId = editOriginalIdInput.value.trim().toUpperCase();
-  const newId = adminStaffIdInput.value.trim().toUpperCase();
-  const newName = adminStaffNameInput.value.trim();
-  const newBranch = adminStaffBranchInput.value.trim() || "SURI BRANCH";
+  const id = adminStaffId.value.trim().toUpperCase();
+  const name = adminStaffName.value.trim();
+  const bank = adminStaffBank.value.trim();
+  const branch = adminStaffBranch.value.trim();
+  const originalId = editOriginalId.value.trim().toUpperCase();
 
-  if (!newId || !newName) {
-    adminFormMsg.textContent = "Staff ID and Name are required.";
+  if (!id || !name || !bank || !branch) {
+    adminFormMsg.textContent = "Please fill Staff ID, Name, Bank Name, and Branch Name.";
     adminFormMsg.className = "status-msg error";
     return;
   }
 
-  const list = getStaffList();
+  const list = getStaffDirectory();
 
   if (originalId) {
-    if (newId !== originalId && list.some((s) => s.id.toUpperCase() === newId)) {
-      adminFormMsg.textContent = "Another staff already has this ID.";
+    const duplicate = list.find((s) => s.id.toUpperCase() === id && s.id.toUpperCase() !== originalId);
+    if (duplicate) {
+      adminFormMsg.textContent = `Staff ID ${id} already exists.`;
       adminFormMsg.className = "status-msg error";
       return;
     }
+
     const idx = list.findIndex((s) => s.id.toUpperCase() === originalId);
     if (idx !== -1) {
-      list[idx] = { ...list[idx], id: newId, name: newName, branch: newBranch };
-      saveStaffList(list);
-      // Sync active session if editing currently logged-in staff
-      const rawSession = localStorage.getItem(STAFF_SESSION_KEY);
-      if (rawSession) {
-        const sess = JSON.parse(rawSession);
-        if (sess.staffId.toUpperCase() === originalId) {
-          sess.staffId = newId;
-          sess.staffName = newName;
-          sess.branch = newBranch;
-          localStorage.setItem(STAFF_SESSION_KEY, JSON.stringify(sess));
-          applySession(sess);
-        }
+      list[idx] = { ...list[idx], id, name, bank, branch };
+      saveStaffDirectory(list);
+
+      const sess = getSession();
+      if (sess && sess.staffId.toUpperCase() === originalId) {
+        sess.staffId = id;
+        sess.staffName = name;
+        sess.bank = bank;
+        sess.branch = branch;
+        saveSession(sess);
+        applySession(sess);
       }
-      resetAdminForm();
-      adminFormMsg.textContent = "Staff updated successfully.";
+
+      adminFormMsg.textContent = "Staff updated successfully!";
       adminFormMsg.className = "status-msg success";
+      resetAdminForm();
+      renderAdminStaffList();
     }
   } else {
-    if (list.some((s) => s.id.toUpperCase() === newId)) {
-      adminFormMsg.textContent = "Staff ID already exists.";
+    if (list.some((s) => s.id.toUpperCase() === id)) {
+      adminFormMsg.textContent = `Staff ID ${id} already exists.`;
       adminFormMsg.className = "status-msg error";
       return;
     }
-    list.push({ id: newId, name: newName, branch: newBranch, blocked: false });
-    saveStaffList(list);
-    resetAdminForm();
-    adminFormMsg.textContent = "Staff added successfully.";
-    adminFormMsg.className = "status-msg success";
-  }
 
-  renderAdminStaffList();
+    list.push({ id, name, bank, branch, blocked: false });
+    saveStaffDirectory(list);
+    resetAdminForm();
+    adminFormMsg.textContent = "Staff added successfully!";
+    adminFormMsg.className = "status-msg success";
+    renderAdminStaffList();
+  }
 });
 
 function renderAdminStaffList() {
-  const list = getStaffList();
+  const list = getStaffDirectory();
   staffCountEl.textContent = list.length;
-  adminStaffListEl.innerHTML = "";
+  adminStaffList.innerHTML = "";
 
   if (list.length === 0) {
-    adminStaffListEl.innerHTML = "<p class='section-subtitle'>No staff registered.</p>";
+    adminStaffList.innerHTML = '<p class="empty-list">No staff found.</p>';
     return;
   }
 
   list.forEach((staff) => {
     const item = document.createElement("div");
-    item.className = `staff-item ${staff.blocked ? "is-blocked" : ""}`;
+    item.className = `staff-list-item ${staff.blocked ? "is-blocked" : ""}`;
 
     const info = document.createElement("div");
-    info.className = "staff-item-info";
+    info.className = "staff-list-info";
     info.innerHTML = `
-      <strong>${staff.id} — ${staff.name}</strong>
-      <small>${staff.branch} | ${staff.blocked ? "BLOCKED" : "Active"}</small>
+      <strong>${staff.name}</strong>
+      <span>ID: ${staff.id} &bull; ${staff.bank || "Union Bank of India"} &bull; ${staff.branch || "SURI BRANCH"}</span>
+      <span class="preview-badge ${staff.blocked ? "blocked" : "active"}">${staff.blocked ? "Blocked" : "Active"}</span>
     `;
 
     const actions = document.createElement("div");
-    actions.className = "staff-item-actions";
+    actions.className = "staff-list-actions";
 
     const editBtn = document.createElement("button");
     editBtn.type = "button";
-    editBtn.className = "btn-sm btn-edit";
+    editBtn.className = "btn-mini btn-edit";
     editBtn.textContent = "Edit";
     editBtn.addEventListener("click", () => {
-      editOriginalIdInput.value = staff.id;
-      adminStaffIdInput.value = staff.id;
-      adminStaffNameInput.value = staff.name;
-      adminStaffBranchInput.value = staff.branch || "SURI BRANCH";
+      editOriginalId.value = staff.id;
+      adminStaffId.value = staff.id;
+      adminStaffName.value = staff.name;
+      adminStaffBank.value = staff.bank || "Union Bank of India";
+      adminStaffBranch.value = staff.branch || "SURI BRANCH";
       saveStaffBtn.textContent = "Update Staff";
       cancelEditBtn.classList.remove("hidden");
       adminFormMsg.textContent = "";
+      syncQuickPickHighlights();
     });
 
-    const blockBtn = document.createElement("button");
-    blockBtn.type = "button";
-    blockBtn.className = `btn-sm ${staff.blocked ? "btn-unblock" : "btn-block"}`;
-    blockBtn.textContent = staff.blocked ? "Unblock" : "Block";
-    blockBtn.addEventListener("click", () => {
-      const updated = getStaffList().map((s) =>
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = `btn-mini ${staff.blocked ? "btn-unblock" : "btn-block"}`;
+    toggleBtn.textContent = staff.blocked ? "Unblock" : "Block";
+    toggleBtn.addEventListener("click", () => {
+      const updated = getStaffDirectory().map((s) =>
         s.id.toUpperCase() === staff.id.toUpperCase() ? { ...s, blocked: !s.blocked } : s
       );
-      saveStaffList(updated);
+      saveStaffDirectory(updated);
+      const sess = getSession();
+      if (sess && sess.staffId.toUpperCase() === staff.id.toUpperCase() && !staff.blocked) {
+        clearSession();
+        applySession(null);
+      }
       renderAdminStaffList();
+      updateStaffPreview();
     });
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
-    delBtn.className = "btn-sm btn-delete";
+    delBtn.className = "btn-mini btn-delete";
     delBtn.textContent = "Delete";
     delBtn.addEventListener("click", () => {
-      const updated = getStaffList().filter(
-        (s) => s.id.toUpperCase() !== staff.id.toUpperCase()
-      );
-      saveStaffList(updated);
+      const updated = getStaffDirectory().filter((s) => s.id.toUpperCase() !== staff.id.toUpperCase());
+      saveStaffDirectory(updated);
       renderAdminStaffList();
+      updateStaffPreview();
     });
 
-    actions.append(editBtn, blockBtn, delBtn);
+    actions.append(editBtn, toggleBtn, delBtn);
     item.append(info, actions);
-    adminStaffListEl.appendChild(item);
+    adminStaffList.appendChild(item);
   });
 }
 
-// --- MODE & WORK TYPE CONTROLS ---
+// Mode Tabs (Agent / Bank / BGL)
 modeTabs.forEach((tab) => {
   tab.addEventListener("click", () => {
     modeTabs.forEach((t) => t.classList.remove("active"));
@@ -399,40 +453,45 @@ modeTabs.forEach((tab) => {
     agentNameBox.classList.toggle("hidden", currentMode !== "Agent");
     bankBox.classList.toggle("hidden", currentMode !== "Bank");
     bglBox.classList.toggle("hidden", currentMode !== "BGL");
+
+    if (currentMode === "Bank" && !bankNameInput.value.trim()) {
+      const sess = getSession();
+      bankNameInput.value = (sess && sess.bank) || "Union Bank of India";
+    }
   });
 });
 
+// BGL Slip Upload
 slipFileInput.addEventListener("change", () => {
-  const file = slipFileInput.files[0];
+  const file = slipFileInput.files && slipFileInput.files[0];
   if (!file) {
     bglSlipData = "";
     bglSlipName = "";
     slipPreview.textContent = "No file selected";
     return;
   }
+
   bglSlipName = file.name;
-  slipPreview.textContent = `Selected: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+  slipPreview.textContent = `Selected: ${file.name}`;
+
   const reader = new FileReader();
   reader.onload = () => {
-    bglSlipData = reader.result;
+    bglSlipData = typeof reader.result === "string" ? reader.result : "";
   };
   reader.readAsDataURL(file);
 });
 
+// Work Type Chips
 workChips.forEach((chip) => {
   chip.addEventListener("click", () => {
-    const work = chip.dataset.work;
     chip.classList.toggle("active");
-    if (selectedWorkTypes.includes(work)) {
-      selectedWorkTypes = selectedWorkTypes.filter((w) => w !== work);
-    } else {
-      selectedWorkTypes.push(work);
+    if (chip.dataset.work === "Other") {
+      workOtherBox.classList.toggle("hidden", !chip.classList.contains("active"));
     }
-    workOtherBox.classList.toggle("hidden", !selectedWorkTypes.includes("Other"));
   });
 });
 
-// --- OFFLINE QUEUE & SUBMISSION ---
+// Offline Queue Helpers
 function getQueue() {
   try {
     return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
@@ -447,7 +506,7 @@ function saveQueue(q) {
 }
 
 function getSyncedCount() {
-  return parseInt(localStorage.getItem(SYNCED_KEY) || "0", 10);
+  return Number(localStorage.getItem(SYNCED_KEY) || 0);
 }
 
 function incrementSyncedCount() {
@@ -457,54 +516,38 @@ function incrementSyncedCount() {
 
 function updateQueueUI() {
   const q = getQueue();
-  queueCountEl.textContent = q.length;
   syncedCountEl.textContent = getSyncedCount();
+  queueCountEl.textContent = q.length;
   syncNowBtn.classList.toggle("hidden", q.length === 0);
 }
 
 async function sendToSheet(payload) {
-  if (!GOOGLE_SHEET_WEB_APP_URL || GOOGLE_SHEET_WEB_APP_URL === "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL") {
+  if (!GOOGLE_SHEET_WEB_APP_URL || GOOGLE_SHEET_WEB_APP_URL.includes("YOUR_GOOGLE_APPS_SCRIPT")) {
     return false;
   }
-  const res = await fetch(GOOGLE_SHEET_WEB_APP_URL, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-  return Boolean(res);
-}
 
-async function syncQueue() {
-  const q = getQueue();
-  if (q.length === 0 || !navigator.onLine) return;
-  const remaining = [];
-  for (const item of q) {
-    try {
-      const ok = await sendToSheet(item);
-      if (ok) {
-        incrementSyncedCount();
-      } else {
-        remaining.push(item);
-      }
-    } catch {
-      remaining.push(item);
-    }
+  try {
+    await fetch(GOOGLE_SHEET_WEB_APP_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    return true;
+  } catch {
+    return false;
   }
-  saveQueue(remaining);
 }
 
-syncNowBtn.addEventListener("click", syncQueue);
-window.addEventListener("online", syncQueue);
-
+// Entry Form Submit
 entryForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   statusMsg.textContent = "";
   statusMsg.className = "status-msg";
 
-  const session = JSON.parse(localStorage.getItem(STAFF_SESSION_KEY) || "null");
+  const session = getSession();
   if (!session) {
-    logoutStaff();
+    applySession(null);
     return;
   }
 
@@ -513,34 +556,42 @@ entryForm.addEventListener("submit", async (e) => {
     statusMsg.className = "status-msg error";
     return;
   }
+
   if (currentMode === "Bank" && !bankNameInput.value.trim()) {
     statusMsg.textContent = "Please enter Bank Name.";
     statusMsg.className = "status-msg error";
     return;
   }
+
   if (currentMode === "BGL" && !bglSlipName) {
     statusMsg.textContent = "Please upload BGL Slip.";
     statusMsg.className = "status-msg error";
     return;
   }
-  if (selectedWorkTypes.length === 0) {
+
+  const selectedChips = Array.from(workChips).filter((c) => c.classList.contains("active"));
+  if (selectedChips.length === 0) {
     statusMsg.textContent = "Please select at least one Work Type.";
     statusMsg.className = "status-msg error";
     return;
   }
-  if (selectedWorkTypes.includes("Other") && !workOtherInput.value.trim()) {
-    statusMsg.textContent = "Please specify Other work details.";
-    statusMsg.className = "status-msg error";
-    return;
-  }
 
-  const finalWorkTypes = selectedWorkTypes.map((w) =>
-    w === "Other" ? `Other: ${workOtherInput.value.trim()}` : w
-  );
+  const finalWorkTypes = selectedChips.map((c) => c.dataset.work);
+  if (finalWorkTypes.includes("Other")) {
+    const otherText = workOtherInput.value.trim();
+    if (!otherText) {
+      statusMsg.textContent = "Please specify Other Work details.";
+      statusMsg.className = "status-msg error";
+      return;
+    }
+    const idx = finalWorkTypes.indexOf("Other");
+    finalWorkTypes[idx] = `Other: ${otherText}`;
+  }
 
   const payload = {
     staffId: session.staffId,
     staffName: session.staffName,
+    staffBank: session.bank || "Union Bank of India",
     branch: session.branch,
     date: new Date().toISOString().split("T")[0],
     mode: currentMode,
@@ -579,22 +630,58 @@ entryForm.addEventListener("submit", async (e) => {
       statusMsg.textContent = "Offline: Entry saved to queue.";
       statusMsg.className = "status-msg success";
     }
+
     entryForm.reset();
-    bankNameInput.value = "Union Bank of India";
-    slipPreview.textContent = "No file selected";
+    bankNameInput.value = session.bank || "Union Bank of India";
     bglSlipData = "";
     bglSlipName = "";
-    selectedWorkTypes = [];
+    slipPreview.textContent = "No file selected";
     workChips.forEach((c) => c.classList.remove("active"));
     workOtherBox.classList.add("hidden");
-  } catch {
-    const q = getQueue();
-    q.push(payload);
-    saveQueue(q);
-    statusMsg.textContent = "Network error: Entry saved to offline queue.";
-    statusMsg.className = "status-msg success";
   } finally {
     submitBtn.disabled = false;
     submitBtn.textContent = "Submit Entry";
   }
 });
+
+// Sync Queue
+syncNowBtn.addEventListener("click", async () => {
+  if (!navigator.onLine) {
+    statusMsg.textContent = "You are offline. Cannot sync right now.";
+    statusMsg.className = "status-msg error";
+    return;
+  }
+
+  const queue = getQueue();
+  if (queue.length === 0) return;
+
+  syncNowBtn.disabled = true;
+  syncNowBtn.textContent = "Syncing...";
+
+  const remaining = [];
+  for (const item of queue) {
+    const ok = await sendToSheet(item);
+    if (ok) {
+      incrementSyncedCount();
+    } else {
+      remaining.push(item);
+    }
+  }
+
+  saveQueue(remaining);
+  syncNowBtn.disabled = false;
+  syncNowBtn.textContent = "Sync Queue";
+
+  if (remaining.length === 0) {
+    statusMsg.textContent = "All queued entries synced!";
+    statusMsg.className = "status-msg success";
+  } else {
+    statusMsg.textContent = `${remaining.length} entries still pending.`;
+    statusMsg.className = "status-msg error";
+  }
+});
+
+// Init
+getStaffDirectory();
+applySession(getSession());
+updateQueueUI();
