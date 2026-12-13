@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="vendor/html2canvas.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
 </head>
 <body>
   <div class="app-container">
@@ -102,42 +104,6 @@
 
       <!-- 1. ENTRY TAB -->
       <section id="tabEntry" class="tab-panel">
-        <div class="page-heading">
-          <div>
-            <span class="eyebrow">WORKSPACE OVERVIEW</span>
-            <h2>Good work starts here</h2>
-            <p>Manage daily Aadhaar service entries and keep your desk up to date.</p>
-          </div>
-          <span class="heading-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/></svg>
-          </span>
-        </div>
-
-        <!-- Local Counters -->
-        <div class="counters-grid" id="entryCounters">
-          <div class="counter-box counter-agent">
-            <span class="counter-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-            </span>
-            <span class="counter-label">Agent Entries</span>
-            <strong class="counter-val" id="cntAgent">0</strong>
-          </div>
-          <div class="counter-box counter-bank">
-            <span class="counter-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 3 2 8v2h20V8L12 3ZM4 12v6H2v2h20v-2h-2v-6h-2v6h-3v-6h-2v6h-2v-6H9v6H6v-6H4Z"/></svg>
-            </span>
-            <span class="counter-label">Bank Entries</span>
-            <strong class="counter-val" id="cntBank">0</strong>
-          </div>
-          <div class="counter-box counter-bgl">
-            <span class="counter-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 2 3 7v2h18V7l-9-5Zm-7 9v8H3v2h18v-2h-2v-8h-2v8h-3v-8h-2v8h-2v-8H8v8H7v-8H5Z"/></svg>
-            </span>
-            <span class="counter-label">BGL Entries</span>
-            <strong class="counter-val" id="cntBgl">0</strong>
-          </div>
-        </div>
-
         <!-- Entry Mode Switcher -->
         <div class="mode-switcher" role="tablist">
           <button type="button" class="mode-btn active" data-mode="agent">Agent Entry</button>
@@ -260,7 +226,10 @@
               <input type="text" id="filterEntrySearch" placeholder="Search customer, agent, staff..." />
               <button type="button" id="clearViewFiltersBtn" class="btn btn-outline btn-sm">Clear</button>
             </div>
-            <button type="button" id="downloadTotalJpgBtn" class="btn btn-success btn-block">Download JPG (WhatsApp)</button>
+            <div class="report-actions">
+              <button type="button" id="downloadTotalJpgBtn" class="btn btn-success btn-sm">Download JPG</button>
+              <button type="button" id="downloadTotalPdfBtn" class="btn btn-primary btn-sm">Download PDF</button>
+            </div>
           </div>
 
           <div id="totalSummaryCards" class="summary-grid"></div>
@@ -275,7 +244,10 @@
                 <option value="ALL">All Agents</option>
               </select>
             </div>
-            <button type="button" id="downloadAgentJpgBtn" class="btn btn-success btn-block">Download JPG (WhatsApp)</button>
+            <div class="report-actions">
+              <button type="button" id="downloadAgentJpgBtn" class="btn btn-success btn-sm">Download JPG</button>
+              <button type="button" id="downloadAgentPdfBtn" class="btn btn-primary btn-sm">Download PDF</button>
+            </div>
           </div>
 
           <div id="agentWiseSummaryContainer" class="agent-summary-list"></div>
@@ -494,6 +466,7 @@
       </div>
       <div class="admin-tabs">
         <button type="button" class="admin-tab-btn active" data-admintab="staff">Staff</button>
+        <button type="button" class="admin-tab-btn" data-admintab="salary">Staff Salary</button>
         <button type="button" class="admin-tab-btn" data-admintab="banks">Banks &amp; Branches</button>
         <button type="button" class="admin-tab-btn" data-admintab="rates">Agent Rates</button>
       </div>
@@ -553,6 +526,72 @@
 
         <h4 class="section-subtitle">Manage Staff Members</h4>
         <div id="adminStaffList" class="admin-list"></div>
+      </div>
+
+      <div id="adminTabSalary" class="admin-tab-content hidden">
+        <div class="admin-form-box">
+          <h4>Monthly Salary &amp; Payments</h4>
+          <p class="hint">Only Admin can set salary rates or record salary payments and advances.</p>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="salaryStaffSelect">Staff Member *</label>
+              <select id="salaryStaffSelect" required></select>
+            </div>
+            <div class="form-group">
+              <label for="salaryMonth">Salary Month *</label>
+              <input type="month" id="salaryMonth" required />
+            </div>
+          </div>
+          <div class="form-row-2 salary-rate-row">
+            <div class="form-group">
+              <label for="staffMonthlySalary">Monthly Salary (&#8377;) *</label>
+              <input type="number" id="staffMonthlySalary" min="0" step="0.01" placeholder="Enter monthly salary" required />
+            </div>
+            <div class="form-group salary-save-action">
+              <button type="button" id="saveStaffSalaryBtn" class="btn btn-primary">Save Salary Rate</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-form-box">
+          <h4>Record Salary Payment / Advance</h4>
+          <form id="salaryPaymentForm">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="salaryPaymentAmount">Amount (&#8377;) *</label>
+                <input type="number" id="salaryPaymentAmount" min="0.01" step="0.01" placeholder="Enter amount" required />
+              </div>
+              <div class="form-group">
+                <label for="salaryPaymentDate">Payment Date *</label>
+                <input type="date" id="salaryPaymentDate" required />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="salaryPaymentMode">Payment Mode *</label>
+                <select id="salaryPaymentMode" required>
+                  <option value="Cash">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="salaryPaymentNote">Note / Reference</label>
+                <input type="text" id="salaryPaymentNote" placeholder="Optional note or reference" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Record Payment / Advance</button>
+          </form>
+        </div>
+
+        <h4 class="section-subtitle">Staff Salary Summary · Selected Month</h4>
+        <div id="salaryStaffSummaryList" class="admin-list"></div>
+        <div class="salary-slip-actions report-actions">
+          <button type="button" id="downloadSalaryJpgBtn" class="btn btn-success btn-sm">Download JPG</button>
+          <button type="button" id="downloadSalaryPdfBtn" class="btn btn-primary btn-sm">Download PDF</button>
+        </div>
+        <div id="salarySlipCapture" class="salary-slip"></div>
       </div>
 
       <!-- Admin Tab 2: Banks & Branches -->
