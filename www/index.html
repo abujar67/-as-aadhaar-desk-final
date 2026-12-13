@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AS Aadhaar Desk</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -50,21 +50,57 @@
       </div>
     </section>
 
+    <!-- Main Navigation -->
+    <nav id="bottomNav" class="bottom-nav hidden" aria-label="Main Navigation">
+      <button type="button" class="nav-item active" data-tab="entry">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25Zm17.7-10.04a1 1 0 0 0 0-1.42l-2.49-2.49a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.99-1.67Z"/></svg></span>
+        <span class="nav-label">Entry</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="view">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16v2H2V3h2v16Zm3-2H5v-6h2v6Zm5 0h-2V7h2v10Zm5 0h-2V4h2v13Zm5 0h-2V9h2v8Z"/></svg></span>
+        <span class="nav-label">View</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="payment">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v2h-5.5a4.5 4.5 0 0 1 2.8 3H19v2h-2.5a4.5 4.5 0 0 1-4.5 4H9.4l6.3 5H12l-7-5.5V12h7a2.5 2.5 0 0 0 2.4-1.5H5v-2h9.4A2.5 2.5 0 0 0 12 7H5V4Z"/></svg></span>
+        <span class="nav-label">Payment</span>
+      </button>
+    </nav>
+
     <!-- Main Authenticated App -->
     <main id="mainApp" class="main-app hidden">
       <!-- 1. ENTRY TAB -->
       <section id="tabEntry" class="tab-panel">
+        <div class="page-heading">
+          <div>
+            <span class="eyebrow">WORKSPACE OVERVIEW</span>
+            <h2>Good work starts here</h2>
+            <p>Manage daily Aadhaar service entries and keep your desk up to date.</p>
+          </div>
+          <span class="heading-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z"/></svg>
+          </span>
+        </div>
+
         <!-- Local Counters -->
         <div class="counters-grid" id="entryCounters">
-          <div class="counter-box">
+          <div class="counter-box counter-agent">
+            <span class="counter-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+            </span>
             <span class="counter-label">Agent Entries</span>
             <strong class="counter-val" id="cntAgent">0</strong>
           </div>
-          <div class="counter-box">
+          <div class="counter-box counter-bank">
+            <span class="counter-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3 2 8v2h20V8L12 3ZM4 12v6H2v2h20v-2h-2v-6h-2v6h-3v-6h-2v6h-2v-6H9v6H6v-6H4Z"/></svg>
+            </span>
             <span class="counter-label">Bank Entries</span>
             <strong class="counter-val" id="cntBank">0</strong>
           </div>
-          <div class="counter-box">
+          <div class="counter-box counter-bgl">
+            <span class="counter-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 2 3 7v2h18V7l-9-5Zm-7 9v8H3v2h18v-2h-2v-8h-2v8h-3v-8h-2v8h-2v-8H8v8H7v-8H5Z"/></svg>
+            </span>
             <span class="counter-label">BGL Entries</span>
             <strong class="counter-val" id="cntBgl">0</strong>
           </div>
@@ -161,9 +197,19 @@
 
       <!-- 2. VIEW TAB -->
       <section id="tabView" class="tab-panel hidden">
+        <div class="page-heading">
+          <div>
+            <span class="eyebrow">RECORDS &amp; INSIGHTS</span>
+            <h2>View records</h2>
+            <p>Find entries, review agent activity, and export reports.</p>
+          </div>
+          <span class="heading-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm9 0h2v2h-2v-2Zm4-2h3v2h-3v-2Zm-4 5h2v3h-2v-3Zm4 0h3v3h-3v-3Z"/></svg>
+          </span>
+        </div>
         <div class="subtab-switcher">
           <button type="button" class="subtab-btn active" data-view="total">Total Entry</button>
-          <button type="button" class="subtab-btn" data-view="agent">Agent Wise Entry</button>
+          <button type="button" class="subtab-btn" data-view="agent">Agent Wise Reports</button>
         </div>
 
         <!-- Total Entry Sub-view -->
@@ -207,6 +253,16 @@
 
       <!-- 3. PAYMENT TAB -->
       <section id="tabPayment" class="tab-panel hidden">
+        <div class="page-heading">
+          <div>
+            <span class="eyebrow">PAYMENTS &amp; BALANCES</span>
+            <h2>Agent payments</h2>
+            <p>Record payments and keep a clear view of balances due.</p>
+          </div>
+          <span class="heading-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 16.9V20h-2v-1.1c-1.7-.3-3-1.4-3.2-3.1h2c.2.9.9 1.4 2.2 1.4 1.2 0 1.9-.5 1.9-1.3 0-.7-.5-1.1-2.2-1.5-2.3-.5-3.5-1.5-3.5-3.2 0-1.6 1.1-2.7 2.8-3.1V7h2v1.1c1.6.3 2.6 1.3 2.8 2.9h-2c-.2-.8-.8-1.2-1.9-1.2-1 0-1.7.5-1.7 1.2s.5 1.1 2.1 1.4c2.4.5 3.6 1.5 3.6 3.3 0 1.7-1.2 2.9-3 3.2Z"/></svg>
+          </span>
+        </div>
         <div class="card">
           <h3 class="form-title">Record Agent Payment</h3>
           <form id="paymentForm">
@@ -287,21 +343,6 @@
       </section>
     </main>
 
-    <!-- Fixed Bottom Footer Navigation -->
-    <nav id="bottomNav" class="bottom-nav hidden" aria-label="Main Navigation">
-      <button type="button" class="nav-item active" data-tab="entry">
-        <span class="nav-icon">&#9998;</span>
-        <span class="nav-label">Entry</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="view">
-        <span class="nav-icon">&#128202;</span>
-        <span class="nav-label">View</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="payment">
-        <span class="nav-icon">&#8377;</span>
-        <span class="nav-label">Payment</span>
-      </button>
-    </nav>
   </div>
 
   <!-- Admin PIN Unlock Modal -->
