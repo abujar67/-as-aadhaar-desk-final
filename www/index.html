@@ -10,12 +10,12 @@
   <div class="app-container">
     <header class="app-header">
       <div class="brand-text">
-        <h1>UNION BANK OF INDIA</h1>
-        <p id="headerBranch">SURI BRANCH</p>
+        <h1>AS INFOTECH</h1>
+        <p id="headerBranch">AADHAAR DATA ENTRY PORTAL</p>
       </div>
       <div class="header-actions">
         <button type="button" id="logoutBtn" class="logout-btn hidden">Logout</button>
-        <img src="aadhaar.webp" alt="Aadhaar Logo" id="aadhaarLogo" class="locked-logo-img" title="AS Aadhaar Desk" />
+        <img src="A.S.jpg" alt="AS Infotech Logo" id="aadhaarLogo" class="locked-logo-img" title="AS Aadhaar Desk" />
       </div>
     </header>
 
@@ -34,6 +34,10 @@
           <div class="preview-row">
             <span class="preview-label">Staff Name</span>
             <span id="previewStaffName" class="preview-value">-</span>
+          </div>
+          <div class="preview-row">
+            <span class="preview-label">Bank Name</span>
+            <span id="previewStaffBank" class="preview-value">-</span>
           </div>
           <div class="preview-row">
             <span class="preview-label">Branch</span>
@@ -59,7 +63,7 @@
       <div class="staff-badge">
         <div>
           <strong id="staffBadgeName">Staff Name</strong>
-          <span id="staffBadgeMeta" class="staff-meta">ID: - | Branch: -</span>
+          <span id="staffBadgeMeta" class="staff-meta">ID: - | Bank: - | Branch: -</span>
         </div>
         <span id="todayDateDisplay" class="date-pill">-</span>
       </div>
@@ -78,7 +82,7 @@
 
         <div class="form-group hidden" id="bankBox">
           <label for="bankName">Bank Name *</label>
-          <input type="text" id="bankName" value="Union Bank of India" placeholder="Enter bank name" />
+          <input type="text" id="bankName" list="bankSuggestions" value="Union Bank of India" placeholder="Enter bank name" />
         </div>
 
         <div class="form-group hidden" id="bglBox">
@@ -152,7 +156,7 @@
     <div id="adminPanelModal" class="modal-overlay hidden">
       <div class="modal-card modal-large">
         <div class="modal-header">
-          <h3>Admin Panel — Staff Management</h3>
+          <h3>Admin Panel - Staff Management</h3>
           <button type="button" id="closeAdminPanelBtn" class="modal-close">&times;</button>
         </div>
 
@@ -168,8 +172,36 @@
               <input type="text" id="adminStaffName" placeholder="Full Name" required />
             </div>
             <div class="form-group">
-              <label for="adminStaffBranch">Branch *</label>
-              <input type="text" id="adminStaffBranch" placeholder="e.g. SURI BRANCH" value="SURI BRANCH" required />
+              <label for="adminStaffBank">Bank Name *</label>
+              <input type="text" id="adminStaffBank" list="bankSuggestions" placeholder="Enter or select Bank Name" required />
+              <datalist id="bankSuggestions">
+                <option value="Union Bank of India"></option>
+                <option value="State Bank of India"></option>
+                <option value="Bank of Baroda"></option>
+              </datalist>
+              <div class="quick-picks" id="bankQuickPicks">
+                <button type="button" class="quick-pick-btn" data-target="adminStaffBank" data-value="Union Bank of India">Union Bank</button>
+                <button type="button" class="quick-pick-btn" data-target="adminStaffBank" data-value="State Bank of India">SBI</button>
+                <button type="button" class="quick-pick-btn" data-target="adminStaffBank" data-value="Bank of Baroda">BOB</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="adminStaffBranch">Branch Name *</label>
+              <input type="text" id="adminStaffBranch" list="branchSuggestions" placeholder="Enter or select Branch Name" required />
+              <datalist id="branchSuggestions">
+                <option value="SURI BRANCH"></option>
+                <option value="RAMPURHAT BRANCH"></option>
+                <option value="BOLPUR BRANCH"></option>
+                <option value="SAINTHIA BRANCH"></option>
+                <option value="DUBRAJPUR BRANCH"></option>
+              </datalist>
+              <div class="quick-picks" id="branchQuickPicks">
+                <button type="button" class="quick-pick-btn" data-target="adminStaffBranch" data-value="SURI BRANCH">Suri</button>
+                <button type="button" class="quick-pick-btn" data-target="adminStaffBranch" data-value="RAMPURHAT BRANCH">Rampurhat</button>
+                <button type="button" class="quick-pick-btn" data-target="adminStaffBranch" data-value="BOLPUR BRANCH">Bolpur</button>
+                <button type="button" class="quick-pick-btn" data-target="adminStaffBranch" data-value="SAINTHIA BRANCH">Sainthia</button>
+                <button type="button" class="quick-pick-btn" data-target="adminStaffBranch" data-value="DUBRAJPUR BRANCH">Dubrajpur</button>
+              </div>
             </div>
           </div>
           <div class="admin-form-actions">
@@ -180,7 +212,7 @@
         </form>
 
         <div class="admin-list-header">
-          <h4>Registered Staff (<span id="staffCount">0</span>)</h4>
+          <h4>Staff Directory (<span id="staffCount">0</span>)</h4>
         </div>
         <div id="adminStaffList" class="admin-staff-list"></div>
       </div>
