@@ -403,19 +403,24 @@ select:focus {
 /* Work Detail Chips & Status Toggle */
 .chips-group {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 5px;
 }
 
 .chip-btn {
-  padding: 7px 13px;
-  border-radius: 20px;
+  flex: 1;
+  min-width: 0;
+  padding: 7px 4px;
+  border-radius: 999px;
   border: 1.5px solid var(--border);
-  background: #f8fafc;
+  background: var(--surface);
   color: var(--text);
-  font-size: 0.82rem;
+  font-size: 0.75rem;
   font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .chip-btn.selected {
