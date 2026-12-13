@@ -127,13 +127,22 @@
   // ---------- Core Calculations ----------
   function ensureAgentRegistered(agentName) {
     const cleanName = String(agentName || "").trim();
-    if (!cleanName) return;
+    if (!cleanName) return false;
     const key = normalizeKey(cleanName);
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-    if (!agents[key]) {
-      agents[key] = { name: cleanName, rate: 0 };
-      writeJSON(STORAGE_KEYS.AGENTS, agents);
-    }
+    if (Object.values(agents).some((agent) => agent && normalizeKey(agent.name) === key)) return false;
+
+    agents[key] = { name: cleanName, rate: 0 };
+    writeJSON(STORAGE_KEYS.AGENTS, agents);
+    return true;
+  }
+
+  function getRegisteredAgentName(agentName) {
+    const cleanName = String(agentName || "").trim();
+    const key = normalizeKey(cleanName);
+    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+    const registered = Object.values(agents).find((agent) => agent && normalizeKey(agent.name) === key);
+    return registered ? String(registered.name).trim() : cleanName;
   }
 
   function getAgentStatsMap() {
@@ -339,9 +348,16 @@
   function populateAgentDatalist() {
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const dl = document.getElementById("agentNameDatalist");
-    dl.innerHTML = Object.values(agents)
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((a) => `<option value="${escapeHtml(a.name)}"></option>`)
+    const uniqueAgents = new Map();
+    Object.values(agents).forEach((agent) => {
+      if (!agent || !String(agent.name || "").trim()) return;
+      const name = String(agent.name).trim();
+      const key = normalizeKey(name);
+      if (!uniqueAgents.has(key)) uniqueAgents.set(key, name);
+    });
+    dl.innerHTML = Array.from(uniqueAgents.values())
+      .sort((a, b) => a.localeCompare(b))
+      .map((name) => `<option value="${escapeHtml(name)}"></option>`)
       .join("");
   }
 
@@ -380,15 +396,14 @@
       return;
     }
 
-    ensureAgentRegistered(agentName);
-
+    const registeredAgentName = getRegisteredAgentName(agentName);
     const now = new Date();
     const entry = {
       id: uid(),
       type: "agent",
       customerName,
       workDetails,
-      agentName,
+      agentName: registeredAgentName,
       status,
       timestamp: now.toISOString(),
       dateKey: todayDateKey(),
@@ -401,6 +416,7 @@
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     entries.unshift(entry);
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
+    ensureAgentRegistered(agentName);
 
     document.getElementById("formAgentEntry").reset();
     clearWorkChips("agentWorkChips");
@@ -1454,7 +1470,10 @@ if (brandLogo) {
         showToast("Enter an agent name.", "error");
         return;
       }
-      ensureAgentRegistered(name);
+      if (!ensureAgentRegistered(name)) {
+        showToast("Agent already exists.", "error");
+        return;
+      }
       input.value = "";
       renderAdminAgentRatesTab();
       populateAgentDatalist();
@@ -1486,5 +1505,11 @@ if (brandLogo) {
       closeConfirm();
     });
     document.getElementById("confirmNoBtn").addEventListener("click", closeConfirm);
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEYS.AGENTS || e.key === STORAGE_KEYS.ENTRIES || e.key === null) {
+        refreshAllViews();
+      }
+    });
   });
 })();
