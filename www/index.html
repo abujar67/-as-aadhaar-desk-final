@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AS Aadhaar Desk</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
   <div class="app-container">
+    <!-- Header -->
     <header class="app-header">
       <div class="brand-text">
         <h1>AS INFOTECH</h1>
@@ -19,203 +22,284 @@
       </div>
     </header>
 
-    <!-- LOGIN SCREEN -->
-    <section id="loginScreen" class="card login-card">
-      <h2 class="section-title">Staff Login</h2>
-      <p class="section-subtitle">Enter your Staff ID to auto-load your profile and open desk</p>
+    <!-- Status Toast -->
+    <div id="toastBanner" class="toast-banner hidden"></div>
 
-      <form id="loginForm">
+    <!-- Staff Login Card -->
+    <section id="loginCard" class="card">
+      <div class="card-header">
+        <h2>Staff Login</h2>
+        <span class="badge badge-primary">Portal Access</span>
+      </div>
+      <form id="loginForm" class="form-stack">
         <div class="form-group">
-          <label for="staffIdInput">Staff ID *</label>
-          <input type="text" id="staffIdInput" placeholder="e.g. AS101" autocomplete="off" required />
+          <label for="staffIdInput">Staff ID</label>
+          <input type="text" id="staffIdInput" placeholder="Enter Staff ID (e.g. AS101)" autocomplete="off" required />
         </div>
-
-        <div id="staffPreviewBox" class="staff-preview hidden">
-          <div class="preview-row">
-            <span class="preview-label">Staff Name</span>
-            <span id="previewStaffName" class="preview-value">-</span>
-          </div>
-          <div class="preview-row">
-            <span class="preview-label">Bank Name</span>
-            <span id="previewStaffBank" class="preview-value">-</span>
-          </div>
-          <div class="preview-row">
-            <span class="preview-label">Branch</span>
-            <span id="previewStaffBranch" class="preview-value">-</span>
-          </div>
-          <div class="preview-row">
-            <span class="preview-label">Status</span>
-            <span id="previewStaffStatus" class="preview-badge">Active</span>
-          </div>
-        </div>
-
-        <button type="submit" id="loginBtn" class="btn-submit">Login &amp; Open Desk</button>
-        <p id="loginError" class="status-msg error"></p>
+        <div id="staffPreview" class="staff-preview hidden"></div>
+        <div id="loginError" class="error-text hidden"></div>
+        <button type="submit" id="loginBtn" class="btn btn-primary btn-block">Login to Portal</button>
       </form>
+      <p class="hint-text">Tip: Tap the AS Infotech logo 5 times for Admin controls.</p>
+    </section>
 
-      <div class="admin-trigger-row">
-        <button type="button" id="openAdminBtn" class="admin-link-btn">Admin</button>
+    <!-- Admin Panel (Unlocked via Logo x5 + PIN) -->
+    <section id="adminPanel" class="card admin-card hidden">
+      <div class="card-header">
+        <h2>Admin Control Panel</h2>
+        <button type="button" id="lockAdminBtn" class="btn btn-sm btn-outline">Lock Admin</button>
+      </div>
+
+      <!-- 1. Agent Per-Piece Rate Setup (Admin Only) -->
+      <div class="admin-section">
+        <h3>Agent Per-Piece Rate Setup</h3>
+        <p class="section-sub">Set a fixed per-piece rate for each agent. Rates persist across days until edited.</p>
+        <div id="adminAgentRateList" class="admin-list"></div>
+      </div>
+
+      <!-- 2. Daily Payment & Due Tracker (Admin Only) -->
+      <div class="admin-section">
+        <h3>Today's Agent Payment &amp; Due Tracker</h3>
+        <p class="section-sub">Record paid amount for today per agent. Due amount is calculated automatically.</p>
+        <div id="adminPaymentList" class="admin-list"></div>
+      </div>
+
+      <!-- 3. Bank & Branch Management -->
+      <div class="admin-section">
+        <h3>Bank &amp; Branch Management</h3>
+        <div class="inline-form">
+          <input type="text" id="newBankInput" placeholder="New Bank Name" />
+          <button type="button" id="addBankBtn" class="btn btn-sm btn-primary">Add Bank</button>
+        </div>
+        <div id="adminBankList" class="chip-list"></div>
+
+        <div class="inline-form" style="margin-top: 10px;">
+          <select id="adminBankSelectForBranch"></select>
+          <input type="text" id="newBranchInput" placeholder="New Branch Name" />
+          <button type="button" id="addBranchBtn" class="btn btn-sm btn-primary">Add Branch</button>
+        </div>
+        <div id="adminBranchList" class="chip-list"></div>
+      </div>
+
+      <!-- 4. Staff Management -->
+      <div class="admin-section">
+        <h3>Staff Management</h3>
+        <div class="inline-form">
+          <input type="text" id="newStaffId" placeholder="ID (e.g. AS103)" />
+          <input type="text" id="newStaffName" placeholder="Staff Name" />
+          <select id="newStaffRole">
+            <option value="Agent">Agent</option>
+            <option value="Operator">Operator</option>
+            <option value="Supervisor">Supervisor</option>
+          </select>
+          <button type="button" id="addStaffBtn" class="btn btn-sm btn-primary">Add Staff</button>
+        </div>
+        <div id="adminStaffList" class="admin-list"></div>
       </div>
     </section>
 
-    <!-- MAIN ENTRY SCREEN -->
-    <section id="entryScreen" class="card hidden">
-      <div class="staff-badge">
-        <div>
-          <strong id="staffBadgeName">Staff Name</strong>
-          <span id="staffBadgeMeta" class="staff-meta">ID: - | Bank: - | Branch: -</span>
-        </div>
-        <span id="todayDateDisplay" class="date-pill">-</span>
+    <!-- Main Workspace (Shown after Login) -->
+    <main id="mainApp" class="hidden">
+      <!-- Offline Queue Banner -->
+      <div id="offlineBanner" class="offline-banner hidden">
+        <span><strong id="queueCount">0</strong> offline entry(s) pending sync</span>
+        <button type="button" id="syncNowBtn" class="btn btn-sm btn-warning">Sync Now</button>
       </div>
 
-      <div class="mode-tabs" id="modeTabs">
-        <button type="button" class="mode-tab active" data-mode="Agent">Agent</button>
-        <button type="button" class="mode-tab" data-mode="Bank">Bank</button>
-        <button type="button" class="mode-tab" data-mode="BGL">BGL</button>
-      </div>
-
-      <form id="entryForm">
-        <div class="form-group" id="agentNameBox">
-          <label for="agentName">Agent Name *</label>
-          <input type="text" id="agentName" placeholder="Enter agent name" />
-        </div>
-
-        <div class="form-group hidden" id="bankBox">
-          <label for="bankName">Bank Name *</label>
-          <input type="text" id="bankName" list="bankSuggestions" value="Union Bank of India" placeholder="Enter bank name" />
-        </div>
-
-        <div class="form-group hidden" id="bglBox">
-          <label for="slipFile">Upload BGL Slip *</label>
-          <input type="file" id="slipFile" accept="image/*,.pdf" />
-          <div id="slipPreview" class="slip-preview">No file selected</div>
-        </div>
-
-        <div class="form-group">
-          <label>Work Type *</label>
-          <div class="chips" id="workChips">
-            <button type="button" class="chip" data-work="New Enrolment">New Enrolment</button>
-            <button type="button" class="chip" data-work="Biometric Update">Biometric Update</button>
-            <button type="button" class="chip" data-work="Demographic Update">Demographic Update</button>
-            <button type="button" class="chip" data-work="Mobile / Email Update">Mobile / Email Update</button>
-            <button type="button" class="chip" data-work="Document Update">Document Update</button>
-            <button type="button" class="chip" data-work="Other">Other</button>
+      <!-- Entry Form Card -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Daily Work Entry</h2>
+            <p class="session-info">Logged in as: <strong id="activeStaffLabel"></strong></p>
           </div>
+          <span id="onlineStatusBadge" class="badge badge-success">Online</span>
         </div>
 
-        <div class="form-group hidden" id="workOtherBox">
-          <label for="workOtherInput">Specify Other Work *</label>
-          <input type="text" id="workOtherInput" placeholder="Enter work details" />
+        <!-- Mode Tabs -->
+        <div id="modeTabs" class="mode-tabs">
+          <button type="button" class="mode-tab active" data-mode="branch">Branch Mode</button>
+          <button type="button" class="mode-tab" data-mode="camp">Camp Mode</button>
         </div>
 
-        <div class="form-row">
+        <form id="entryForm" class="form-stack">
+          <!-- Branch Mode Fields -->
+          <div id="branchFields" class="form-row">
+            <div class="form-group">
+              <label for="bankSelect">Bank</label>
+              <select id="bankSelect"></select>
+            </div>
+            <div class="form-group">
+              <label for="branchSelect">Branch</label>
+              <select id="branchSelect"></select>
+            </div>
+          </div>
+
+          <!-- Camp Mode Fields -->
+          <div id="campFields" class="form-group hidden">
+            <label for="campLocationInput">Camp Location</label>
+            <input type="text" id="campLocationInput" placeholder="Enter camp venue / village / ward" />
+          </div>
+
+          <!-- Client / Customer Name -->
           <div class="form-group">
-            <label for="totalWork">Total Work *</label>
-            <input type="number" id="totalWork" min="1" placeholder="e.g. 12" required />
+            <label for="clientNameInput">Client / Customer Name <span class="req">*</span></label>
+            <input type="text" id="clientNameInput" placeholder="Enter client / customer full name" required />
           </div>
+
+          <!-- Work Type Chips -->
           <div class="form-group">
-            <label for="totalCash">Total Cash (&#8377;)</label>
-            <input type="number" id="totalCash" min="0" placeholder="e.g. 600" />
+            <label>Work Type <span class="req">*</span></label>
+            <div id="workChips" class="work-chips">
+              <button type="button" class="work-chip active" data-work="New Enrolment">New Enrolment</button>
+              <button type="button" class="work-chip" data-work="Biometric Update">Biometric Update</button>
+              <button type="button" class="work-chip" data-work="Demographic Update">Demographic Update</button>
+              <button type="button" class="work-chip" data-work="Child Enrolment">Child Enrolment</button>
+              <button type="button" class="work-chip" data-work="Mobile Update">Mobile Update</button>
+              <button type="button" class="work-chip" data-work="Document Update">Document Update</button>
+              <button type="button" class="work-chip" data-work="Other">Other</button>
+            </div>
           </div>
-        </div>
 
-        <div class="form-group">
-          <label for="remarks">Remarks</label>
-          <textarea id="remarks" rows="2" placeholder="Optional notes..."></textarea>
-        </div>
+          <div id="otherWorkGroup" class="form-group hidden">
+            <label for="otherWorkInput">Specify Other Work</label>
+            <input type="text" id="otherWorkInput" placeholder="Describe work type" />
+          </div>
 
-        <button type="submit" id="submitBtn" class="btn-submit">Submit Entry</button>
-        <p id="statusMsg" class="status-msg"></p>
-      </form>
+          <!-- Piece Count & Cash -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="totalWorkInput">Total Work (Pieces) <span class="req">*</span></label>
+              <input type="number" id="totalWorkInput" min="1" value="1" required />
+            </div>
+            <div class="form-group">
+              <label for="totalCashInput">Total Cash (₹)</label>
+              <input type="number" id="totalCashInput" min="0" step="1" value="0" />
+            </div>
+          </div>
 
-      <div class="queue-bar">
-        <span>Synced: <strong id="syncedCount">0</strong> | Pending Queue: <strong id="queueCount">0</strong></span>
-        <button type="button" id="syncNowBtn" class="btn-sync hidden">Sync Queue</button>
-      </div>
-    </section>
-
-    <!-- ADMIN PIN MODAL -->
-    <div id="adminPinModal" class="modal-overlay hidden">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h3>Admin Verification</h3>
-          <button type="button" id="closePinModalBtn" class="modal-close">&times;</button>
-        </div>
-        <form id="adminPinForm">
+          <!-- BGL Slip Upload -->
           <div class="form-group">
-            <label for="adminPinInput">Enter Admin PIN</label>
-            <input type="password" id="adminPinInput" placeholder="Enter 6-digit PIN" maxlength="10" autocomplete="off" required />
+            <label for="bglSlipInput">BGL Slip Upload (Optional)</label>
+            <input type="file" id="bglSlipInput" accept="image/*" />
+            <div id="bglPreviewWrap" class="bgl-preview-wrap hidden">
+              <img id="bglPreviewImg" alt="BGL Slip Preview" />
+              <button type="button" id="removeBglBtn" class="btn btn-sm btn-danger">Remove</button>
+            </div>
           </div>
-          <button type="submit" id="verifyPinBtn" class="btn-submit">Unlock Admin Panel</button>
-          <p id="pinError" class="status-msg error"></p>
+
+          <!-- Remarks -->
+          <div class="form-group">
+            <label for="remarksInput">Remarks</label>
+            <textarea id="remarksInput" rows="2" placeholder="Optional notes or reference"></textarea>
+          </div>
+
+          <button type="submit" id="submitEntryBtn" class="btn btn-primary btn-block">Submit Work Entry</button>
         </form>
+      </section>
+
+      <!-- Today's Work Dashboard -->
+      <section id="todayDashboard" class="card">
+        <div class="card-header dashboard-header">
+          <div>
+            <h2>Today's Work Dashboard</h2>
+            <p id="todayDateLabel" class="section-sub"></p>
+          </div>
+          <button type="button" id="downloadPdfBtn" class="btn btn-sm btn-primary">Download Today's PDF</button>
+        </div>
+
+        <!-- Summary KPIs -->
+        <div id="kpiGrid" class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-label">Entries</span>
+            <strong id="kpiEntries" class="kpi-val">0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Pieces</span>
+            <strong id="kpiPieces" class="kpi-val">0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Cash</span>
+            <strong id="kpiCash" class="kpi-val">₹0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Payable</span>
+            <strong id="kpiPayable" class="kpi-val">₹0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Paid</span>
+            <strong id="kpiPaid" class="kpi-val kpi-success">₹0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">Due</span>
+            <strong id="kpiDue" class="kpi-val kpi-danger">₹0</strong>
+          </div>
+        </div>
+
+        <!-- Agent-wise Daily Summary -->
+        <div class="dashboard-subblock">
+          <h3>Agent-wise Daily Summary</h3>
+          <div id="agentSummaryList" class="agent-summary-list"></div>
+        </div>
+
+        <!-- Today's Work Log -->
+        <div class="dashboard-subblock">
+          <h3>Today's Work Entries</h3>
+          <div id="todayWorkList" class="work-log-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Admin PIN Modal -->
+  <div id="adminPinModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h3>Admin Unlock</h3>
+      <p class="section-sub">Enter Admin PIN to manage rates, payments, banks &amp; staff.</p>
+      <div class="form-group">
+        <input type="password" id="adminPinInput" placeholder="Enter PIN" autocomplete="off" />
+      </div>
+      <div id="adminPinError" class="error-text hidden"></div>
+      <div class="modal-actions">
+        <button type="button" id="cancelAdminPinBtn" class="btn btn-outline">Cancel</button>
+        <button type="button" id="verifyAdminPinBtn" class="btn btn-primary">Unlock</button>
       </div>
     </div>
+  </div>
 
-    <!-- SECRET ADMIN PANEL MODAL -->
-    <div id="adminPanelModal" class="modal-overlay hidden">
-      <div class="modal-card modal-large">
-        <div class="modal-header">
-          <h3>Admin Panel - Staff Management</h3>
-          <button type="button" id="closeAdminPanelBtn" class="modal-close">&times;</button>
+  <!-- Edit Work Entry Modal -->
+  <div id="editEntryModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h3>Edit Today's Entry</h3>
+      <form id="editEntryForm" class="form-stack">
+        <input type="hidden" id="editEntryId" />
+        <div class="form-group">
+          <label for="editClientName">Client / Customer Name <span class="req">*</span></label>
+          <input type="text" id="editClientName" required />
         </div>
-
-        <form id="adminStaffForm" class="admin-form">
-          <input type="hidden" id="editOriginalId" value="" />
-          <div class="admin-form-grid">
-            <div class="form-group">
-              <label for="adminStaffId">Staff ID *</label>
-              <input type="text" id="adminStaffId" placeholder="e.g. AS101" autocomplete="off" required />
-            </div>
-            <div class="form-group">
-              <label for="adminStaffName">Staff Name *</label>
-              <input type="text" id="adminStaffName" placeholder="Full Name" required />
-            </div>
-            <div class="form-group">
-              <label for="adminStaffBank">Bank Name *</label>
-              <input type="text" id="adminStaffBank" list="bankSuggestions" placeholder="Enter or select Bank Name" required />
-              <datalist id="bankSuggestions">
-                <option value="Union Bank of India"></option>
-                <option value="State Bank of India"></option>
-                <option value="Bank of Baroda"></option>
-              </datalist>
-              <div class="quick-picks" id="bankQuickPicks">
-                <button type="button" class="quick-pick-btn" data-target="adminStaffBank" data-value="Union Bank of India">Union Bank</button>
-                <button type="button" class="quick-pick-btn" data-target="adminStaffBank" data-value="State Bank of India">SBI</button>
-                <button type="button" class="quick-pick-btn" data-target="adminStaffBank" data-value="Bank of Baroda">BOB</button>
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="adminStaffBranch">Branch Name *</label>
-              <input type="text" id="adminStaffBranch" list="branchSuggestions" placeholder="Enter or select Branch Name" required />
-              <datalist id="branchSuggestions">
-                <option value="SURI BRANCH"></option>
-                <option value="RAMPURHAT BRANCH"></option>
-                <option value="BOLPUR BRANCH"></option>
-                <option value="SAINTHIA BRANCH"></option>
-                <option value="DUBRAJPUR BRANCH"></option>
-              </datalist>
-              <div class="quick-picks" id="branchQuickPicks">
-                <button type="button" class="quick-pick-btn" data-target="adminStaffBranch" data-value="SURI BRANCH">Suri</button>
-                <button type="button" class="quick-pick-btn" data-target="adminStaffBranch" data-value="RAMPURHAT BRANCH">Rampurhat</button>
-                <button type="button" class="quick-pick-btn" data-target="adminStaffBranch" data-value="BOLPUR BRANCH">Bolpur</button>
-                <button type="button" class="quick-pick-btn" data-target="adminStaffBranch" data-value="SAINTHIA BRANCH">Sainthia</button>
-                <button type="button" class="quick-pick-btn" data-target="adminStaffBranch" data-value="DUBRAJPUR BRANCH">Dubrajpur</button>
-              </div>
-            </div>
-          </div>
-          <div class="admin-form-actions">
-            <button type="submit" id="saveStaffBtn" class="btn-submit">Add Staff</button>
-            <button type="button" id="cancelEditBtn" class="btn-secondary hidden">Cancel Edit</button>
-          </div>
-          <p id="adminFormMsg" class="status-msg"></p>
-        </form>
-
-        <div class="admin-list-header">
-          <h4>Staff Directory (<span id="staffCount">0</span>)</h4>
+        <div class="form-group">
+          <label for="editWorkType">Work Type <span class="req">*</span></label>
+          <input type="text" id="editWorkType" required />
         </div>
-        <div id="adminStaffList" class="admin-staff-list"></div>
-      </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editPieces">Pieces <span class="req">*</span></label>
+            <input type="number" id="editPieces" min="1" required />
+          </div>
+          <div class="form-group">
+            <label for="editCash">Cash (₹)</label>
+            <input type="number" id="editCash" min="0" step="1" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editRemarks">Remarks</label>
+          <textarea id="editRemarks" rows="2"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelEditEntryBtn" class="btn btn-outline">Cancel</button>
+          <button type="submit" id="saveEditEntryBtn" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
     </div>
   </div>
 
