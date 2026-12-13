@@ -2876,3 +2876,69 @@ input[type="file"]::file-selector-button {
     animation: none;
   }
 }
+
+.brand-action {
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.brand-action:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 3px;
+}
+
+.staff-avatar-initials {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.68);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.staff-logged-in {
+  justify-content: center;
+}
+
+.staff-logged-in .brand-wrap {
+  flex-direction: column;
+  gap: 5px;
+  text-align: center;
+}
+
+.staff-logged-in .brand-action {
+  border-radius: 50%;
+}
+
+.staff-logged-in .brand-logo,
+.staff-logged-in .staff-avatar-initials {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+}
+
+.staff-logged-in .brand-text p {
+  max-width: 260px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 1;
+}
+
+.staff-photo-preview {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin-top: 8px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  object-fit: cover;
+}
