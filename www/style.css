@@ -2542,9 +2542,22 @@ input[type="file"]::file-selector-button {
     display: none !important;
   }
 
+  body[data-print-view="ledger"] #tabLogs,
+  body[data-print-view="reports"] #tabLogs {
+    display: block !important;
+  }
+
+  body[data-print-view="ledger"] #logsLedgerView,
   body[data-print-view="ledger"] #tabLedger,
+  body[data-print-view="reports"] #logsReportsView,
   body[data-print-view="reports"] #tabReports {
     display: block !important;
+  }
+
+  body[data-print-view="ledger"] #logsReportsView,
+  body[data-print-view="reports"] #logsLedgerView,
+  body[data-print-view] #tabLogs > .subtab-switcher {
+    display: none !important;
   }
 
   body[data-print-view] .accounting-card,
@@ -2777,5 +2790,89 @@ input[type="file"]::file-selector-button {
     grid-template-columns: minmax(68px, 0.7fr) minmax(100px, 1.4fr) minmax(64px, 0.7fr);
     gap: 7px;
     font-size: 0.75rem;
+  }
+}
+
+/* Six compact destinations fit the fixed app navigation on phone and tablet. */
+.bottom-nav {
+  position: fixed;
+  top: auto;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: min(calc(100% - 16px), 600px);
+  max-width: 600px;
+  margin: 0;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 4px;
+}
+
+.nav-item {
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 1px;
+  gap: 2px;
+  font-size: 0.62rem;
+  line-height: 1.05;
+}
+
+.nav-item .nav-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.nav-label {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logs-tab-btn {
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.logs-tab-btn.active {
+  background: #edf4ff;
+  color: #235eaa;
+}
+
+#tabSalary .salary-overview-grid {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+.main-app > .tab-panel:not(.hidden) {
+  animation: tab-enter 180ms ease-out;
+}
+
+@keyframes tab-enter {
+  from { opacity: 0.65; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 390px) {
+  .nav-item {
+    font-size: 0.56rem;
+  }
+  .nav-item .nav-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-app > .tab-panel:not(.hidden) {
+    animation: none;
   }
 }

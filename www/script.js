@@ -10,7 +10,8 @@
     ENTRIES: "as_entries",
     AGENTS: "as_agents",
     PAYMENTS: "as_payments",
-    SALARY_PAYMENTS: "as_salary_payments"
+    SALARY_PAYMENTS: "as_salary_payments",
+    ATTENDANCE: "as_staff_attendance"
   };
 
   const DEFAULT_ADMIN_PIN = "02042021";
@@ -26,13 +27,28 @@
       return fallback;
     }
   }
-  if ((e.key === STORAGE_KEYS.SALARY_PAYMENTS || e.key === null) &&
-      !document.getElementById("adminTabSalary").classList.contains("hidden")) {
-    renderStaffSalaryTab();
-  }
-
   function writeJSON(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function downloadBglSlip(entryId) {
+    const entry = readJSON(STORAGE_KEYS.ENTRIES, []).find((item) => item.id === entryId && item.type === "bgl");
+    const dataUrl = entry && String(entry.slipData || "");
+    const match = dataUrl && dataUrl.match(/^data:([^;,]+);base64,([a-z0-9+/=]+)$/i);
+    if (!match) {
+      showToast("The saved BGL slip is unavailable.", "error");
+      return;
+    }
+    const bytes = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: match[1] }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = entry.slipName || "BGL_Slip";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("BGL slip downloaded.");
   }
 
   function initDefaults() {
@@ -61,6 +77,9 @@
     }
     if (!Array.isArray(readJSON(STORAGE_KEYS.SALARY_PAYMENTS, null))) {
       writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
+    }
+    if (!Array.isArray(readJSON(STORAGE_KEYS.ATTENDANCE, null))) {
+      writeJSON(STORAGE_KEYS.ATTENDANCE, []);
     }
   }
 
@@ -259,6 +278,22 @@
     return Object.values(statsMap).reduce((sum, agent) => sum + Math.max(0, agent.dueAmount), 0);
   }
 
+  function getStaffSalaryStats(staffList = readJSON(STORAGE_KEYS.STAFF, [])) {
+    const attendance = readJSON(STORAGE_KEYS.ATTENDANCE, []);
+    const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
+    return staffList.map((staff) => {
+      const workDays = attendance.filter((day) =>
+        normalizeKey(day.staffId) === normalizeKey(staff.id) && day.worked !== false
+      );
+      const dailyRate = Number(staff.salaryDailyRate ?? ((Number(staff.salaryMonthly) || 0) / 30)) || 0;
+      const paid = payments
+        .filter((payment) => normalizeKey(payment.staffId) === normalizeKey(staff.id))
+        .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+      const earned = workDays.length * dailyRate;
+      return { staff, workDays, dailyRate, paid, earned, due: earned - paid };
+    });
+  }
+
   function renderAccountingCard(label, value, detail = "") {
     return `<div class="accounting-card"><span class="accounting-label">${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong>${detail ? `<span class="accounting-detail">${escapeHtml(detail)}</span>` : ""}</div>`;
   }
@@ -290,11 +325,16 @@
     const monthRecords = accountingRecords(selectedRange.start, selectedRange.end);
     const monthName = new Date(year, month, 1).toLocaleString("en-IN", { month: "long" });
 
+    const salaryStats = getStaffSalaryStats();
+    const entries = todayRecords.entries;
     document.getElementById("dailyAccountingCards").innerHTML = [
-      renderAccountingCard("Today's entries", todayRecords.entries.length),
-      renderAccountingCard("Today's total amount", formatMoney(todayRecords.amount)),
-      renderAccountingCard("Payments recorded today", formatMoney(todayRecords.paid)),
-      renderAccountingCard("Outstanding agent due", formatMoney(getCurrentDueTotal(allStats)), "Current portfolio balance")
+      renderAccountingCard("Today's agent entries", entries.filter((entry) => entry.type === "agent").length),
+      renderAccountingCard("Today's bank entries", entries.filter((entry) => entry.type === "bank").length),
+      renderAccountingCard("Today's BGL entries", entries.filter((entry) => entry.type === "bgl").length),
+      renderAccountingCard("Today's valid agent entries", entries.filter((entry) => entry.type === "agent" && entry.status !== "Rejected").length),
+      renderAccountingCard("Today's rejected agent entries", entries.filter((entry) => entry.type === "agent" && entry.status === "Rejected").length),
+      renderAccountingCard("Total agent due", formatMoney(getCurrentDueTotal(allStats)), "Current portfolio balance"),
+      renderAccountingCard("Total staff salary due", formatMoney(salaryStats.reduce((sum, item) => sum + Math.max(0, item.due), 0)), "Daily rate × worked days")
     ].join("");
 
     document.getElementById("monthlyAccountingCards").innerHTML = [
@@ -345,7 +385,7 @@
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
       (member) => normalizeKey(member.id) === normalizeKey(session.id)
     );
-    if (!staff || staff.status === "Blocked") {
+    if (!staff || staff.status !== "Active") {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       return null;
     }
@@ -379,7 +419,7 @@
       logoutBtn.classList.remove("hidden");
       badge.classList.remove("hidden");
       badge.textContent = `${current.name} (${current.id})`;
-      headerBranch.textContent = `${current.bank} - ${current.branch}`;
+      headerBranch.textContent = `Bank: ${current.bank} · Branch: ${current.branch}`;
       syncFooter.classList.toggle(
         "hidden",
         document.querySelector(".nav-item.active")?.dataset.tab !== "entry"
@@ -417,8 +457,10 @@
       return;
     }
 
-    if (matched.status === "Blocked") {
-      errEl.textContent = "Your account is blocked by Admin. Please contact Administrator.";
+    if (matched.status !== "Active") {
+      errEl.textContent = matched.status === "Blocked"
+        ? "Your account is blocked by Admin. Please contact Administrator."
+        : "This staff account is deleted or inactive. Please contact Administrator.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -459,9 +501,9 @@
     document.getElementById("tabEntry").classList.toggle("hidden", tabName !== "entry");
     document.getElementById("tabView").classList.toggle("hidden", tabName !== "view");
     document.getElementById("tabPayment").classList.toggle("hidden", tabName !== "payment");
+    document.getElementById("tabSalary").classList.toggle("hidden", tabName !== "salary");
+    document.getElementById("tabLogs").classList.toggle("hidden", tabName !== "logs");
     document.getElementById("tabDue").classList.add("hidden");
-    document.getElementById("tabLedger").classList.toggle("hidden", tabName !== "ledger");
-    document.getElementById("tabReports").classList.toggle("hidden", tabName !== "reports");
     document.getElementById("deskSyncFooter").classList.toggle("hidden", tabName !== "entry" || !getCurrentStaff());
 
     if (tabName === "dashboard") {
@@ -470,13 +512,24 @@
       renderViewTab();
     } else if (tabName === "payment") {
       renderPaymentTab();
-    } else if (tabName === "ledger") {
+    } else if (tabName === "salary") {
+      renderSalaryTab();
+    } else if (tabName === "logs") {
       renderLedgerTab();
-    } else if (tabName === "reports") {
       renderReportsTab();
     } else {
       updateCounters();
     }
+  }
+
+  function switchLogsView(view) {
+    document.querySelectorAll(".logs-tab-btn").forEach((button) => {
+      button.classList.toggle("active", button.dataset.logs === view);
+    });
+    document.getElementById("logsLedgerView").classList.toggle("hidden", view !== "ledger");
+    document.getElementById("logsReportsView").classList.toggle("hidden", view !== "reports");
+    if (view === "ledger") renderLedgerTab();
+    else renderReportsTab();
   }
 
   function switchEntryMode(mode) {
@@ -638,6 +691,7 @@
 
   let currentBglSlipName = "";
   let currentBglSlipData = "";
+  let currentBglSlipLoading = false;
 
   function handleBglFileChange(e) {
     const file = e.target.files && e.target.files[0];
@@ -645,29 +699,57 @@
     if (!file) {
       currentBglSlipName = "";
       currentBglSlipData = "";
+      currentBglSlipLoading = false;
       preview.classList.add("hidden");
       preview.textContent = "";
+      return;
+    }
+    currentBglSlipName = "";
+    currentBglSlipData = "";
+    currentBglSlipLoading = false;
+    preview.classList.add("hidden");
+    preview.textContent = "";
+    if (!(file.type.startsWith("image/") || file.type === "application/pdf")) {
+      e.target.value = "";
+      showToast("Attach an image or PDF slip.", "error");
+      return;
+    }
+    if (file.size > 300 * 1024) {
+      e.target.value = "";
+      showToast("BGL slips must be 300 KB or smaller for local storage.", "error");
       return;
     }
     currentBglSlipName = file.name;
     preview.textContent = `Attached: ${file.name}`;
     preview.classList.remove("hidden");
-
-    if (file.size <= 300 * 1024 && file.type.startsWith("image/")) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        currentBglSlipData = reader.result || "";
-      };
-      reader.readAsDataURL(file);
-    } else {
+    currentBglSlipLoading = true;
+    const reader = new FileReader();
+    reader.onload = () => {
+      currentBglSlipData = String(reader.result || "");
+      currentBglSlipLoading = false;
+    };
+    reader.onerror = () => {
       currentBglSlipData = "";
-    }
+      currentBglSlipLoading = false;
+      currentBglSlipName = "";
+      preview.classList.add("hidden");
+      showToast("Could not read the BGL slip attachment.", "error");
+    };
+    reader.readAsDataURL(file);
   }
 
   function handleBglEntrySubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
     if (!staff) return;
+    if (currentBglSlipLoading) {
+      showToast("Wait for the BGL slip to finish loading before submitting.", "error");
+      return;
+    }
+    if (document.getElementById("bglSlipFile").files.length && !currentBglSlipData) {
+      showToast("The BGL slip could not be attached. Choose the file again.", "error");
+      return;
+    }
 
     const bglAmountRaw = document.getElementById("bglAmount").value;
     const bglDepositRaw = document.getElementById("bglDeposit").value;
@@ -712,13 +794,14 @@
     try {
       writeJSON(STORAGE_KEYS.ENTRIES, entries);
     } catch (err) {
-      entry.slipData = "";
-      writeJSON(STORAGE_KEYS.ENTRIES, entries);
+      showToast(`Could not save BGL entry: ${err && err.message ? err.message : String(err)}`, "error");
+      return;
     }
 
     document.getElementById("formBglEntry").reset();
     currentBglSlipName = "";
     currentBglSlipData = "";
+    currentBglSlipLoading = false;
     document.getElementById("bglSlipPreview").classList.add("hidden");
     updateCounters();
     showToast("BGL Entry saved!");
@@ -777,6 +860,7 @@
       bodyHtml = `
         <div><strong>BGL Amount:</strong> ${formatMoney(e.bglAmount)} &nbsp;|&nbsp; <strong>Deposit:</strong> ${formatMoney(e.bglDeposit)}</div>
         <div><strong>Expenses:</strong> ${formatMoney(e.expenses)} &nbsp;|&nbsp; <strong>Slip:</strong> ${escapeHtml(e.slipName || "None")}</div>
+        ${e.slipData ? `<button type="button" class="btn btn-outline btn-xs" data-download-slip="${escapeHtml(e.id)}">Download Slip</button>` : ""}
       `;
     }
 
@@ -1216,7 +1300,7 @@
     });
 
     const fname = list.length === 1
-      ? `AS_Agent_${list[0].name.replace(/\s+/g, "_")}_${todayDateKey()}.jpg`
+      ? `AS_Agent_${list[0].name.replace(/[^a-z0-9_-]+/gi, "_")}_${todayDateKey()}.jpg`
       : `AS_Agent_Wise_Report_${todayDateKey()}.jpg`;
     exportCanvas(canvas, fname, format);
   }
@@ -1400,13 +1484,77 @@
     return select.value;
   }
 
+  function renderLedgerStaffOptions() {
+    const select = document.getElementById("ledgerStaffSelect");
+    const previous = select.value;
+    const staffList = readJSON(STORAGE_KEYS.STAFF, []).sort((a, b) => a.name.localeCompare(b.name));
+    select.innerHTML = `<option value="">Select staff</option>` +
+      staffList.map((staff) => `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)} (${escapeHtml(staff.id)})</option>`).join("");
+    if (staffList.some((staff) => normalizeKey(staff.id) === normalizeKey(previous))) select.value = previous;
+    return select.value;
+  }
+
   function renderLedgerTab() {
-    const selectedKey = renderLedgerAgentOptions();
+    const type = document.getElementById("ledgerTypeSelect").value;
+    const agentSearch = document.getElementById("ledgerAgentSearch");
+    const agentSelect = document.getElementById("ledgerAgentSelect");
+    const staffSelect = document.getElementById("ledgerStaffSelect");
+    agentSearch.classList.toggle("hidden", type !== "agent");
+    agentSelect.classList.toggle("hidden", type !== "agent");
+    staffSelect.classList.toggle("hidden", type !== "staff");
+    const selectedKey = type === "agent" ? renderLedgerAgentOptions() : renderLedgerStaffOptions();
     const summary = document.getElementById("ledgerSummary");
     const transactions = document.getElementById("ledgerTransactions");
     if (!selectedKey) {
       summary.innerHTML = "";
-      transactions.innerHTML = `<div class="empty-state">Search for and select an agent to view their ledger.</div>`;
+      transactions.innerHTML = `<div class="empty-state">${type === "agent" ? "Search for and select an agent" : "Select a staff member"} to view the ledger.</div>`;
+      return;
+    }
+
+    if (type === "staff") {
+      const salary = getStaffSalaryStats().find((item) => normalizeKey(item.staff.id) === normalizeKey(selectedKey));
+      if (!salary) {
+        summary.innerHTML = "";
+        transactions.innerHTML = `<div class="empty-state">This staff account has no salary data.</div>`;
+        return;
+      }
+      summary.innerHTML = `<div class="accounting-cards ledger-summary">
+        ${renderAccountingCard("Worked days", salary.workDays.length)}
+        ${renderAccountingCard("Daily rate", formatMoney(salary.dailyRate))}
+        ${renderAccountingCard("Salary earned", formatMoney(salary.earned))}
+        ${renderAccountingCard("Salary paid / advances", formatMoney(salary.paid))}
+        ${renderAccountingCard("Remaining salary due", formatMoney(salary.due))}
+      </div>`;
+      const items = [
+        ...salary.workDays.map((day) => ({
+          timestamp: day.timestamp,
+          dateKey: day.dateKey,
+          label: "Work day recorded",
+          detail: `${day.staffName || salary.staff.name} · ${day.bankName || salary.staff.bank} / ${day.branchName || salary.staff.branch}`,
+          amount: salary.dailyRate,
+          kind: "work"
+        })),
+        ...readJSON(STORAGE_KEYS.SALARY_PAYMENTS, [])
+          .filter((payment) => normalizeKey(payment.staffId) === normalizeKey(selectedKey))
+          .map((payment) => ({
+            timestamp: payment.timestamp,
+            dateKey: payment.dateKey,
+            label: "Salary payment / advance",
+            detail: [payment.paymentMode, payment.note, payment.recordedBy ? `By ${payment.recordedBy}` : ""].filter(Boolean).join(" · "),
+            amount: -(Number(payment.amount) || 0),
+            kind: "payment"
+          }))
+      ].sort((a, b) => new Date(a.timestamp || a.dateKey) - new Date(b.timestamp || b.dateKey));
+      let balance = 0;
+      transactions.innerHTML = items.length ? items.map((item) => {
+        balance += item.amount;
+        return `<div class="entry-item ledger-transaction">
+          <div class="entry-top"><strong>${escapeHtml(item.label)}</strong><span class="${item.amount < 0 ? "ledger-credit" : "ledger-debit"}">${item.amount < 0 ? "−" : "+"}${formatMoney(Math.abs(item.amount))}</span></div>
+          <div class="entry-meta">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}${item.timestamp ? ` · ${escapeHtml(formatDateTime(item.timestamp))}` : ""}</div>
+          <div class="entry-meta">${escapeHtml(item.detail || "—")}</div>
+          <div class="ledger-running">Balance: ${formatMoney(balance)}</div>
+        </div>`;
+      }).join("") : `<div class="empty-state">No attendance or salary payments recorded for this staff member yet.</div>`;
       return;
     }
 
@@ -1463,6 +1611,16 @@
       return null;
     }
     const records = accountingRecords(start, end);
+    records.attendance = readJSON(STORAGE_KEYS.ATTENDANCE, [])
+      .filter((day) => dateInRange(day.dateKey || "", start, end));
+    records.salaryPayments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, [])
+      .filter((payment) => dateInRange(payment.dateKey || "", start, end));
+    const salaryStats = getStaffSalaryStats();
+    const salaryByStaff = new Map(salaryStats.map((item) => [normalizeKey(item.staff.id), item]));
+    records.salaryEarned = records.attendance.reduce((sum, day) =>
+      sum + (salaryByStaff.get(normalizeKey(day.staffId))?.dailyRate || 0), 0);
+    records.salaryPaid = records.salaryPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+    records.salaryDue = salaryStats.reduce((sum, item) => sum + Math.max(0, item.due), 0);
     const groupBy = document.getElementById("reportGroupBy").value;
     const groups = new Map();
     const groupFor = (entry) => {
@@ -1472,7 +1630,7 @@
       return entry.dateKey || "Unknown date";
     };
     const ensureGroup = (key) => {
-      if (!groups.has(key)) groups.set(key, { label: key, entries: 0, amount: 0, paid: 0 });
+      if (!groups.has(key)) groups.set(key, { label: key, entries: 0, amount: 0, paid: 0, workDays: 0, salaryEarned: 0, salaryPaid: 0 });
       return groups.get(key);
     };
     records.entries.forEach((entry) => {
@@ -1490,6 +1648,25 @@
             : payment.dateKey || "Unknown date";
       ensureGroup(key).paid += Number(payment.amount) || 0;
     });
+    records.attendance.forEach((day) => {
+      const staff = salaryByStaff.get(normalizeKey(day.staffId));
+      const key = groupBy === "monthly"
+        ? (day.dateKey || "").slice(0, 7) || "Unknown date"
+        : groupBy === "bankBranch"
+          ? `${day.bankName || "Unknown bank"} · ${day.branchName || "Unknown branch"}`
+          : day.dateKey || "Unknown date";
+      const group = ensureGroup(key);
+      group.workDays += 1;
+      group.salaryEarned += staff ? staff.dailyRate : 0;
+    });
+    records.salaryPayments.forEach((payment) => {
+      const key = groupBy === "monthly"
+        ? (payment.dateKey || "").slice(0, 7) || "Unknown date"
+        : groupBy === "bankBranch"
+          ? `${payment.bankName || "Payment location not recorded"} · ${payment.branchName || "Unassigned"}`
+          : payment.dateKey || "Unknown date";
+      ensureGroup(key).salaryPaid += Number(payment.amount) || 0;
+    });
     return { ...records, groups: Array.from(groups.values()).sort((a, b) => a.label.localeCompare(b.label)), start, end, groupBy };
   }
 
@@ -1500,7 +1677,11 @@
       renderAccountingCard("Entries", data.entries.length),
       renderAccountingCard("Work amount", formatMoney(data.amount)),
       renderAccountingCard("Payments recorded", formatMoney(data.paid)),
-      renderAccountingCard("Current agent due", formatMoney(getCurrentDueTotal(data.statsMap)))
+      renderAccountingCard("Current agent due", formatMoney(getCurrentDueTotal(data.statsMap))),
+      renderAccountingCard("Staff work days", data.attendance.length),
+      renderAccountingCard("Staff salary earned", formatMoney(data.salaryEarned)),
+      renderAccountingCard("Staff salary paid", formatMoney(data.salaryPaid)),
+      renderAccountingCard("Current staff salary due", formatMoney(data.salaryDue))
     ].join("");
     const container = document.getElementById("reportResults");
     container.innerHTML = data.groups.length ? data.groups.map((group) => `
@@ -1510,6 +1691,8 @@
           <div class="metric-pill"><span>Work amount</span><strong>${formatMoney(group.amount)}</strong></div>
           <div class="metric-pill"><span>Payments recorded</span><strong>${formatMoney(group.paid)}</strong></div>
           <div class="metric-pill"><span>Period net</span><strong class="${group.amount - group.paid > 0 ? "due-highlight" : ""}">${formatMoney(group.amount - group.paid)}</strong></div>
+          <div class="metric-pill"><span>Staff work days</span><strong>${group.workDays}</strong></div>
+          <div class="metric-pill"><span>Staff earned / paid</span><strong>${formatMoney(group.salaryEarned)} / ${formatMoney(group.salaryPaid)}</strong></div>
         </div>
       </div>
     `).join("") : `<div class="empty-state">No entries or payments in the selected date range.</div>`;
@@ -1535,14 +1718,121 @@
     const data = getReportData();
     if (!data) return;
     const rows = [
-      ["Group", "Entries", "Work amount (INR)", "Payments recorded (INR)", "Period net (INR)"],
-      ...data.groups.map((group) => [group.label, group.entries, group.amount, group.paid, group.amount - group.paid]),
-      ["TOTAL", data.entries.length, data.amount, data.paid, data.amount - data.paid]
+      ["Group", "Entries", "Work amount (INR)", "Payments recorded (INR)", "Period net (INR)", "Staff work days", "Staff salary earned (INR)", "Staff salary paid (INR)"],
+      ...data.groups.map((group) => [group.label, group.entries, group.amount, group.paid, group.amount - group.paid, group.workDays, group.salaryEarned, group.salaryPaid]),
+      ["TOTAL", data.entries.length, data.amount, data.paid, data.amount - data.paid, data.attendance.length, data.salaryEarned, data.salaryPaid]
     ];
     downloadCsv(`AS_Accounting_Report_${data.start || "all"}_${data.end || "all"}.csv`, rows);
   }
 
+  function exportJsonBackup() {
+    const keys = Object.values(STORAGE_KEYS);
+    const data = Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)]));
+    const blob = new Blob([JSON.stringify({ format: "as-aadhaar-desk-backup", version: 1, createdAt: new Date().toISOString(), data }, null, 2)], {
+      type: "application/json"
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `AS_Aadhaar_Desk_Backup_${todayDateKey()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast("JSON backup downloaded.");
+  }
+
+  function validateBackupData(backup) {
+    if (!backup || backup.format !== "as-aadhaar-desk-backup" || !backup.data || typeof backup.data !== "object") {
+      throw new Error("This is not a supported AS Aadhaar Desk backup.");
+    }
+    const arrayKeys = [
+      STORAGE_KEYS.BANKS, STORAGE_KEYS.BRANCHES, STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES,
+      STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE
+    ];
+    arrayKeys.forEach((key) => {
+      if (typeof backup.data[key] !== "string") throw new Error(`Backup data for ${key} is missing.`);
+      const parsed = JSON.parse(backup.data[key]);
+      if (!Array.isArray(parsed)) throw new Error(`Backup data for ${key} is invalid.`);
+    });
+    [STORAGE_KEYS.AGENTS, STORAGE_KEYS.CURRENT_STAFF].forEach((key) => {
+      if (backup.data[key] === null && key === STORAGE_KEYS.CURRENT_STAFF) return;
+      if (typeof backup.data[key] !== "string") throw new Error(`Backup data for ${key} is missing.`);
+      const parsed = JSON.parse(backup.data[key]);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error(`Backup data for ${key} is invalid.`);
+      }
+    });
+    if (typeof backup.data[STORAGE_KEYS.ADMIN_PIN] !== "string") {
+      throw new Error("The backup Admin PIN is invalid.");
+    }
+    return backup.data;
+  }
+
+  function restoreJsonBackup(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onerror = () => showToast("Could not read the backup file.", "error");
+    reader.onload = () => {
+      let data;
+      try {
+        data = validateBackupData(JSON.parse(String(reader.result || "")));
+      } catch (error) {
+        showToast(error.message || "The backup file is invalid.", "error");
+        return;
+      }
+      openConfirm("Restore this backup? Current local data will be replaced.", () => {
+        const previous = new Map();
+        try {
+          Object.values(STORAGE_KEYS).forEach((key) => {
+            previous.set(key, localStorage.getItem(key));
+            if (Object.prototype.hasOwnProperty.call(data, key)) {
+              if (data[key] === null) localStorage.removeItem(key);
+              else localStorage.setItem(key, data[key]);
+            }
+          });
+        } catch (error) {
+          previous.forEach((value, key) => {
+            if (value === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+          });
+          showToast(`Could not restore backup: ${error.message || String(error)}`, "error");
+          return;
+        }
+        initDefaults();
+        updateAuthUI();
+        refreshAllViews();
+        showToast("Backup restored successfully.");
+      });
+    };
+    reader.readAsText(file);
+  }
+
   function exportLedgerCsv() {
+    if (document.getElementById("ledgerTypeSelect").value === "staff") {
+      const staffId = document.getElementById("ledgerStaffSelect").value;
+      const salary = getStaffSalaryStats().find((item) => normalizeKey(item.staff.id) === normalizeKey(staffId));
+      if (!salary) {
+        showToast("Select a staff member before exporting the ledger.", "error");
+        return;
+      }
+      const rows = [["Date", "Transaction", "Details", "Earned (INR)", "Paid (INR)", "Running balance (INR)"]];
+      const items = [
+        ...salary.workDays.map((day) => ({ date: day.dateKey || "", timestamp: day.timestamp, label: "Work day", details: "Daily salary earned", earned: salary.dailyRate, paid: 0 })),
+        ...readJSON(STORAGE_KEYS.SALARY_PAYMENTS, [])
+          .filter((payment) => normalizeKey(payment.staffId) === normalizeKey(staffId))
+          .map((payment) => ({ date: payment.dateKey || "", timestamp: payment.timestamp, label: "Salary payment / advance", details: [payment.paymentMode, payment.note].filter(Boolean).join(" · "), earned: 0, paid: Number(payment.amount) || 0 }))
+      ].sort((a, b) => new Date(a.timestamp || a.date) - new Date(b.timestamp || b.date));
+      let balance = 0;
+      items.forEach((item) => {
+        balance += item.earned - item.paid;
+        rows.push([item.date, item.label, item.details, item.earned, item.paid, balance]);
+      });
+      downloadCsv(`AS_Staff_Ledger_${salary.staff.id.replace(/[^a-z0-9_-]+/gi, "_")}_${todayDateKey()}.csv`, rows);
+      return;
+    }
     const key = document.getElementById("ledgerAgentSelect").value;
     const stats = getAgentStatsMap()[key];
     if (!stats) {
@@ -1708,105 +1998,147 @@
     document.getElementById("adminStaffError").classList.add("hidden");
   }
 
+  function renderSalaryTab() {
+    const currentStaff = getCurrentStaff();
+    const attendanceDate = document.getElementById("attendanceDate");
+    attendanceDate.max = todayDateKey();
+    if (!attendanceDate.value) attendanceDate.value = todayDateKey();
+    document.getElementById("salaryAttendanceStaff").textContent = currentStaff
+      ? `Attendance will be logged for ${currentStaff.name} (${currentStaff.id}).`
+      : "Log in to record attendance.";
+    const attendanceForm = document.getElementById("attendanceForm");
+    attendanceForm.querySelector("button[type='submit']").disabled = !currentStaff;
+    const salaries = getStaffSalaryStats();
+    const totalDays = salaries.reduce((sum, item) => sum + item.workDays.length, 0);
+    const totalEarned = salaries.reduce((sum, item) => sum + item.earned, 0);
+    const totalPaid = salaries.reduce((sum, item) => sum + item.paid, 0);
+    const totalDue = salaries.reduce((sum, item) => sum + Math.max(0, item.due), 0);
+    document.getElementById("salaryDailySummary").innerHTML = [
+      renderAccountingCard("Staff members", salaries.length),
+      renderAccountingCard("Worked days", totalDays),
+      renderAccountingCard("Salary earned", formatMoney(totalEarned)),
+      renderAccountingCard("Paid / advances", formatMoney(totalPaid)),
+      renderAccountingCard("Salary due", formatMoney(totalDue))
+    ].join("");
+    document.getElementById("salaryStaffList").innerHTML = salaries.length ? salaries.map((item) => `
+      <article class="admin-item salary-overview-item">
+        <div class="entry-top"><strong>${escapeHtml(item.staff.name)} (${escapeHtml(item.staff.id)})</strong><span>${escapeHtml(item.staff.bank || "")} · ${escapeHtml(item.staff.branch || "")}</span></div>
+        <div class="salary-overview-grid">
+          <div><span>Daily Rate</span><strong>${formatMoney(item.dailyRate)}/day</strong></div>
+          <div><span>Worked Days</span><strong>${item.workDays.length}</strong></div>
+          <div><span>Earned Salary</span><strong>${formatMoney(item.earned)}</strong></div>
+          <div><span>Paid / Advances</span><strong>${formatMoney(item.paid)}</strong></div>
+          <div><span>Salary Due</span><strong>${formatMoney(item.due)}</strong></div>
+        </div>
+      </article>
+    `).join("") : `<div class="empty-state">No staff members added yet.</div>`;
+    document.getElementById("dailySalaryCapture").innerHTML = `<header class="salary-slip-header">
+      <div><span class="eyebrow">AS INFOTECH · AADHAAR DESK</span><h3>DAILY STAFF SALARY REPORT</h3></div>
+      <strong>${escapeHtml(todayDateKey())}</strong>
+    </header>
+    <div class="salary-slip-totals">${salaries.map((item) => `
+      <div><span>${escapeHtml(item.staff.name)} · ${item.workDays.length} days × ${formatMoney(item.dailyRate)}</span>
+      <strong>Earned ${formatMoney(item.earned)} · Paid ${formatMoney(item.paid)} · Due ${formatMoney(item.due)}</strong></div>
+    `).join("") || `<p class="salary-slip-empty">No staff salary data is available.</p>`}</div>
+    <footer>Generated ${escapeHtml(new Date().toLocaleString("en-IN"))}</footer>`;
+  }
+
+  function handleAttendanceSubmit(event) {
+    event.preventDefault();
+    const staff = getCurrentStaff();
+    const dateKey = document.getElementById("attendanceDate").value;
+    if (!staff || !dateKey || dateKey > todayDateKey()) {
+      showToast("Log in and select a valid work date (not in the future).", "error");
+      return;
+    }
+    const attendance = readJSON(STORAGE_KEYS.ATTENDANCE, []);
+    if (attendance.some((day) => normalizeKey(day.staffId) === normalizeKey(staff.id) && day.dateKey === dateKey && day.worked !== false)) {
+      showToast("A work day is already recorded for this date.", "error");
+      return;
+    }
+    attendance.unshift({
+      id: uid(),
+      staffId: staff.id,
+      staffName: staff.name,
+      bankName: staff.bank,
+      branchName: staff.branch,
+      dateKey,
+      worked: true,
+      timestamp: new Date().toISOString()
+    });
+    try {
+      writeJSON(STORAGE_KEYS.ATTENDANCE, attendance);
+    } catch (error) {
+      showToast(`Could not save attendance: ${error && error.message ? error.message : String(error)}`, "error");
+      return;
+    }
+    refreshAllViews();
+    showToast(`Work day recorded for ${staff.name}.`);
+  }
+
   function renderStaffSalaryTab() {
     const staffList = readJSON(STORAGE_KEYS.STAFF, []);
     const staffSelect = document.getElementById("salaryStaffSelect");
     const selectedId = staffSelect.value;
     staffSelect.innerHTML = `<option value="">-- Select Staff --</option>` +
-      staffList.map((staff) =>
-        `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)} (${escapeHtml(staff.id)})</option>`
-      ).join("");
-    if (staffList.some((staff) => staff.id === selectedId)) {
-      staffSelect.value = selectedId;
-    } else if (staffList.length > 0) {
-      staffSelect.value = staffList[0].id;
-    }
+      staffList.map((staff) => `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)} (${escapeHtml(staff.id)})</option>`).join("");
+    if (staffList.some((staff) => normalizeKey(staff.id) === normalizeKey(selectedId))) staffSelect.value = selectedId;
+    else if (staffList.length) staffSelect.value = staffList[0].id;
 
-    const monthInput = document.getElementById("salaryMonth");
-    if (!monthInput.value) monthInput.value = todayDateKey().slice(0, 7);
-    const monthKey = monthInput.value;
     const selectedStaff = staffList.find((staff) => normalizeKey(staff.id) === normalizeKey(staffSelect.value));
-    const allSalaryPayments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
-    const summaryList = document.getElementById("salaryStaffSummaryList");
-    summaryList.innerHTML = staffList.length ? staffList.map((staff) => {
-      const staffPayments = allSalaryPayments.filter((payment) =>
-        normalizeKey(payment.staffId) === normalizeKey(staff.id) &&
-        (payment.monthKey || String(payment.dateKey || "").slice(0, 7)) === monthKey
-      );
-      const salary = Number(staff.salaryMonthly) || 0;
-      const paid = staffPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-      return `
-        <div class="admin-item salary-overview-item">
-          <div class="entry-top">
-            <strong>${escapeHtml(staff.name)} (${escapeHtml(staff.id)})</strong>
-            <button type="button" class="btn btn-outline btn-xs" data-salary-staff="${escapeHtml(staff.id)}">Manage</button>
-          </div>
-          <div class="salary-overview-grid">
-            <div><span>Base Monthly Salary</span><strong>${formatMoney(salary)}</strong></div>
-            <div><span>Salary Paid / Advances</span><strong>${formatMoney(paid)}</strong></div>
-            <div><span>Remaining Salary Due</span><strong>${formatMoney(salary - paid)}</strong></div>
-          </div>
-        </div>
-      `;
-    }).join("") : `<div class="empty-state">No staff members added yet.</div>`;
-
-    const salaryInput = document.getElementById("staffMonthlySalary");
+    const salaryInput = document.getElementById("staffDailySalary");
     const paymentDate = document.getElementById("salaryPaymentDate");
     if (!paymentDate.value) paymentDate.value = todayDateKey();
-    salaryInput.value = selectedStaff && Number(selectedStaff.salaryMonthly) > 0
-      ? String(Number(selectedStaff.salaryMonthly))
-      : selectedStaff && selectedStaff.salaryMonthly === 0 ? "0" : "";
+    salaryInput.value = selectedStaff
+      ? String(Number(selectedStaff.salaryDailyRate ?? ((Number(selectedStaff.salaryMonthly) || 0) / 30)))
+      : "";
 
-    const buttons = [
+    const salaries = getStaffSalaryStats(staffList);
+    document.getElementById("salaryStaffSummaryList").innerHTML = salaries.length ? salaries.map((item) => `
+      <div class="admin-item salary-overview-item">
+        <div class="entry-top"><strong>${escapeHtml(item.staff.name)} (${escapeHtml(item.staff.id)})</strong>
+          <button type="button" class="btn btn-outline btn-xs" data-salary-staff="${escapeHtml(item.staff.id)}">Manage</button>
+        </div>
+        <div class="salary-overview-grid">
+          <div><span>Daily Rate</span><strong>${formatMoney(item.dailyRate)}/day</strong></div>
+          <div><span>Worked Days</span><strong>${item.workDays.length}</strong></div>
+          <div><span>Salary Earned</span><strong>${formatMoney(item.earned)}</strong></div>
+          <div><span>Paid / Advances</span><strong>${formatMoney(item.paid)}</strong></div>
+          <div><span>Remaining Salary Due</span><strong>${formatMoney(item.due)}</strong></div>
+        </div>
+      </div>
+    `).join("") : `<div class="empty-state">No staff members added yet.</div>`;
+    [
       document.getElementById("saveStaffSalaryBtn"),
       document.querySelector("#salaryPaymentForm button[type='submit']"),
       document.getElementById("downloadSalaryJpgBtn"),
       document.getElementById("downloadSalaryPdfBtn")
-    ];
-    buttons.forEach((button) => { button.disabled = !selectedStaff; });
+    ].forEach((button) => { button.disabled = !selectedStaff; });
 
     const capture = document.getElementById("salarySlipCapture");
     if (!selectedStaff) {
       capture.innerHTML = `<div class="empty-state">Create a staff account to manage salary details.</div>`;
       return;
     }
-
-    const salaryPayments = allSalaryPayments
-      .filter((payment) =>
-        normalizeKey(payment.staffId) === normalizeKey(selectedStaff.id) &&
-        (payment.monthKey || String(payment.dateKey || "").slice(0, 7)) === monthKey
-      )
+    const salary = salaries.find((item) => normalizeKey(item.staff.id) === normalizeKey(selectedStaff.id));
+    const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, [])
+      .filter((payment) => normalizeKey(payment.staffId) === normalizeKey(selectedStaff.id))
       .sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")));
-    const totalPaid = salaryPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-    const monthlySalary = Number(selectedStaff.salaryMonthly) || 0;
-    const remainingDue = monthlySalary - totalPaid;
-
+    const days = salary.workDays.slice().sort((a, b) => String(b.dateKey).localeCompare(String(a.dateKey)));
     capture.innerHTML = `
-      <header class="salary-slip-header">
-        <div><span class="eyebrow">AS INFOTECH · AADHAAR DESK</span><h3>STAFF SALARY STATEMENT</h3></div>
-        <strong>${escapeHtml(monthKey)}</strong>
-      </header>
-      <div class="salary-slip-staff">
-        <strong>${escapeHtml(selectedStaff.name)}</strong>
-        <span>Staff ID: ${escapeHtml(selectedStaff.id)}</span>
-        <span>${escapeHtml(selectedStaff.bank)} · ${escapeHtml(selectedStaff.branch)}</span>
-      </div>
+      <header class="salary-slip-header"><div><span class="eyebrow">AS INFOTECH · AADHAAR DESK</span><h3>DAILY STAFF SALARY STATEMENT</h3></div><strong>All work days</strong></header>
+      <div class="salary-slip-staff"><strong>${escapeHtml(selectedStaff.name)}</strong><span>Staff ID: ${escapeHtml(selectedStaff.id)}</span><span>${escapeHtml(selectedStaff.bank)} · ${escapeHtml(selectedStaff.branch)}</span></div>
       <div class="salary-slip-totals">
-        <div><span>Base Monthly Salary</span><strong>${formatMoney(monthlySalary)}</strong></div>
-        <div><span>Salary Paid / Advances</span><strong>${formatMoney(totalPaid)}</strong></div>
-        <div><span>Remaining Salary Due</span><strong>${formatMoney(remainingDue)}</strong></div>
+        <div><span>Daily Rate</span><strong>${formatMoney(salary.dailyRate)}/day</strong></div>
+        <div><span>Worked Days × Rate</span><strong>${salary.workDays.length} × ${formatMoney(salary.dailyRate)} = ${formatMoney(salary.earned)}</strong></div>
+        <div><span>Paid / Advances</span><strong>${formatMoney(salary.paid)}</strong></div>
+        <div><span>Remaining Salary Due</span><strong>${formatMoney(salary.due)}</strong></div>
       </div>
-      <h4>Payments &amp; Advances · ${escapeHtml(monthKey)}</h4>
-      ${salaryPayments.length ? `<div class="salary-slip-ledger">
-        <div class="salary-slip-ledger-row salary-slip-ledger-heading"><strong>Date</strong><strong>Mode / Note</strong><strong>Amount</strong></div>
-        ${salaryPayments.map((payment) => `
-          <div class="salary-slip-ledger-row">
-            <span>${escapeHtml(payment.dateKey || "-")}</span>
-            <span>${escapeHtml(payment.paymentMode || "Other")}${payment.note ? ` · ${escapeHtml(payment.note)}` : ""}<small>Recorded ${escapeHtml(formatDateTime(payment.timestamp))}</small></span>
-            <strong>${formatMoney(payment.amount)}</strong>
-          </div>
-        `).join("")}
-      </div>` : `<p class="salary-slip-empty">No salary payments or advances recorded for this month.</p>`}
+      <h4>Attendance &amp; Payments</h4>
+      <div class="salary-slip-ledger">
+        ${days.map((day) => `<div class="salary-slip-ledger-row"><strong>${escapeHtml(day.dateKey)}</strong><span>Work day recorded</span><strong>${formatMoney(salary.dailyRate)}</strong></div>`).join("")}
+        ${payments.map((payment) => `<div class="salary-slip-ledger-row"><strong>${escapeHtml(payment.dateKey || "-")}</strong><span>Paid · ${escapeHtml(payment.paymentMode || "Other")}${payment.note ? ` · ${escapeHtml(payment.note)}` : ""}</span><strong>−${formatMoney(payment.amount)}</strong></div>`).join("")}
+      </div>
       <footer>Generated ${escapeHtml(new Date().toLocaleString("en-IN"))}</footer>
     `;
   }
@@ -1817,13 +2149,12 @@
       return;
     }
     const staffId = document.getElementById("salaryStaffSelect").value;
-    const rawSalary = document.getElementById("staffMonthlySalary").value;
+    const rawSalary = document.getElementById("staffDailySalary").value;
     const salary = Number(rawSalary);
     if (!staffId || rawSalary === "" || !Number.isFinite(salary) || salary < 0) {
-      showToast("Select a staff member and enter a valid monthly salary (0 or more).", "error");
+      showToast("Select a staff member and enter a valid daily salary rate (0 or more).", "error");
       return;
     }
-
     const staffList = readJSON(STORAGE_KEYS.STAFF, []);
     const staff = staffList.find((member) => normalizeKey(member.id) === normalizeKey(staffId));
     if (!staff) {
@@ -1831,7 +2162,8 @@
       renderStaffSalaryTab();
       return;
     }
-    staff.salaryMonthly = salary;
+    staff.salaryDailyRate = salary;
+    delete staff.salaryMonthly;
     try {
       writeJSON(STORAGE_KEYS.STAFF, staffList);
     } catch (error) {
@@ -1840,7 +2172,8 @@
     }
     renderAdminStaffList();
     renderStaffSalaryTab();
-    showToast(`Monthly salary updated for ${staff.name}.`);
+    refreshAllViews();
+    showToast(`Daily salary rate updated for ${staff.name}.`);
   }
 
   function handleStaffSalaryPaymentSubmit(event) {
@@ -1849,7 +2182,6 @@
       showToast("Unlock Admin before recording salary payments.", "error");
       return;
     }
-
     const staffId = document.getElementById("salaryStaffSelect").value;
     const amountRaw = document.getElementById("salaryPaymentAmount").value;
     const amount = Number(amountRaw);
@@ -1860,25 +2192,18 @@
       showToast("Select a staff member and enter a valid amount, date, and payment mode.", "error");
       return;
     }
-
-    const staff = readJSON(STORAGE_KEYS.STAFF, [])
-      .find((member) => normalizeKey(member.id) === normalizeKey(staffId));
+    const staff = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
     if (!staff) {
       showToast("That staff account no longer exists.", "error");
       renderStaffSalaryTab();
       return;
     }
-
     const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
+    const current = getCurrentStaff();
     payments.unshift({
-      id: uid(),
-      staffId: staff.id,
-      staffName: staff.name,
-      amount,
-      dateKey,
-      monthKey: dateKey.slice(0, 7),
-      paymentMode,
-      note,
+      id: uid(), staffId: staff.id, staffName: staff.name, amount, dateKey,
+      monthKey: dateKey.slice(0, 7), paymentMode, note,
+      recordedBy: current ? current.name : "Admin",
       timestamp: new Date().toISOString()
     });
     try {
@@ -1890,14 +2215,11 @@
     document.getElementById("salaryPaymentAmount").value = "";
     document.getElementById("salaryPaymentNote").value = "";
     renderStaffSalaryTab();
+    refreshAllViews();
     showToast(`Salary payment recorded for ${staff.name}.`);
   }
 
   function exportStaffSalary(format) {
-    if (!adminUnlocked) {
-      showToast("Unlock Admin before exporting staff salary details.", "error");
-      return;
-    }
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
       (member) => normalizeKey(member.id) === normalizeKey(document.getElementById("salaryStaffSelect").value)
     );
@@ -1905,13 +2227,12 @@
       showToast("Select an existing staff member before exporting.", "error");
       return;
     }
-    const monthKey = document.getElementById("salaryMonth").value;
     const safeStaffId = staff.id.replace(/[^a-z0-9_-]/gi, "_");
-    exportHtmlCanvas(
-      document.getElementById("salarySlipCapture"),
-      `AS_Staff_Salary_${safeStaffId}_${monthKey}.jpg`,
-      format
-    );
+    exportHtmlCanvas(document.getElementById("salarySlipCapture"), `AS_Staff_Salary_${safeStaffId}.jpg`, format);
+  }
+
+  function exportDailySalary(format) {
+    exportHtmlCanvas(document.getElementById("dailySalaryCapture"), `AS_Daily_Staff_Salary_${todayDateKey()}.jpg`, format);
   }
 
   function renderAdminStaffList() {
@@ -1933,7 +2254,7 @@
               <span class="badge ${badgeClass}">${escapeHtml(s.status)}</span>
             </div>
             <div class="entry-meta">Bank: ${escapeHtml(s.bank)} &bull; Branch: ${escapeHtml(s.branch)}</div>
-            <div class="entry-meta">Monthly salary: ${formatMoney(s.salaryMonthly)}</div>
+            <div class="entry-meta">Daily salary rate: ${formatMoney(s.salaryDailyRate ?? ((Number(s.salaryMonthly) || 0) / 30))}/day</div>
             <div class="admin-item-actions">
               <button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(s.id)}">Edit</button>
               <button type="button" class="btn ${isBlocked ? "btn-success" : "btn-warning"} btn-xs" data-toggle-staff="${escapeHtml(s.id)}">${isBlocked ? "Unblock" : "Block"}</button>
@@ -1984,17 +2305,37 @@
     }
 
     if (originalId) {
+      const previousId = staffList[originalIndex].id;
       staffList[originalIndex] = { ...staffList[originalIndex], name, id, bank, branch, pin, status };
-      writeJSON(STORAGE_KEYS.STAFF, staffList);
-
-      if (currentBeforeSave && normalizeKey(currentBeforeSave.id) === normalizeKey(originalId)) {
-        if (status === "Blocked") {
-          localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
-        } else {
-          writeJSON(STORAGE_KEYS.CURRENT_STAFF, { id, name, bank, branch });
+      const originalValues = new Map(
+        [STORAGE_KEYS.STAFF, STORAGE_KEYS.ATTENDANCE, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.CURRENT_STAFF]
+          .map((key) => [key, localStorage.getItem(key)])
+      );
+      try {
+        if (normalizeKey(previousId) !== normalizeKey(id)) {
+          [STORAGE_KEYS.ATTENDANCE, STORAGE_KEYS.SALARY_PAYMENTS].forEach((key) => {
+            const records = readJSON(key, []);
+            records.forEach((record) => {
+              if (normalizeKey(record.staffId) === normalizeKey(previousId)) record.staffId = id;
+            });
+            writeJSON(key, records);
+          });
         }
-        updateAuthUI();
+        writeJSON(STORAGE_KEYS.STAFF, staffList);
+        if (currentBeforeSave && normalizeKey(currentBeforeSave.id) === normalizeKey(originalId)) {
+          if (status === "Blocked") localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
+          else writeJSON(STORAGE_KEYS.CURRENT_STAFF, { id, name, bank, branch });
+        }
+      } catch (error) {
+        originalValues.forEach((value, key) => {
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        });
+        errEl.textContent = `Could not update staff: ${error.message || String(error)}`;
+        errEl.classList.remove("hidden");
+        return;
       }
+      if (currentBeforeSave && normalizeKey(currentBeforeSave.id) === normalizeKey(originalId)) updateAuthUI();
       showToast("Staff updated successfully!");
     } else {
       staffList.push({
@@ -2093,6 +2434,7 @@
     renderViewTab();
     renderPaymentTab();
     renderDashboard();
+    renderSalaryTab();
     renderDueTab();
     renderLedgerTab();
     renderReportsTab();
@@ -2135,6 +2477,10 @@
     document.getElementById("formBankEntry").addEventListener("submit", handleBankEntrySubmit);
     document.getElementById("bglSlipFile").addEventListener("change", handleBglFileChange);
     document.getElementById("formBglEntry").addEventListener("submit", handleBglEntrySubmit);
+    document.getElementById("totalEntriesContainer").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-download-slip]");
+      if (button) downloadBglSlip(button.dataset.downloadSlip);
+    });
 
     document.querySelectorAll(".subtab-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchViewSubtab(btn.dataset.view));
@@ -2156,6 +2502,7 @@
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
+    document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
     document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
     document.getElementById("dashboardYear").addEventListener("change", renderDashboard);
     document.getElementById("dueAgentSearch").addEventListener("input", renderDueTab);
@@ -2164,15 +2511,18 @@
       const button = event.target.closest("[data-ledger-agent]");
       if (!button) return;
       document.getElementById("ledgerAgentSearch").value = "";
+      document.getElementById("ledgerTypeSelect").value = "agent";
       renderLedgerAgentOptions();
       document.getElementById("ledgerAgentSelect").value = button.dataset.ledgerAgent;
-      switchMainTab("ledger");
+      switchMainTab("logs");
+      switchLogsView("ledger");
     });
     document.getElementById("ledgerAgentSearch").addEventListener("input", () => {
       renderLedgerAgentOptions();
       renderLedgerTab();
     });
     document.getElementById("ledgerAgentSelect").addEventListener("change", renderLedgerTab);
+    document.getElementById("ledgerStaffSelect").addEventListener("change", renderLedgerTab);
     document.getElementById("exportLedgerBtn").addEventListener("click", exportLedgerCsv);
     document.getElementById("printLedgerBtn").addEventListener("click", () => printAccountingView("ledger"));
     ["reportStartDate", "reportEndDate", "reportGroupBy"].forEach((id) =>
@@ -2185,6 +2535,15 @@
     });
     document.getElementById("exportReportBtn").addEventListener("click", exportReportCsv);
     document.getElementById("printReportBtn").addEventListener("click", () => printAccountingView("reports"));
+    document.getElementById("downloadReportJpgBtn").addEventListener("click", () => exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.jpg`, "jpg"));
+    document.getElementById("downloadReportPdfBtn").addEventListener("click", () => exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.jpg`, "pdf"));
+    document.getElementById("backupJsonBtn").addEventListener("click", exportJsonBackup);
+    document.getElementById("restoreJsonInput").addEventListener("change", restoreJsonBackup);
+    document.getElementById("downloadDailySalaryJpgBtn").addEventListener("click", () => exportDailySalary("jpg"));
+    document.getElementById("downloadDailySalaryPdfBtn").addEventListener("click", () => exportDailySalary("pdf"));
+    document.querySelectorAll(".logs-tab-btn").forEach((button) => {
+      button.addEventListener("click", () => switchLogsView(button.dataset.logs));
+    });
 
   const openAdminBtn = document.getElementById("openAdminBtn");
 if (openAdminBtn) {
@@ -2213,23 +2572,15 @@ if (brandLogo) {
     document.getElementById("saveStaffSalaryBtn").addEventListener("click", handleStaffSalarySave);
     document.getElementById("salaryPaymentForm").addEventListener("submit", handleStaffSalaryPaymentSubmit);
     document.getElementById("salaryStaffSelect").addEventListener("change", renderStaffSalaryTab);
+    document.getElementById("ledgerTypeSelect").addEventListener("change", renderLedgerTab);
     document.getElementById("salaryStaffSummaryList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-salary-staff]");
       if (!button) return;
       document.getElementById("salaryStaffSelect").value = button.dataset.salaryStaff;
       renderStaffSalaryTab();
     });
-    document.getElementById("salaryMonth").addEventListener("change", (event) => {
-      if (event.target.value) {
-        document.getElementById("salaryPaymentDate").value = `${event.target.value}-01`;
-      }
-      renderStaffSalaryTab();
-    });
     document.getElementById("salaryPaymentDate").addEventListener("change", (event) => {
-      if (event.target.value) {
-        document.getElementById("salaryMonth").value = event.target.value.slice(0, 7);
-        renderStaffSalaryTab();
-      }
+      if (event.target.value) renderStaffSalaryTab();
     });
     document.getElementById("downloadSalaryJpgBtn").addEventListener("click", () => exportStaffSalary("jpg"));
     document.getElementById("downloadSalaryPdfBtn").addEventListener("click", () => exportStaffSalary("pdf"));
@@ -2330,7 +2681,12 @@ if (brandLogo) {
       const button = e.target.closest("[data-save-rate]");
       const key = button && button.getAttribute("data-save-rate");
       if (!key) return;
-      const input = document.querySelector(`[data-rate-input="${key}"]`);
+      if (!adminUnlocked) {
+        showToast("Unlock Admin before changing agent rates.", "error");
+        return;
+      }
+      const input = Array.from(document.querySelectorAll("[data-rate-input]"))
+        .find((item) => item.dataset.rateInput === key);
       const rate = Number(input ? input.value : 0);
       if (Number.isNaN(rate) || rate < 0) {
         showToast("Enter a valid rate (>= 0).", "error");
@@ -2370,6 +2726,10 @@ if (brandLogo) {
         if (!document.getElementById("adminTabRates").classList.contains("hidden")) {
           renderAdminAgentRatesTab();
         }
+      }
+      if (e.key === STORAGE_KEYS.ATTENDANCE || e.key === STORAGE_KEYS.SALARY_PAYMENTS || e.key === null) {
+        refreshAllViews();
+        if (!document.getElementById("adminTabSalary").classList.contains("hidden")) renderStaffSalaryTab();
       }
     });
   });

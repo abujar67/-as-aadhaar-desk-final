@@ -54,6 +54,10 @@
 
     <!-- Main Navigation -->
     <nav id="bottomNav" class="bottom-nav hidden" aria-label="Main Navigation">
+      <button type="button" class="nav-item" data-tab="dashboard">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10Zm0 8h8v-6H3v6Zm10 0h8V11h-8v10Zm0-18v6h8V3h-8Z"/></svg></span>
+        <span class="nav-label">Dashboard</span>
+      </button>
       <button type="button" class="nav-item active" data-tab="entry">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25Zm17.7-10.04a1 1 0 0 0 0-1.42l-2.49-2.49a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.99-1.67Z"/></svg></span>
         <span class="nav-label">Entry</span>
@@ -64,7 +68,15 @@
       </button>
       <button type="button" class="nav-item" data-tab="payment">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v2h-5.5a4.5 4.5 0 0 1 2.8 3H19v2h-2.5a4.5 4.5 0 0 1-4.5 4H9.4l6.3 5H12l-7-5.5V12h7a2.5 2.5 0 0 0 2.4-1.5H5v-2h9.4A2.5 2.5 0 0 0 12 7H5V4Z"/></svg></span>
-        <span class="nav-label">Payment</span>
+        <span class="nav-label">Pay</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="salary">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 16.9V20h-2v-1.1c-1.7-.3-3-1.4-3.2-3.1h2c.2.9.9 1.4 2.2 1.4 1.2 0 1.9-.5 1.9-1.3 0-.7-.5-1.1-2.2-1.5-2.3-.5-3.5-1.5-3.5-3.2 0-1.6 1.1-2.7 2.8-3.1V7h2v1.1c1.6.3 2.6 1.3 2.8 2.9h-2c-.2-.8-.8-1.2-1.9-1.2-1 0-1.7.5-1.7 1.2s.5 1.1 2.1 1.4c2.4.5 3.6 1.5 3.6 3.3 0 1.7-1.2 2.9-3 3.2Z"/></svg></span>
+        <span class="nav-label">Salary</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="logs">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 3h16v2H4v2h16v2H4v2h16v10H4V3Zm2 12v2h4v-2H6Zm0 4v2h7v-2H6Z"/></svg></span>
+        <span class="nav-label">Logs</span>
       </button>
     </nav>
 
@@ -301,6 +313,100 @@
         </div>
     </section>
 
+    <section id="tabSalary" class="tab-panel hidden">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">DAILY PAYROLL</span>
+          <h2>Staff salary</h2>
+          <p>Daily attendance and salary due calculated from Admin-set rates.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="form-title">Log today's work day</h3>
+        <p id="salaryAttendanceStaff" class="hint"></p>
+        <form id="attendanceForm" class="filter-row">
+          <div class="form-group">
+            <label for="attendanceDate">Work date</label>
+            <input type="date" id="attendanceDate" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Mark Work Day</button>
+        </form>
+      </div>
+      <div id="salaryDailySummary" class="accounting-cards"></div>
+      <div id="salaryStaffList" class="admin-list"></div>
+      <div class="report-actions">
+        <button type="button" id="downloadDailySalaryJpgBtn" class="btn btn-success btn-sm">Download JPG</button>
+        <button type="button" id="downloadDailySalaryPdfBtn" class="btn btn-primary btn-sm">Download PDF</button>
+      </div>
+      <div id="dailySalaryCapture" class="salary-slip"></div>
+    </section>
+
+    <section id="tabLogs" class="tab-panel hidden">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">LOCAL ACTIVITY</span>
+          <h2>Logs</h2>
+          <p>Review agent and staff payroll ledgers or build reports and backups.</p>
+        </div>
+      </div>
+      <div class="subtab-switcher">
+        <button type="button" class="logs-tab-btn active" data-logs="ledger">Ledger</button>
+        <button type="button" class="logs-tab-btn" data-logs="reports">Reports</button>
+      </div>
+      <div id="logsLedgerView">
+        <section id="tabLedger" class="tab-panel">
+          <div class="page-heading">
+            <div><h3>Account ledger</h3><p>Entries, payments, attendance, and running balances.</p></div>
+          </div>
+          <div class="card filter-card">
+            <div class="filter-row">
+              <select id="ledgerTypeSelect" aria-label="Ledger type">
+                <option value="agent">Agent</option>
+                <option value="staff">Staff salary</option>
+              </select>
+              <input id="ledgerAgentSearch" type="text" placeholder="Search agent name..." />
+              <select id="ledgerAgentSelect" aria-label="Select agent"><option value="">Select an agent</option></select>
+              <select id="ledgerStaffSelect" class="hidden" aria-label="Select staff member"><option value="">Select staff</option></select>
+            </div>
+            <div class="report-actions">
+              <button type="button" id="printLedgerBtn" class="btn btn-outline btn-sm">Print / Save PDF</button>
+              <button type="button" id="exportLedgerBtn" class="btn btn-primary btn-sm">Export CSV</button>
+            </div>
+          </div>
+          <div id="ledgerSummary"></div>
+          <div id="ledgerTransactions" class="entries-list"></div>
+        </section>
+      </div>
+      <div id="logsReportsView" class="hidden">
+        <section id="tabReports" class="tab-panel">
+          <div class="card filter-card">
+            <div class="filter-row">
+              <div class="form-group"><label for="reportStartDate">From</label><input type="date" id="reportStartDate" /></div>
+              <div class="form-group"><label for="reportEndDate">To</label><input type="date" id="reportEndDate" /></div>
+            </div>
+            <div class="filter-row">
+              <select id="reportGroupBy" aria-label="Group report by">
+                <option value="daily">Daily</option><option value="monthly">Monthly</option>
+                <option value="agent">Agent-wise</option><option value="bankBranch">Bank &amp; branch-wise</option>
+              </select>
+              <button type="button" id="clearReportDatesBtn" class="btn btn-outline btn-sm">Clear dates</button>
+            </div>
+            <div class="report-actions">
+              <button type="button" id="downloadReportJpgBtn" class="btn btn-success btn-sm">Download JPG</button>
+              <button type="button" id="downloadReportPdfBtn" class="btn btn-primary btn-sm">Download PDF</button>
+              <button type="button" id="printReportBtn" class="btn btn-outline btn-sm">Print</button>
+              <button type="button" id="exportReportBtn" class="btn btn-outline btn-sm">Export CSV</button>
+              <button type="button" id="backupJsonBtn" class="btn btn-outline btn-sm">JSON Backup</button>
+              <label class="btn btn-outline btn-sm" for="restoreJsonInput">Restore JSON</label>
+              <input type="file" id="restoreJsonInput" accept="application/json,.json" class="hidden" />
+            </div>
+          </div>
+          <div id="reportSummaryCards" class="accounting-cards"></div>
+          <div id="reportResults" class="entries-list"></div>
+        </section>
+      </div>
+    </section>
+
     <!-- Agent due management -->
     <section id="tabDue" class="tab-panel hidden">
       <div class="page-heading">
@@ -327,69 +433,6 @@
         <p class="hint">Work amounts are grouped by the bank and branch recorded with each entry. Agent payments remain on the agent account ledger.</p>
         <div id="bankBranchDueList" class="entries-list"></div>
       </div>
-    </section>
-
-    <!-- Individual account ledger -->
-    <section id="tabLedger" class="tab-panel hidden">
-      <div class="page-heading">
-        <div>
-          <span class="eyebrow">ACCOUNT LEDGER</span>
-          <h2>Agent ledger</h2>
-          <p>Review dated work and payment transactions for an agent.</p>
-        </div>
-      </div>
-      <div class="card filter-card">
-        <div class="filter-row">
-          <input id="ledgerAgentSearch" type="text" placeholder="Search agent name..." />
-          <select id="ledgerAgentSelect" aria-label="Select agent">
-            <option value="">Select an agent</option>
-          </select>
-        </div>
-        <div class="report-actions">
-          <button type="button" id="printLedgerBtn" class="btn btn-outline btn-sm">Print / Save PDF</button>
-          <button type="button" id="exportLedgerBtn" class="btn btn-primary btn-sm">Export Excel (CSV)</button>
-        </div>
-      </div>
-      <div id="ledgerSummary"></div>
-      <div id="ledgerTransactions" class="entries-list"></div>
-    </section>
-
-    <!-- Date range and grouped reports -->
-    <section id="tabReports" class="tab-panel hidden">
-      <div class="page-heading">
-        <div>
-          <span class="eyebrow">ACCOUNTING REPORTS</span>
-          <h2>Reports &amp; exports</h2>
-          <p>Build a date-range report and print it or export Excel-compatible data.</p>
-        </div>
-      </div>
-      <div class="card filter-card">
-        <div class="filter-row">
-          <div class="form-group">
-            <label for="reportStartDate">From</label>
-            <input type="date" id="reportStartDate" />
-          </div>
-          <div class="form-group">
-            <label for="reportEndDate">To</label>
-            <input type="date" id="reportEndDate" />
-          </div>
-        </div>
-        <div class="filter-row">
-          <select id="reportGroupBy" aria-label="Group report by">
-            <option value="daily">Daily</option>
-            <option value="monthly">Monthly</option>
-            <option value="agent">Agent-wise</option>
-            <option value="bankBranch">Bank &amp; branch-wise</option>
-          </select>
-          <button type="button" id="clearReportDatesBtn" class="btn btn-outline btn-sm">Clear dates</button>
-        </div>
-        <div class="report-actions">
-          <button type="button" id="printReportBtn" class="btn btn-outline btn-sm">Print / Save PDF</button>
-          <button type="button" id="exportReportBtn" class="btn btn-primary btn-sm">Export Excel (CSV)</button>
-        </div>
-      </div>
-      <div id="reportSummaryCards" class="accounting-cards"></div>
-      <div id="reportResults" class="entries-list"></div>
     </section>
 
     <footer id="deskSyncFooter" class="desk-sync-footer hidden">
@@ -530,22 +573,13 @@
 
       <div id="adminTabSalary" class="admin-tab-content hidden">
         <div class="admin-form-box">
-          <h4>Monthly Salary &amp; Payments</h4>
-          <p class="hint">Only Admin can set salary rates or record salary payments and advances.</p>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label for="salaryStaffSelect">Staff Member *</label>
-              <select id="salaryStaffSelect" required></select>
-            </div>
-            <div class="form-group">
-              <label for="salaryMonth">Salary Month *</label>
-              <input type="month" id="salaryMonth" required />
-            </div>
-          </div>
+          <h4>Daily Salary Rate &amp; Payments</h4>
+          <p class="hint">Only Admin can set daily rates or record salary payments and advances.</p>
+          <div class="form-group"><label for="salaryStaffSelect">Staff Member *</label><select id="salaryStaffSelect" required></select></div>
           <div class="form-row-2 salary-rate-row">
             <div class="form-group">
-              <label for="staffMonthlySalary">Monthly Salary (&#8377;) *</label>
-              <input type="number" id="staffMonthlySalary" min="0" step="0.01" placeholder="Enter monthly salary" required />
+              <label for="staffDailySalary">Daily Salary Rate (&#8377;/day) *</label>
+              <input type="number" id="staffDailySalary" min="0" step="0.01" placeholder="Enter daily rate" required />
             </div>
             <div class="form-group salary-save-action">
               <button type="button" id="saveStaffSalaryBtn" class="btn btn-primary">Save Salary Rate</button>
@@ -585,7 +619,7 @@
           </form>
         </div>
 
-        <h4 class="section-subtitle">Staff Salary Summary · Selected Month</h4>
+        <h4 class="section-subtitle">Staff Salary Summary · All Work Days</h4>
         <div id="salaryStaffSummaryList" class="admin-list"></div>
         <div class="salary-slip-actions report-actions">
           <button type="button" id="downloadSalaryJpgBtn" class="btn btn-success btn-sm">Download JPG</button>
