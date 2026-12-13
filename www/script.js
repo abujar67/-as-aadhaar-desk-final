@@ -3,7 +3,7 @@ const QUEUE_KEY = "as_aadhaar_desk_queue";
 const SYNCED_KEY = "as_aadhaar_desk_synced_count";
 const STAFF_SESSION_KEY = "as_aadhaar_desk_staff_session";
 const STAFF_DB_KEY = "as_aadhaar_staff_directory";
-const ADMIN_PIN = "202699";
+const ADMIN_PIN = "342939";
 
 const DEFAULT_STAFF_LIST = [
   { id: "AS101", name: "Staff Member 1", branch: "SURI BRANCH", blocked: false },
