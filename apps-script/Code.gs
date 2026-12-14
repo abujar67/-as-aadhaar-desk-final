@@ -1,5 +1,6 @@
 const DATA_PROPERTY = "AS_AADHAAR_DESK_DATA";
 const SPREADSHEET_PROPERTY = "AS_AADHAAR_DESK_SPREADSHEET_ID";
+const ADMIN_PIN_PROPERTY = "AS_AADHAAR_DESK_ADMIN_PIN";
 const DATA_SHEET_NAME = "AppData";
 const DATA_CHUNK_SIZE = 40000;
 const SESSION_TTL_SECONDS = 21600;
@@ -22,6 +23,7 @@ function doPost(event) {
 
     try {
       if (action === "login") return jsonOutput_(login_(request));
+      if (action === "adminSync") return jsonOutput_(adminSync_(request));
 
       const data = loadData_();
       const staff = getSessionStaff_(request.sessionToken, data);
@@ -44,6 +46,31 @@ function doPost(event) {
       message: error && error.message ? error.message : "Request failed."
     });
   }
+}
+
+function adminSync_(request) {
+  const properties = PropertiesService.getScriptProperties();
+  const configuredPin = properties.getProperty(ADMIN_PIN_PROPERTY);
+  if (!configuredPin) {
+    throw new Error("Admin sync is not configured. Set AS_AADHAAR_DESK_ADMIN_PIN in Script properties.");
+  }
+
+  const cache = CacheService.getScriptCache();
+  const attempts = Number(cache.get("admin_sync_attempts") || 0);
+  if (attempts >= MAX_LOGIN_ATTEMPTS) {
+    throw new Error("Too many admin sync attempts. Try again in 15 minutes.");
+  }
+  if (String(request.adminPin || "") !== configuredPin) {
+    cache.put("admin_sync_attempts", String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
+    throw new Error("Admin PIN does not match the server configuration.");
+  }
+  cache.remove("admin_sync_attempts");
+
+  const existing = loadData_();
+  const incoming = normalizeData_(request.data);
+  incoming.staff = preserveStoredPins_(incoming.staff, existing.staff);
+  saveData_(incoming);
+  return { success: true, syncedAt: new Date().toISOString() };
 }
 
 function login_(request) {

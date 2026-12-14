@@ -527,6 +527,12 @@
 
       <!-- Admin Tab 1: Staff Management -->
       <div id="adminTabStaff" class="admin-tab-content">
+        <div class="admin-form-box">
+          <h4>Share staff accounts with phones</h4>
+          <p class="hint">After creating or updating staff, sync this device's data to the shared desk.</p>
+          <button type="button" id="adminSyncNowBtn" class="btn btn-primary">Sync Staff &amp; Desk Data</button>
+          <div id="adminSyncStatus" class="helper-note" role="status" aria-live="polite"></div>
+        </div>
         <form id="adminStaffForm" class="admin-form-box">
           <h4 id="staffFormHeading">Add New Staff</h4>
           <input type="hidden" id="editStaffOriginalId" value="" />

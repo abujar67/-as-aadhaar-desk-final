@@ -39,6 +39,7 @@
       body: JSON.stringify({
         action,
         sessionToken,
+        adminPin: credentials.adminPin,
         data,
         mobileNumber: credentials.mobileNumber,
         pin: credentials.pin
@@ -212,6 +213,7 @@
   // ---------- Toast & Confirm Modal ----------
   let toastTimer = null;
   let adminUnlocked = false;
+  let adminSessionPin = "";
   function showToast(msg, type = "success") {
     const el = document.getElementById("toast");
     el.textContent = msg;
@@ -596,6 +598,7 @@
     sessionStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     adminUnlocked = false;
+    adminSessionPin = "";
     document.getElementById("adminPanelModal").classList.add("hidden");
     document.getElementById("adminPinModal").classList.add("hidden");
     updateAuthUI();
@@ -2573,6 +2576,7 @@
     document.getElementById("adminPinModal").classList.add("hidden");
     document.getElementById("adminPanelModal").classList.remove("hidden");
     adminUnlocked = true;
+    adminSessionPin = entered;
     switchAdminTab("staff");
   }
 
@@ -2627,6 +2631,39 @@
     }
   }
 
+  async function syncAdminData() {
+    const button = document.getElementById("adminSyncNowBtn");
+    const status = document.getElementById("adminSyncStatus");
+    button.disabled = true;
+    button.textContent = "Syncing…";
+    status.textContent = "";
+    status.classList.remove("error-msg");
+
+    try {
+      const payload = {
+        version: 3,
+        syncedAt: new Date().toISOString(),
+        staff: readJSON(STORAGE_KEYS.STAFF, []),
+        entries: readJSON(STORAGE_KEYS.ENTRIES, []),
+        agents: readJSON(STORAGE_KEYS.AGENTS, {}),
+        payments: readJSON(STORAGE_KEYS.PAYMENTS, []),
+        salaryPayments: readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []),
+        attendance: readJSON(STORAGE_KEYS.ATTENDANCE, [])
+      };
+      await callCloudApi("adminSync", payload, { adminPin: adminSessionPin });
+      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, payload.entries.map((entry) => entry.id));
+      updateCounters();
+      status.textContent = "Data synced. Staff can now log in from their phones.";
+      showToast("Staff and desk data synced.");
+    } catch (error) {
+      status.textContent = error.message || String(error);
+      status.classList.add("error-msg");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Sync Staff & Desk Data";
+    }
+  }
+
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
     initDefaults();
@@ -2673,6 +2710,7 @@
     document.getElementById("brandAction").addEventListener("click", openAdminPinModal);
     document.getElementById("operatorLogoutAction").addEventListener("click", handleLogout);
     document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
+    document.getElementById("adminSyncNowBtn").addEventListener("click", syncAdminData);
 
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
@@ -2772,6 +2810,7 @@
     document.getElementById("closeAdminPanelBtn").addEventListener("click", () => {
       document.getElementById("adminPanelModal").classList.add("hidden");
       adminUnlocked = false;
+      adminSessionPin = "";
       refreshAllViews();
     });
 
