@@ -2511,32 +2511,43 @@ if (!registeredAgentName) {
     renderAdminStaffList();
   }
 
-  function renderAdminAgentRatesTab() {
+  
+function renderAdminAgentRatesTab() {
     const statsMap = getAgentStatsMap();
     const sorted = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
     const container = document.getElementById("adminAgentRatesList");
 
-    if (sorted.length === 0) {
-      container.innerHTML = `<div class="empty-state">No agents yet. Agents appear automatically when staff submit Agent Entries.</div>`;
-      return;
-    }
-
-    container.innerHTML = sorted
-      .map((a) => `
-        <div class="admin-item">
-          <div class="entry-top">
-            <strong>${escapeHtml(a.name)}</strong>
-            <span class="entry-meta">Total: ${a.totalEntries} | Rej: ${a.rejectedCount} | Valid: ${a.validCount}</span>
-          </div>
-          <div class="rate-row">
-            <label>Rate (&#8377;):</label>
-            <input type="number" min="0" step="0.01" value="${a.rate}" data-rate-input="${escapeHtml(a.key)}" />
-            <button type="button" class="btn btn-primary btn-xs" data-save-rate="${escapeHtml(a.key)}">Save Rate</button>
-          </div>
+    container.innerHTML = `
+      <div class="admin-item">
+        <strong>Add New Agent</strong>
+        <div class="rate-row">
+          <input type="text" placeholder="Enter Agent Name" data-new-agent-name />
+          <input type="number" min="0" step="0.01" placeholder="Rate (₹)" data-new-agent-rate />
+          <button type="button" class="btn btn-primary btn-xs" data-add-agent>Add Agent</button>
         </div>
-      `)
-      .join("");
-  }
+      </div>
+      ${sorted.length === 0
+        ? `<div class="empty-state">No agents added yet. Add an agent above.</div>`
+        : sorted.map((a) => `
+          <div class="admin-item">
+            <div class="entry-top">
+              <strong>${escapeHtml(a.name)}</strong>
+              <span class="entry-meta">Total: ${a.totalEntries} | Rej: ${a.rejectedCount} | Valid: ${a.validCount}</span>
+            </div>
+            <div class="rate-row">
+              <input type="text" value="${escapeHtml(a.name)}" data-agent-name-input="${escapeHtml(a.key)}" />
+              <button type="button" class="btn btn-outline btn-xs" data-save-agent-name="${escapeHtml(a.key)}">Save Name</button>
+            </div>
+            <div class="rate-row">
+              <label>Rate (&#8377;):</label>
+              <input type="number" min="0" step="0.01" value="${a.rate}" data-rate-input="${escapeHtml(a.key)}" />
+              <button type="button" class="btn btn-primary btn-xs" data-save-rate="${escapeHtml(a.key)}">Save Rate</button>
+            </div>
+          </div>
+        `).join("")
+      }
+    `;
+}
 
   function switchAdminTab(tabName) {
     document.querySelectorAll(".admin-tab-btn").forEach((b) => {
@@ -2896,6 +2907,98 @@ if (!registeredAgentName) {
     });
 
     document.getElementById("adminAgentRatesList").addEventListener("click", (e) => {
+      const addButton = e.target.closest("[data-add-agent]");
+      if (addButton) {
+        if (!adminUnlocked) {
+          showToast("Unlock Admin before adding an agent.", "error");
+          return;
+        }
+
+        const nameInput = document.querySelector("[data-new-agent-name]");
+        const rateInput = document.querySelector("[data-new-agent-rate]");
+
+        const name = String(nameInput ? nameInput.value : "").trim();
+        const rate = Number(rateInput ? rateInput.value : 0);
+
+        if (!name) {
+          showToast("Please enter Agent Name.", "error");
+          return;
+        }
+
+        if (!Number.isFinite(rate) || rate < 0) {
+          showToast("Enter a valid rate (>= 0).", "error");
+          return;
+        }
+
+        const key = normalizeKey(name);
+        const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+
+        const duplicate = Object.values(agents).some(
+          (agent) => agent && normalizeKey(agent.name) === key
+        );
+
+        if (duplicate) {
+          showToast("This Agent already exists.", "error");
+          return;
+        }
+
+        agents[key] = { name, rate };
+        writeJSON(STORAGE_KEYS.AGENTS, agents);
+
+        showToast(`Agent added: ${name}`);
+        refreshAllViews();
+        return;
+      }
+
+      const renameButton = e.target.closest("[data-save-agent-name]");
+      if (renameButton) {
+        if (!adminUnlocked) {
+          showToast("Unlock Admin before renaming an agent.", "error");
+          return;
+        }
+
+        const oldKey = renameButton.getAttribute("data-save-agent-name");
+        const nameInput = Array.from(document.querySelectorAll("[data-agent-name-input]"))
+          .find((item) => item.dataset.agentNameInput === oldKey);
+
+        const newName = String(nameInput ? nameInput.value : "").trim();
+
+        if (!newName) {
+          showToast("Please enter Agent Name.", "error");
+          return;
+        }
+
+        const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+        const oldAgent = agents[oldKey];
+
+        if (!oldAgent) {
+          showToast("Agent not found.", "error");
+          return;
+        }
+
+        const newKey = normalizeKey(newName);
+        const duplicate = Object.keys(agents).some(
+          (key) => key !== oldKey && agents[key] &&
+            normalizeKey(agents[key].name) === newKey
+        );
+
+        if (duplicate) {
+          showToast("This Agent name already exists.", "error");
+          return;
+        }
+
+        if (newKey !== oldKey) {
+          showToast("Name changes need a history and payment update. We will do that safely next.", "error");
+          return;
+        }
+
+        oldAgent.name = newName;
+        writeJSON(STORAGE_KEYS.AGENTS, agents);
+        showToast("Agent name updated.");
+        refreshAllViews();
+        return;
+      }
+
       const button = e.target.closest("[data-save-rate]");
       const key = button && button.getAttribute("data-save-rate");
       if (!key) return;
