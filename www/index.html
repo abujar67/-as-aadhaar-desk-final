@@ -149,10 +149,16 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="agentNameInput">Agent Name *</label>
-            <input type="text" id="agentNameInput" list="agentNameDatalist" placeholder="Type first letter or select Agent" autocomplete="off" required />
-            <datalist id="agentNameDatalist"></datalist>
-          </div>
+  <label for="agentNameInput">Agent Name *</label>
+  <input
+    type="text"
+    id="agentNameInput"
+    placeholder="Type first letter to search Agent"
+    autocomplete="off"
+    required
+  />
+  <div id="agentNameSuggestions" class="agent-suggestions hidden"></div>
+</div>
           <div class="form-group">
             <label>Status *</label>
             <div class="status-toggle" id="agentStatusGroup">
