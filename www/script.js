@@ -2591,7 +2591,46 @@ function renderAdminAgentRatesTab() {
     adminSessionPin = entered;
     switchAdminTab("staff");
   }
+  // ---------- Automatic Cloud Agent Refresh ----------
+  let cloudAgentRefreshInFlight = false;
+  let cloudAgentLastRefreshAt = 0;
 
+  async function refreshCloudAgents(force = false) {
+    if (cloudAgentRefreshInFlight) return;
+    if (!sessionStorage.getItem(CLOUD_SESSION_KEY) || !getCurrentStaff()) return;
+
+    const now = Date.now();
+    if (!force && now - cloudAgentLastRefreshAt < 15000) return;
+
+    cloudAgentRefreshInFlight = true;
+    cloudAgentLastRefreshAt = now;
+
+    try {
+      const result = await callCloudApi("load", null);
+      const remoteAgents = result.data && result.data.agents;
+
+      if (!remoteAgents || typeof remoteAgents !== "object" || Array.isArray(remoteAgents)) {
+        return;
+      }
+
+      const currentAgents = readJSON(STORAGE_KEYS.AGENTS, {});
+
+      if (JSON.stringify(currentAgents) !== JSON.stringify(remoteAgents)) {
+        writeJSON(STORAGE_KEYS.AGENTS, remoteAgents);
+        populateAgentDatalist();
+        refreshAllViews();
+
+        const ratesTab = document.getElementById("adminTabRates");
+        if (ratesTab && !ratesTab.classList.contains("hidden")) {
+          renderAdminAgentRatesTab();
+        }
+      }
+    } catch (error) {
+      console.warn("Automatic Agent list refresh failed:", error);
+    } finally {
+      cloudAgentRefreshInFlight = false;
+    }
+  }
   function refreshAllViews() {
     updateCounters();
     populateAgentDatalist();
@@ -2685,7 +2724,25 @@ function renderAdminAgentRatesTab() {
     }
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
+    // Automatic Cloud Agent Refresh
+    if (sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      window.setTimeout(() => refreshCloudAgents(true), 500);
+    }
 
+    window.setInterval(() => {
+      if (!document.hidden) refreshCloudAgents();
+    }, 60000);
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshCloudAgents(true);
+    });
+
+    window.addEventListener("focus", () => refreshCloudAgents(true));
+
+    const agentNameInput = document.getElementById("agentNameInput");
+    if (agentNameInput) {
+      agentNameInput.addEventListener("focus", () => refreshCloudAgents(true));
+    }
     let keyboardViewportHeight = 0;
     const editableFieldSelector = 'input:not([type="file"]), textarea, select';
     const updateKeyboardLayout = () => {
