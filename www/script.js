@@ -240,26 +240,31 @@
   }
 
   // ---------- Core Calculations ----------
-  function ensureAgentRegistered(agentName) {
+function ensureAgentRegistered(agentName) {
     const cleanName = String(agentName || "").trim();
     if (!cleanName) return false;
+
     const key = normalizeKey(cleanName);
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-    if (Object.values(agents).some((agent) => agent && normalizeKey(agent.name) === key)) return false;
 
-    agents[key] = { name: cleanName, rate: 0 };
-    writeJSON(STORAGE_KEYS.AGENTS, agents);
-    return true;
-  }
+    return Object.values(agents).some(
+        (agent) => agent && normalizeKey(agent.name) === key
+    );
+}
 
   function getRegisteredAgentName(agentName) {
     const cleanName = String(agentName || "").trim();
+    if (!cleanName) return "";
+
     const key = normalizeKey(cleanName);
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-    const registered = Object.values(agents).find((agent) => agent && normalizeKey(agent.name) === key);
-    return registered ? String(registered.name).trim() : cleanName;
-  }
 
+    const registered = Object.values(agents).find(
+        (agent) => agent && normalizeKey(agent.name) === key
+    );
+
+    return registered ? String(registered.name).trim() : "";
+}
   function getAgentStatsMap() {
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
@@ -716,6 +721,11 @@
     }
 
     const registeredAgentName = getRegisteredAgentName(agentName);
+
+if (!registeredAgentName) {
+  showToast("Please select an Agent from the Admin list.", "error");
+  return;
+}
     const now = new Date();
     const entry = {
       id: uid(),
@@ -735,7 +745,6 @@
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     entries.unshift(entry);
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
-    ensureAgentRegistered(agentName);
 
     document.getElementById("formAgentEntry").reset();
     clearWorkChips("agentWorkChips");
