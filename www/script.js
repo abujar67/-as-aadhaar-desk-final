@@ -669,22 +669,74 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("unuploadedCount").textContent = String(entries.length - syncedCount);
   }
 
-  function populateAgentDatalist() {
-    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-    const dl = document.getElementById("agentNameDatalist");
-    const uniqueAgents = new Map();
-    Object.values(agents).forEach((agent) => {
-      if (!agent || !String(agent.name || "").trim()) return;
-      const name = String(agent.name).trim();
-      const key = normalizeKey(name);
-      if (!uniqueAgents.has(key)) uniqueAgents.set(key, name);
+ function populateAgentDatalist() {
+  const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+  const input = document.getElementById("agentNameInput");
+  const list = document.getElementById("agentNameSuggestions");
+
+  if (!input || !list) return;
+
+  const uniqueAgents = new Map();
+
+  Object.values(agents).forEach((agent) => {
+    if (!agent || !String(agent.name || "").trim()) return;
+    const name = String(agent.name).trim();
+    const key = normalizeKey(name);
+    if (!uniqueAgents.has(key)) uniqueAgents.set(key, name);
+  });
+
+  const showMatches = () => {
+    const search = normalizeKey(input.value);
+    list.innerHTML = "";
+
+    if (!search) {
+      list.classList.add("hidden");
+      return;
+    }
+
+    const matches = Array.from(uniqueAgents.values()).filter(
+      (name) => normalizeKey(name).startsWith(search)
+    );
+
+    matches.forEach((name) => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "agent-suggestion";
+      option.textContent = name;
+
+      option.addEventListener("click", () => {
+        input.value = name;
+        input.dataset.selectedAgent = normalizeKey(name);
+        list.classList.add("hidden");
+        input.blur();
+      });
+
+      list.appendChild(option);
     });
-    dl.innerHTML = Array.from(uniqueAgents.values())
-      .sort((a, b) => a.localeCompare(b))
-      .map((name) => `<option value="${escapeHtml(name)}"></option>`)
-      .join("");
+
+    list.classList.toggle("hidden", matches.length === 0);
+  };
+
+  if (!input.dataset.searchReady) {
+    input.dataset.searchReady = "true";
+
+    input.addEventListener("input", () => {
+      input.dataset.selectedAgent = "";
+      showMatches();
+    });
+
+    input.addEventListener("focus", showMatches);
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        list.classList.add("hidden");
+        input.blur();
+      }
+    });
   }
 
+  showMatches();
+}
   function getSelectedWorkChips(containerId) {
     const chips = document.querySelectorAll(`#${containerId} .chip-btn.selected`);
     return Array.from(chips).map((c) => c.dataset.work);
@@ -696,14 +748,18 @@ function ensureAgentRegistered(agentName) {
     });
   }
 
-  function handleAgentEntrySubmit(e) {
+
+
+function handleAgentEntrySubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
     if (!staff) return;
 
     const customerName = document.getElementById("agentCustomerName").value.trim();
     const workDetails = getSelectedWorkChips("agentWorkChips");
-    const agentName = document.getElementById("agentNameInput").value.trim();
+    const agentInput = document.getElementById("agentNameInput");
+    const agentName = agentInput.value.trim();
+
     const activeStatusBtn = document.querySelector("#agentStatusGroup .status-btn.active");
     const status = activeStatusBtn ? activeStatusBtn.dataset.status : "Executed";
 
@@ -711,21 +767,28 @@ function ensureAgentRegistered(agentName) {
       showToast("Please enter Customer Name.", "error");
       return;
     }
+
     if (workDetails.length === 0) {
       showToast("Please select at least one Work Detail.", "error");
       return;
     }
+
     if (!agentName) {
-      showToast("Please enter Agent Name.", "error");
+      showToast("Please select an Agent.", "error");
       return;
     }
 
+    const selectedAgentKey = normalizeKey(agentName);
     const registeredAgentName = getRegisteredAgentName(agentName);
 
-if (!registeredAgentName) {
-  showToast("Please select an Agent from the Admin list.", "error");
-  return;
-}
+    if (!registeredAgentName || agentInput.dataset.selectedAgent !== selectedAgentKey) {
+      showToast("Please select an Agent from the Admin list.", "error");
+      agentInput.value = "";
+      agentInput.dataset.selectedAgent = "";
+      agentInput.focus();
+      return;
+    }
+
     const now = new Date();
     const entry = {
       id: uid(),
@@ -747,7 +810,9 @@ if (!registeredAgentName) {
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
 
     document.getElementById("formAgentEntry").reset();
+    agentInput.dataset.selectedAgent = "";
     clearWorkChips("agentWorkChips");
+
     document.querySelectorAll("#agentStatusGroup .status-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.status === "Executed");
     });
