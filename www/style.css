@@ -2905,32 +2905,46 @@ input[type="file"]::file-selector-button {
   font-weight: 700;
 }
 
-.staff-logged-in {
-  justify-content: center;
-}
-
-.staff-logged-in .brand-wrap {
+.staff-profile {
+  display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
-  gap: 5px;
-  text-align: center;
+  align-items: center;
+  gap: 3px;
+  max-width: 110px;
 }
 
-.staff-logged-in .brand-action {
+.operator-logout-action {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }
 
-.staff-logged-in .brand-logo,
-.staff-logged-in .staff-avatar-initials {
-  width: 52px;
-  height: 52px;
+.operator-logout-action:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 3px;
+}
+
+.operator-photo {
+  width: 48px;
+  height: 48px;
+  border: 2px solid rgba(255, 255, 255, 0.68);
   border-radius: 50%;
+  object-fit: cover;
 }
 
-.staff-logged-in .brand-text p {
-  max-width: 260px;
-  font-size: 0.78rem;
+.staff-profile-name {
+  max-width: 110px;
+  overflow: hidden;
+  font-size: 0.72rem;
   font-weight: 700;
-  opacity: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .staff-photo-preview {
@@ -3063,24 +3077,14 @@ body.keyboard-open .desk-sync-footer {
     padding: 8px 12px;
   }
 
-  .staff-logged-in {
-    justify-content: flex-start;
-  }
-
-  .staff-logged-in .brand-wrap {
-    flex-direction: row;
-    gap: 9px;
-    text-align: left;
-  }
-
-  .staff-logged-in .brand-logo,
-  .staff-logged-in .staff-avatar-initials {
+  .operator-photo,
+  .staff-avatar-initials {
     width: 40px;
     height: 40px;
   }
 
-  .staff-logged-in .brand-text p {
-    max-width: calc(100vw - 90px);
+  .staff-profile-name {
+    max-width: 80px;
     font-size: 0.7rem;
   }
 }
