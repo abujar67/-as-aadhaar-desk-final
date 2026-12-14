@@ -14,7 +14,7 @@
   };
 
   const DEFAULT_ADMIN_PIN = "02042021";
-  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyHXP4uowtC2IlItPF7jGTSIgJAxHHvKGVzrsXKKZC15OOl7fJ1qsjKbaJ5ObwHsxLR2w/exec";
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyAALgizHeo1flWqw0JkfDE2XU_bYkz_mMAQI1ixj_rutOO7dK5lTqb5enG83cf70G4oQ/exec";
 
   // ---------- Storage Helpers ----------
   function readJSON(key, fallback) {
