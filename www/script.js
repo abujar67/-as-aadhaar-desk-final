@@ -430,23 +430,23 @@
     const headerBranch = document.getElementById("headerBranch");
     const syncFooter = document.getElementById("deskSyncFooter");
     const brandAction = document.getElementById("brandAction");
-    const brandLogo = document.getElementById("brandLogo");
+    const staffProfile = document.getElementById("staffProfile");
+    const operatorPhoto = document.getElementById("operatorPhoto");
+    const operatorName = document.getElementById("operatorName");
     const avatarInitials = document.getElementById("staffAvatarInitials");
-    const brandText = document.querySelector(".brand-text");
-    const brandHeading = brandText.querySelector("h1");
 
     if (current) {
       loginSection.classList.add("hidden");
       mainApp.classList.remove("hidden");
       bottomNav.classList.remove("hidden");
-      document.querySelector(".app-header").classList.add("staff-logged-in");
-      brandAction.setAttribute("aria-label", `Log out ${current.name}`);
-      brandLogo.src = current.photo || "A.S.jpg";
+      brandAction.setAttribute("aria-label", "Open Admin");
+      staffProfile.classList.remove("hidden");
+      operatorPhoto.src = current.photo || "";
+      operatorPhoto.classList.toggle("hidden", !current.photo);
       avatarInitials.textContent = staffInitials(current.name);
       avatarInitials.classList.toggle("hidden", Boolean(current.photo));
-      brandLogo.classList.toggle("hidden", !current.photo);
-      brandHeading.classList.add("hidden");
-      headerBranch.textContent = current.name;
+      operatorName.textContent = current.name;
+      headerBranch.textContent = [current.bankName, current.branchName].filter(Boolean).join(" • ");
       syncFooter.classList.toggle(
         "hidden",
         document.querySelector(".nav-item.active")?.dataset.tab !== "entry"
@@ -456,12 +456,11 @@
       loginSection.classList.remove("hidden");
       mainApp.classList.add("hidden");
       bottomNav.classList.add("hidden");
-      document.querySelector(".app-header").classList.remove("staff-logged-in");
       brandAction.setAttribute("aria-label", "Open Admin");
-      brandLogo.src = "A.S.jpg";
-      brandLogo.classList.remove("hidden");
+      staffProfile.classList.add("hidden");
+      operatorPhoto.src = "";
+      operatorPhoto.classList.add("hidden");
       avatarInitials.classList.add("hidden");
-      brandHeading.classList.remove("hidden");
       syncFooter.classList.add("hidden");
       headerBranch.textContent = "AADHAAR DATA ENTRY PORTAL";
     }
@@ -2604,10 +2603,8 @@
     window.addEventListener("resize", updateKeyboardLayout);
 
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
-    document.getElementById("brandAction").addEventListener("click", () => {
-      if (getCurrentStaff()) handleLogout();
-      else openAdminPinModal();
-    });
+    document.getElementById("brandAction").addEventListener("click", openAdminPinModal);
+    document.getElementById("operatorLogoutAction").addEventListener("click", handleLogout);
     document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
 
     document.querySelectorAll(".nav-item").forEach((btn) => {
