@@ -15,6 +15,8 @@
 
   const DEFAULT_ADMIN_PIN = "02042021";
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyAALgizHeo1flWqw0JkfDE2XU_bYkz_mMAQI1ixj_rutOO7dK5lTqb5enG83cf70G4oQ/exec";
+  const GOOGLE_OAUTH_CLIENT_ID = "124273008626-dn2lubcu7kaslv5oern5kt3mp1ok07d7.apps.googleusercontent.com";
+  let googleIdToken = "";
 
   // ---------- Storage Helpers ----------
   function readJSON(key, fallback) {
@@ -27,6 +29,113 @@
   }
   function writeJSON(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function cloudAuthMessage(message, isError = false) {
+    const status = document.getElementById("cloudAuthStatus");
+    if (!status) return;
+    status.textContent = message;
+    status.classList.toggle("error-msg", isError);
+  }
+
+  async function callCloudApi(action, data) {
+    if (!googleIdToken) throw new Error("Connect an authorized Google account first.");
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action, idToken: googleIdToken, data })
+    });
+    if (!response.ok) throw new Error(`Apps Script returned HTTP ${response.status}.`);
+    let result;
+    try {
+      result = await response.json();
+    } catch (_error) {
+      throw new Error("Apps Script returned an unreadable response. Check its deployment and access settings.");
+    }
+    if (!result || result.success !== true) {
+      throw new Error(result && result.message ? result.message : "Apps Script rejected the request.");
+    }
+    return result;
+  }
+
+  function mergeCloudRecords(remoteRecords, localRecords, keyFor) {
+    const merged = new Map();
+    [...(Array.isArray(localRecords) ? localRecords : []), ...(Array.isArray(remoteRecords) ? remoteRecords : [])]
+      .forEach((record) => {
+        const key = keyFor(record);
+        if (key) merged.set(key, record);
+      });
+    return Array.from(merged.values());
+  }
+
+  function applyCloudData(remoteData) {
+    const localStaff = readJSON(STORAGE_KEYS.STAFF, []);
+    const localEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const localPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const localSalaryPayments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
+    const localAttendance = readJSON(STORAGE_KEYS.ATTENDANCE, []);
+    const localAgents = readJSON(STORAGE_KEYS.AGENTS, {});
+    const staff = mergeCloudRecords(remoteData.staff, localStaff, (item) =>
+      normalizeMobileNumber(item.mobileNumber || item.id)
+    );
+    const entries = mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
+    const payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
+    const salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
+    const attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
+    const agents = {
+      ...(localAgents && typeof localAgents === "object" && !Array.isArray(localAgents) ? localAgents : {}),
+      ...(remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents) ? remoteData.agents : {})
+    };
+
+    writeJSON(STORAGE_KEYS.STAFF, staff);
+    writeJSON(STORAGE_KEYS.ENTRIES, entries);
+    writeJSON(STORAGE_KEYS.AGENTS, agents);
+    writeJSON(STORAGE_KEYS.PAYMENTS, payments);
+    writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, salaryPayments);
+    writeJSON(STORAGE_KEYS.ATTENDANCE, attendance);
+    writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.map((entry) => entry.id));
+    return { staff, entries, agents, payments, salaryPayments, attendance };
+  }
+
+  async function handleGoogleCredential(response) {
+    if (!response || !response.credential) {
+      cloudAuthMessage("Google sign-in did not return an account token.", true);
+      return;
+    }
+    googleIdToken = response.credential;
+    cloudAuthMessage("Checking account access and loading shared data…");
+    try {
+      const result = await callCloudApi("load");
+      const merged = applyCloudData(result.data || {});
+      await callCloudApi("sync", merged);
+      updateCounters();
+      updateAuthUI();
+      cloudAuthMessage(`Connected: ${result.email}. Shared data is loaded and synced.`);
+      showToast("Shared data loaded from Google Apps Script.");
+    } catch (error) {
+      googleIdToken = "";
+      cloudAuthMessage(error.message || String(error), true);
+    }
+  }
+
+  function initializeGoogleSignIn() {
+    if (GOOGLE_OAUTH_CLIENT_ID === "REPLACE_WITH_GOOGLE_OAUTH_WEB_CLIENT_ID") {
+      cloudAuthMessage("Set the Google OAuth Web Client ID in www/script.js to enable shared data.");
+      return;
+    }
+    if (!window.google?.accounts?.id) {
+      cloudAuthMessage("Google sign-in could not load. Check your internet connection and reload.", true);
+      return;
+    }
+    window.google.accounts.id.initialize({
+      client_id: GOOGLE_OAUTH_CLIENT_ID,
+      callback: handleGoogleCredential
+    });
+    window.google.accounts.id.renderButton(document.getElementById("googleSignInButton"), {
+      theme: "outline",
+      size: "large",
+      text: "signin_with"
+    });
   }
 
   function downloadBglSlip(entryId) {
@@ -2524,8 +2633,7 @@
         photo: member.photo || ""
       }));
       const payload = {
-        action: "sync",
-        version: 2,
+        version: 3,
         syncedAt: new Date().toISOString(),
         staff,
         entries: readJSON(STORAGE_KEYS.ENTRIES, []),
@@ -2534,26 +2642,10 @@
         salaryPayments: readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []),
         attendance: readJSON(STORAGE_KEYS.ATTENDANCE, [])
       };
-      const response = await fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
-      if (!response.ok) throw new Error(`Apps Script returned HTTP ${response.status}.`);
-      const responseText = await response.text();
-      if (responseText) {
-        let result;
-        try {
-          result = JSON.parse(responseText);
-        } catch (_error) {
-          throw new Error("Apps Script returned an unreadable response.");
-        }
-        if (result && result.success === false) {
-          throw new Error(result.message || "Apps Script rejected the sync.");
-        }
-      }
+      await callCloudApi("sync", payload);
       writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, readJSON(STORAGE_KEYS.ENTRIES, []).map((entry) => entry.id));
       updateCounters();
+      cloudAuthMessage("Connected Google account; shared data synced.");
       showToast("Data synced with Google Apps Script.");
     } catch (error) {
       showToast(`Sync failed: ${error.message || String(error)}`, "error");
@@ -2567,6 +2659,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     initDefaults();
     populateAccountingPeriodSelectors();
+    initializeGoogleSignIn();
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
 
