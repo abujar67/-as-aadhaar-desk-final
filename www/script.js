@@ -569,16 +569,6 @@
         branch: matched.branchName || matched.branch || "",
         photo: matched.photo || ""
       });
-      await callCloudApi("sync", {
-        version: 3,
-        syncedAt: new Date().toISOString(),
-        staff: merged.staff,
-        entries: merged.entries,
-        agents: merged.agents,
-        payments: merged.payments,
-        salaryPayments: merged.salaryPayments,
-        attendance: merged.attendance
-      });
       document.getElementById("loginForm").reset();
       showToast(`Welcome, ${matched.name}! Shared data is loaded.`);
       switchMainTab("entry");
