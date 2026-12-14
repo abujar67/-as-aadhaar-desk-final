@@ -76,14 +76,15 @@
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v2h-5.5a4.5 4.5 0 0 1 2.8 3H19v2h-2.5a4.5 4.5 0 0 1-4.5 4H9.4l6.3 5H12l-7-5.5V12h7a2.5 2.5 0 0 0 2.4-1.5H5v-2h9.4A2.5 2.5 0 0 0 12 7H5V4Z"/></svg></span>
         <span class="nav-label">Pay</span>
       </button>
-      <button type="button" class="nav-item" data-tab="salary">
+    <!--   <button type="button" class="nav-item" data-tab="salary">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 16.9V20h-2v-1.1c-1.7-.3-3-1.4-3.2-3.1h2c.2.9.9 1.4 2.2 1.4 1.2 0 1.9-.5 1.9-1.3 0-.7-.5-1.1-2.2-1.5-2.3-.5-3.5-1.5-3.5-3.2 0-1.6 1.1-2.7 2.8-3.1V7h2v1.1c1.6.3 2.6 1.3 2.8 2.9h-2c-.2-.8-.8-1.2-1.9-1.2-1 0-1.7.5-1.7 1.2s.5 1.1 2.1 1.4c2.4.5 3.6 1.5 3.6 3.3 0 1.7-1.2 2.9-3 3.2Z"/></svg></span>
         <span class="nav-label">Salary</span>
-      </button>
+      </button> -->
       <button type="button" class="nav-item" data-tab="logs">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 3h16v2H4v2h16v2H4v2h16v10H4V3Zm2 12v2h4v-2H6Zm0 4v2h7v-2H6Z"/></svg></span>
         <span class="nav-label">Logs</span>
       </button>
+<button type="button" class="nav-item" data-tab="profile"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"></path></svg></span><span class="nav-label">Profile</span></button>
     </nav>
 
     <!-- Main Authenticated App -->
@@ -440,7 +441,7 @@
         <div id="bankBranchDueList" class="entries-list"></div>
       </div>
     </section>
-
+<section id="tabProfile" class="tab-panel hidden"><div class="section-header"><div><span class="eyebrow">OPERATOR ACCOUNT</span><h2>Profile</h2><p>View operator details and manage your session.</p></div></div><div class="card"><div id="profileDetails" class="profile-details"></div><div id="profileActions" class="action-row" style="margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap;"><button type="button" id="profileLoginBtn" class="primary-btn hidden">Log In</button><button type="button" id="profileLogoutBtn" class="secondary-btn hidden">Log Out</button></div></div></section>
     <footer id="deskSyncFooter" class="desk-sync-footer hidden">
       <div class="sync-status-row">
         <span class="sync-pill sync-pill-synced">
