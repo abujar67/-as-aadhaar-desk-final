@@ -2571,6 +2571,38 @@
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
 
+    let keyboardViewportHeight = 0;
+    const editableFieldSelector = 'input:not([type="file"]), textarea, select';
+    const updateKeyboardLayout = () => {
+      const currentHeight = window.visualViewport?.height || window.innerHeight;
+      const hasEditableFocus = document.activeElement?.matches(editableFieldSelector);
+      if (!hasEditableFocus) {
+        document.body.classList.remove("keyboard-open");
+        keyboardViewportHeight = currentHeight;
+        return;
+      }
+
+      if (keyboardViewportHeight && currentHeight < keyboardViewportHeight - 80) {
+        document.body.classList.add("keyboard-open");
+      } else if (keyboardViewportHeight && currentHeight >= keyboardViewportHeight - 80) {
+        document.body.classList.remove("keyboard-open");
+        keyboardViewportHeight = currentHeight;
+      }
+    };
+
+    document.addEventListener("focusin", (event) => {
+      if (!event.target.matches(editableFieldSelector)) return;
+      if (!document.body.classList.contains("keyboard-open")) {
+        keyboardViewportHeight = window.visualViewport?.height || window.innerHeight;
+      }
+      document.body.classList.add("keyboard-open");
+    });
+    document.addEventListener("focusout", () => {
+      window.setTimeout(updateKeyboardLayout, 0);
+    });
+    window.visualViewport?.addEventListener("resize", updateKeyboardLayout);
+    window.addEventListener("resize", updateKeyboardLayout);
+
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
     document.getElementById("brandAction").addEventListener("click", () => {
       if (getCurrentStaff()) handleLogout();

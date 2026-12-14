@@ -2942,3 +2942,145 @@ input[type="file"]::file-selector-button {
   border-radius: 50%;
   object-fit: cover;
 }
+
+/* Keep entry controls compact and leave the full form scrollable on phones. */
+#tabEntry .mode-switcher {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+#tabEntry .mode-btn {
+  min-height: 36px;
+  padding: 7px 10px;
+}
+
+#tabEntry .entry-form {
+  row-gap: 0;
+  column-gap: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+
+#tabEntry .entry-form > .form-title {
+  margin-bottom: 8px;
+  padding-bottom: 7px;
+  font-size: 0.98rem;
+}
+
+#tabEntry .entry-form .form-group {
+  margin-bottom: 8px;
+}
+
+#tabEntry .entry-form .form-group label {
+  margin-bottom: 4px;
+  font-size: 0.76rem;
+}
+
+#tabEntry .entry-form input[type="text"],
+#tabEntry .entry-form input[type="number"],
+#tabEntry .entry-form input[type="file"] {
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 9px;
+}
+
+#tabEntry .chips-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#tabEntry .chip-btn {
+  flex: 1 1 40px;
+  min-width: 40px;
+  min-height: 32px;
+  padding: 5px 7px;
+  font-size: 0.68rem;
+}
+
+#tabEntry .status-btn {
+  min-height: 36px;
+  padding: 7px;
+}
+
+#tabEntry .entry-form > .btn {
+  min-height: 40px;
+  margin-top: 2px;
+}
+
+.desk-sync-footer .sync-pill {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
+@media (max-width: 520px) {
+  #tabEntry .entry-form {
+    padding: 12px;
+  }
+
+  .desk-sync-footer {
+    padding: 4px;
+  }
+
+  .desk-sync-footer .sync-status-row {
+    gap: 4px;
+  }
+
+  .desk-sync-footer .sync-pill {
+    gap: 3px;
+    padding: 4px 3px;
+    font-size: 0.58rem;
+  }
+
+  .desk-sync-footer .sync-pill .ui-icon {
+    width: 11px;
+    height: 11px;
+  }
+
+  .desk-sync-footer .sync-now-btn {
+    padding: 5px 6px;
+    font-size: 0.64rem;
+  }
+}
+
+body.keyboard-open .app-container,
+body.keyboard-open .main-app {
+  padding-bottom: 8px;
+}
+
+body.keyboard-open .bottom-nav,
+body.keyboard-open .desk-sync-footer {
+  display: none !important;
+}
+
+@media (max-width: 760px) and (max-height: 700px) {
+  .app-container {
+    padding-top: 6px;
+  }
+
+  .app-header {
+    min-height: 60px;
+    padding: 8px 12px;
+  }
+
+  .staff-logged-in {
+    justify-content: flex-start;
+  }
+
+  .staff-logged-in .brand-wrap {
+    flex-direction: row;
+    gap: 9px;
+    text-align: left;
+  }
+
+  .staff-logged-in .brand-logo,
+  .staff-logged-in .staff-avatar-initials {
+    width: 40px;
+    height: 40px;
+  }
+
+  .staff-logged-in .brand-text p {
+    max-width: calc(100vw - 90px);
+    font-size: 0.7rem;
+  }
+}
