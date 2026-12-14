@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="style.css" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
-  <script src="https://accounts.google.com/gsi/client"></script>
 </head>
 <body>
   <div class="app-container">
@@ -44,10 +43,9 @@
           <p class="subtitle">Sign in with your mobile number &amp; PIN</p>
         </div>
         <div class="cloud-access-box">
-          <p>Connect an authorized Google account to load and sync shared data.</p>
-          <div id="googleSignInButton"></div>
+          <p>Use your staff mobile number and PIN to load shared desk data.</p>
           <div id="cloudAuthStatus" class="helper-note" role="status" aria-live="polite">
-            Connect Google to load shared staff and desk data.
+            Staff access is checked securely before shared data loads.
           </div>
         </div>
         <form id="loginForm" autocomplete="off">
@@ -555,7 +553,7 @@
           <div class="form-row-2">
             <div class="form-group">
               <label for="staffPinInput">PIN *</label>
-              <input type="text" id="staffPinInput" inputmode="numeric" placeholder="Login PIN" required />
+              <input type="text" id="staffPinInput" inputmode="numeric" placeholder="Login PIN" />
             </div>
             <div class="form-group">
               <label for="staffStatusSelect">Status</label>

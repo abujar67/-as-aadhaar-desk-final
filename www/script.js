@@ -15,8 +15,7 @@
 
   const DEFAULT_ADMIN_PIN = "02042021";
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyAALgizHeo1flWqw0JkfDE2XU_bYkz_mMAQI1ixj_rutOO7dK5lTqb5enG83cf70G4oQ/exec";
-  const GOOGLE_OAUTH_CLIENT_ID = "124273008626-dn2lubcu7kaslv5oern5kt3mp1ok07d7.apps.googleusercontent.com";
-  let googleIdToken = "";
+  const CLOUD_SESSION_KEY = "as_cloud_session";
 
   // ---------- Storage Helpers ----------
   function readJSON(key, fallback) {
@@ -31,19 +30,19 @@
     localStorage.setItem(key, JSON.stringify(value));
   }
 
-  function cloudAuthMessage(message, isError = false) {
-    const status = document.getElementById("cloudAuthStatus");
-    if (!status) return;
-    status.textContent = message;
-    status.classList.toggle("error-msg", isError);
-  }
-
-  async function callCloudApi(action, data) {
-    if (!googleIdToken) throw new Error("Connect an authorized Google account first.");
+  async function callCloudApi(action, data, credentials = {}) {
+    const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
+    if (action !== "login" && !sessionToken) throw new Error("Please log in again to sync shared data.");
     const response = await fetch(APPS_SCRIPT_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action, idToken: googleIdToken, data })
+      body: JSON.stringify({
+        action,
+        sessionToken,
+        data,
+        mobileNumber: credentials.mobileNumber,
+        pin: credentials.pin
+      })
     });
     if (!response.ok) throw new Error(`Apps Script returned HTTP ${response.status}.`);
     let result;
@@ -77,7 +76,7 @@
     const localAgents = readJSON(STORAGE_KEYS.AGENTS, {});
     const staff = mergeCloudRecords(remoteData.staff, localStaff, (item) =>
       normalizeMobileNumber(item.mobileNumber || item.id)
-    );
+    ).map(({ pin, ...member }) => member);
     const entries = mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
     const payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
     const salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
@@ -95,47 +94,6 @@
     writeJSON(STORAGE_KEYS.ATTENDANCE, attendance);
     writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.map((entry) => entry.id));
     return { staff, entries, agents, payments, salaryPayments, attendance };
-  }
-
-  async function handleGoogleCredential(response) {
-    if (!response || !response.credential) {
-      cloudAuthMessage("Google sign-in did not return an account token.", true);
-      return;
-    }
-    googleIdToken = response.credential;
-    cloudAuthMessage("Checking account access and loading shared data…");
-    try {
-      const result = await callCloudApi("load");
-      const merged = applyCloudData(result.data || {});
-      await callCloudApi("sync", merged);
-      updateCounters();
-      updateAuthUI();
-      cloudAuthMessage(`Connected: ${result.email}. Shared data is loaded and synced.`);
-      showToast("Shared data loaded from Google Apps Script.");
-    } catch (error) {
-      googleIdToken = "";
-      cloudAuthMessage(error.message || String(error), true);
-    }
-  }
-
-  function initializeGoogleSignIn() {
-    if (GOOGLE_OAUTH_CLIENT_ID === "REPLACE_WITH_GOOGLE_OAUTH_WEB_CLIENT_ID") {
-      cloudAuthMessage("Set the Google OAuth Web Client ID in www/script.js to enable shared data.");
-      return;
-    }
-    if (!window.google?.accounts?.id) {
-      cloudAuthMessage("Google sign-in could not load. Check your internet connection and reload.", true);
-      return;
-    }
-    window.google.accounts.id.initialize({
-      client_id: GOOGLE_OAUTH_CLIENT_ID,
-      callback: handleGoogleCredential
-    });
-    window.google.accounts.id.renderButton(document.getElementById("googleSignInButton"), {
-      theme: "outline",
-      size: "large",
-      text: "signin_with"
-    });
   }
 
   function downloadBglSlip(entryId) {
@@ -575,11 +533,12 @@
     }
   }
 
-  function handleLogin(e) {
+  async function handleLogin(e) {
     e.preventDefault();
     const mobileNumber = normalizeMobileNumber(document.getElementById("loginMobileNumber").value);
     const pin = document.getElementById("loginPin").value.trim();
     const errEl = document.getElementById("loginError");
+    const button = document.getElementById("loginBtn");
     errEl.classList.add("hidden");
 
     if (!mobileNumber || !pin) {
@@ -588,47 +547,53 @@
       return;
     }
 
-    const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-    const matched = staffList.find((s) =>
-      normalizeMobileNumber(s.mobileNumber || s.id) === mobileNumber
-    );
-    if (!matched) {
-      errEl.textContent = "Staff account not found or deleted. Check your mobile number.";
+    button.disabled = true;
+    button.textContent = "Logging in…";
+    try {
+      const result = await callCloudApi("login", null, { mobileNumber, pin });
+      sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
+      const merged = applyCloudData(result.data || {});
+      const matched = merged.staff.find((staff) =>
+        normalizeMobileNumber(staff.mobileNumber || staff.id) === mobileNumber
+      );
+      if (!matched) throw new Error("Staff login succeeded but the staff profile was not returned.");
+      writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
+        id: matched.id,
+        name: matched.name,
+        mobileNumber: matched.mobileNumber || matched.id,
+        bankName: matched.bankName || matched.bank || "",
+        branchName: matched.branchName || matched.branch || "",
+        bank: matched.bankName || matched.bank || "",
+        branch: matched.branchName || matched.branch || "",
+        photo: matched.photo || ""
+      });
+      await callCloudApi("sync", {
+        version: 3,
+        syncedAt: new Date().toISOString(),
+        staff: merged.staff,
+        entries: merged.entries,
+        agents: merged.agents,
+        payments: merged.payments,
+        salaryPayments: merged.salaryPayments,
+        attendance: merged.attendance
+      });
+      document.getElementById("loginForm").reset();
+      showToast(`Welcome, ${matched.name}! Shared data is loaded.`);
+      switchMainTab("entry");
+      updateAuthUI();
+    } catch (error) {
+      sessionStorage.removeItem(CLOUD_SESSION_KEY);
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
+      errEl.textContent = error.message || String(error);
       errEl.classList.remove("hidden");
-      return;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Login";
     }
-
-    if (matched.status !== "Active") {
-      errEl.textContent = matched.status === "Blocked"
-        ? "Your account is blocked by Admin. Please contact Administrator."
-        : "This staff account is deleted or inactive. Please contact Administrator.";
-      errEl.classList.remove("hidden");
-      return;
-    }
-    if (matched.pin !== pin) {
-      errEl.textContent = "Incorrect PIN for this mobile number.";
-      errEl.classList.remove("hidden");
-      return;
-    }
-
-    writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
-      id: matched.id,
-      name: matched.name,
-      mobileNumber: matched.mobileNumber || matched.id,
-      bankName: matched.bankName || matched.bank || "",
-      branchName: matched.branchName || matched.branch || "",
-      bank: matched.bankName || matched.bank || "",
-      branch: matched.branchName || matched.branch || "",
-      photo: matched.photo || ""
-    });
-
-    document.getElementById("loginForm").reset();
-    showToast(`Welcome, ${matched.name}!`);
-    switchMainTab("entry");
-    updateAuthUI();
   }
 
   function handleLogout() {
+    sessionStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     adminUnlocked = false;
     document.getElementById("adminPanelModal").classList.add("hidden");
@@ -2089,6 +2054,9 @@
     document.getElementById("saveStaffBtn").textContent = "Add Staff";
     document.getElementById("cancelEditStaffBtn").classList.add("hidden");
     document.getElementById("staffStatusSelect").value = "Active";
+    document.getElementById("staffPinInput").required = true;
+    document.querySelector('label[for="staffPinInput"]').textContent = "PIN *";
+    document.getElementById("staffPinInput").placeholder = "Login PIN";
     document.getElementById("adminStaffError").classList.add("hidden");
   }
 
@@ -2443,8 +2411,8 @@
     const status = document.getElementById("staffStatusSelect").value || "Active";
     const photo = document.getElementById("staffPhotoData").value;
 
-    if (!name || !mobileNumber || !bankName || !branchName || !pin) {
-      errEl.textContent = "Name, mobile number, bank, branch, and PIN are required.";
+    if (!name || !mobileNumber || !bankName || !branchName || (!originalId && !pin)) {
+      errEl.textContent = "Name, mobile number, bank, branch, and a PIN for new staff are required.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -2483,7 +2451,7 @@
         branchName,
         bank: bankName,
         branch: branchName,
-        pin,
+        ...(pin ? { pin } : {}),
         status,
         photo
       };
@@ -2626,12 +2594,12 @@
     button.textContent = "Syncing…";
     try {
       const staff = readJSON(STORAGE_KEYS.STAFF, []).map((member) => ({
-        ...member,
-        mobileNumber: member.mobileNumber || member.id,
-        bankName: member.bankName || member.bank || "",
-        branchName: member.branchName || member.branch || "",
-        photo: member.photo || ""
-      }));
+          ...member,
+          mobileNumber: member.mobileNumber || member.id,
+          bankName: member.bankName || member.bank || "",
+          branchName: member.branchName || member.branch || "",
+          photo: member.photo || ""
+        }));
       const payload = {
         version: 3,
         syncedAt: new Date().toISOString(),
@@ -2645,9 +2613,13 @@
       await callCloudApi("sync", payload);
       writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, readJSON(STORAGE_KEYS.ENTRIES, []).map((entry) => entry.id));
       updateCounters();
-      cloudAuthMessage("Connected Google account; shared data synced.");
       showToast("Data synced with Google Apps Script.");
     } catch (error) {
+      if (String(error.message || "").toLowerCase().includes("session has expired")) {
+        sessionStorage.removeItem(CLOUD_SESSION_KEY);
+        localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
+        updateAuthUI();
+      }
       showToast(`Sync failed: ${error.message || String(error)}`, "error");
     } finally {
       button.disabled = false;
@@ -2659,7 +2631,9 @@
   document.addEventListener("DOMContentLoaded", () => {
     initDefaults();
     populateAccountingPeriodSelectors();
-    initializeGoogleSignIn();
+    if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
+    }
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
 
@@ -2839,7 +2813,10 @@
         document.getElementById("staffMobileNumberInput").value = s.mobileNumber || s.id;
         document.getElementById("staffBankNameInput").value = s.bankName || s.bank || "";
         document.getElementById("staffBranchNameInput").value = s.branchName || s.branch || "";
-        document.getElementById("staffPinInput").value = s.pin;
+        document.getElementById("staffPinInput").value = "";
+        document.getElementById("staffPinInput").required = false;
+        document.getElementById("staffPinInput").placeholder = "Leave blank to keep current PIN";
+        document.querySelector('label[for="staffPinInput"]').textContent = "New PIN (optional)";
         document.getElementById("staffStatusSelect").value = s.status || "Active";
         document.getElementById("staffPhotoInput").value = "";
         document.getElementById("staffPhotoData").value = s.photo || "";
