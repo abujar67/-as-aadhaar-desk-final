@@ -1,32 +1,38 @@
 const DATA_PROPERTY = "AS_AADHAAR_DESK_DATA";
 const SPREADSHEET_PROPERTY = "AS_AADHAAR_DESK_SPREADSHEET_ID";
-const CLIENT_ID_PROPERTY = "AS_AADHAAR_DESK_GOOGLE_CLIENT_ID";
-const ALLOWED_EMAILS_PROPERTY = "AS_AADHAAR_DESK_ALLOWED_EMAILS";
 const DATA_SHEET_NAME = "AppData";
 const DATA_CHUNK_SIZE = 40000;
+const SESSION_TTL_SECONDS = 21600;
+const LOGIN_ATTEMPT_TTL_SECONDS = 900;
+const MAX_LOGIN_ATTEMPTS = 5;
 
 function doGet() {
   return jsonOutput_({
     success: false,
-    message: "Use the authenticated app to access shared data."
+    message: "Use the staff login in the app to access shared data."
   });
 }
 
 function doPost(event) {
   try {
     const request = JSON.parse(event.postData.contents || "{}");
-    const email = verifyGoogleIdToken_(request.idToken);
     const action = String(request.action || "");
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
+
     try {
+      if (action === "login") return jsonOutput_(login_(request));
+
+      const data = loadData_();
+      const staff = getSessionStaff_(request.sessionToken, data);
       if (action === "load") {
-        return jsonOutput_({ success: true, email: email, data: loadData_() });
+        return jsonOutput_({ success: true, data: publicData_(data) });
       }
       if (action === "sync") {
-        const data = normalizeData_(request.data);
-        saveData_(data);
-        return jsonOutput_({ success: true, email: email, syncedAt: new Date().toISOString() });
+        const incoming = normalizeData_(request.data);
+        incoming.staff = preserveStoredPins_(incoming.staff, data.staff);
+        saveData_(incoming);
+        return jsonOutput_({ success: true, staffId: staff.id, syncedAt: new Date().toISOString() });
       }
       return jsonOutput_({ success: false, message: "Unsupported action." });
     } finally {
@@ -40,38 +46,82 @@ function doPost(event) {
   }
 }
 
-function verifyGoogleIdToken_(idToken) {
-  if (!idToken) throw new Error("Sign in with an authorized Google account.");
+function login_(request) {
+  const mobileNumber = normalizeMobile_(request.mobileNumber);
+  const pin = String(request.pin || "").trim();
+  if (!mobileNumber || !pin) throw new Error("Enter your staff mobile number and PIN.");
 
-  const properties = PropertiesService.getScriptProperties();
-  const clientId = properties.getProperty(CLIENT_ID_PROPERTY);
-  const allowedEmails = String(properties.getProperty(ALLOWED_EMAILS_PROPERTY) || "")
-    .split(",")
-    .map(function (email) { return email.trim().toLowerCase(); })
-    .filter(Boolean);
-
-  if (!clientId || !allowedEmails.length) {
-    throw new Error("The Apps Script OAuth client ID or allowed account list is not configured.");
+  const cache = CacheService.getScriptCache();
+  const attemptsKey = loginAttemptsKey_(mobileNumber);
+  const attempts = Number(cache.get(attemptsKey) || 0);
+  if (attempts >= MAX_LOGIN_ATTEMPTS) {
+    throw new Error("Too many login attempts. Try again in 15 minutes.");
   }
 
-  const response = UrlFetchApp.fetch(
-    "https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken),
-    { muteHttpExceptions: true }
-  );
-  if (response.getResponseCode() !== 200) throw new Error("Google account verification failed.");
-
-  const claims = JSON.parse(response.getContentText());
-  const email = String(claims.email || "").trim().toLowerCase();
-  if (
-    claims.aud !== clientId ||
-    !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) ||
-    String(claims.email_verified).toLowerCase() !== "true" ||
-    Number(claims.exp) <= Math.floor(Date.now() / 1000) ||
-    !allowedEmails.includes(email)
-  ) {
-    throw new Error("This Google account is not authorized to access the shared data.");
+  const staffList = loadData_().staff;
+  const staff = staffList.find(function (member) {
+    return normalizeMobile_(member.mobileNumber || member.id) === mobileNumber;
+  });
+  if (!staff || staff.status !== "Active" || String(staff.pin || "") !== pin) {
+    cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
+    throw new Error("Mobile number or PIN is incorrect, or the account is inactive.");
   }
-  return email;
+
+  cache.remove(attemptsKey);
+  const sessionToken = Utilities.getUuid() + Utilities.getUuid();
+  cache.put("staff_session_" + sessionToken, mobileNumber, SESSION_TTL_SECONDS);
+  return {
+    success: true,
+    sessionToken: sessionToken,
+    data: publicData_(loadData_())
+  };
+}
+
+function getSessionStaff_(sessionToken, data) {
+  if (!sessionToken) throw new Error("Your session has expired. Log in again.");
+  const mobileNumber = CacheService.getScriptCache().get("staff_session_" + sessionToken);
+  if (!mobileNumber) throw new Error("Your session has expired. Log in again.");
+  const staff = data.staff.find(function (member) {
+    return normalizeMobile_(member.mobileNumber || member.id) === mobileNumber;
+  });
+  if (!staff || staff.status !== "Active") {
+    CacheService.getScriptCache().remove("staff_session_" + sessionToken);
+    throw new Error("This staff account is inactive. Contact Admin.");
+  }
+  return staff;
+}
+
+function loginAttemptsKey_(mobileNumber) {
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, mobileNumber);
+  return "login_attempts_" + Utilities.base64EncodeWebSafe(digest);
+}
+
+function normalizeMobile_(value) {
+  return String(value || "").trim().replace(/[\s()-]/g, "");
+}
+
+function publicData_(data) {
+  const safeData = normalizeData_(data);
+  safeData.staff = safeData.staff.map(function (member) {
+    const safeMember = Object.assign({}, member);
+    delete safeMember.pin;
+    return safeMember;
+  });
+  return safeData;
+}
+
+function preserveStoredPins_(incomingStaff, storedStaff) {
+  const pinsByMobile = new Map();
+  storedStaff.forEach(function (member) {
+    const mobile = normalizeMobile_(member.mobileNumber || member.id);
+    if (mobile && member.pin) pinsByMobile.set(mobile, member.pin);
+  });
+  return incomingStaff.map(function (member) {
+    const mobile = normalizeMobile_(member.mobileNumber || member.id);
+    const storedPin = pinsByMobile.get(mobile);
+    if (storedPin && !member.pin) member.pin = storedPin;
+    return member;
+  });
 }
 
 function normalizeData_(data) {
@@ -83,7 +133,8 @@ function normalizeData_(data) {
     syncedAt: String(data.syncedAt || new Date().toISOString()),
     staff: Array.isArray(data.staff) ? data.staff : [],
     entries: Array.isArray(data.entries) ? data.entries : [],
-    agents: data.agents && typeof data.agents === "object" && !Array.isArray(data.agents) ? data.agents : {},
+    agents: data.agents && typeof data.agents === "object" && !Array.isArray(data.agents)
+      ? data.agents : {},
     payments: Array.isArray(data.payments) ? data.payments : [],
     salaryPayments: Array.isArray(data.salaryPayments) ? data.salaryPayments : [],
     attendance: Array.isArray(data.attendance) ? data.attendance : []

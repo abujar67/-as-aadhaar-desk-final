@@ -1,14 +1,11 @@
 # Google Apps Script shared-data setup
 
-1. Replace the current Apps Script `Code.gs` with `apps-script/Code.gs` and save.
-2. In **Project Settings → Script properties**, add:
-   - `AS_AADHAAR_DESK_GOOGLE_CLIENT_ID`: the OAuth 2.0 Web client ID.
-   - `AS_AADHAAR_DESK_ALLOWED_EMAILS`: comma-separated Google account emails allowed to access the data.
-3. In Google Cloud Console, create an OAuth **Web application** client and add this authorized JavaScript origin:
-   `https://abujar67.github.io`
-4. The provided client ID is already set in `www/script.js`; confirm it matches the value in Script Properties.
-5. Run `initializeStorage` once from the Apps Script editor and approve the requested permissions.
-6. Deploy as a Web app, executing as **Me**, with access set to **Anyone**. Requests are authenticated and restricted to the allowlisted Google accounts in `doPost`; `doGet` does not return data.
-7. Update the existing Web app deployment (or copy its new `/exec` URL into `APPS_SCRIPT_URL` in `www/script.js`), then publish the updated website.
+1. Replace the current Apps Script `Code.gs` with this directory's `Code.gs` and save.
+2. Run `initializeStorage` once in the Apps Script editor and approve the spreadsheet permissions.
+3. Deploy as a Web app, executing as **Me**, with access set to **Anyone**. The app checks each staff mobile number and PIN in `doPost`; direct `doGet` requests do not return data.
+4. Update the existing Web app deployment to a **New version**. Keep the same `/exec` URL used in `www/script.js`.
+5. Publish the website changes. Staff can then open the app on their phones and sign in with their existing mobile number and PIN.
 
-On the first authorized load, existing `AS_AADHAAR_DESK_DATA` Script Property data is migrated into a private spreadsheet owned by the Apps Script account. Do not share that spreadsheet with the public. The existing app data is merged with the cloud copy by record ID when a device connects.
+No Google OAuth client ID, email allowlist, or external-request permission is required for this version. Existing `AS_AADHAAR_DESK_DATA` Script Property data is migrated to a private spreadsheet on first access. Keep that spreadsheet private.
+
+The app's data model is shared: an active staff login receives the shared desk records. Staff PINs are not returned to the browser. The existing admin panel still uses the app's client-side Admin PIN, so it is not a server-enforced admin permission boundary.
