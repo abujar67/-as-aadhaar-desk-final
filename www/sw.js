@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aadhaar-desk-v1';
+const CACHE_NAME = 'aadhaar-desk-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -30,6 +30,16 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (
+    url.hostname === 'script.google.com' ||
+    url.hostname.endsWith('.script.google.com') ||
+    url.hostname === 'script.googleusercontent.com' ||
+    url.hostname.endsWith('.script.googleusercontent.com')
+  ) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return cached || fetch(event.request).catch(() => caches.match('./index.html'));
