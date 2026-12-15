@@ -394,66 +394,51 @@ function ensureAgentRegistered(agentName) {
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-
     const stats = {};
-    Object.keys(agents).forEach((key) => {
-      stats[key] = {
-        key,
-        name: agents[key].name,
-        testOnly: agents[key].testOnly !== false,
-        rate: Number(agents[key].rate) || 0,
-        totalEntries: 0,
-        rejectedCount: 0,
-        validCount: 0,
-        totalAmount: 0,
-        paidAmount: 0,
-        waivedAmount: 0,
-        dueAmount: 0,
-        entries: []
+    const associateKeyFor = (value) => {
+      const raw = String(value || "").trim();
+      if (!raw) return "";
+      const registered = agents[raw] || Object.values(agents).find((a) => a && normalizeKey(a.name) === normalizeKey(raw));
+      return normalizeKey(registered ? registered.name : raw);
+    };
+    Object.entries(agents).forEach(([id, agent]) => {
+      if (!agent || !String(agent.name || "").trim()) return;
+      const key = normalizeKey(agent.name);
+      if (!stats[key]) stats[key] = {
+        key, id, name: String(agent.name).trim(), testOnly: agent.testOnly !== false,
+        rate: Number(agent.rate) || 0, totalEntries: 0, rejectedCount: 0,
+        validCount: 0, totalAmount: 0, paidAmount: 0, waivedAmount: 0,
+        dueAmount: 0, entries: []
       };
+      else {
+        stats[key].id = stats[key].id || id;
+        stats[key].rate = Number(agent.rate) || stats[key].rate;
+      }
     });
-
     entries.forEach((entry) => {
       if (entry.type !== "agent") return;
-      const key = normalizeKey(entry.agentName);
+      const key = associateKeyFor(entry.agentName);
       if (!key) return;
-      if (!stats[key]) {
-        stats[key] = {
-          key,
-          name: entry.agentName,
-          testOnly: false,
-          rate: 0,
-          totalEntries: 0,
-          rejectedCount: 0,
-          validCount: 0,
-          totalAmount: 0,
-          paidAmount: 0,
-          waivedAmount: 0,
-          dueAmount: 0,
-          entries: []
-        };
-      }
-      stats[key].totalEntries += 1;
-      if (entry.status === "Rejected") {
-        stats[key].rejectedCount += 1;
-      }
+      if (!stats[key]) stats[key] = {
+        key, id: key, name: String(entry.agentName || "").trim(), testOnly: false,
+        rate: 0, totalEntries: 0, rejectedCount: 0, validCount: 0,
+        totalAmount: 0, paidAmount: 0, waivedAmount: 0, dueAmount: 0, entries: []
+      };
+      stats[key].totalEntries++;
+      if (entry.status === "Rejected") stats[key].rejectedCount++;
       stats[key].entries.push(entry);
     });
-
     payments.forEach((p) => {
-      const key = p.agentKey || normalizeKey(p.agentName);
-      if (!stats[key]) return;
+      const key = associateKeyFor(p.agentKey || p.agentName);
+      if (!key || !stats[key]) return;
       if (p.type === "waiver") stats[key].waivedAmount += Number(p.waivedAmount) || 0;
       else stats[key].paidAmount += Number(p.amount) || 0;
     });
-
-    Object.keys(stats).forEach((key) => {
-      const s = stats[key];
-      s.validCount = Math.max(0, s.totalEntries - s.rejectedCount);
-      s.totalAmount = s.validCount * s.rate;
-      s.dueAmount = s.totalAmount - s.paidAmount - s.waivedAmount;
+    Object.values(stats).forEach((item) => {
+      item.validCount = Math.max(0, item.totalEntries - item.rejectedCount);
+      item.totalAmount = item.validCount * item.rate;
+      item.dueAmount = item.totalAmount - item.paidAmount - item.waivedAmount;
     });
-
     return stats;
   }
 
@@ -2990,7 +2975,7 @@ function handleAgentEntrySubmit(e) {
     }
 
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-    const agentName = agents[agentKey] ? agents[agentKey].name : agentKey;
+    const selectedStats = getAgentStatsMap()[agentKey];\n    const agentName = selectedStats ? selectedStats.name : (agents[agentKey] ? agents[agentKey].name : agentKey);
 
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
     payments.unshift({
@@ -4217,16 +4202,13 @@ function renderAdminAgentRatesTab() {
     });
 
 
-    document.getElementById("payAgentSelect").addEventListener("change", () => { renderPaymentSnapshot(); const amount = document.getElementById("payAmount"); if (amount) amount.focus({ preventScroll: true }); });
-    document.getElementById("paymentForm").addEventListener("submit", (event) => { event.preventDefault(); event.stopPropagation(); handlePaymentSubmit(event); });
-    document.addEventListener("click", (event) => {
-      const savePaymentButton = event.target instanceof Element ? event.target.closest("#submitPaymentBtn") : null;
-      if (!savePaymentButton) return;
+    document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
+    document.getElementById("submitPaymentBtn").addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
-      handlePaymentSubmit({ preventDefault() {}, stopPropagation() {} });
-    }, true);
+      handlePaymentSubmit(event);
+    });
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
       if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
