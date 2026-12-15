@@ -3895,3 +3895,54 @@ body,
 body * {
   text-transform: uppercase !important;
 }
+
+
+/* Horizontal role selector on the shared login screen */
+.login-role-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0 0 16px;
+  padding: 5px;
+  border: 1px solid rgba(91, 126, 167, .22);
+  border-radius: 14px;
+  background: rgba(231, 239, 249, .72);
+}
+.login-role-option {
+  position: relative;
+  display: block;
+  min-width: 0;
+  cursor: pointer;
+}
+.login-role-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.login-role-option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 39px;
+  padding: 7px 3px;
+  border-radius: 10px;
+  color: #526780;
+  font-size: .69rem;
+  font-weight: 850;
+  letter-spacing: .035em;
+  white-space: nowrap;
+  transition: .18s ease;
+}
+.login-role-option input:checked + span {
+  color: #fff;
+  background: linear-gradient(135deg, #173c69, #2468ad);
+  box-shadow: 0 4px 12px rgba(20, 59, 103, .2);
+}
+.login-role-option input:focus-visible + span {
+  outline: 2px solid #4b94e5;
+  outline-offset: 2px;
+}
+@media (max-width: 360px) {
+  .login-role-options { gap: 4px; padding: 4px; }
+  .login-role-option span { font-size: .62rem; }
+}
