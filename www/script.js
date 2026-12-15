@@ -4023,10 +4023,6 @@ function renderAdminAgentRatesTab() {
     reportTodayBtn.addEventListener("click", () => setReportDateMode("today"));
     reportAllBtn.addEventListener("click", () => setReportDateMode("all"));
     document.getElementById("customReportDownloadBtn").addEventListener("click", () => exportCustomAssociateStyleJpg());
-    document.getElementById("customReportClearBtn").addEventListener("click", () => {
-      document.getElementById("customReportAssociateSelect").value = "ALL";
-      setReportDateMode("today");
-    });
     populateCustomReportAssociateSelect();
     initDefaults();
     populateAccountingPeriodSelectors();
