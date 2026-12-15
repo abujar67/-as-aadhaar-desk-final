@@ -26,7 +26,6 @@
     SYNCED_ENTRY_IDS: "as_synced_entry_ids"
   };
 
-  const DEFAULT_ADMIN_PIN = "02042021";
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyAALgizHeo1flWqw0JkfDE2XU_bYkz_mMAQI1ixj_rutOO7dK5lTqb5enG83cf70G4oQ/exec";
   const CLOUD_SESSION_KEY = "as_cloud_session";
 
@@ -150,9 +149,7 @@
   }
 
   function initDefaults() {
-    if (!localStorage.getItem(STORAGE_KEYS.ADMIN_PIN)) {
-      localStorage.setItem(STORAGE_KEYS.ADMIN_PIN, DEFAULT_ADMIN_PIN);
-    }
+    localStorage.removeItem(STORAGE_KEYS.ADMIN_PIN);
     const storedStaff = readJSON(STORAGE_KEYS.STAFF, null);
     if (!Array.isArray(storedStaff)) {
       writeJSON(STORAGE_KEYS.STAFF, []);
@@ -692,7 +689,6 @@ function ensureAgentRegistered(agentName) {
     adminUnlocked = false;
     adminSessionPin = "";
     document.getElementById("adminPanelModal").classList.add("hidden");
-    document.getElementById("adminPinModal").classList.add("hidden");
     updateAuthUI();
     showToast("Logged out successfully.");
   }
@@ -2265,9 +2261,6 @@ function handleAgentEntrySubmit(e) {
         throw new Error(`Backup data for ${key} is invalid.`);
       }
     });
-    if (typeof backup.data[STORAGE_KEYS.ADMIN_PIN] !== "string") {
-      throw new Error("The backup Admin PIN is invalid.");
-    }
     return backup.data;
   }
 
@@ -2944,31 +2937,6 @@ function renderAdminAgentRatesTab() {
   }
   function showAdminHome(){document.getElementById("adminControlHome").classList.remove("hidden");document.getElementById("adminSectionTop").classList.add("hidden");["staff","salary","rates","reports","settings","sync"].forEach(name=>{const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.classList.add("hidden");});}
 
-  function openAdminPinModal() {
-    document.getElementById("adminPinError").classList.add("hidden");
-    document.getElementById("adminPinInput").value = "";
-    document.getElementById("adminPinModal").classList.remove("hidden");
-    document.getElementById("adminPinInput").focus();
-  }
-
-  function handleAdminPinSubmit(e) {
-    e.preventDefault();
-    const entered = document.getElementById("adminPinInput").value.trim();
-    const storedPin = "";
-    const errEl = document.getElementById("adminPinError");
-
-    if (!getCurrentStaff() || getCurrentStaff().role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) {
-      errEl.textContent = "Please sign in through the ADMIN option on the main login page.";
-      errEl.classList.remove("hidden");
-      return;
-    }
-
-    document.getElementById("adminPinModal").classList.add("hidden");
-    document.getElementById("adminPanelModal").classList.remove("hidden");
-    adminUnlocked = true;
-    adminSessionPin = "SESSION";
-    showAdminHome();
-  }
   // ---------- Automatic Cloud Associate Refresh ----------
   let cloudAgentRefreshInFlight = false;
   let cloudAgentLastRefreshAt = 0;
@@ -3316,10 +3284,6 @@ function renderAdminAgentRatesTab() {
       button.addEventListener("click", () => switchLogsView(button.dataset.logs));
     });
 
-    document.getElementById("closeAdminPinBtn").addEventListener("click", () => {
-      document.getElementById("adminPinModal").classList.add("hidden");
-    });
-    document.getElementById("adminPinForm").addEventListener("submit", handleAdminPinSubmit);
     document.getElementById("closeAdminPanelBtn").addEventListener("click", () => {
       document.getElementById("adminPanelModal").classList.add("hidden");
       adminUnlocked = false;
