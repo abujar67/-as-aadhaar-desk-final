@@ -88,9 +88,9 @@
               <label for="loginMobileNumber" class="login-field-label">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M10 18h4"></path></svg>
               </label>
-              <input type="tel" id="loginMobileNumber" inputmode="tel" autocomplete="username" placeholder="Enter mobile number" required />
+              <input type="tel" id="loginMobileNumber" inputmode="tel" autocomplete="username" placeholder="Enter Staff ID (Admin: mobile number)" required />
             </div>
-            <div class="login-field-row">
+            <div class="login-field-row" id="loginPinRow">
               <label for="loginPin" class="login-field-label">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
               </label>
@@ -586,8 +586,8 @@
           <input type="hidden" id="editStaffOriginalId" value="" />
           <div class="form-row-2">
             <div class="form-group">
-              <label for="staffCustomIdInput">Custom Staff ID *</label>
-              <input type="text" id="staffCustomIdInput" placeholder="e.g. AS01" required maxlength="24" />
+              <label for="staffCustomIdInput">Staff ID (Auto Generated)</label>
+              <input type="text" id="staffCustomIdInput" placeholder="Name + 67" readonly required maxlength="32" />
             </div>
             <div class="form-group">
               <label for="staffNameInput">Staff Name *</label>
@@ -614,15 +614,15 @@
               <select id="staffRoleSelect"><option value="OPERATOR">OPERATOR</option><option value="SUPERVISOR">SUPERVISOR</option></select>
             </div>
             <div class="form-group">
-              <label for="staffPinInput">PIN *</label>
-              <input type="text" id="staffPinInput" inputmode="numeric" placeholder="Login PIN" />
+              <label for="staffSalaryRateInput">Daily Salary (₹/day) *</label>
+              <input type="number" id="staffSalaryRateInput" min="0" step="0.01" placeholder="Daily salary rate" required />
             </div>
           </div>
           <div class="form-group">
             <label for="staffStatusSelect">Status</label>
             <select id="staffStatusSelect">
               <option value="Active">Active</option>
-              <option value="Blocked">Blocked</option>
+              <option value="Inactive">Inactive</option>
             </select>
           </div>
           <div class="form-group">
