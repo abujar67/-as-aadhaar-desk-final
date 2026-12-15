@@ -344,6 +344,7 @@ function ensureAgentRegistered(agentName) {
         validCount: 0,
         totalAmount: 0,
         paidAmount: 0,
+        waivedAmount: 0,
         dueAmount: 0,
         entries: []
       };
@@ -363,6 +364,7 @@ function ensureAgentRegistered(agentName) {
           validCount: 0,
           totalAmount: 0,
           paidAmount: 0,
+          waivedAmount: 0,
           dueAmount: 0,
           entries: []
         };
@@ -377,14 +379,15 @@ function ensureAgentRegistered(agentName) {
     payments.forEach((p) => {
       const key = p.agentKey || normalizeKey(p.agentName);
       if (!stats[key]) return;
-      stats[key].paidAmount += Number(p.amount) || 0;
+      if (p.type === "waiver") stats[key].waivedAmount += Number(p.waivedAmount) || 0;
+      else stats[key].paidAmount += Number(p.amount) || 0;
     });
 
     Object.keys(stats).forEach((key) => {
       const s = stats[key];
       s.validCount = Math.max(0, s.totalEntries - s.rejectedCount);
       s.totalAmount = s.validCount * s.rate;
-      s.dueAmount = s.totalAmount - s.paidAmount;
+      s.dueAmount = s.totalAmount - s.paidAmount - s.waivedAmount;
     });
 
     return stats;
@@ -1824,7 +1827,9 @@ function handleAgentEntrySubmit(e) {
       <div><strong>${escapeHtml(s.name)}</strong> &bull; Rate: ${formatMoney(s.rate)}/work</div>
       <div>Total: ${s.totalEntries} | Rejected: ${s.rejectedCount} | Valid: ${s.validCount}</div>
       <div>Total Amount: <strong>${formatMoney(s.totalAmount)}</strong> | Paid: <strong>${formatMoney(s.paidAmount)}</strong></div>
+      <div>Already Waived: <strong>${formatMoney(s.waivedAmount)}</strong></div>
       <div>Remaining Due: <strong class="due-highlight">${formatMoney(Math.max(0, s.dueAmount))}</strong></div>
+      ${getCurrentStaff()?.role === "ADMIN" && s.dueAmount > 0 ? `<div class="report-actions"><button type="button" class="btn btn-outline btn-sm" data-waive-agent-due="${escapeHtml(s.key)}">Waive Remaining Due (Admin Only)</button></div>` : ""}
     `;
     // Prefill the current outstanding due; staff may edit it or enter zero.
     const amountInput = document.getElementById("payAmount");
@@ -1873,9 +1878,9 @@ function handleAgentEntrySubmit(e) {
           <div class="entry-item">
             <div class="entry-top">
               <strong>${escapeHtml(p.agentName)}</strong>
-              <span class="badge badge-executed">${formatMoney(p.amount)}</span>
+              <span class="badge ${p.type === "waiver" ? "badge-rejected" : "badge-executed"}">${p.type === "waiver" ? "Due Waived: " + formatMoney(p.waivedAmount) : formatMoney(p.amount)}</span>
             </div>
-            <div class="entry-meta">${escapeHtml(formatDateTime(p.timestamp))} &bull; By: ${escapeHtml(p.staffName || "-")}</div>
+            <div class="entry-meta">${escapeHtml(formatDateTime(p.timestamp))} &bull; ${p.type === "waiver" ? "Approved by Admin" : "By: " + escapeHtml(p.staffName || "-")}</div>
             ${p.note ? `<div class="entry-meta">Note: ${escapeHtml(p.note)}</div>` : ""}
           </div>
         `)
@@ -2086,10 +2091,10 @@ function handleAgentEntrySubmit(e) {
         .map((payment) => ({
           timestamp: payment.timestamp,
           dateKey: payment.dateKey,
-          label: "Payment recorded",
+          label: payment.type === "waiver" ? "Remaining due waived by Admin" : "Payment recorded",
           detail: [payment.note, payment.staffName ? `By ${payment.staffName}` : ""].filter(Boolean).join(" · "),
-          amount: -(Number(payment.amount) || 0),
-          kind: "payment"
+          amount: payment.type === "waiver" ? -(Number(payment.waivedAmount) || 0) : -(Number(payment.amount) || 0),
+          kind: payment.type === "waiver" ? "waiver" : "payment"
         }))
     ].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
@@ -2422,6 +2427,30 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("payNote").value = "";
     refreshAllViews();
     showToast("Payment recorded!");
+  }
+
+  function handleAgentDueWaiver(agentKey) {
+    const staff = getCurrentStaff();
+    if (!staff || staff.role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      showToast("Only the signed-in ADMIN can waive an associate due.", "error"); return;
+    }
+    const stats = getAgentStatsMap()[agentKey];
+    const due = stats ? Math.max(0, Number(stats.dueAmount) || 0) : 0;
+    if (!stats || due <= 0) { showToast("There is no outstanding due to waive.", "error"); return; }
+    openConfirm("ADMIN ONLY: Waive the remaining " + formatMoney(due) + " due for " + stats.name + "? This will be permanently recorded in the ledger.", () => {
+      const current = getCurrentStaff();
+      if (!current || current.role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) { showToast("Admin authorization is required.", "error"); return; }
+      const latestStats = getAgentStatsMap()[agentKey];
+      const latestDue = latestStats ? Math.max(0, Number(latestStats.dueAmount) || 0) : 0;
+      if (latestDue <= 0) { showToast("The due has already been cleared.", "error"); return; }
+      const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+      const agentName = agents[agentKey] ? agents[agentKey].name : latestStats.name;
+      const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+      payments.unshift({ id: uid(), type: "waiver", agentKey, agentName, amount: 0, waivedAmount: latestDue, note: "Remaining due waived by Admin", timestamp: new Date().toISOString(), dateKey: todayDateKey(), staffId: current.id, staffName: current.name, bankName: current.bankName || current.bank || "", branchName: current.branchName || current.branch || "" });
+      writeJSON(STORAGE_KEYS.PAYMENTS, payments);
+      refreshAllViews();
+      showToast("Admin waived " + formatMoney(latestDue) + " for " + agentName + ".");
+    });
   }
 
   // ---------- Admin Panel Logic ----------
@@ -3292,6 +3321,10 @@ function renderAdminAgentRatesTab() {
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
+    document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-waive-agent-due]");
+      if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
+    });
     document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
     document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
     document.getElementById("dashboardYear").addEventListener("change", renderDashboard);
