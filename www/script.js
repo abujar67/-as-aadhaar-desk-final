@@ -435,6 +435,8 @@ function ensureAgentRegistered(agentName) {
     sunday.setDate(sunday.getDate()+6);
     const weekEnd = dateKeyForDate(sunday);
     const week = accountingRecords(weekStart, weekEnd);
+    const weeklyAgentAmount = week.entries.filter(e => e.type === "agent" && e.status !== "Rejected").reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
+    const weeklyCollected = week.paid;
     const agentRows = new Map();
     week.entries.forEach(entry => {
       if (entry.type !== "agent" || entry.status === "Rejected") return;
@@ -453,9 +455,9 @@ function ensureAgentRegistered(agentName) {
     const dues = Array.from(agentRows.values()).map(row => ({name:row.name,due:Math.max(0,row.amount-row.paid)}))
       .filter(row => row.due > 0).sort((x,y) => y.due-x.due);
     document.getElementById("weeklyAccountingSummary").innerHTML = [
-      renderAccountingCard("Total Amount",formatMoney(week.amount)),
-      renderAccountingCard("Collected Amount",formatMoney(week.paid)),
-      renderAccountingCard("Due Amount",formatMoney(Math.max(0,week.amount-week.paid)))
+      renderAccountingCard("Total Amount",formatMoney(weeklyAgentAmount)),
+      renderAccountingCard("Collected Amount",formatMoney(weeklyCollected)),
+      renderAccountingCard("Due Amount",formatMoney(Math.max(0,weeklyAgentAmount-weeklyCollected)))
     ].join("");
     document.getElementById("weeklyDueCount").textContent = String(dues.length);
     document.getElementById("weeklyDueAgents").innerHTML = dues.length
@@ -465,7 +467,9 @@ function ensureAgentRegistered(agentName) {
     const days = Array.from({length:7},(_,i) => {
       const date = new Date(monday); date.setDate(monday.getDate()+i);
       const key = dateKeyForDate(date);
-      return {key:key,label:date.toLocaleString("en-IN",{weekday:"short"}),...accountingRecords(key,key)};
+      const dayRecords = accountingRecords(key,key);
+      const agentAmount = dayRecords.entries.filter(e => e.type === "agent" && e.status !== "Rejected").reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
+      return {key:key,label:date.toLocaleString("en-IN",{weekday:"short"}),amount:agentAmount,paid:dayRecords.paid};
     });
     const maxAmount = Math.max(1,...days.map(d=>d.amount),...days.map(d=>d.paid));
     const maxDue = Math.max(1,...days.map(d=>Math.max(0,d.amount-d.paid)));
