@@ -466,6 +466,59 @@
         </a>
       </div>
     </footer>
+        <!-- Associate due management -->
+    <section id="tabDue" class="tab-panel hidden">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">DUE MANAGEMENT</span>
+          <h2>Associate balances</h2>
+          <p>Only associates with an outstanding due are shown here.</p>
+        </div>
+      </div>
+        <div class="card filter-card view-export-card custom-report-card">
+          <div class="custom-report-heading"><span class="custom-report-icon">⇩</span><div><h3 class="form-title">Download Reports</h3><p>Custom Entry Report</p></div></div>
+          <div class="custom-report-fields">
+            <label class="custom-report-label" for="customReportAssociateSelect">Select Associate</label>
+            <select id="customReportAssociateSelect" aria-label="Select Associate"><option value="ALL">All Associates</option></select>
+            <input type="hidden" id="customReportDateMode" value="today" />
+            <div class="custom-report-date-row" role="group" aria-label="Report date range and download">
+              <button type="button" id="customReportTodayBtn" class="report-date-chip active">Today</button>
+              <button type="button" id="customReportAllBtn" class="report-date-chip">All Entries</button>
+              <button type="button" id="customReportDownloadBtn" class="btn btn-success">Download</button>
+            </div>
+          </div>
+        </div>
+      <div id="dueTotals" class="accounting-cards"></div>
+      <div class="card filter-card">
+        <div class="filter-row">
+          <input id="dueAgentSearch" type="text" placeholder="Search associate name..." />
+        </div>
+      </div>
+      <div id="dueAgentList" class="entries-list"></div>
+      <section id="associateLedgerPanel" class="card hidden" style="margin-top:16px">
+        <div class="page-heading">
+          <div><span class="eyebrow">ASSOCIATE ACCOUNT</span><h3 id="associateLedgerTitle">Associate Ledger</h3><p>Work entries, payments and running due balance.</p></div>
+          <button type="button" id="closeAssociateLedgerBtn" class="btn btn-outline btn-sm">Close</button>
+        </div>
+        <div class="filter-row">
+          <label class="sr-only" for="associateLedgerStart">From date</label><input type="date" id="associateLedgerStart" aria-label="From date">
+          <label class="sr-only" for="associateLedgerEnd">To date</label><input type="date" id="associateLedgerEnd" aria-label="To date">
+          <button type="button" id="associateLedgerFilterBtn" class="btn btn-outline btn-sm">Apply</button>
+          <button type="button" id="associateLedgerClearBtn" class="btn btn-outline btn-sm">Clear</button>
+        </div>
+        <div id="associateLedgerSummary" class="accounting-cards ledger-summary"></div>
+        <div class="report-actions" style="margin:12px 0">
+          <button type="button" id="associateLedgerPrintBtn" class="btn btn-outline btn-sm">Print / Save PDF</button>
+          <button type="button" id="associateLedgerCsvBtn" class="btn btn-primary btn-sm">Export CSV</button>
+        </div>
+        <div id="associateLedgerTransactions" class="entries-list"></div>
+      </section>
+      <div class="card">
+        <h3 class="form-title">Bank &amp; branch work summary</h3>
+        <p class="hint">Work amounts are grouped by the bank and branch recorded with each entry. Associate payments remain on the associate account ledger.</p>
+        <div id="bankBranchDueList" class="entries-list"></div>
+      </div>
+    </section>
     </main>
 
   </div>
@@ -670,60 +723,7 @@
       </div>
     </section>
 
-    <!-- Associate due management -->
-    <section id="tabDue" class="tab-panel hidden">
-      <div class="page-heading">
-        <div>
-          <span class="eyebrow">DUE MANAGEMENT</span>
-          <h2>Associate balances</h2>
-          <p>Only associates with an outstanding due are shown here.</p>
-        </div>
-      </div>
-        <div class="card filter-card view-export-card custom-report-card">
-          <div class="custom-report-heading"><span class="custom-report-icon">⇩</span><div><h3 class="form-title">Download Reports</h3><p>Custom Entry Report</p></div></div>
-          <div class="custom-report-fields">
-            <label class="custom-report-label" for="customReportAssociateSelect">Select Associate</label>
-            <select id="customReportAssociateSelect" aria-label="Select Associate"><option value="ALL">All Associates</option></select>
-            <input type="hidden" id="customReportDateMode" value="today" />
-            <div class="custom-report-date-row" role="group" aria-label="Report date range and download">
-              <button type="button" id="customReportTodayBtn" class="report-date-chip active">Today</button>
-              <button type="button" id="customReportAllBtn" class="report-date-chip">All Entries</button>
-              <button type="button" id="customReportDownloadBtn" class="btn btn-success">Download</button>
-            </div>
-          </div>
-        </div>
-      <div id="dueTotals" class="accounting-cards"></div>
-      <div class="card filter-card">
-        <div class="filter-row">
-          <input id="dueAgentSearch" type="text" placeholder="Search associate name..." />
-        </div>
-      </div>
-      <div id="dueAgentList" class="entries-list"></div>
-      <section id="associateLedgerPanel" class="card hidden" style="margin-top:16px">
-        <div class="page-heading">
-          <div><span class="eyebrow">ASSOCIATE ACCOUNT</span><h3 id="associateLedgerTitle">Associate Ledger</h3><p>Work entries, payments and running due balance.</p></div>
-          <button type="button" id="closeAssociateLedgerBtn" class="btn btn-outline btn-sm">Close</button>
-        </div>
-        <div class="filter-row">
-          <label class="sr-only" for="associateLedgerStart">From date</label><input type="date" id="associateLedgerStart" aria-label="From date">
-          <label class="sr-only" for="associateLedgerEnd">To date</label><input type="date" id="associateLedgerEnd" aria-label="To date">
-          <button type="button" id="associateLedgerFilterBtn" class="btn btn-outline btn-sm">Apply</button>
-          <button type="button" id="associateLedgerClearBtn" class="btn btn-outline btn-sm">Clear</button>
-        </div>
-        <div id="associateLedgerSummary" class="accounting-cards ledger-summary"></div>
-        <div class="report-actions" style="margin:12px 0">
-          <button type="button" id="associateLedgerPrintBtn" class="btn btn-outline btn-sm">Print / Save PDF</button>
-          <button type="button" id="associateLedgerCsvBtn" class="btn btn-primary btn-sm">Export CSV</button>
-        </div>
-        <div id="associateLedgerTransactions" class="entries-list"></div>
-      </section>
-      <div class="card">
-        <h3 class="form-title">Bank &amp; branch work summary</h3>
-        <p class="hint">Work amounts are grouped by the bank and branch recorded with each entry. Associate payments remain on the associate account ledger.</p>
-        <div id="bankBranchDueList" class="entries-list"></div>
-      </div>
-    </section>
-</div>
+    </div>
 <div id="adminTabSettings" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Admin Settings</h4><p class="hint">App preferences and admin controls. Danger Zone is not included.</p><div class="admin-setting-row"><span>Admin PIN protection</span><strong>Enabled</strong></div><div class="admin-setting-row"><span>Staff access</span><strong>Admin managed</strong></div></div><div class="admin-sync-settings"><div class="admin-form-box"><h4>Cloud Sync</h4><p class="hint">Staff, Entries, Associates, Payments, Salary and Attendance data sync automatically when changes are saved.</p><div id="adminCloudSyncState" class="admin-sync-state" role="status" aria-live="polite">Checking sync status…</div><button type="button" id="adminSyncDashboardBtn" class="btn btn-primary btn-block hidden">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note" role="status" aria-live="polite"></div></div></div>
 </div>
       <!-- Admin Tab 3: Associate Rates (Admin Only) -->
