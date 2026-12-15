@@ -3799,3 +3799,75 @@ button:active, .btn:active { transform: scale(.985); }
 .weekly-due-row .weekly-paid-value {color:#15966d}
 .weekly-due-row .weekly-due-value {color:#d83c45;font-weight:900}
 @media(max-width:380px){.weekly-due-head,.weekly-due-row{grid-template-columns:minmax(58px,1.35fr) repeat(3,minmax(0,1fr));gap:3px;padding-left:6px;padding-right:6px}.weekly-due-row strong{font-size:.64rem}.weekly-due-row span{font-size:.6rem}}
+
+
+/* Mobile dashboard layout and safe scrolling fixes */
+@media (max-width: 600px) {
+  .main-app {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 10px 9px calc(112px + env(safe-area-inset-bottom));
+  }
+  #tabDashboard {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .dashboard-period-section {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 15px;
+  }
+  .dashboard-section-title {
+    gap: 8px;
+    margin: 14px 1px 8px;
+  }
+  .dashboard-section-title span {font-size:.72rem;letter-spacing:.09em}
+  .dashboard-section-title small {font-size:.65rem;text-align:right}
+  #dailyAccountingCards.daily-four-boxes {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px;
+    width: 100%;
+  }
+  .daily-info-box {
+    min-width: 0;
+    padding: 10px 9px;
+    border-radius: 14px;
+  }
+  .daily-info-box h4 {font-size:.7rem;margin-bottom:7px}
+  .daily-info-box>div {gap:4px;padding:5px 0;font-size:.65rem}
+  .daily-info-box>div span {flex:1 1 auto;overflow-wrap:anywhere}
+  .daily-info-box>div strong {flex:0 0 auto;font-size:.67rem;max-width:58%;white-space:normal;overflow-wrap:anywhere}
+  .dashboard-period-section .card {min-width:0;width:100%;box-sizing:border-box;padding:12px}
+  .weekly-summary {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .weekly-summary .accounting-card {min-width:0;padding:8px 5px}
+  .weekly-summary .accounting-label {font-size:.57rem;line-height:1.2}
+  .weekly-summary .accounting-card strong {font-size:clamp(.68rem,3vw,.86rem);overflow-wrap:anywhere}
+  .weekly-performance-chart {width:100%;min-width:0;height:164px;overflow:hidden}
+  .weekly-chart-bars {gap:3px}
+  .weekly-bar-pair {height:126px;gap:2px}
+  .weekly-chart-day small {font-size:.6rem}
+  .weekly-due-list {width:100%;overflow-x:hidden}
+  .weekly-due-head,.weekly-due-row {
+    grid-template-columns:minmax(55px,1.25fr) repeat(3,minmax(0,1fr));
+    gap:3px;
+    padding-left:5px;
+    padding-right:5px;
+  }
+  .weekly-due-head {font-size:.56rem}
+  .weekly-due-row strong {font-size:.61rem}
+  .weekly-due-row span {font-size:.57rem}
+  #monthlyAccountingCards {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+}
+@media (max-width: 360px) {
+  .main-app {padding-left:7px;padding-right:7px}
+  #dailyAccountingCards.daily-four-boxes {gap:6px}
+  .daily-info-box {padding:9px 7px}
+  .daily-info-box>div {font-size:.61rem}
+  .daily-info-box>div strong {font-size:.63rem}
+  .weekly-summary .accounting-label {font-size:.53rem}
+  .weekly-summary .accounting-card strong {font-size:.64rem}
+  .weekly-due-head,.weekly-due-row {grid-template-columns:minmax(48px,1.1fr) repeat(3,minmax(0,1fr));gap:2px}
+  .weekly-due-row strong,.weekly-due-row span {font-size:.54rem}
+}
