@@ -1256,6 +1256,15 @@ function handleAgentEntrySubmit(e) {
       `;
     }
 
+    const current = getCurrentStaff();
+    const canEdit = current && ["SUPERVISOR", "ADMIN"].includes(String(current.role || "").toUpperCase());
+    const canDelete = current && String(current.role || "").toUpperCase() === "ADMIN";
+    const actionHtml = canEdit ? `
+      <div class="entry-actions">
+        <button type="button" class="btn btn-outline btn-xs" data-edit-entry="${escapeHtml(e.id)}">Edit</button>
+        ${canDelete ? `<button type="button" class="btn btn-outline btn-xs" data-delete-entry="${escapeHtml(e.id)}">Delete</button>` : ""}
+      </div>` : "";
+
     return `
       <div class="entry-item">
         <div class="entry-top">
@@ -1265,9 +1274,159 @@ function handleAgentEntrySubmit(e) {
         <div class="entry-body">
           ${bodyHtml}
           <div class="entry-meta">By: ${escapeHtml(e.staffName)} (${escapeHtml(e.staffId)}) &bull; ${escapeHtml(e.bankName)} - ${escapeHtml(e.branchName)}</div>
+          ${actionHtml}
         </div>
       </div>
     `;
+  }
+
+  function editEntryRecord(entryId) {
+    const current = getCurrentStaff();
+    const role = String(current && current.role || "").toUpperCase();
+    if (!current || !["SUPERVISOR", "ADMIN"].includes(role)) {
+      showToast("You do not have permission to edit entries.", "error");
+      return;
+    }
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const index = entries.findIndex((item) => String(item.id) === String(entryId));
+    if (index < 0) {
+      showToast("Entry not found. Please sync and try again.", "error");
+      return;
+    }
+    const original = entries[index];
+    const updated = { ...original };
+    const ask = (label, value) => window.prompt(label, String(value ?? ""));
+    const cancelled = (value) => value === null;
+    const validAmount = (value, label, allowBlank = false) => {
+      if (allowBlank && value.trim() === "") return 0;
+      const number = Number(value);
+      if (!Number.isFinite(number) || number < 0) {
+        showToast("Please enter a valid " + label + ".", "error");
+        return null;
+      }
+      return number;
+    };
+
+    if (original.type === "agent") {
+      const customer = ask("Customer Name", original.customerName);
+      if (cancelled(customer)) return;
+      const associate = ask("Associate Name (must match Admin's associate list)", original.agentName);
+      if (cancelled(associate)) return;
+      const registered = getRegisteredAgentName(associate.trim());
+      if (!registered) {
+        showToast("Please enter a registered Associate name.", "error");
+        return;
+      }
+      const work = ask("Work Detail", (original.workDetails || []).join(", "));
+      if (cancelled(work)) return;
+      const status = ask("Status: Executed or Rejected", original.status);
+      if (cancelled(status)) return;
+      const normalizedStatus = status.trim().toLowerCase();
+      if (!["executed", "rejected"].includes(normalizedStatus)) {
+        showToast("Status must be Executed or Rejected.", "error");
+        return;
+      }
+      if (!customer.trim() || !work.trim()) {
+        showToast("Customer Name and Work Detail are required.", "error");
+        return;
+      }
+      updated.customerName = customer.trim();
+      updated.agentName = registered;
+      updated.workDetails = [work.trim()];
+      updated.status = normalizedStatus === "rejected" ? "Rejected" : "Executed";
+    } else if (original.type === "bank") {
+      const customer = ask("Customer Name", original.customerName);
+      if (cancelled(customer)) return;
+      const work = ask("Work Details (comma separated)", (original.workDetails || []).join(", "));
+      if (cancelled(work)) return;
+      const amountText = ask("Amount (₹)", original.amount);
+      if (cancelled(amountText)) return;
+      const amount = validAmount(amountText, "Amount");
+      if (amount === null || !customer.trim() || !work.trim()) {
+        if (amount !== null) showToast("Customer Name and Work Details are required.", "error");
+        return;
+      }
+      updated.customerName = customer.trim();
+      updated.workDetails = work.split(",").map((item) => item.trim()).filter(Boolean);
+      updated.amount = amount;
+    } else if (original.type === "bgl") {
+      const amountText = ask("BGL Amount (₹)", original.bglAmount);
+      if (cancelled(amountText)) return;
+      const depositText = ask("BGL Deposit (₹)", original.bglDeposit);
+      if (cancelled(depositText)) return;
+      const amount = validAmount(amountText, "BGL Amount");
+      if (amount === null) return;
+      const deposit = validAmount(depositText, "BGL Deposit");
+      if (deposit === null) return;
+      updated.bglAmount = amount;
+      updated.bglDeposit = deposit;
+    } else if (original.type === "expense") {
+      const welfareText = ask("Welfare (₹)", original.welfare);
+      if (cancelled(welfareText)) return;
+      const fuelText = ask("Fuel (₹)", original.fuel);
+      if (cancelled(fuelText)) return;
+      const stationeryText = ask("Stationery (₹)", original.stationery);
+      if (cancelled(stationeryText)) return;
+      const welfare = validAmount(welfareText, "Welfare", true);
+      if (welfare === null || !Number.isInteger(welfare) || welfare > 9999) return showToast("Each expense must be a whole amount from ₹0 to ₹9,999.", "error");
+      const fuel = validAmount(fuelText, "Fuel", true);
+      if (fuel === null || !Number.isInteger(fuel) || fuel > 9999) return showToast("Each expense must be a whole amount from ₹0 to ₹9,999.", "error");
+      const stationery = validAmount(stationeryText, "Stationery", true);
+      if (stationery === null || !Number.isInteger(stationery) || stationery > 9999) return showToast("Each expense must be a whole amount from ₹0 to ₹9,999.", "error");
+      if (welfare + fuel + stationery <= 0) return showToast("At least one expense amount must be greater than zero.", "error");
+      updated.welfare = welfare;
+      updated.fuel = fuel;
+      updated.stationery = stationery;
+      updated.total = welfare + fuel + stationery;
+    } else {
+      showToast("This entry type cannot be edited.", "error");
+      return;
+    }
+
+    const dateKey = ask("Entry Date (YYYY-MM-DD)", original.dateKey || "");
+    if (cancelled(dateKey)) return;
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey.trim()) || Number.isNaN(new Date(dateKey + "T12:00:00").getTime())) {
+      showToast("Please enter the date in YYYY-MM-DD format.", "error");
+      return;
+    }
+    updated.dateKey = dateKey.trim();
+    if (original.timestamp) {
+      const oldTime = new Date(original.timestamp);
+      const date = new Date(dateKey.trim() + "T12:00:00");
+      if (!Number.isNaN(oldTime.getTime())) date.setHours(oldTime.getHours(), oldTime.getMinutes(), oldTime.getSeconds(), oldTime.getMilliseconds());
+      updated.timestamp = date.toISOString();
+    }
+    entries[index] = updated;
+    writeJSON(STORAGE_KEYS.ENTRIES, entries);
+    updateCounters();
+    refreshAllViews();
+    showToast("Entry updated successfully. Cloud sync queued.");
+  }
+
+  function deleteEntryRecord(entryId) {
+    const current = getCurrentStaff();
+    if (!current || String(current.role || "").toUpperCase() !== "ADMIN") {
+      showToast("Only Admin can delete entries.", "error");
+      return;
+    }
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const entry = entries.find((item) => String(item.id) === String(entryId));
+    if (!entry) {
+      showToast("Entry not found.", "error");
+      return;
+    }
+    openConfirm("Permanently delete this entry? This cannot be undone.", () => {
+      const latest = readJSON(STORAGE_KEYS.ENTRIES, []);
+      const next = latest.filter((item) => String(item.id) !== String(entryId));
+      if (next.length === latest.length) {
+        showToast("Entry not found.", "error");
+        return;
+      }
+      writeJSON(STORAGE_KEYS.ENTRIES, next);
+      updateCounters();
+      refreshAllViews();
+      showToast("Entry deleted. Cloud sync queued.");
+    });
   }
 
   function renderTotalView() {
@@ -3349,8 +3508,18 @@ function renderAdminAgentRatesTab() {
     document.getElementById("formBglEntry").addEventListener("submit", handleBglEntrySubmit);
     document.getElementById("formExpenseEntry").addEventListener("submit", handleExpenseEntrySubmit);
     document.getElementById("totalEntriesContainer").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-download-slip]");
-      if (button) downloadBglSlip(button.dataset.downloadSlip);
+      const editButton = event.target.closest("[data-edit-entry]");
+      if (editButton) {
+        editEntryRecord(editButton.getAttribute("data-edit-entry"));
+        return;
+      }
+      const deleteButton = event.target.closest("[data-delete-entry]");
+      if (deleteButton) {
+        deleteEntryRecord(deleteButton.getAttribute("data-delete-entry"));
+        return;
+      }
+      const slipButton = event.target.closest("[data-download-slip]");
+      if (slipButton) downloadBglSlip(slipButton.dataset.downloadSlip);
     });
 
     document.querySelectorAll(".subtab-btn").forEach((btn) => {
