@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261215-entry4" />
+  <link rel="stylesheet" href="style.css?v=20261215-entry5" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -64,27 +64,22 @@
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10Zm0 8h8v-6H3v6Zm10 0h8V11h-8v10Zm0-18v6h8V3h-8Z"/></svg></span>
         <span class="nav-label">Dashboard</span>
       </button>
-      <button type="button" class="nav-item active" data-tab="entry">
-        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25Zm17.7-10.04a1 1 0 0 0 0-1.42l-2.49-2.49a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.99-1.67Z"/></svg></span>
-        <span class="nav-label">Entry</span>
-      </button>
       <button type="button" class="nav-item" data-tab="view">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16v2H2V3h2v16Zm3-2H5v-6h2v6Zm5 0h-2V7h2v10Zm5 0h-2V4h2v13Zm5 0h-2V9h2v8Z"/></svg></span>
         <span class="nav-label">View</span>
+      </button>
+      <button type="button" class="nav-item active" data-tab="entry">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25Zm17.7-10.04a1 1 0 0 0 0-1.42l-2.49-2.49a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.99-1.67Z"/></svg></span>
+        <span class="nav-label">Entry</span>
       </button>
       <button type="button" class="nav-item" data-tab="payment">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v2h-5.5a4.5 4.5 0 0 1 2.8 3H19v2h-2.5a4.5 4.5 0 0 1-4.5 4H9.4l6.3 5H12l-7-5.5V12h7a2.5 2.5 0 0 0 2.4-1.5H5v-2h9.4A2.5 2.5 0 0 0 12 7H5V4Z"/></svg></span>
         <span class="nav-label">Pay</span>
       </button>
-    <!--   <button type="button" class="nav-item" data-tab="salary">
-        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 16.9V20h-2v-1.1c-1.7-.3-3-1.4-3.2-3.1h2c.2.9.9 1.4 2.2 1.4 1.2 0 1.9-.5 1.9-1.3 0-.7-.5-1.1-2.2-1.5-2.3-.5-3.5-1.5-3.5-3.2 0-1.6 1.1-2.7 2.8-3.1V7h2v1.1c1.6.3 2.6 1.3 2.8 2.9h-2c-.2-.8-.8-1.2-1.9-1.2-1 0-1.7.5-1.7 1.2s.5 1.1 2.1 1.4c2.4.5 3.6 1.5 3.6 3.3 0 1.7-1.2 2.9-3 3.2Z"/></svg></span>
-        <span class="nav-label">Salary</span>
-      </button> -->
       <button type="button" class="nav-item" data-tab="logs">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 3h16v2H4v2h16v2H4v2h16v10H4V3Zm2 12v2h4v-2H6Zm0 4v2h7v-2H6Z"/></svg></span>
         <span class="nav-label">Logs</span>
       </button>
-<button type="button" class="nav-item" data-tab="profile"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"></path></svg></span><span class="nav-label">Profile</span></button>
     </nav>
 
     <!-- Main Authenticated App -->
@@ -243,17 +238,17 @@
           <div class="expense-amount-row">
             <label for="expenseWelfare">Welfare</label>
             <span class="expense-category-icon">♡</span>
-            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseWelfare" min="0" max="9999" step="1" value="0" inputmode="numeric" required /></div>
+            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseWelfare" min="0" max="9999" step="1" placeholder="0" inputmode="numeric" required /></div>
           </div>
           <div class="expense-amount-row">
             <label for="expenseFuel">Fuel</label>
             <span class="expense-category-icon">⛽</span>
-            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseFuel" min="0" max="9999" step="1" value="0" inputmode="numeric" required /></div>
+            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseFuel" min="0" max="9999" step="1" placeholder="0" inputmode="numeric" required /></div>
           </div>
           <div class="expense-amount-row">
             <label for="expenseStationery">Stationery</label>
             <span class="expense-category-icon">▤</span>
-            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseStationery" min="0" max="9999" step="1" value="0" inputmode="numeric" required /></div>
+            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseStationery" min="0" max="9999" step="1" placeholder="0" inputmode="numeric" required /></div>
           </div>
           <div class="expense-total-row"><span>Total Expenses</span><strong id="expenseTotalAmount">₹0</strong></div>
           <button type="submit" id="submitExpenseEntryBtn" class="btn btn-primary btn-block">Save Expenses</button>
@@ -717,7 +712,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261215-entry4"></script>
+  <script src="script.js?v=20261215-entry5"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
