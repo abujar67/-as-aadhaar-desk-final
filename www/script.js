@@ -630,7 +630,7 @@ function ensureAgentRegistered(agentName) {
       bottomNav.classList.remove("hidden");
       brandAction.setAttribute("aria-label", current.role === "ADMIN" ? "Open Admin Panel" : "AS Aadhaar Desk");
       brandAction.disabled = current.role !== "ADMIN";
-      document.querySelectorAll(".nav-item[data-tab=\"payment\"]").forEach((item) => item.classList.remove("hidden"));
+      document.querySelectorAll(".nav-item[data-tab=\"payment\"]").forEach((item) => { item.classList.remove("hidden"); item.style.display = "flex"; item.setAttribute("aria-hidden", "false"); });
       const salaryTab = document.getElementById("tabSalary");
       if (salaryTab) salaryTab.classList.toggle("hidden", current.role !== "ADMIN");
       staffProfile.classList.remove("hidden");
