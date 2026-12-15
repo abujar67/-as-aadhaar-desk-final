@@ -4486,3 +4486,22 @@ body * {
 body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   display: none !important;
 }
+
+
+/* Center the login brand title and subtitle consistently on every screen. */
+#loginSection .login-brand {
+  width: 100%;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+#loginSection .login-brand-name,
+#loginSection .login-brand-tagline {
+  display: block;
+  width: 100%;
+  text-align: center !important;
+  margin-left: auto;
+  margin-right: auto;
+}
