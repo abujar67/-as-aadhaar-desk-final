@@ -138,7 +138,8 @@ function dataForRole_(data, user) {
 }
 
 function recordBelongsTo_(record, user) {
-  const staffId = String(record && record.staffId || "");\n  const staffMobile = normalizeMobile_(record && record.staffMobileNumber);\n  return staffId === String(user.id || "") || staffId === user.mobileNumber || staffMobile === user.mobileNumber;
+  const staffId = String(record && record.staffId || "");
+  const staffMobile = normalizeMobile_(record && record.staffMobileNumber);\n  return staffId === String(user.id || "") || staffId === user.mobileNumber || staffMobile === user.mobileNumber;
 }
 
 function syncForRole_(payload, existing, user) {
