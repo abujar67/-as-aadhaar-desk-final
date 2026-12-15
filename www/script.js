@@ -2393,7 +2393,7 @@ function handleAgentEntrySubmit(e) {
     const agentKey = document.getElementById("payAgentSelect").value;
     const amountRaw = document.getElementById("payAmount").value;
     const amount = Number(amountRaw);
-    const note = document.getElementById("payNote").value.trim();
+    const note = "";
 
     if (!agentKey) {
       showToast("Please select an Associate.", "error");
@@ -2424,7 +2424,6 @@ function handleAgentEntrySubmit(e) {
     writeJSON(STORAGE_KEYS.PAYMENTS, payments);
 
     document.getElementById("payAmount").value = "";
-    document.getElementById("payNote").value = "";
     refreshAllViews();
     showToast("Payment recorded!");
   }
