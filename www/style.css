@@ -3788,3 +3788,14 @@ button:active, .btn:active { transform: scale(.985); }
 .daily-info-box .amount-green {color:#15966d}
 .daily-info-box .amount-red {color:#d83c45}
 @media(max-width:360px){#dailyAccountingCards.daily-four-boxes,.daily-four-boxes{gap:7px}.daily-info-box{padding:10px 8px}.daily-info-box>div{font-size:.66rem}.daily-info-box>div strong{font-size:.68rem}}
+
+/* Weekly agent due list: amount / paid / due */
+.weekly-due-head,.weekly-due-row {display:grid;grid-template-columns:minmax(70px,1.5fr) repeat(3,minmax(0,1fr));align-items:center;gap:6px}
+.weekly-due-head {padding:0 9px 6px;color:#8292a6;font-size:.62rem;font-weight:800;text-align:right}
+.weekly-due-head span:first-child {text-align:left}
+.weekly-due-row {padding:8px 9px;border-radius:10px;background:rgba(232,240,250,.65);font-size:.68rem;text-align:right}
+.weekly-due-row strong {text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#294766;font-size:.7rem}
+.weekly-due-row span {font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.67rem;font-weight:750;color:#405a75}
+.weekly-due-row .weekly-paid-value {color:#15966d}
+.weekly-due-row .weekly-due-value {color:#d83c45;font-weight:900}
+@media(max-width:380px){.weekly-due-head,.weekly-due-row{grid-template-columns:minmax(58px,1.35fr) repeat(3,minmax(0,1fr));gap:3px;padding-left:6px;padding-right:6px}.weekly-due-row strong{font-size:.64rem}.weekly-due-row span{font-size:.6rem}}
