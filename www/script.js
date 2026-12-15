@@ -733,6 +733,9 @@ function ensureAgentRegistered(agentName) {
     }
   }
 
+  // Direct fallback entry point for the HTML form if startup listeners fail.
+  window.__AS_AADHAAR_LOGIN__ = handleLogin;
+
   function handleLogout() {
     sessionStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
