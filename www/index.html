@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261215-roles1" />
+  <link rel="stylesheet" href="style.css?v=20261215-modernroles2" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -43,33 +43,59 @@
           <div class="login-brand-name">AS AADHAAR DESK</div>
           <div class="login-brand-tagline">AADHAAR DATA ENTRY PORTAL</div>
         </div>
-        <div class="card-header login-card-heading">
-          <h2>Staff Login</h2>
-          <p class="subtitle">Sign in to your staff account</p>
+        <div id="loginRolePicker" class="login-role-picker">
+          <div class="login-role-picker-heading">
+            <span class="login-section-kicker">SECURE ACCESS</span>
+            <h2>Choose Your Login</h2>
+            <p>Select your role to continue</p>
+          </div>
+          <div class="login-role-cards" role="group" aria-label="Choose login type">
+            <button type="button" class="login-role-card operator-role-card" data-login-role="OPERATOR">
+              <span class="login-role-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.3 0-6 2.7-6 6v2.2c0 1.5-.6 2.9-1.7 4l-.8.8c-.7.7-.2 2  .8 2h15.4c1 0 1.5-1.3.8-2l-.8-.8a5.7 5.7 0 0 1-1.7-4V8.5c0-3.3-2.7-6-6-6Z"/><path d="M9.5 20a2.8 2.8 0 0 0 5 0"/></svg></span>
+              <span class="login-role-card-copy"><strong>OPERATOR</strong><small>Daily data entry &amp; records</small></span>
+              <span class="login-role-card-arrow" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="login-role-card supervisor-role-card" data-login-role="SUPERVISOR">
+              <span class="login-role-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M16 4.8a3.5 3.5 0 0 1 0 6.8M17 13.5a5 5 0 0 1 4.5 5V20"/></svg></span>
+              <span class="login-role-card-copy"><strong>SUPERVISOR</strong><small>Review &amp; manage entries</small></span>
+              <span class="login-role-card-arrow" aria-hidden="true">›</span>
+            </button>
+            <button type="button" class="login-role-card admin-role-card" data-login-role="ADMIN">
+              <span class="login-role-card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 6v5.2c0 5-3.4 8.5-8 10.3-4.6-1.8-8-5.3-8-10.3V6l8-3.5Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span>
+              <span class="login-role-card-copy"><strong>ADMIN</strong><small>Full administration access</small></span>
+              <span class="login-role-card-arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
         </div>
-        <form id="loginForm" autocomplete="off">
-          <div class="login-role-options" role="group" aria-label="Select login role">
-            <label class="login-role-option"><input type="radio" name="loginRole" value="OPERATOR" checked /><span>OPERATOR</span></label>
-            <label class="login-role-option"><input type="radio" name="loginRole" value="SUPERVISOR" /><span>SUPERVISOR</span></label>
-            <label class="login-role-option"><input type="radio" name="loginRole" value="ADMIN" /><span>ADMIN</span></label>
+        <div id="loginFormPanel" class="login-form-panel hidden">
+          <div class="card-header login-card-heading">
+            <button type="button" id="loginBackToRoles" class="login-back-link"><span aria-hidden="true">←</span> CHANGE LOGIN TYPE</button>
+            <span id="loginRoleBadge" class="login-role-badge">OPERATOR LOGIN</span>
+            <h2 id="loginHeading">Operator Login</h2>
+            <p class="subtitle">Sign in to your account</p>
           </div>
-          <div class="login-field-row">
-            <label for="loginMobileNumber" class="login-field-label">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M10 18h4"></path></svg>
-              
-            </label>
-            <input type="tel" id="loginMobileNumber" inputmode="tel" autocomplete="username" placeholder="Enter mobile number" required />
-          </div>
-          <div class="login-field-row">
-            <label for="loginPin" class="login-field-label">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
-              
-            </label>
-            <input type="password" id="loginPin" inputmode="numeric" placeholder="Enter PIN" required />
-          </div>
-          <div id="loginError" class="error-msg hidden"></div>
-          <button type="submit" id="loginBtn" class="btn btn-primary btn-block">LOGIN TO PORTAL <span aria-hidden="true">→</span></button>
-        </form>
+          <form id="loginForm" autocomplete="off">
+            <div class="login-role-options" role="group" aria-label="Selected login role">
+              <label class="login-role-option"><input type="radio" name="loginRole" value="OPERATOR" checked /><span>OPERATOR</span></label>
+              <label class="login-role-option"><input type="radio" name="loginRole" value="SUPERVISOR" /><span>SUPERVISOR</span></label>
+              <label class="login-role-option"><input type="radio" name="loginRole" value="ADMIN" /><span>ADMIN</span></label>
+            </div>
+            <div class="login-field-row">
+              <label for="loginMobileNumber" class="login-field-label">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M10 18h4"></path></svg>
+              </label>
+              <input type="tel" id="loginMobileNumber" inputmode="tel" autocomplete="username" placeholder="Enter mobile number" required />
+            </div>
+            <div class="login-field-row">
+              <label for="loginPin" class="login-field-label">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+              </label>
+              <input type="password" id="loginPin" inputmode="numeric" placeholder="Enter PIN" required />
+            </div>
+            <div id="loginError" class="error-msg hidden"></div>
+            <button type="submit" id="loginBtn" class="btn btn-primary btn-block">LOGIN TO PORTAL <span aria-hidden="true">→</span></button>
+          </form>
+        </div>
         <p class="helper-note">Only active staff created by Admin can log in.</p>
         <div class="admin-support-card">
           <div class="admin-support-title"><span class="support-shield" aria-hidden="true">✦</span> ADMIN SUPPORT</div>
@@ -716,7 +742,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261215-roles1"></script>
+  <script src="script.js?v=20261215-modernroles2"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
