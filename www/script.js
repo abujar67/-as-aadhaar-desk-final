@@ -1843,7 +1843,7 @@ function handleAgentEntrySubmit(e) {
     const staffId = entries[0].staffId || "";
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(item => normalizeKey(item.id) === normalizeKey(staffId) || normalizeKey(item.mobileNumber) === normalizeKey(staffId)) || {};
     const staffName = entries[0].staffName || staff.name || "—";
-    const staffMobile = staff.mobileNumber || entries[0].staffMobileNumber || all[0].staffMobileNumber || "—";
+    const staffMobile = staff.mobileNumber || entries[0].staffMobileNumber || "—";
     const dateText = dateMode === "today" ? new Date(today+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : "ALL ENTRIES · ALL DATES";
     const width=720,margin=24,gap=14,colWidth=(width-margin*2-gap)/2,headH=40,rowGap=6,tableTop=286,footerH=230;
     const measure=document.createElement("canvas").getContext("2d"); if(!measure){showToast("Could not prepare the Associate JPG.","error");return;}
