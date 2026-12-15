@@ -320,7 +320,7 @@
             <select id="customReportTypeSelect" aria-label="Entry category">
               <option value="ALL">All Types</option><option value="agent">Associate Entry</option><option value="bank">Bank Entry</option><option value="bgl">BGL Entry</option><option value="expense">Expenses</option>
             </select>
-            <div class="custom-report-date-row" role="group" aria-label="Report date range">
+            <input type="hidden" id="customReportDateMode" value="today" /><div class="custom-report-date-row" role="group" aria-label="Report date range">
               <button type="button" id="customReportTodayBtn" class="report-date-chip active">Today</button>
               <button type="button" id="customReportAllBtn" class="report-date-chip">All Entries</button>
             </div>
