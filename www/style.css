@@ -5041,3 +5041,5 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 #adminStaffList .admin-item-actions { flex-wrap:wrap; gap:7px; }
 #adminStaffList .admin-item-actions .btn { min-height:34px; }
 @media (max-width:520px) { .staff-management-switch { gap:6px; margin-bottom:10px; } .staff-management-tab { min-height:40px; font-size:.78rem; } #adminStaffList .admin-item { padding:10px; } }
+
+.staff-view-back { display:inline-flex; align-items:center; gap:6px; margin:0 0 12px; padding:8px 12px; border:1px solid #d8e3f0; border-radius:9px; background:#f4f8fd; color:#244b76; font-size:.78rem; font-weight:750; cursor:pointer; }
