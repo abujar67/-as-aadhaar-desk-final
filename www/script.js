@@ -3161,6 +3161,26 @@ function renderAdminAgentRatesTab() {
     window.visualViewport?.addEventListener("resize", updateKeyboardLayout);
     window.addEventListener("resize", updateKeyboardLayout);
 
+    document.querySelectorAll("[data-login-role]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const role = card.dataset.loginRole;
+        const radio = document.querySelector(`input[name="loginRole"][value="${role}"]`);
+        if (radio) radio.checked = true;
+        const labels = { OPERATOR: "Operator", SUPERVISOR: "Supervisor", ADMIN: "Admin" };
+        document.getElementById("loginHeading").textContent = labels[role] + " Login";
+        document.getElementById("loginRoleBadge").textContent = role + " LOGIN";
+        document.getElementById("loginRolePicker").classList.add("hidden");
+        document.getElementById("loginFormPanel").classList.remove("hidden");
+        document.getElementById("loginError").classList.add("hidden");
+        document.getElementById("loginMobileNumber").focus();
+      });
+    });
+    document.getElementById("loginBackToRoles").addEventListener("click", () => {
+      document.getElementById("loginFormPanel").classList.add("hidden");
+      document.getElementById("loginRolePicker").classList.remove("hidden");
+      document.getElementById("loginForm").reset();
+      document.getElementById("loginError").classList.add("hidden");
+    });
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
     document.getElementById("brandAction").addEventListener("click", () => {
       const current = getCurrentStaff();
