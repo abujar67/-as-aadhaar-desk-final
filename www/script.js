@@ -680,66 +680,57 @@ function ensureAgentRegistered(agentName) {
 
   async function handleLogin(e) {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
-    const mobileNumber = normalizeMobileNumber(document.getElementById("loginMobileNumber").value);
-    const pin = document.getElementById("loginPin").value.trim();
-    const role = document.querySelector('input[name="loginRole"]:checked')?.value || "OPERATOR";
+    const mobileInput = document.getElementById("loginMobileNumber");
+    const pinInput = document.getElementById("loginPin");
     const errEl = document.getElementById("loginError");
     const button = document.getElementById("loginBtn");
-    errEl.classList.add("hidden");
+    const mobileNumber = normalizeMobileNumber(mobileInput ? mobileInput.value : "");
+    const pin = pinInput ? pinInput.value.trim() : "";
+    const role = document.querySelector('input[name="loginRole"]:checked')?.value || "OPERATOR";
+    if (errEl) { errEl.classList.add("hidden"); errEl.textContent = ""; }
     if (!mobileNumber || !pin) {
-      errEl.textContent = "Please enter both mobile number and PIN.";
-      errEl.classList.remove("hidden");
+      if (errEl) { errEl.textContent = "Please enter both mobile number and PIN."; errEl.classList.remove("hidden"); }
       return;
     }
-    button.disabled = true;
-    button.textContent = "Logging in…";
-    let matched;
+    if (button) { button.disabled = true; button.textContent = "Logging in…"; }
     try {
       const result = await callCloudApi("login", null, { mobileNumber, pin, role });
-      if (!result.sessionToken) throw new Error("Login response did not include a session token.");
+      if (!result || !result.sessionToken || !result.profile) throw new Error("Login service returned an incomplete session. Please contact Admin.");
+      const profile = result.profile;
+      if (String(profile.role || result.role || "").toUpperCase() !== role) throw new Error("The account role does not match the selected login type.");
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
-      const profile = result.profile || {};
-      if (String(profile.role || "").toUpperCase() !== role) throw new Error("The server did not confirm the selected role.");
-      const merged = applyCloudData(result.data || {}, profile);
-      matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
-        normalizeMobileNumber(staff.mobileNumber || staff.id) === mobileNumber
-      );
-      if (!matched) throw new Error("Staff login succeeded but the staff profile was not returned.");
-      writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
-        id: matched.id, name: matched.name, mobileNumber: matched.mobileNumber || matched.id,
-        bankName: matched.bankName || matched.bank || "", branchName: matched.branchName || matched.branch || "",
-        bank: matched.bankName || matched.bank || "", branch: matched.branchName || matched.branch || "",
-        photo: matched.photo || "", role
-      });
+      const current = {
+        id: profile.id || mobileNumber, name: profile.name || (role === "ADMIN" ? "ADMIN" : "Staff"),
+        mobileNumber: normalizeMobileNumber(profile.mobileNumber || mobileNumber),
+        bankName: profile.bankName || profile.bank || "", branchName: profile.branchName || profile.branch || "",
+        bank: profile.bankName || profile.bank || "", branch: profile.branchName || profile.branch || "",
+        photo: profile.photo || "", role
+      };
+      localStorage.setItem(STORAGE_KEYS.CURRENT_STAFF, JSON.stringify(current));
+      adminUnlocked = role === "ADMIN";
+      adminSessionPin = role === "ADMIN" ? "SESSION" : "";
+      ["loginSection", "loginRolePicker", "loginFormPanel"].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); });
+      ["mainApp", "bottomNav"].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.remove("hidden"); });
+      try { switchMainTab("entry"); } catch (error) { console.error("Login navigation render failed:", error); }
+      try { updateAuthUI(); } catch (error) { console.error("Login profile render failed:", error); }
+      if (role === "ADMIN") {
+        try { document.getElementById("adminPanelModal").classList.remove("hidden"); showAdminHome(); }
+        catch (error) { console.error("Admin home render failed:", error); }
+      }
+      try { if (mobileInput) mobileInput.value = ""; if (pinInput) pinInput.value = ""; } catch (_) {}
+      try { queueCloudAutoSync(1800); } catch (error) { console.warn("Login sync queue:", error); }
+      try { showToast("Welcome, " + current.name + "!"); } catch (_) {}
+      try { applyCloudData(result.data || {}, profile); } catch (error) { console.warn("Post-login data hydration deferred:", error); }
     } catch (error) {
       sessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
-      errEl.textContent = error.message || String(error);
-      errEl.classList.remove("hidden");
-      button.disabled = false;
-      button.textContent = "Login";
-      return;
+      if (errEl) { errEl.textContent = error.message || String(error); errEl.classList.remove("hidden"); }
+      ["mainApp", "bottomNav"].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); });
+      ["loginSection", "loginRolePicker"].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.remove("hidden"); });
+      const panel = document.getElementById("loginFormPanel"); if (panel) panel.classList.remove("hidden");
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "LOGIN TO PORTAL →"; }
     }
-    // Successful authentication is final. UI/render failures must not invalidate session.
-    adminUnlocked = role === "ADMIN";
-    adminSessionPin = role === "ADMIN" ? "SESSION" : "";
-    try { document.getElementById("loginForm").reset(); } catch (_) {}
-    try { queueCloudAutoSync(1800); } catch (error) { console.warn("Login sync queue:", error); }
-    try { showToast("Welcome, " + (matched.name || role) + "! Shared data is loaded."); } catch (_) {}
-    ["loginSection", "loginRolePicker", "loginFormPanel"].forEach((id) => {
-      const el = document.getElementById(id); if (el) el.classList.add("hidden");
-    });
-    ["mainApp", "bottomNav"].forEach((id) => {
-      const el = document.getElementById(id); if (el) el.classList.remove("hidden");
-    });
-    try { switchMainTab("entry"); } catch (error) { console.error("Login navigation render failed:", error); }
-    try { updateAuthUI(); } catch (error) { console.error("Login profile render failed:", error); }
-    if (role === "ADMIN") {
-      try { document.getElementById("adminPanelModal").classList.remove("hidden"); showAdminHome(); }
-      catch (error) { console.error("Admin home render failed:", error); }
-    }
-    button.disabled = false;
-    button.textContent = "Login";
   }
 
   function handleLogout() {
