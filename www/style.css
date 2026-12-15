@@ -4888,3 +4888,12 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
     backdrop-filter: blur(22px) saturate(165%);
   }
 }
+
+/* Four clear report export actions in the View section */
+.view-export-card { margin-bottom: 14px; }
+.view-export-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.view-export-grid .btn { min-height:46px; white-space:normal; line-height:1.25; }
+@media (max-width:520px) {
+  .view-export-grid { gap:8px; }
+  .view-export-grid .btn { min-height:50px; padding:9px 7px; font-size:12px; }
+}
