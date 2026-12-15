@@ -511,6 +511,24 @@
         </div>
       </div>
       <div id="dueAgentList" class="entries-list"></div>
+      <section id="associateLedgerPanel" class="card hidden" style="margin-top:16px">
+        <div class="page-heading">
+          <div><span class="eyebrow">ASSOCIATE ACCOUNT</span><h3 id="associateLedgerTitle">Associate Ledger</h3><p>Work entries, payments and running due balance.</p></div>
+          <button type="button" id="closeAssociateLedgerBtn" class="btn btn-outline btn-sm">Close</button>
+        </div>
+        <div class="filter-row">
+          <label class="sr-only" for="associateLedgerStart">From date</label><input type="date" id="associateLedgerStart" aria-label="From date">
+          <label class="sr-only" for="associateLedgerEnd">To date</label><input type="date" id="associateLedgerEnd" aria-label="To date">
+          <button type="button" id="associateLedgerFilterBtn" class="btn btn-outline btn-sm">Apply</button>
+          <button type="button" id="associateLedgerClearBtn" class="btn btn-outline btn-sm">Clear</button>
+        </div>
+        <div id="associateLedgerSummary" class="accounting-cards ledger-summary"></div>
+        <div class="report-actions" style="margin:12px 0">
+          <button type="button" id="associateLedgerPrintBtn" class="btn btn-outline btn-sm">Print / Save PDF</button>
+          <button type="button" id="associateLedgerCsvBtn" class="btn btn-primary btn-sm">Export CSV</button>
+        </div>
+        <div id="associateLedgerTransactions" class="entries-list"></div>
+      </section>
       <div class="card">
         <h3 class="form-title">Bank &amp; branch work summary</h3>
         <p class="hint">Work amounts are grouped by the bank and branch recorded with each entry. Associate payments remain on the associate account ledger.</p>
