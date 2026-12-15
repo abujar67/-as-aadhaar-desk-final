@@ -5357,3 +5357,10 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   #tabDashboard .period-toolbar>label { font-size:.58rem!important; }
   #tabDashboard .period-toolbar select { min-height:28px!important; font-size:.62rem!important; }
 }
+
+@media(max-width:760px){
+ #tabDashboard #dailyAccountingCards.daily-four-boxes{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #tabDashboard .daily-entry-box .daily-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #tabDashboard .daily-amount-box .daily-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #tabDashboard .daily-bgl-box .daily-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
