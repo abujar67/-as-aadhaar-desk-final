@@ -734,7 +734,7 @@ function ensureAgentRegistered(agentName) {
   }
 
   // Direct fallback entry point for the HTML form if startup listeners fail.
-  window.__AS_AADHAAR_LOGIN__ = handleLogin;
+  window.__AS_AADHAAR_LOGIN__ = (event) => {\n    if (window.__AS_AADHAAR_LOGIN_BUSY__) return;\n    window.__AS_AADHAAR_LOGIN_BUSY__ = true;\n    return Promise.resolve(handleLogin(event)).finally(() => { window.__AS_AADHAAR_LOGIN_BUSY__ = false; });\n  };
 
   function handleLogout() {
     sessionStorage.removeItem(CLOUD_SESSION_KEY);
@@ -3135,7 +3135,7 @@ function renderAdminAgentRatesTab() {
         event.preventDefault();
         if (loginInProgress) return;
         loginInProgress = true;
-        Promise.resolve(handleLogin(event)).catch((error) => {
+        Promise.resolve(window.__AS_AADHAAR_LOGIN__ ? window.__AS_AADHAAR_LOGIN__(event) : handleLogin(event)).catch((error) => {
           const errEl = document.getElementById("loginError");
           if (errEl) { errEl.textContent = error.message || String(error); errEl.classList.remove("hidden"); }
           loginInProgress = false;
