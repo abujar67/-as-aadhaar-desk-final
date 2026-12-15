@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261215-daily4box1" />
+  <link rel="stylesheet" href="style.css?v=20261215-agentreceipt1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -277,8 +277,8 @@
           </span>
         </div>
         <div class="subtab-switcher">
-          <button type="button" class="subtab-btn active" data-view="total">Total Entry</button>
-          <button type="button" class="subtab-btn" data-view="agent">Agent Wise Reports</button>
+          <button type="button" class="subtab-btn active" data-view="total">All Entry</button>
+          <button type="button" class="subtab-btn" data-view="agent">Agent Entry</button>
         </div>
 
         <!-- Total Entry Sub-view -->
@@ -308,7 +308,7 @@
           <div id="totalEntriesContainer" class="entries-list"></div>
         </div>
 
-        <!-- Agent Wise Entry Sub-view -->
+        <!-- Agent Entry Sub-view -->
         <div id="viewAgentPanel" class="hidden">
           <div class="card filter-card">
             <div class="filter-row">
@@ -316,9 +316,12 @@
                 <option value="ALL">All Agents</option>
               </select>
             </div>
+            <div class="filter-row">
+              <label class="view-date-filter">From Date<input type="date" id="viewAgentFromDate" /></label>
+              <label class="view-date-filter">To Date<input type="date" id="viewAgentToDate" /></label>
+            </div>
             <div class="report-actions">
-              <button type="button" id="downloadAgentJpgBtn" class="btn btn-success btn-sm">Download JPG</button>
-              <button type="button" id="downloadAgentPdfBtn" class="btn btn-primary btn-sm">Download PDF</button>
+              <button type="button" id="downloadAgentJpgBtn" class="btn btn-success btn-sm">Download JPG Receipt</button>
             </div>
           </div>
 
@@ -721,7 +724,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261215-daily4box1"></script>
+  <script src="script.js?v=20261215-agentreceipt1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
