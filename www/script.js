@@ -417,14 +417,29 @@ function ensureAgentRegistered(agentName) {
     const range = monthRange(year, month);
     const monthRecords = accountingRecords(range.start, range.end);
     const monthName = new Date(year, month, 1).toLocaleString("en-IN", { month: "long" });
+
     const entries = todayRecords.entries;
-    const salaries = getStaffSalaryStats();
+    const agentEntries = entries.filter(e => e.type === "agent");
+    const bankEntries = entries.filter(e => e.type === "bank");
+    const bglEntries = entries.filter(e => e.type === "bgl");
+    const expenseEntries = entries.filter(e => e.type === "expense");
+    const agentAmount = agentEntries.reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
+    const bankAmount = bankEntries.reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
+    const totalAmount = agentAmount + bankAmount;
+    const agentPaid = todayRecords.payments.reduce((sum,p) => sum + (Number(p.amount)||0),0);
+    const agentDue = Math.max(0,agentAmount-agentPaid);
+    const bglAmount = bglEntries.reduce((sum,e) => sum + (Number(e.bglAmount)||0),0);
+    const bglDeposit = bglEntries.reduce((sum,e) => sum + (Number(e.bglDeposit)||0),0);
+    const bglSlips = bglEntries.filter(e => Boolean(e.slipData)).length;
+    const welfare = expenseEntries.reduce((sum,e) => sum + (Number(e.welfare)||0),0);
+    const fuel = expenseEntries.reduce((sum,e) => sum + (Number(e.fuel)||0),0);
+    const stationery = expenseEntries.reduce((sum,e) => sum + (Number(e.stationery)||0),0);
+    const expenseTotal = expenseEntries.reduce((sum,e) => sum + (Number(e.total)||0),0);
     document.getElementById("dailyAccountingCards").innerHTML = [
-      renderAccountingCard("Agent Entries", entries.filter(e => e.type === "agent").length),
-      renderAccountingCard("Bank Entries", entries.filter(e => e.type === "bank").length),
-      renderAccountingCard("BGL Entries", entries.filter(e => e.type === "bgl").length),
-      renderAccountingCard("Agent Due", formatMoney(getCurrentDueTotal(allStats))),
-      renderAccountingCard("Staff Salary Due", formatMoney(salaries.reduce((s,x) => s + Math.max(0,x.due),0)))
+      '<section class="daily-info-box"><h4>ENTRY</h4><div><span>Agent Entry</span><strong>'+agentEntries.length+'</strong></div><div><span>Bank Entry</span><strong>'+bankEntries.length+'</strong></div><div class="daily-info-total"><span>Total Entry</span><strong>'+ (agentEntries.length+bankEntries.length) +'</strong></div></section>',
+      '<section class="daily-info-box"><h4>AMOUNT</h4><div><span>Agent Amount</span><strong>'+formatMoney(agentAmount)+'</strong></div><div><span>Bank Amount</span><strong>'+formatMoney(bankAmount)+'</strong></div><div class="daily-info-total"><span>Total Amount</span><strong>'+formatMoney(totalAmount)+'</strong></div><div><span>Collected Amount</span><strong class="amount-green">'+formatMoney(agentPaid)+'</strong></div><div><span>Due Amount</span><strong class="amount-red">'+formatMoney(agentDue)+'</strong></div></section>',
+      '<section class="daily-info-box"><h4>BGL</h4><div><span>BGL Amount</span><strong>'+formatMoney(bglAmount)+'</strong></div><div><span>Deposit</span><strong>'+formatMoney(bglDeposit)+'</strong></div><div class="daily-info-total"><span>Deposit Slip</span><strong>'+bglSlips+'</strong></div></section>',
+      '<section class="daily-info-box"><h4>EXPENSES</h4><div><span>Welfare</span><strong>'+formatMoney(welfare)+'</strong></div><div><span>Fuel</span><strong>'+formatMoney(fuel)+'</strong></div><div><span>Stationery</span><strong>'+formatMoney(stationery)+'</strong></div><div class="daily-info-total"><span>Total Expenses</span><strong class="amount-red">'+formatMoney(expenseTotal)+'</strong></div></section>'
     ].join("");
 
     const monday = new Date();
