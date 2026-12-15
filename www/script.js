@@ -38,8 +38,43 @@
       return fallback;
     }
   }
+  const CLOUD_SYNC_PENDING_KEY = "as_cloud_sync_pending";
+  const CLOUD_SYNC_DATA_KEYS = new Set([
+    STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
+    STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE
+  ]);
+  let cloudAutoSyncTimer = null;
+  let cloudAutoSyncInFlight = false;
+
   function writeJSON(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
+    if (CLOUD_SYNC_DATA_KEYS.has(key)) queueCloudAutoSync();
+  }
+
+  function queueCloudAutoSync(delay = 1400) {
+    if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+    localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
+    if (!navigator.onLine) return;
+    if (cloudAutoSyncTimer) window.clearTimeout(cloudAutoSyncTimer);
+    cloudAutoSyncTimer = window.setTimeout(() => {
+      cloudAutoSyncTimer = null;
+      runCloudAutoSync();
+    }, delay);
+  }
+
+  async function runCloudAutoSync() {
+    if (cloudAutoSyncInFlight || !localStorage.getItem(CLOUD_SYNC_PENDING_KEY)) return;
+    if (!navigator.onLine || !sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+    cloudAutoSyncInFlight = true;
+    try {
+      await syncAppData({ silent: true });
+      localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
+    } catch (error) {
+      console.warn("Automatic cloud sync is pending:", error);
+      localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
+    } finally {
+      cloudAutoSyncInFlight = false;
+    }
   }
 
   async function callCloudApi(action, data, credentials = {}) {
@@ -665,6 +700,7 @@ function ensureAgentRegistered(agentName) {
       adminUnlocked = role === "ADMIN";
       adminSessionPin = role === "ADMIN" ? "SESSION" : "";
       document.getElementById("loginForm").reset();
+      queueCloudAutoSync(1800);
       showToast(`Welcome, ${matched.name}! Shared data is loaded.`);
       switchMainTab("entry");
       updateAuthUI();
@@ -3017,10 +3053,13 @@ function renderAdminAgentRatesTab() {
     renderReportsTab();
   }
 
-  async function syncAppData() {
+  async function syncAppData(options = {}) {
+    const silent = Boolean(options.silent);
     const button = document.getElementById("syncNowBtn");
-    button.disabled = true;
-    button.textContent = "Syncing…";
+    if (button && !silent) {
+      button.disabled = true;
+      button.textContent = "Syncing…";
+    }
     try {
       const staff = readJSON(STORAGE_KEYS.STAFF, []).map((member) => ({
           ...member,
@@ -3042,17 +3081,22 @@ function renderAdminAgentRatesTab() {
       await callCloudApi("sync", payload);
       writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, readJSON(STORAGE_KEYS.ENTRIES, []).map((entry) => entry.id));
       updateCounters();
-      showToast("Data synced with Google Apps Script.");
+      localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
+      if (!silent) showToast("Data synced with Google Apps Script.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
         sessionStorage.removeItem(CLOUD_SESSION_KEY);
         localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
         updateAuthUI();
       }
-      showToast(`Sync failed: ${error.message || String(error)}`, "error");
+      localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
+      if (!silent) showToast(`Sync failed: ${error.message || String(error)}. It will retry automatically.`, "error");
+      throw error;
     } finally {
-      button.disabled = false;
-      button.textContent = "Sync Now";
+      if (button && !silent) {
+        button.disabled = false;
+        button.textContent = "Sync Now";
+      }
     }
   }
 
@@ -3110,6 +3154,14 @@ function renderAdminAgentRatesTab() {
     }
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
+    // Resume any offline changes as soon as the connection returns.
+    window.addEventListener("online", () => {
+      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY)) queueCloudAutoSync(300);
+    });
+    window.setInterval(() => {
+      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) && navigator.onLine) queueCloudAutoSync(300);
+    }, 20000);
+
     // Automatic Cloud Associate Refresh
     if (sessionStorage.getItem(CLOUD_SESSION_KEY)) {
       window.setTimeout(() => refreshCloudAgents(true), 500);
