@@ -5406,3 +5406,19 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
     overflow-wrap:anywhere!important;
   }
 }
+
+
+/* View page: single All Entry tab spans the row and stays centered */
+#tabView .subtab-switcher {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+#tabView .subtab-switcher .subtab-btn {
+  flex: 1 1 100%;
+  width: 100%;
+  min-height: 50px;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 800;
+}
