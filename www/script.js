@@ -54,6 +54,7 @@
   function queueCloudAutoSync(delay = 1400) {
     if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
     localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
+    renderAdminCloudSyncStatus();
     if (!navigator.onLine) return;
     if (cloudAutoSyncTimer) window.clearTimeout(cloudAutoSyncTimer);
     cloudAutoSyncTimer = window.setTimeout(() => {
@@ -69,9 +70,11 @@
     try {
       await syncAppData({ silent: true });
       localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
+      renderAdminCloudSyncStatus();
     } catch (error) {
       console.warn("Automatic cloud sync is pending:", error);
       localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
+      renderAdminCloudSyncStatus();
     } finally {
       cloudAutoSyncInFlight = false;
     }
@@ -2969,7 +2972,7 @@ function renderAdminAgentRatesTab() {
     document.querySelectorAll(".admin-tab-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.admintab===tabName));
     ["staff","salary","rates","reports","settings","sync"].forEach(name=>{const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.classList.toggle("hidden",name!==tabName);});
     document.getElementById("adminControlHome").classList.add("hidden");document.getElementById("adminSectionTop").classList.remove("hidden");document.getElementById("adminSectionTitle").textContent=titles[tabName]||"Admin";
-    if(tabName==="staff")renderAdminStaffList();else if(tabName==="salary")renderStaffSalaryTab();else if(tabName==="rates"){renderAdminAgentRatesTab();refreshCloudAgents(true);}
+    if(tabName==="staff")renderAdminStaffList();else if(tabName==="salary")renderStaffSalaryTab();else if(tabName==="rates"){renderAdminAgentRatesTab();refreshCloudAgents(true);}else if(tabName==="sync")renderAdminCloudSyncStatus();
   }
   function showAdminHome(){
     const home = document.getElementById("adminControlHome");
@@ -3081,6 +3084,26 @@ function renderAdminAgentRatesTab() {
       cloudAgentRefreshInFlight = false;
     }
   }
+  function renderAdminCloudSyncStatus() {
+    const state = document.getElementById("adminCloudSyncState");
+    const button = document.getElementById("adminSyncDashboardBtn");
+    if (!state || !button) return;
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const syncedIds = new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []));
+    const unuploadedEntries = entries.filter((entry) => !syncedIds.has(entry.id)).length;
+    const hasPendingChanges = localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1";
+    if (hasPendingChanges || unuploadedEntries > 0) {
+      const countText = unuploadedEntries > 0 ? `${unuploadedEntries} entry/entries` : "other desk data changes";
+      state.textContent = `Unuploaded: ${countText}. Automatic sync will retry when connection is available.`;
+      state.classList.add("error-msg");
+      button.classList.remove("hidden");
+    } else {
+      state.textContent = "All data is synced with the cloud.";
+      state.classList.remove("error-msg");
+      button.classList.add("hidden");
+    }
+  }
+
   function refreshAllViews() {
     updateCounters();
     populateAgentDatalist();
@@ -3122,6 +3145,7 @@ function renderAdminAgentRatesTab() {
       writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, readJSON(STORAGE_KEYS.ENTRIES, []).map((entry) => entry.id));
       updateCounters();
       localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
+      renderAdminCloudSyncStatus();
       if (!silent) showToast("Data synced with Google Apps Script.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
@@ -3130,6 +3154,7 @@ function renderAdminAgentRatesTab() {
         updateAuthUI();
       }
       localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
+      renderAdminCloudSyncStatus();
       if (!silent) showToast(`Sync failed: ${error.message || String(error)}. It will retry automatically.`, "error");
       throw error;
     } finally {
@@ -3137,39 +3162,6 @@ function renderAdminAgentRatesTab() {
         button.disabled = false;
         button.textContent = "Sync Now";
       }
-    }
-  }
-
-  async function syncAdminData() {
-    const button = document.getElementById("adminSyncNowBtn");
-    const status = document.getElementById("adminSyncStatus");
-    button.disabled = true;
-    button.textContent = "Syncing…";
-    status.textContent = "";
-    status.classList.remove("error-msg");
-
-    try {
-      const payload = {
-        version: 3,
-        syncedAt: new Date().toISOString(),
-        staff: readJSON(STORAGE_KEYS.STAFF, []),
-        entries: readJSON(STORAGE_KEYS.ENTRIES, []),
-        agents: readJSON(STORAGE_KEYS.AGENTS, {}),
-        payments: readJSON(STORAGE_KEYS.PAYMENTS, []),
-        salaryPayments: readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []),
-        attendance: readJSON(STORAGE_KEYS.ATTENDANCE, [])
-      };
-      await callCloudApi("adminSync", payload, { adminPin: adminSessionPin });
-      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, payload.entries.map((entry) => entry.id));
-      updateCounters();
-      status.textContent = "Data synced. Staff can now log in from their phones.";
-      showToast("Staff and desk data synced.");
-    } catch (error) {
-      status.textContent = error.message || String(error);
-      status.classList.add("error-msg");
-    } finally {
-      button.disabled = false;
-      button.textContent = "Sync Staff & Desk Data";
     }
   }
 
@@ -3285,7 +3277,6 @@ function renderAdminAgentRatesTab() {
     });
     document.getElementById("operatorLogoutAction").addEventListener("click", handleLogout);
     document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
-    document.getElementById("adminSyncNowBtn").addEventListener("click", syncAdminData);
 
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
@@ -3411,7 +3402,7 @@ function renderAdminAgentRatesTab() {
       refreshAllViews();
     });
 
-    document.getElementById("adminSyncDashboardBtn").addEventListener("click", async () => { const status=document.getElementById("adminSyncDashboardStatus"); status.textContent="Syncing…"; try { await syncAppData(); status.textContent="Sync completed."; } catch(error) { status.textContent=error.message||"Sync failed. Try again."; } });
+    document.getElementById("adminSyncDashboardBtn").addEventListener("click", async () => { const button=document.getElementById("adminSyncDashboardBtn"); const status=document.getElementById("adminSyncDashboardStatus"); button.disabled=true; button.textContent="Syncing…"; status.textContent=""; try { await syncAppData(); status.textContent="All pending data synced successfully."; } catch(error) { status.textContent=error.message||"Sync failed. It will retry automatically."; } finally { button.disabled=false; button.textContent="Sync Now"; renderAdminCloudSyncStatus(); } });
 
     document.getElementById("adminStaffForm").addEventListener("submit", handleAdminStaffSubmit);
     document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
