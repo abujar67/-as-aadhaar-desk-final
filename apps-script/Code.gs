@@ -120,15 +120,12 @@ function dataForRole_(data, user) {
   if (user.role === "ADMIN") return safe;
   if (user.role === "SUPERVISOR") {
     safe.staff = safe.staff.filter(function (member) {
-      return String(member.role || "OPERATOR").toUpperCase() === "OPERATOR" ||
-        String(member.role || "").toUpperCase() === "SUPERVISOR";
+      return normalizeMobile_(member.mobileNumber || member.id) === user.mobileNumber;
     });
+    safe.payments = [];
     safe.salaryPayments = [];
     safe.attendance = [];
     return safe;
-  }
-  safe.staff = safe.staff.filter(function (member) {
-    return normalizeMobile_(member.mobileNumber || member.id) === user.mobileNumber;
   });
   safe.entries = safe.entries.filter(function (item) { return recordBelongsTo_(item, user); });
   safe.payments = safe.payments.filter(function (item) { return recordBelongsTo_(item, user); });
