@@ -3888,3 +3888,10 @@ button:active, .btn:active { transform: scale(.985); }
   width: 100%;
   min-width: 0;
 }
+
+
+/* GLOBAL UPPERCASE DISPLAY — preserve original stored data */
+body,
+body * {
+  text-transform: uppercase !important;
+}
