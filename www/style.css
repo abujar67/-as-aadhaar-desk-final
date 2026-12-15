@@ -4667,3 +4667,87 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 .account-menu-user strong { color:#17385f; font-size:.82rem; }
 .account-menu-user small { color:#71839a; font-size:.67rem; font-weight:700; letter-spacing:.06em; }
 .account-menu button { width:100%; margin-top:7px; padding:10px 9px; border:0; border-radius:9px; background:#fff1f1; color:#bd3434; text-align:left; font-size:.78rem; font-weight:800; cursor:pointer; }
+
+
+/* Compact premium identity header: app, bank/branch and signed-in staff */
+.app-header {
+  min-height: 68px;
+  padding: 9px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.app-header .brand-wrap { flex: 1 1 auto; gap: 10px; }
+.app-header .brand-text {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+.app-header .brand-text h1 {
+  color: #fff;
+  font-size: .94rem;
+  line-height: 1.15;
+  letter-spacing: .15px;
+  white-space: nowrap;
+}
+.app-header .brand-text p {
+  display: block;
+  max-width: min(52vw, 360px);
+  color: rgba(232,242,255,.82);
+  font-size: .64rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: .035em;
+}
+.app-header .brand-logo { width: 43px; height: 43px; border-radius: 12px; }
+.app-header .staff-profile {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.app-header .staff-profile-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  max-width: 132px;
+  min-width: 0;
+}
+.app-header .staff-profile-name {
+  display: block;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .74rem;
+  line-height: 1.2;
+}
+.app-header .staff-profile-role {
+  color: rgba(224,238,255,.78);
+  font-size: .57rem;
+  line-height: 1.15;
+  font-weight: 750;
+  letter-spacing: .08em;
+}
+.app-header #operatorLogoutAction { width: 36px; height: 36px; flex: 0 0 36px; }
+@media (max-width: 520px) {
+  .app-header { min-height: 60px; padding: 7px 10px; gap: 7px; }
+  .app-header .brand-wrap { gap: 7px; }
+  .app-header .brand-logo { width: 37px; height: 37px; border-radius: 10px; }
+  .app-header .brand-text h1 { font-size: .78rem; }
+  .app-header .brand-text p { max-width: 48vw; font-size: .53rem; }
+  .app-header .staff-profile { gap: 5px; }
+  .app-header .staff-profile-copy { max-width: 88px; }
+  .app-header .staff-profile-name { max-width: 88px; font-size: .65rem; }
+  .app-header .staff-profile-role { font-size: .51rem; }
+  .app-header #operatorLogoutAction { width: 32px; height: 32px; flex-basis: 32px; }
+}
+@media (max-width: 360px) {
+  .app-header .brand-text p { max-width: 42vw; }
+  .app-header .staff-profile-copy { max-width: 72px; }
+  .app-header .staff-profile-name { max-width: 72px; }
+}
