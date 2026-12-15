@@ -50,7 +50,7 @@ function login_(request) {
   const staffId = String(request.staffId || "").trim().toLowerCase();
   const requestedRole = String(request.role || "").toUpperCase();
   if (!mobileNumber || (requestedRole === "ADMIN" && !pin) || (requestedRole !== "ADMIN" && !staffId)) throw new Error(requestedRole === "ADMIN" ? "Enter admin mobile number and PIN." : "Enter Staff ID and mobile number.");
-  if (["OPERATOR", "SUPERVISOR", "ADMIN"].indexOf(requestedRole) === -1) throw new Error("Select a valid login role.");
+  if (["STAFF", "ADMIN"].indexOf(requestedRole) === -1) throw new Error("Select a valid login role.");
 
   const cache = CacheService.getScriptCache();
   const attemptsKey = loginAttemptsKey_(mobileNumber);
@@ -72,7 +72,7 @@ function login_(request) {
     const staff = loadData_().staff.find(function (member) {
       return String(member.customId || "").trim().toLowerCase() === staffId && normalizeMobile_(member.mobileNumber || member.id) === mobileNumber;
     });
-    const storedRole = String(staff && staff.role || "OPERATOR").toUpperCase();
+    const storedRole = String(staff && staff.role || "STAFF").toUpperCase();
     if (!staff || staff.status !== "Active" || storedRole !== requestedRole) {
       cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
       throw new Error("Staff ID, mobile number or selected role is incorrect, or the account is inactive.");
@@ -119,7 +119,7 @@ function requireRole_(user, requiredRole) {
 function dataForRole_(data, user) {
   const safe = publicData_(data);
   if (user.role === "ADMIN") return safe;
-  if (user.role === "SUPERVISOR") {
+  if (user.role === "STAFF" || user.role === "SUPERVISOR" || user.role === "OPERATOR") {
     safe.staff = safe.staff.filter(function (member) {
       return normalizeMobile_(member.mobileNumber || member.id) === user.mobileNumber;
     });
@@ -150,7 +150,7 @@ function syncForRole_(payload, existing, user) {
   }
 
   const merged = normalizeData_(existing);
-  if (user.role === "SUPERVISOR") {
+  if (user.role === "STAFF" || user.role === "SUPERVISOR" || user.role === "OPERATOR") {
     const existingById = new Map(merged.entries.map(function (item) { return [String(item.id || ""), item]; }));
     incoming.entries.forEach(function (item) {
       const id = String(item && item.id || "");
