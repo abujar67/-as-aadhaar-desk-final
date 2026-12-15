@@ -75,10 +75,8 @@
               <label class="login-role-option"><input type="radio" name="loginRole" value="ADMIN" /><span>ADMIN</span></label>
             </div>
             <div class="login-field-row">
-              <label for="loginMobileNumber" class="login-field-label">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M10 18h4"></path></svg>
-              </label>
-              <input type="tel" id="loginMobileNumber" inputmode="tel" autocomplete="username" placeholder="Enter Staff ID (Admin: mobile number)" required />
+              <label for="loginMobileNumber" class="login-field-label" id="loginIdentityIcon" aria-label="Staff ID"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M7 9h4M7 13h2M15 9h2M14 14l2 2 3-4"></path></svg></label>
+              <input type="text" id="loginMobileNumber" inputmode="text" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="Enter Staff ID (Admin: mobile number)" required />
             </div>
             <div class="login-field-row" id="loginStaffMobileRow">
               <label for="loginStaffMobile" class="login-field-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M10 18h4"></path></svg></label>
