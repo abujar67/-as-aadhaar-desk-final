@@ -670,22 +670,23 @@ function ensureAgentRegistered(agentName) {
   }
 
  function populateAgentDatalist() {
-  const agents = readJSON(STORAGE_KEYS.AGENTS, {});
   const input = document.getElementById("agentNameInput");
   const list = document.getElementById("agentNameSuggestions");
-
   if (!input || !list) return;
 
-  const uniqueAgents = new Map();
-
-  Object.values(agents).forEach((agent) => {
-    if (!agent || !String(agent.name || "").trim()) return;
-    const name = String(agent.name).trim();
-    const key = normalizeKey(name);
-    if (!uniqueAgents.has(key)) uniqueAgents.set(key, name);
-  });
-
+  // Always read the latest saved Agent list while typing. Do not keep a
+  // one-time snapshot, because Cloud data may arrive after the form opens.
   const showMatches = () => {
+    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+    const uniqueAgents = new Map();
+
+    Object.values(agents && typeof agents === "object" ? agents : {}).forEach((agent) => {
+      if (!agent || !String(agent.name || "").trim()) return;
+      const name = String(agent.name).trim();
+      const key = normalizeKey(name);
+      if (key && !uniqueAgents.has(key)) uniqueAgents.set(key, name);
+    });
+
     const search = normalizeKey(input.value);
     list.innerHTML = "";
 
@@ -703,14 +704,12 @@ function ensureAgentRegistered(agentName) {
       option.type = "button";
       option.className = "agent-suggestion";
       option.textContent = name;
-
       option.addEventListener("click", () => {
         input.value = name;
         input.dataset.selectedAgent = normalizeKey(name);
         list.classList.add("hidden");
         input.blur();
       });
-
       list.appendChild(option);
     });
 
@@ -719,14 +718,11 @@ function ensureAgentRegistered(agentName) {
 
   if (!input.dataset.searchReady) {
     input.dataset.searchReady = "true";
-
     input.addEventListener("input", () => {
       input.dataset.selectedAgent = "";
       showMatches();
     });
-
     input.addEventListener("focus", showMatches);
-
     input.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         list.classList.add("hidden");
@@ -737,6 +733,7 @@ function ensureAgentRegistered(agentName) {
 
   showMatches();
 }
+
   function getSelectedWorkChips(containerId) {
     const chips = document.querySelectorAll(`#${containerId} .chip-btn.selected`);
     return Array.from(chips).map((c) => c.dataset.work);
