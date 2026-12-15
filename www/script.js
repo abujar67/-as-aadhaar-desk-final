@@ -305,6 +305,33 @@
     document.getElementById("confirmModal").classList.add("hidden");
   }
 
+  // Capture confirmation clicks at document level so other delegated handlers
+  // or nested overlays cannot swallow Confirm/Cancel actions.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const cancelButton = target.closest("#confirmNoBtn");
+    const confirmButton = target.closest("#confirmYesBtn");
+    if (!cancelButton && !confirmButton) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    if (cancelButton) {
+      closeConfirm();
+      return;
+    }
+    const callback = confirmCallback;
+    closeConfirm();
+    if (typeof callback === "function") {
+      try {
+        callback();
+      } catch (error) {
+        console.error("Confirmation action failed:", error);
+        showToast("Action failed. Please try again.", "error");
+      }
+    }
+  }, true);
+
   // ---------- Core Calculations ----------
 function ensureAgentRegistered(agentName) {
     const cleanName = String(agentName || "").trim();
