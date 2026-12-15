@@ -1800,7 +1800,7 @@ function handleAgentEntrySubmit(e) {
     );
     const statsMap = getAgentStatsMap();
     const staff = getCurrentStaff();
-    const width = 1000, rowHeight = 44, tableTop = 210, footerHeight = 190;
+    const width = 1000, rowHeight = 44, tableTop = 210, footerHeight = 250;
     let associateCnt = 0, validCnt = 0, rejectedCnt = 0, payable = 0;
     let bankCnt = 0, bankAmt = 0, bglCnt = 0, bglAmt = 0, bglDep = 0, bglExp = 0, expenseTotal = 0;
     filtered.forEach(e => {
