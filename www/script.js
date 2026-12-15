@@ -1618,8 +1618,9 @@ function handleAgentEntrySubmit(e) {
     const footerHeight = 112;
     const height = tableTop + 58 + rowsPerSide * rowHeight + footerHeight;
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    const mobileScale = 0.75;
+    canvas.width = Math.round(width * mobileScale);
+    canvas.height = Math.round(height * mobileScale);
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       showToast("Could not prepare the JPG report.", "error");
