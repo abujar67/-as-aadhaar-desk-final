@@ -359,6 +359,34 @@ function ensureAgentRegistered(agentName) {
 
     return registered ? String(registered.name).trim() : "";
 }
+  function populateCustomReportAssociateSelect() {
+    const select = document.getElementById("customReportAssociateSelect");
+    if (!select) return;
+    const today = todayDateKey();
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const todayKeys = new Set(entries.filter((entry) => entry.type === "agent" && entry.dateKey === today).map((entry) => normalizeKey(entry.agentName)));
+    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+    const namesByKey = new Map();
+    Object.values(agents).forEach((agent) => {
+      if (agent && String(agent.name || "").trim()) namesByKey.set(normalizeKey(agent.name), String(agent.name).trim());
+    });
+    entries.forEach((entry) => {
+      if (entry.type === "agent" && String(entry.agentName || "").trim()) {
+        const key = normalizeKey(entry.agentName);
+        if (!namesByKey.has(key)) namesByKey.set(key, String(entry.agentName).trim());
+      }
+    });
+    const sorted = [...namesByKey.entries()].sort((a, b) => {
+      const activeDiff = Number(todayKeys.has(b[0])) - Number(todayKeys.has(a[0]));
+      return activeDiff || a[1].localeCompare(b[1]);
+    });
+    const current = select.value || "ALL";
+    select.innerHTML = '<option value="ALL">All Associates</option>' + sorted.map(([key, name]) =>
+      '<option value="' + escapeHtml(key) + '">' + (todayKeys.has(key) ? '🟢 ' : '') + escapeHtml(name) + '</option>'
+    ).join("");
+    if ([...select.options].some((option) => option.value === current)) select.value = current;
+  }
+
   function getAgentStatsMap() {
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
@@ -1803,9 +1831,15 @@ function handleAgentEntrySubmit(e) {
 
   function exportTotalEntryJpg(scope = "all") {
     const today = todayDateKey();
-    const filtered = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
-      scope === "today" ? entry.dateKey === today : true
-    );
+    const selectedAssociate = document.getElementById("customReportAssociateSelect")?.value || "ALL";
+    const selectedType = document.getElementById("customReportTypeSelect")?.value || "ALL";
+    const dateMode = document.getElementById("customReportDateMode")?.value || scope || "today";
+    const filtered = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) => {
+      if (dateMode === "today" && entry.dateKey !== today) return false;
+      if (selectedType !== "ALL" && entry.type !== selectedType) return false;
+      if (selectedAssociate !== "ALL" && (entry.type !== "agent" || normalizeKey(entry.agentName) !== selectedAssociate)) return false;
+      return true;
+    });
     const statsMap = getAgentStatsMap();
     const staff = getCurrentStaff();
     const width = 1000, rowHeight = 44, tableTop = 210, footerHeight = 250;
@@ -3552,11 +3586,25 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
-    // Report download actions are independent of the on-screen date filters.
-    document.getElementById("downloadAllEntryBtn").addEventListener("click", () => exportTotalEntryJpg("all"));
-    document.getElementById("downloadTodayEntryBtn").addEventListener("click", () => exportTotalEntryJpg("today"));
-    document.getElementById("downloadAllAssociateBtn").addEventListener("click", () => exportAllAssociatePdf());
-    document.getElementById("downloadTodayAssociateBtn").addEventListener("click", () => exportTodaysAssociateJpg());
+    // Custom report download filters.
+    const reportDateMode = document.getElementById("customReportDateMode");
+    const reportTodayBtn = document.getElementById("customReportTodayBtn");
+    const reportAllBtn = document.getElementById("customReportAllBtn");
+    const setReportDateMode = (mode) => {
+      reportDateMode.value = mode;
+      reportTodayBtn.classList.toggle("active", mode === "today");
+      reportAllBtn.classList.toggle("active", mode === "all");
+    };
+    reportDateMode.value = "today";
+    reportTodayBtn.addEventListener("click", () => setReportDateMode("today"));
+    reportAllBtn.addEventListener("click", () => setReportDateMode("all"));
+    document.getElementById("customReportDownloadBtn").addEventListener("click", () => exportTotalEntryJpg(reportDateMode.value));
+    document.getElementById("customReportClearBtn").addEventListener("click", () => {
+      document.getElementById("customReportAssociateSelect").value = "ALL";
+      document.getElementById("customReportTypeSelect").value = "ALL";
+      setReportDateMode("today");
+    });
+    populateCustomReportAssociateSelect();
     initDefaults();
     populateAccountingPeriodSelectors();
     if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) {
