@@ -4814,3 +4814,31 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .app-header .brand-text h1 { font-size: .8rem; }
   .app-header .brand-text p { max-width: 50vw; font-size: .53rem; }
 }
+
+
+/* Reliable mobile account popover: position independently of the narrow avatar wrapper */
+@media (max-width: 520px) {
+  .app-header { position: sticky; overflow: visible; isolation: auto; }
+  .app-header .staff-profile { position: static; max-width: none; overflow: visible; }
+  .app-header .account-menu {
+    position: fixed;
+    top: 70px;
+    right: 10px;
+    left: auto;
+    z-index: 9999;
+    display: block;
+    width: min(230px, calc(100vw - 20px));
+    padding: 11px;
+    border: 1px solid #d8e5f4;
+    border-radius: 16px;
+    background: rgba(255,255,255,.98);
+    box-shadow: 0 14px 36px rgba(15,42,77,.24);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .app-header .account-menu.hidden { display: none; }
+  .app-header .account-menu-user { padding: 10px 10px 12px; }
+  .app-header .account-menu-user strong { font-size: .9rem; }
+  .app-header .account-menu-user small { font-size: .7rem; }
+  .app-header .account-menu button { min-height: 42px; font-size: .84rem; }
+}
