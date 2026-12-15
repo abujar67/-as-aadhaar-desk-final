@@ -3075,6 +3075,18 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
+    // Attach receipt download first so later initialization errors cannot disable it.
+    const associateReceiptButton = document.getElementById("downloadAgentJpgBtn");
+    if (associateReceiptButton) {
+      associateReceiptButton.addEventListener("click", async () => {
+        try {
+          await exportAgentWiseJpg();
+        } catch (error) {
+          console.error("Associate receipt export failed:", error);
+          showToast("Could not download receipt. Please try again.", "error");
+        }
+      });
+    }
     initDefaults();
     populateAccountingPeriodSelectors();
     if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) {
@@ -3202,7 +3214,6 @@ function renderAdminAgentRatesTab() {
     });
     document.getElementById("downloadTotalJpgBtn").addEventListener("click", () => exportTotalEntryJpg("jpg"));
     document.getElementById("downloadTotalPdfBtn").addEventListener("click", () => exportTotalEntryJpg("pdf"));
-    document.getElementById("downloadAgentJpgBtn").addEventListener("click", exportAgentWiseJpg);
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
