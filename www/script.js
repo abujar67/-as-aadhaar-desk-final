@@ -1610,7 +1610,8 @@ function handleAgentEntrySubmit(e) {
     const tableWidth = (width - margin * 2 - gap) / 2;
     const rowHeight = 42;
     const rowsPerSide = Math.ceil(allEntries.length / 2);
-    const tableTop = 300;
+    const staffLineCount = Math.max(1, Math.ceil(staffSummary.length / 5));
+    const tableTop = 252 + staffLineCount * 22;
     const footerHeight = 112;
     const height = tableTop + 58 + rowsPerSide * rowHeight + footerHeight;
     const canvas = document.createElement("canvas");
@@ -1659,19 +1660,13 @@ function handleAgentEntrySubmit(e) {
 
     ctx.fillStyle = "#64748b";
     ctx.font = "16px sans-serif";
-    const staffText = "STAFF  " + (staffSummary.length ? staffSummary.map((staff) => staff.name + "  " + staff.mobile).join("     |     ") : "—");
     const maxStaffWidth = width - 112;
     const staffLines = [];
-    let staffLine = "";
-    staffText.split(/\\s+/).forEach((word) => {
-      const candidate = staffLine ? staffLine + " " + word : word;
-      if (staffLine && ctx.measureText(candidate).width > maxStaffWidth) {
-        staffLines.push(staffLine);
-        staffLine = word;
-      } else staffLine = candidate;
-    });
-    if (staffLine) staffLines.push(staffLine);
-    staffLines.slice(0, 2).forEach((line, index) => ctx.fillText(line, width / 2, 222 + index * 22, maxStaffWidth));
+    const staffList = staffSummary.length ? staffSummary : [{ name: "—", mobile: "—" }];
+    for (let i = 0; i < staffList.length; i += 5) {
+      staffLines.push("STAFF  " + staffList.slice(i, i + 5).map((staff) => staff.name + "  " + staff.mobile).join("     |     "));
+    }
+    staffLines.forEach((line, index) => ctx.fillText(line, width / 2, 222 + index * 22, maxStaffWidth));
 
     ctx.strokeStyle = "#cbd5e1";
     ctx.beginPath();
