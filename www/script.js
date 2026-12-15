@@ -4235,7 +4235,6 @@ function renderAdminAgentRatesTab() {
     document.getElementById("associateLedgerCsvBtn").addEventListener("click", exportAssociateLedgerCsv);
     document.getElementById("associateLedgerPrintBtn").addEventListener("click", () => window.print());
     document.getElementById("dueAgentSearch").addEventListener("input", renderDueTab);
-    document.getElementById("dueStatusFilter").addEventListener("change", renderDueTab);
     document.getElementById("dueAgentList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-ledger-agent]");
       if (!button) return;
