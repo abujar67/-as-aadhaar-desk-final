@@ -3209,7 +3209,20 @@ function renderAdminAgentRatesTab() {
       document.getElementById("loginForm").reset();
       document.getElementById("loginError").classList.add("hidden");
     });
-    document.getElementById("loginForm").addEventListener("submit", handleLogin);
+    const loginForm = document.getElementById("loginForm");
+    const loginButton = document.getElementById("loginBtn");
+    let loginInProgress = false;
+    loginForm.addEventListener("submit", (event) => {
+      if (loginInProgress) { event.preventDefault(); return; }
+      loginInProgress = true;
+      handleLogin(event).finally(() => { loginInProgress = false; });
+    });
+    loginButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      if (loginInProgress) return;
+      loginInProgress = true;
+      handleLogin(event).finally(() => { loginInProgress = false; });
+    });
     document.getElementById("brandAction").addEventListener("click", () => {
       const current = getCurrentStaff();
       if (current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
