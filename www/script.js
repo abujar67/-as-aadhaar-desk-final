@@ -203,7 +203,9 @@
         bank: String(staff.bankName || staff.bank || "").trim(),
         branch: String(staff.branchName || staff.branch || "").trim(),
         photo: String(staff.photo || ""),
-        role: String(staff.role || "OPERATOR").toUpperCase()
+        role: ["OPERATOR", "SUPERVISOR"].includes(String(staff.role || "STAFF").toUpperCase())
+          ? "STAFF"
+          : String(staff.role || "STAFF").toUpperCase()
       }));
       if (JSON.stringify(normalizedStaff) !== JSON.stringify(storedStaff)) {
         writeJSON(STORAGE_KEYS.STAFF, normalizedStaff);
