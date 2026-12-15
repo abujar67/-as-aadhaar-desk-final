@@ -1581,13 +1581,20 @@ function handleAgentEntrySubmit(e) {
     }
 
     const staffRecords = readJSON(STORAGE_KEYS.STAFF, []);
-    const staffIds = [...new Set(allEntries.map((entry) => normalizeKey(entry.staffId)).filter(Boolean))];
-    const staffMatches = staffIds.map((id) => staffRecords.find((member) => normalizeKey(member.id) === id)).filter(Boolean);
+    const staffSummary = [];
+    allEntries.forEach((entry) => {
+      const member = staffRecords.find((item) =>
+        (entry.staffId && normalizeKey(item.id) === normalizeKey(entry.staffId)) ||
+        (!entry.staffId && entry.staffName && normalizeKey(item.name) === normalizeKey(entry.staffName))
+      );
+      const name = entry.staffName || member?.name || "";
+      const mobile = member?.mobileNumber || entry.staffMobile || "";
+      if (!name && !mobile) return;
+      const key = normalizeKey(name) + "|" + String(mobile);
+      if (!staffSummary.some((item) => item.key === key)) staffSummary.push({ key, name: name || "Staff", mobile: mobile || "—" });
+    });
     const currentStaff = getCurrentStaff();
-    const staffNames = [...new Set(allEntries.map((entry) => entry.staffName).filter(Boolean))];
-    const staffMobiles = [...new Set(staffMatches.map((member) => member.mobileNumber).filter(Boolean))];
-    const staffName = staffNames.length === 1 ? staffNames[0] : staffNames.length > 1 ? "Multiple Staff" : (currentStaff?.name || "—");
-    const staffMobile = staffMobiles.length === 1 ? staffMobiles[0] : staffMobiles.length > 1 ? "Multiple" : (currentStaff?.mobileNumber || "—");
+    if (!staffSummary.length && currentStaff) staffSummary.push({ key: normalizeKey(currentStaff.name), name: currentStaff.name, mobile: currentStaff.mobileNumber || "—" });
 
     const agentNames = [...new Set(allEntries.map((entry) => entry.agentName).filter(Boolean))];
     const headingAgent = selectedAgent ? selectedAgent.name : (agentNames.length === 1 ? agentNames[0] : "All Agents");
@@ -1646,27 +1653,31 @@ function handleAgentEntrySubmit(e) {
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#123b70";
-    ctx.font = "bold 30px sans-serif";
-    ctx.fillText("AADHAAR DESK — AGENT ENTRY REPORT", width / 2, 158);
+    ctx.font = "bold 38px sans-serif";
+    const headingText = headingAgent + " - " + dateLabel + " - " + allEntries.length + " Entries";
+    ctx.fillText(headingText, width / 2, 184, width - 100);
+
     ctx.fillStyle = "#64748b";
-    ctx.font = "18px sans-serif";
-    ctx.fillText("OFFICIAL ENTRY RECEIPT", width / 2, 188);
+    ctx.font = "16px sans-serif";
+    const staffText = "STAFF  " + (staffSummary.length ? staffSummary.map((staff) => staff.name + "  " + staff.mobile).join("     |     ") : "—");
+    const maxStaffWidth = width - 112;
+    const staffLines = [];
+    let staffLine = "";
+    staffText.split(/\\s+/).forEach((word) => {
+      const candidate = staffLine ? staffLine + " " + word : word;
+      if (staffLine && ctx.measureText(candidate).width > maxStaffWidth) {
+        staffLines.push(staffLine);
+        staffLine = word;
+      } else staffLine = candidate;
+    });
+    if (staffLine) staffLines.push(staffLine);
+    staffLines.slice(0, 2).forEach((line, index) => ctx.fillText(line, width / 2, 222 + index * 22, maxStaffWidth));
+
     ctx.strokeStyle = "#cbd5e1";
     ctx.beginPath();
-    ctx.moveTo(54, 210);
-    ctx.lineTo(width - 54, 210);
+    ctx.moveTo(54, 270);
+    ctx.lineTo(width - 54, 270);
     ctx.stroke();
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 21px sans-serif";
-    ctx.fillText("Agent Name: " + headingAgent, 58, 250);
-    ctx.textAlign = "right";
-    ctx.fillText("Date: " + dateLabel, width - 58, 250);
-    ctx.textAlign = "left";
-    ctx.font = "18px sans-serif";
-    ctx.fillStyle = "#334155";
-    ctx.fillText("Staff Name: " + staffName + "     |     Staff Mobile: " + staffMobile, 58, 280);
 
     const drawTable = (x, firstIndex, count) => {
       const colWidths = [76, 226, 214, tableWidth - 516];
