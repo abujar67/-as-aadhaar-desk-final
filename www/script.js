@@ -1361,6 +1361,7 @@ function handleAgentEntrySubmit(e) {
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
     updateCounters();
     refreshAllViews();
+    populateTodayAssociateExportSelect();
     showToast("Entry updated successfully. Cloud sync queued.");
     return true;
   }
@@ -1938,7 +1939,7 @@ function handleAgentEntrySubmit(e) {
     const staffMobile = staff.mobileNumber || staffId || "—";
     const dateText = new Date(today + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"});
     const width=720,margin=24,gap=14,colWidth=(width-margin*2-gap)/2,pad=8,headH=40,rowGap=6;
-    const specs=[{title:"SL",width:38},{title:"CUSTOMER NAME",width:125},{title:"WORK DETAILS",width:colWidth-28-163}];
+    const specs=[{title:"NAME",width:125},{title:"DETAILS",width:colWidth-28-125}];
     const measure=document.createElement("canvas").getContext("2d");
     if(!measure){showToast("Could not prepare the Associate JPG.","error");return;}
     const wrap=(value,max)=>{const words=String(value||"—").split(/\s+/),lines=[];let line="";words.forEach(word=>{const test=line?line+" "+word:word;if(line&&measure.measureText(test).width>max){lines.push(line);line=word;}else line=test;});if(line)lines.push(line);return lines.length?lines:["—"];};
@@ -1963,9 +1964,9 @@ function handleAgentEntrySubmit(e) {
       let cx=x+pad;specs.forEach(sp=>{ctx.fillText(sp.title,cx+5,tableTop+30);cx+=sp.width;});let y=tableTop+headH;
       items.forEach((entry,i)=>{const h=rows[i],bad=String(entry.status||"Executed").toLowerCase()==="rejected";
         ctx.fillStyle=bad?"#fee2e2":"#dcfce7";ctx.fillRect(x,y,colWidth,h);ctx.strokeStyle=bad?"#fca5a5":"#86efac";ctx.strokeRect(x,y,colWidth,h);
-        ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="bold 15px Arial, sans-serif";cx=x+pad;ctx.fillText(String(first+i*2),cx+5,y+30);cx+=specs[0].width;
-        measure.font="14px Arial, sans-serif";const a=wrap(entry.customerName||"—",specs[1].width-12),b=wrap((entry.workDetails||[]).join(", ")||"—",specs[2].width-12);
-        ctx.font="14px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));cx+=specs[1].width;b.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));y+=h+rowGap;});
+        ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="bold 15px Arial, sans-serif";cx=x+pad;
+        measure.font="14px Arial, sans-serif";const a=wrap(entry.customerName||"—",specs[0].width-12),b=wrap((entry.workDetails||[]).join(", ")||"—",specs[1].width-12);
+        ctx.font="14px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));cx+=specs[0].width;b.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));y+=h+rowGap;});
     };
     drawCol(left,lh,margin,1);drawCol(right,rh,margin+colWidth+gap,2);
     const foot=height-footerH+8;ctx.fillStyle="#eff6ff";ctx.fillRect(margin,foot,width-margin*2,footerH-28);
