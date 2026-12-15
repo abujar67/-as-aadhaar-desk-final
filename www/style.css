@@ -5110,3 +5110,69 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .dashboard-topbar {padding:10px 13px!important}
   .dashboard-blue-title span {font-size:.82rem!important}
 }
+
+
+/* Full Desk dashboard: banking analytics reference layout */
+#tabDashboard .period-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 13px;margin:0 0 10px;border:1px solid #d4e2f2;border-radius:13px;background:#f8fbff}
+#tabDashboard .period-toolbar>label{font-size:.72rem;font-weight:800;color:#526985}
+#tabDashboard .period-toolbar .filter-row{display:flex;gap:6px}
+#tabDashboard .period-toolbar select{min-height:34px;padding:5px 9px;border:1px solid #cbd9eb;border-radius:8px;background:#fff;color:#17385f;font-size:.74rem;font-weight:700}
+#tabDashboard .dashboard-chart-grid{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:9px;margin-bottom:9px}
+#tabDashboard .dashboard-chart-panel{min-width:0;min-height:220px;padding:12px;border:1px solid #cbd9eb;border-radius:14px;background:linear-gradient(180deg,#fff,#f8fbff);box-shadow:0 4px 13px rgba(20,58,105,.07)}
+#tabDashboard .dashboard-chart-panel .section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+#tabDashboard .dashboard-chart-panel .section-heading h3{font-size:.82rem;white-space:normal}
+.dashboard-legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:#52647d;font-size:.63rem;font-weight:700}
+.dashboard-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:4px}
+.legend-agent,.trend-agent{background:#15985b}.legend-bank,.trend-bank{background:#1268df}.legend-paid{background:#087fca}.legend-due{background:#ed243c}
+.dashboard-trend-chart{height:158px;display:flex;align-items:stretch;justify-content:space-around;gap:5px;padding:8px 2px 0;border-bottom:1px solid #dce5f0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 37px,#e9eff6 38px)}
+.dashboard-trend-column{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+.dashboard-trend-bars{height:118px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px}
+.dashboard-trend-bars i{display:block;width:min(34%,17px);border-radius:4px 4px 0 0}
+.dashboard-trend-column small{font-size:.65rem;font-weight:750;color:#283d59}
+.dashboard-trend-column b,.dashboard-trend-column em{display:none}
+.dashboard-agent-chart{height:158px;display:flex;align-items:stretch;gap:4px;overflow-x:auto;padding:7px 2px 0;border-bottom:1px solid #dce5f0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 37px,#e9eff6 38px)}
+.dashboard-agent-column{flex:1 0 22px;min-width:22px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+.dashboard-agent-bars{height:125px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.dashboard-agent-bars i{display:block;width:5px;min-height:0;border-radius:3px 3px 0 0}
+.agent-amount-bar{background:#15985b}.agent-paid-bar{background:#1268df}.agent-due-bar{background:#ed243c}
+.dashboard-agent-column small{font-size:.58rem;color:#344a66;font-weight:700}
+.dashboard-lower-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,.8fr);gap:9px;margin-bottom:12px}
+.dashboard-table-card,.dashboard-total-card{min-width:0;padding:12px;border:1px solid #cbd9eb;border-radius:14px;background:#fff;box-shadow:0 4px 13px rgba(20,58,105,.07)}
+.dashboard-table-card .section-heading,.dashboard-total-card .section-heading{margin:0 0 8px}
+.dashboard-table-card .section-heading h3,.dashboard-total-card h3{font-size:.84rem;color:#12366a}
+.dashboard-table-wrap{width:100%;overflow-x:auto}
+.dashboard-data-table{width:100%;border-collapse:collapse;font-size:.7rem;white-space:nowrap}
+.dashboard-data-table th{padding:8px 7px;text-align:left;color:#12366a;background:#e7f1ff;border:1px solid #d3e1f1}
+.dashboard-data-table td{padding:8px 7px;border:1px solid #e0e8f2;color:#233954}
+.dashboard-data-table tbody tr:nth-child(even){background:#f3f8fd}
+.dashboard-status{display:inline-block;padding:4px 8px;border-radius:20px;font-size:.62rem;font-weight:800}
+.dashboard-status.is-paid{background:#d9f5e6;color:#087443}.dashboard-status.is-partial{background:#fff0c9;color:#9a6100}.dashboard-status.is-due{background:#ffe1e4;color:#bb1f32}
+.dashboard-total-card>h3{text-align:center;margin:0 0 9px;padding:8px;border-radius:9px;background:#e4f1ff}
+.dashboard-total-list{display:grid;gap:7px;margin-bottom:12px}
+.dashboard-total-list .accounting-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;border:1px solid #e0eaf5;border-radius:9px;background:#f7faff}
+.dashboard-total-list .accounting-label{font-size:.68rem;color:#405875}
+.dashboard-total-list .accounting-card strong{font-size:.8rem;color:#102f70}
+.dashboard-total-list .accounting-detail{display:none}
+.dashboard-total-card .weekly-due-list{font-size:.68rem}
+.dashboard-empty{margin:24px 0;text-align:center;color:#71839a;font-size:.75rem}
+@media(max-width:760px){
+ #tabDashboard .dashboard-chart-grid{grid-template-columns:1fr}
+ #tabDashboard .dashboard-chart-panel{min-height:200px}
+ .dashboard-lower-grid{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+ #tabDashboard{padding-top:5px}
+ #tabDashboard .dashboard-topbar{margin-bottom:8px;padding:10px 12px;min-height:44px}
+ #tabDashboard .period-toolbar{padding:8px 10px}
+ #tabDashboard .period-toolbar>label{font-size:.65rem}
+ #tabDashboard .period-toolbar select{max-width:132px;font-size:.68rem}
+ #tabDashboard .dashboard-chart-panel{padding:10px;min-height:190px}
+ #tabDashboard .dashboard-chart-panel .section-heading{align-items:flex-start;flex-direction:column;gap:5px}
+ #tabDashboard .dashboard-chart-panel .section-heading h3{font-size:.78rem}
+ .dashboard-trend-chart{height:145px}
+ .dashboard-trend-bars{height:105px}
+ .dashboard-agent-chart{height:145px}
+ .dashboard-agent-bars{height:112px}
+ .dashboard-data-table{font-size:.64rem}
+ .dashboard-data-table th,.dashboard-data-table td{padding:7px 6px}
+}
