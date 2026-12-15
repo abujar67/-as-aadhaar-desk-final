@@ -3132,3 +3132,21 @@ body.keyboard-open .desk-sync-footer {
 
 /* Premium Admin Control Center */
 .admin-control-home{padding:4px 0 14px}.admin-welcome{padding:12px 4px 18px}.admin-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#6682a8}.admin-welcome h4{font-size:23px;margin:6px 0;color:#10294c}.admin-welcome p{font-size:12px;color:#77869a;margin:0}.admin-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.admin-control-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;min-height:145px;padding:16px 14px;border:1px solid #e4eaf2;border-radius:17px;background:linear-gradient(150deg,#fff,#f7f9fc);box-shadow:0 5px 15px rgba(20,43,75,.055);color:#142b4b;cursor:pointer}.admin-control-card:active{transform:scale(.98)}.admin-control-card.active{border-color:#9bb8df;box-shadow:0 0 0 2px #e7effa}.admin-control-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#e7effb;color:#234d85;font-size:22px;font-weight:700}.agent-icon{background:#e7f6ef;color:#25805b}.salary-icon{background:#fff2df;color:#a46b16}.report-icon{background:#e8e8fb;color:#5557a3}.settings-icon{background:#edf0f5;color:#58677b}.sync-icon{background:#e0f4f5;color:#217c83}.admin-control-card strong{font-size:13px}.admin-control-card small{font-size:10px;line-height:1.45;color:#7b8798}.admin-card-arrow{position:absolute;right:13px;top:15px;color:#8c9bb0;font-size:23px}.admin-section-top{display:flex;align-items:center;gap:12px;padding:10px 0 16px;color:#18345a;font-weight:700}.admin-back-btn{border:0;background:#eaf0f8;border-radius:10px;padding:9px 12px;color:#244a7d;font-weight:700}.admin-report-shortcuts{display:grid;gap:9px}.admin-report-shortcuts div,.admin-setting-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:12px;background:#f4f7fb}.admin-report-shortcuts span,.admin-setting-row span{font-size:12px;color:#738198}.admin-report-shortcuts strong,.admin-setting-row strong{font-size:12px;color:#1a3558;text-align:right}@media(max-width:380px){.admin-control-grid{gap:8px}.admin-control-card{padding:13px 11px;min-height:135px}}
+
+/* Premium compact banking Admin UI refresh */
+.admin-panel-modal .modal-card,.admin-panel-modal .modal-content{border-radius:22px!important}
+#adminPanelModal .modal-card{background:#f5f8fc;border:1px solid #dbe5f1;box-shadow:0 22px 65px rgba(8,27,57,.28)}
+#adminPanelModal .modal-header{background:linear-gradient(120deg,#0b2145,#163e70);color:#fff;border-radius:20px 20px 0 0;padding:18px 20px}
+#adminPanelModal .modal-header h3{color:#fff;font-weight:800;letter-spacing:.2px}
+#adminPanelModal .admin-control-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#adminPanelModal .admin-control-card{min-height:126px;padding:14px;border-radius:16px;border:1px solid #dce5f0;background:#fff;box-shadow:0 4px 14px rgba(12,35,67,.06);transition:transform .16s,box-shadow .16s,border-color .16s}
+#adminPanelModal .admin-control-card:hover{transform:translateY(-2px);border-color:#8baed8;box-shadow:0 9px 20px rgba(12,35,67,.1)}
+#adminPanelModal .admin-control-icon{width:35px;height:35px;border-radius:11px;background:#e9f0fa;color:#173f70}
+#adminPanelModal .admin-control-card strong{font-size:13px;color:#10294b}
+#adminPanelModal .admin-control-card small{font-size:10px;color:#718198;line-height:1.45}
+#adminPanelModal .admin-section-top{position:sticky;top:0;z-index:3;background:#f5f8fc;padding:12px 0;border-bottom:1px solid #e1e8f1}
+#adminPanelModal .admin-back-btn{background:#e3ebf6;color:#173d6c;border:1px solid #d2deed}
+#adminPanelModal .admin-item{border:1px solid #e0e7f0;border-radius:15px;background:#fff;box-shadow:0 3px 10px rgba(12,35,67,.035);padding:14px}
+#adminPanelModal input,#adminPanelModal select{border-radius:10px;border-color:#d5dfeb;background:#fff}
+#adminPanelModal .btn-primary{background:linear-gradient(120deg,#123563,#1c568c);border:0;border-radius:10px;box-shadow:0 3px 8px rgba(17,55,99,.14)}
+@media(max-width:390px){#adminPanelModal .admin-control-grid{gap:8px}#adminPanelModal .admin-control-card{min-height:116px;padding:11px}#adminPanelModal .admin-control-card strong{font-size:12px}}
