@@ -440,7 +440,7 @@ function ensureAgentRegistered(agentName) {
     const expenseTotal = expenseEntries.reduce((sum,e) => sum + (Number(e.total)||0),0);
     document.getElementById("dailyAccountingCards").innerHTML = [
       '<section class="daily-info-box"><h4>ENTRY</h4><div><span>Executed Entry</span><strong>'+executedAgentEntries.length+'</strong></div><div><span>Reject Entry</span><strong class="amount-red">'+rejectedAgentEntries.length+'</strong></div><div><span>Bank Entry</span><strong>'+bankEntries.length+'</strong></div><div class="daily-info-total"><span>Total Entry</span><strong>'+ (agentEntries.length+bankEntries.length) +'</strong></div></section>',
-      '<section class="daily-info-box"><h4>AMOUNT</h4><div><span>Agent Amount</span><strong>'+formatMoney(agentAmount)+'</strong></div><div><span>Bank Amount</span><strong>'+formatMoney(bankAmount)+'</strong></div><div class="daily-info-total"><span>Total Amount</span><strong>'+formatMoney(totalAmount)+'</strong></div><div><span>Collected Amount</span><strong class="amount-green">'+formatMoney(agentPaid)+'</strong></div><div><span>Due Amount</span><strong class="amount-red">'+formatMoney(agentDue)+'</strong></div></section>',
+      '<section class="daily-info-box"><h4>AMOUNT</h4><div><span>Associate Amount</span><strong>'+formatMoney(agentAmount)+'</strong></div><div><span>Bank Amount</span><strong>'+formatMoney(bankAmount)+'</strong></div><div class="daily-info-total"><span>Total Amount</span><strong>'+formatMoney(totalAmount)+'</strong></div><div><span>Collected Amount</span><strong class="amount-green">'+formatMoney(agentPaid)+'</strong></div><div><span>Due Amount</span><strong class="amount-red">'+formatMoney(agentDue)+'</strong></div></section>',
       '<section class="daily-info-box"><h4>BGL</h4><div><span>BGL Amount</span><strong>'+formatMoney(bglAmount)+'</strong></div><div><span>Deposit</span><strong>'+formatMoney(bglDeposit)+'</strong></div><div><span>BGL Due</span><strong class="amount-red">'+formatMoney(bglDue)+'</strong></div><div class="daily-info-total"><span>Deposit Slip</span><strong>'+bglSlips+'</strong></div></section>',
       '<section class="daily-info-box"><h4>EXPENSES</h4><div><span>Welfare</span><strong>'+formatMoney(welfare)+'</strong></div><div><span>Fuel</span><strong>'+formatMoney(fuel)+'</strong></div><div><span>Stationery</span><strong>'+formatMoney(stationery)+'</strong></div><div class="daily-info-total"><span>Total Expenses</span><strong class="amount-red">'+formatMoney(expenseTotal)+'</strong></div></section>'
     ].join("");
@@ -483,8 +483,8 @@ function ensureAgentRegistered(agentName) {
     ].join("");
     document.getElementById("weeklyDueCount").textContent = String(dues.length);
     document.getElementById("weeklyDueAgents").innerHTML = dues.length
-      ? '<div class="weekly-due-head"><span>Agent</span><span>Amount</span><span>Paid</span><span>Due</span></div>' + dues.map(row => '<div class="weekly-due-row"><strong>'+escapeHtml(row.name)+'</strong><span>'+formatMoney(row.amount)+'</span><span class="weekly-paid-value">'+formatMoney(row.paid)+'</span><span class="weekly-due-value">'+formatMoney(row.due)+'</span></div>').join("")
-      : '<div class="weekly-due-empty">No agent due this week.</div>';
+      ? '<div class="weekly-due-head"><span>Associate</span><span>Amount</span><span>Paid</span><span>Due</span></div>' + dues.map(row => '<div class="weekly-due-row"><strong>'+escapeHtml(row.name)+'</strong><span>'+formatMoney(row.amount)+'</span><span class="weekly-paid-value">'+formatMoney(row.paid)+'</span><span class="weekly-due-value">'+formatMoney(row.due)+'</span></div>').join("")
+      : '<div class="weekly-due-empty">No associate due this week.</div>';
 
     const days = Array.from({length:7},(_,i) => {
       const date = new Date(monday); date.setDate(monday.getDate()+i);
@@ -725,7 +725,7 @@ function ensureAgentRegistered(agentName) {
   const list = document.getElementById("agentNameSuggestions");
   if (!input || !list) return;
 
-  // Always read the latest saved Agent list while typing. Do not keep a
+  // Always read the latest saved Associate list while typing. Do not keep a
   // one-time snapshot, because Cloud data may arrive after the form opens.
   const showMatches = () => {
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
@@ -822,7 +822,7 @@ function handleAgentEntrySubmit(e) {
     }
 
     if (!agentName) {
-      showToast("Please select an Agent.", "error");
+      showToast("Please select an Associate.", "error");
       return;
     }
 
@@ -830,7 +830,7 @@ function handleAgentEntrySubmit(e) {
     const registeredAgentName = getRegisteredAgentName(agentName);
 
     if (!registeredAgentName || agentInput.dataset.selectedAgent !== selectedAgentKey) {
-      showToast("Please select an Agent from the Admin list.", "error");
+      showToast("Please select an Associate from the Admin list.", "error");
       agentInput.value = "";
       agentInput.dataset.selectedAgent = "";
       agentInput.focus();
@@ -867,7 +867,7 @@ function handleAgentEntrySubmit(e) {
 
     updateCounters();
     populateAgentDatalist();
-    showToast("Agent Entry saved!");
+    showToast("Associate Entry saved!");
   }
 
   function handleBankEntrySubmit(e) {
@@ -1128,14 +1128,14 @@ function handleAgentEntrySubmit(e) {
     const badgeClass =
       e.type === "agent" ? "badge-agent" : e.type === "bank" ? "badge-bank" : e.type === "expense" ? "badge-expense" : "badge-bgl";
     const typeLabel =
-      e.type === "agent" ? "Agent Entry" : e.type === "bank" ? "Bank Entry" : e.type === "expense" ? "Expenses" : "BGL Entry";
+      e.type === "agent" ? "Associate Entry" : e.type === "bank" ? "Bank Entry" : e.type === "expense" ? "Expenses" : "BGL Entry";
 
     let bodyHtml = "";
     if (e.type === "agent") {
       const stClass = e.status === "Rejected" ? "badge-rejected" : "badge-executed";
       bodyHtml = `
         <div><strong>Customer:</strong> ${escapeHtml(e.customerName)}</div>
-        <div><strong>Agent:</strong> ${escapeHtml(e.agentName)} &nbsp;|&nbsp; <span class="badge ${stClass}">${escapeHtml(e.status)}</span></div>
+        <div><strong>Associate:</strong> ${escapeHtml(e.agentName)} &nbsp;|&nbsp; <span class="badge ${stClass}">${escapeHtml(e.status)}</span></div>
         <div><strong>Work:</strong> ${escapeHtml((e.workDetails || []).join(", "))}</div>
       `;
     } else if (e.type === "bank") {
@@ -1210,8 +1210,8 @@ function handleAgentEntrySubmit(e) {
 
     document.getElementById("totalSummaryCards").innerHTML = `
       <div class="summary-card"><span class="s-label">Total Records</span><span class="s-val">${filtered.length}</span></div>
-      <div class="summary-card"><span class="s-label">Agent Entries (Valid / Rejected)</span><span class="s-val">${agentTotal} (${agentExec} / ${agentRej})</span></div>
-      <div class="summary-card"><span class="s-label">Agent Payable Amount</span><span class="s-val">${formatMoney(agentAmount)}</span></div>
+      <div class="summary-card"><span class="s-label">Associate Entries (Valid / Rejected)</span><span class="s-val">${agentTotal} (${agentExec} / ${agentRej})</span></div>
+      <div class="summary-card"><span class="s-label">Associate Payable Amount</span><span class="s-val">${formatMoney(agentAmount)}</span></div>
       <div class="summary-card"><span class="s-label">Bank (${bankTotal})</span><span class="s-val">${formatMoney(bankAmt)}</span></div>
       <div class="summary-card"><span class="s-label">BGL (${bglTotal}) Amt / Dep / Exp*</span><span class="s-val">${formatMoney(bglAmt)} / ${formatMoney(bglDep)} / ${formatMoney(bglExp)}</span></div>
       <div class="summary-card"><span class="s-label">Expenses (Separate)</span><span class="s-val">${formatMoney(expenseTotal)}</span></div>
@@ -1232,7 +1232,7 @@ function handleAgentEntrySubmit(e) {
 
     const sortedAgents = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
     const today = todayDateKey();
-    filterEl.innerHTML = `<option value="ALL">All Agents</option>` +
+    filterEl.innerHTML = `<option value="ALL">All Associates</option>` +
       sortedAgents.map((a) => {
         const todayCount = a.entries.filter((entry) => entry.dateKey === today).length;
         const label = todayCount > 0
@@ -1253,7 +1253,7 @@ function handleAgentEntrySubmit(e) {
     const entriesContainer = document.getElementById("agentWiseEntriesContainer");
 
     if (displayAgents.length === 0) {
-      summaryContainer.innerHTML = `<div class="empty-state">No agent entries recorded yet.</div>`;
+      summaryContainer.innerHTML = `<div class="empty-state">No associate entries recorded yet.</div>`;
       entriesContainer.innerHTML = "";
       return;
     }
@@ -1288,7 +1288,7 @@ function handleAgentEntrySubmit(e) {
     matchingEntries.sort((x, y) => new Date(y.timestamp) - new Date(x.timestamp));
 
     if (matchingEntries.length === 0) {
-      entriesContainer.innerHTML = `<div class="empty-state">No work entries for this agent yet.</div>`;
+      entriesContainer.innerHTML = `<div class="empty-state">No work entries for this associate yet.</div>`;
     } else {
       entriesContainer.innerHTML = matchingEntries.map(renderEntryCardHTML).join("");
     }
@@ -1492,7 +1492,7 @@ function handleAgentEntrySubmit(e) {
     ctx.fillStyle = "#0f172a";
     ctx.font = "bold 15px sans-serif";
     ctx.fillText(
-      `Total: ${filtered.length}   |   Agent: ${agentCnt} (${agentValid} valid / ${agentRejected} rejected)   |   Payable: ${formatMoney(agentAmount)}`,
+      `Total: ${filtered.length}   |   Associate: ${agentCnt} (${agentValid} valid / ${agentRejected} rejected)   |   Payable: ${formatMoney(agentAmount)}`,
       34, 136
     );
     ctx.font = "13px sans-serif";
@@ -1553,7 +1553,7 @@ function handleAgentEntrySubmit(e) {
     const sorted = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
     const selectedAgent = selectedKey === "ALL" ? null : statsMap[selectedKey];
     if (selectedKey !== "ALL" && !selectedAgent) {
-      showToast("Select an agent before downloading.", "error");
+      showToast("Select an associate before downloading.", "error");
       return;
     }
 
@@ -1576,7 +1576,7 @@ function handleAgentEntrySubmit(e) {
     });
 
     if (!allEntries.length) {
-      showToast("No agent entries found for the selected filter.", "error");
+      showToast("No associate entries found for the selected filter.", "error");
       return;
     }
 
@@ -1597,7 +1597,7 @@ function handleAgentEntrySubmit(e) {
     if (!staffSummary.length && currentStaff) staffSummary.push({ key: normalizeKey(currentStaff.name), name: currentStaff.name, mobile: currentStaff.mobileNumber || "—" });
 
     const agentNames = [...new Set(allEntries.map((entry) => entry.agentName).filter(Boolean))];
-    const headingAgent = selectedAgent ? selectedAgent.name : (agentNames.length === 1 ? agentNames[0] : "All Agents");
+    const headingAgent = selectedAgent ? selectedAgent.name : (agentNames.length === 1 ? agentNames[0] : "All Associates");
     const dateLabel = fromDate && toDate
       ? (fromDate === toDate ? new Date(fromDate + "T00:00:00").toLocaleDateString("en-IN") : new Date(fromDate + "T00:00:00").toLocaleDateString("en-IN") + " - " + new Date(toDate + "T00:00:00").toLocaleDateString("en-IN"))
       : fromDate ? "From " + new Date(fromDate + "T00:00:00").toLocaleDateString("en-IN")
@@ -1775,7 +1775,7 @@ function handleAgentEntrySubmit(e) {
 
     const select = document.getElementById("payAgentSelect");
     const prev = select.value;
-    select.innerHTML = `<option value="">-- Select Agent --</option>` +
+    select.innerHTML = `<option value="">-- Select Associate --</option>` +
       sorted.map((a) => `<option value="${escapeHtml(a.key)}">${escapeHtml(a.name)}</option>`).join("");
     if (prev && statsMap[prev]) {
       select.value = prev;
@@ -1867,8 +1867,8 @@ function handleAgentEntrySubmit(e) {
     const totalWork = agents.reduce((sum, agent) => sum + agent.totalAmount, 0);
     const totalPaid = agents.reduce((sum, agent) => sum + agent.paidAmount, 0);
     document.getElementById("dueTotals").innerHTML = [
-      renderAccountingCard("Agent work amount", formatMoney(totalWork)),
-      renderAccountingCard("Paid to agents", formatMoney(totalPaid)),
+      renderAccountingCard("Associate work amount", formatMoney(totalWork)),
+      renderAccountingCard("paid to associates", formatMoney(totalPaid)),
       renderAccountingCard("Outstanding due", formatMoney(totalDue)),
       renderAccountingCard("Unpaid accounts", agents.filter((agent) => agent.dueAmount > 0).length)
     ].join("");
@@ -1905,7 +1905,7 @@ function handleAgentEntrySubmit(e) {
         <div class="entry-top"><strong>${escapeHtml(group.bank)} · ${escapeHtml(group.branch)}</strong><span>${group.entries} entries</span></div>
         <div class="agent-metrics">
           <div class="metric-pill"><span>Work amount</span><strong>${formatMoney(group.amount)}</strong></div>
-          <div class="metric-pill"><span>Agent due (oldest work first)</span><strong class="${group.due > 0 ? "due-highlight" : ""}">${formatMoney(group.due)}</strong></div>
+          <div class="metric-pill"><span>Associate due (oldest work first)</span><strong class="${group.due > 0 ? "due-highlight" : ""}">${formatMoney(group.due)}</strong></div>
         </div>
       </div>
     `).join("") : `<div class="empty-state">No bank or branch entries recorded yet.</div>`;
@@ -1918,7 +1918,7 @@ function handleAgentEntrySubmit(e) {
     const agents = Object.values(getAgentStatsMap())
       .filter((agent) => agent.name.toLowerCase().includes(search))
       .sort((a, b) => a.name.localeCompare(b.name));
-    select.innerHTML = `<option value="">Select an agent</option>` +
+    select.innerHTML = `<option value="">Select an associate</option>` +
       agents.map((agent) => `<option value="${escapeHtml(agent.key)}">${escapeHtml(agent.name)}</option>`).join("");
     if (agents.some((agent) => agent.key === previous)) select.value = previous;
     return select.value;
@@ -1947,7 +1947,7 @@ function handleAgentEntrySubmit(e) {
     const transactions = document.getElementById("ledgerTransactions");
     if (!selectedKey) {
       summary.innerHTML = "";
-      transactions.innerHTML = `<div class="empty-state">${type === "agent" ? "Search for and select an agent" : "Select a staff member"} to view the ledger.</div>`;
+      transactions.innerHTML = `<div class="empty-state">${type === "agent" ? "Search for and select an associate" : "Select a staff member"} to view the ledger.</div>`;
       return;
     }
 
@@ -2001,7 +2001,7 @@ function handleAgentEntrySubmit(e) {
     const stats = getAgentStatsMap()[selectedKey];
     if (!stats) {
       summary.innerHTML = "";
-      transactions.innerHTML = `<div class="empty-state">This agent has no account data.</div>`;
+      transactions.innerHTML = `<div class="empty-state">this associate has no account data.</div>`;
       return;
     }
     summary.innerHTML = `<div class="accounting-cards ledger-summary">
@@ -2040,7 +2040,7 @@ function handleAgentEntrySubmit(e) {
         <div class="entry-meta">${escapeHtml(item.detail || "—")}</div>
         <div class="ledger-running">Balance: ${formatMoney(balance)}</div>
       </div>`;
-    }).join("") : `<div class="empty-state">No work or payments recorded for this agent yet.</div>`;
+    }).join("") : `<div class="empty-state">No work or payments recorded for this associate yet.</div>`;
   }
 
   function getReportData() {
@@ -2064,7 +2064,7 @@ function handleAgentEntrySubmit(e) {
     const groupBy = document.getElementById("reportGroupBy").value;
     const groups = new Map();
     const groupFor = (entry) => {
-      if (groupBy === "agent") return entry.agentName || "Non-agent entry";
+      if (groupBy === "agent") return entry.agentName || "Non-associate entry";
       if (groupBy === "bankBranch") return `${entry.bankName || "Unknown bank"} · ${entry.branchName || "Unknown branch"}`;
       if (groupBy === "monthly") return (entry.dateKey || "").slice(0, 7) || "Unknown date";
       return entry.dateKey || "Unknown date";
@@ -2117,7 +2117,7 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("Entries", data.entries.length),
       renderAccountingCard("Work amount", formatMoney(data.amount)),
       renderAccountingCard("Payments recorded", formatMoney(data.paid)),
-      renderAccountingCard("Current agent due", formatMoney(getCurrentDueTotal(data.statsMap))),
+      renderAccountingCard("Current associate due", formatMoney(getCurrentDueTotal(data.statsMap))),
       renderAccountingCard("Staff work days", data.attendance.length),
       renderAccountingCard("Staff salary earned", formatMoney(data.salaryEarned)),
       renderAccountingCard("Staff salary paid", formatMoney(data.salaryPaid)),
@@ -2283,7 +2283,7 @@ function handleAgentEntrySubmit(e) {
     const key = document.getElementById("ledgerAgentSelect").value;
     const stats = getAgentStatsMap()[key];
     if (!stats) {
-      showToast("Select an agent before exporting the ledger.", "error");
+      showToast("Select an associate before exporting the ledger.", "error");
       return;
     }
     const rows = [["Date", "Transaction", "Details", "Debit (INR)", "Credit (INR)", "Running balance (INR)"]];
@@ -2332,7 +2332,7 @@ function handleAgentEntrySubmit(e) {
     const note = document.getElementById("payNote").value.trim();
 
     if (!agentKey) {
-      showToast("Please select an Agent.", "error");
+      showToast("Please select an Associate.", "error");
       return;
     }
     if (amountRaw === "" || Number.isNaN(amount) || amount <= 0) {
@@ -2843,15 +2843,15 @@ function renderAdminAgentRatesTab() {
 
     container.innerHTML = `
       <div class="admin-item">
-        <strong>Add New Agent</strong>
+        <strong>Add New Associate</strong>
         <div class="rate-row">
-          <input type="text" placeholder="Enter Agent Name" data-new-agent-name />
+          <input type="text" placeholder="Enter Associate Name" data-new-agent-name />
           <input type="number" min="0" step="0.01" placeholder="Rate (₹)" data-new-agent-rate />
-          <button type="button" class="btn btn-primary btn-xs" data-add-agent>Add Agent</button>
+          <button type="button" class="btn btn-primary btn-xs" data-add-agent>Add Associate</button>
         </div>
       </div>
       ${sorted.length === 0
-        ? `<div class="empty-state">No agents added yet. Add an agent above.</div>`
+        ? `<div class="empty-state">No agents added yet. Add an associate above.</div>`
         : sorted.map((a) => `
           <div class="admin-item">
             <div class="entry-top">
@@ -2874,7 +2874,7 @@ function renderAdminAgentRatesTab() {
 }
 
   function switchAdminTab(tabName) {
-    const titles = { staff:"Staff Management", salary:"Staff Salary", rates:"Agent Management", reports:"Reports", settings:"Settings", sync:"Cloud Sync" };
+    const titles = { staff:"Staff Management", salary:"Staff Salary", rates:"Associate Management", reports:"Reports", settings:"Settings", sync:"Cloud Sync" };
     document.querySelectorAll(".admin-tab-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.admintab===tabName));
     ["staff","salary","rates","reports","settings","sync"].forEach(name=>{const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.classList.toggle("hidden",name!==tabName);});
     document.getElementById("adminControlHome").classList.add("hidden");document.getElementById("adminSectionTop").classList.remove("hidden");document.getElementById("adminSectionTitle").textContent=titles[tabName]||"Admin";
@@ -2907,7 +2907,7 @@ function renderAdminAgentRatesTab() {
     adminSessionPin = entered;
     showAdminHome();
   }
-  // ---------- Automatic Cloud Agent Refresh ----------
+  // ---------- Automatic Cloud Associate Refresh ----------
   let cloudAgentRefreshInFlight = false;
   let cloudAgentLastRefreshAt = 0;
 
@@ -2939,7 +2939,7 @@ function renderAdminAgentRatesTab() {
       if (mergedPayments.length !== localPayments.length) writeJSON(STORAGE_KEYS.PAYMENTS, mergedPayments);
 
       const currentAgents = readJSON(STORAGE_KEYS.AGENTS, {});
-      // Recover agent names from cloud agent registry AND old agent-entry history.
+      // Recover associate names from cloud agent registry AND old agent-entry history.
       // Merge only; never erase local records or entries.
       const recoveredFromEntries = {};
       cloudEntries.forEach((entry) => {
@@ -2966,10 +2966,10 @@ function renderAdminAgentRatesTab() {
         }
       }
     } catch (error) {
-      console.warn("Admin Cloud Agent refresh failed:", error);
+      console.warn("Admin Cloud Associate refresh failed:", error);
       const ratesList = document.getElementById("adminAgentRatesList");
       if (ratesList && !ratesList.classList.contains("hidden")) {
-        ratesList.insertAdjacentHTML("afterbegin", `<p class="helper-note error-msg">Cloud Agent history could not load: ${escapeHtml(error.message || "Check server Admin PIN configuration and deployment.")}</p>`);
+        ratesList.insertAdjacentHTML("afterbegin", `<p class="helper-note error-msg">Cloud Associate history could not load: ${escapeHtml(error.message || "Check server Admin PIN configuration and deployment.")}</p>`);
       }
     } finally {
       cloudAgentRefreshInFlight = false;
@@ -3068,7 +3068,7 @@ function renderAdminAgentRatesTab() {
     }
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
-    // Automatic Cloud Agent Refresh
+    // Automatic Cloud Associate Refresh
     if (sessionStorage.getItem(CLOUD_SESSION_KEY)) {
       window.setTimeout(() => refreshCloudAgents(true), 500);
     }
@@ -3325,7 +3325,7 @@ function renderAdminAgentRatesTab() {
       const addButton = e.target.closest("[data-add-agent]");
       if (addButton) {
         if (!adminUnlocked) {
-          showToast("Unlock Admin before adding an agent.", "error");
+          showToast("Unlock Admin before adding an associate.", "error");
           return;
         }
 
@@ -3336,7 +3336,7 @@ function renderAdminAgentRatesTab() {
         const rate = Number(rateInput ? rateInput.value : 0);
 
         if (!name) {
-          showToast("Please enter Agent Name.", "error");
+          showToast("Please enter Associate Name.", "error");
           return;
         }
 
@@ -3353,14 +3353,14 @@ function renderAdminAgentRatesTab() {
         );
 
         if (duplicate) {
-          showToast("This Agent already exists.", "error");
+          showToast("This Associate already exists.", "error");
           return;
         }
 
         agents[key] = { name, rate };
         writeJSON(STORAGE_KEYS.AGENTS, agents);
 
-        showToast(`Agent added: ${name}`);
+        showToast(`Associate added: ${name}`);
         refreshAllViews();
         return;
       }
@@ -3368,7 +3368,7 @@ function renderAdminAgentRatesTab() {
       const renameButton = e.target.closest("[data-save-agent-name]");
       if (renameButton) {
         if (!adminUnlocked) {
-          showToast("Unlock Admin before renaming an agent.", "error");
+          showToast("Unlock Admin before renaming an associate.", "error");
           return;
         }
 
@@ -3379,7 +3379,7 @@ function renderAdminAgentRatesTab() {
         const newName = String(nameInput ? nameInput.value : "").trim();
 
         if (!newName) {
-          showToast("Please enter Agent Name.", "error");
+          showToast("Please enter Associate Name.", "error");
           return;
         }
 
@@ -3387,7 +3387,7 @@ function renderAdminAgentRatesTab() {
         const oldAgent = agents[oldKey];
 
         if (!oldAgent) {
-          showToast("Agent not found.", "error");
+          showToast("Associate not found.", "error");
           return;
         }
 
@@ -3398,12 +3398,12 @@ function renderAdminAgentRatesTab() {
         );
 
         if (duplicate) {
-          showToast("This Agent name already exists.", "error");
+          showToast("This Associate name already exists.", "error");
           return;
         }
 
         if (newKey !== oldKey) {
-          // Keep historical entries and payments linked when an agent is renamed.
+          // Keep historical entries and payments linked when an associate is renamed.
           const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
           entries.forEach((entry) => {
             if (entry.type === "agent" && normalizeKey(entry.agentName) === oldKey) {
@@ -3428,7 +3428,7 @@ function renderAdminAgentRatesTab() {
         }
 
         writeJSON(STORAGE_KEYS.AGENTS, agents);
-        showToast("Agent name updated. History and payments retained.");
+        showToast("Associate name updated. History and payments retained.");
         refreshAllViews();
         return;
       }
