@@ -643,12 +643,12 @@ function ensureAgentRegistered(agentName) {
   }
 
   function switchEntryMode(mode) {
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.mode === mode);
-    });
+    const picker = document.getElementById("entryTypePicker");
+    picker.classList.toggle("hidden", Boolean(mode));
     document.getElementById("formAgentEntry").classList.toggle("hidden", mode !== "agent");
     document.getElementById("formBankEntry").classList.toggle("hidden", mode !== "bank");
     document.getElementById("formBglEntry").classList.toggle("hidden", mode !== "bgl");
+    document.getElementById("formExpenseEntry").classList.toggle("hidden", mode !== "expense");
   }
 
   function switchViewSubtab(viewName) {
@@ -931,11 +931,9 @@ function handleAgentEntrySubmit(e) {
 
     const bglAmountRaw = document.getElementById("bglAmount").value;
     const bglDepositRaw = document.getElementById("bglDeposit").value;
-    const expensesRaw = document.getElementById("bglExpenses").value;
 
     const bglAmount = Number(bglAmountRaw);
     const bglDeposit = Number(bglDepositRaw);
-    const expenses = Number(expensesRaw);
 
     if (bglAmountRaw === "" || Number.isNaN(bglAmount) || bglAmount < 0) {
       showToast("Please enter a valid BGL Amount.", "error");
@@ -945,18 +943,12 @@ function handleAgentEntrySubmit(e) {
       showToast("Please enter a valid BGL Deposit.", "error");
       return;
     }
-    if (expensesRaw === "" || Number.isNaN(expenses) || expenses < 0) {
-      showToast("Please enter valid Expenses.", "error");
-      return;
-    }
-
     const now = new Date();
     const entry = {
       id: uid(),
       type: "bgl",
       bglAmount,
       bglDeposit,
-      expenses,
       slipName: currentBglSlipName || "No Slip Attached",
       slipData: currentBglSlipData || "",
       timestamp: now.toISOString(),
@@ -983,6 +975,67 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("bglSlipPreview").classList.add("hidden");
     updateCounters();
     showToast("BGL Entry saved!");
+  }
+
+  function updateExpenseTotal() {
+    const values = ["expenseWelfare", "expenseFuel", "expenseStationery"].map((id) => {
+      const el = document.getElementById(id);
+      return Math.max(0, Number(el.value) || 0);
+    });
+    document.getElementById("expenseTotalAmount").textContent = formatMoney(values.reduce((sum, value) => sum + value, 0));
+  }
+
+  function handleExpenseEntrySubmit(e) {
+    e.preventDefault();
+    const staff = getCurrentStaff();
+    if (!staff) return;
+    const welfareRaw = document.getElementById("expenseWelfare").value;
+    const fuelRaw = document.getElementById("expenseFuel").value;
+    const stationeryRaw = document.getElementById("expenseStationery").value;
+    const welfare = Number(welfareRaw);
+    const fuel = Number(fuelRaw);
+    const stationery = Number(stationeryRaw);
+    const amounts = [welfare, fuel, stationery];
+    if ([welfareRaw, fuelRaw, stationeryRaw].some((raw) => raw === "") ||
+        amounts.some((amount) => !Number.isFinite(amount) || amount < 0 || amount > 9999 || !Number.isInteger(amount))) {
+      showToast("Each expense must be a whole amount from ₹0 to ₹9,999.", "error");
+      return;
+    }
+    const total = welfare + fuel + stationery;
+    if (total <= 0) {
+      showToast("Enter an amount in at least one expense category.", "error");
+      return;
+    }
+    const now = new Date();
+    const entry = {
+      id: uid(),
+      type: "expense",
+      welfare,
+      fuel,
+      stationery,
+      total,
+      timestamp: now.toISOString(),
+      dateKey: todayDateKey(),
+      staffId: staff.id,
+      staffName: staff.name,
+      bankName: staff.bank,
+      branchName: staff.branch
+    };
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    entries.unshift(entry);
+    try {
+      writeJSON(STORAGE_KEYS.ENTRIES, entries);
+    } catch (err) {
+      showToast(`Could not save Expenses: ${err && err.message ? err.message : String(err)}`, "error");
+      return;
+    }
+    document.getElementById("formExpenseEntry").reset();
+    ["expenseWelfare", "expenseFuel", "expenseStationery"].forEach((id) => {
+      document.getElementById(id).value = "0";
+    });
+    updateExpenseTotal();
+    updateCounters();
+    showToast("Expenses saved!");
   }
 
   // ---------- View Tab Logic ----------
@@ -1016,9 +1069,9 @@ function handleAgentEntrySubmit(e) {
 
   function renderEntryCardHTML(e) {
     const badgeClass =
-      e.type === "agent" ? "badge-agent" : e.type === "bank" ? "badge-bank" : "badge-bgl";
+      e.type === "agent" ? "badge-agent" : e.type === "bank" ? "badge-bank" : e.type === "expense" ? "badge-expense" : "badge-bgl";
     const typeLabel =
-      e.type === "agent" ? "Agent Entry" : e.type === "bank" ? "Bank Entry" : "BGL Entry";
+      e.type === "agent" ? "Agent Entry" : e.type === "bank" ? "Bank Entry" : e.type === "expense" ? "Expenses" : "BGL Entry";
 
     let bodyHtml = "";
     if (e.type === "agent") {
@@ -1034,10 +1087,16 @@ function handleAgentEntrySubmit(e) {
         <div><strong>Work:</strong> ${escapeHtml((e.workDetails || []).join(", "))}</div>
         <div><strong>Amount:</strong> ${formatMoney(e.amount)}</div>
       `;
+    } else if (e.type === "expense") {
+      bodyHtml = `
+        <div><strong>Welfare:</strong> ${formatMoney(e.welfare)} &nbsp;|&nbsp; <strong>Fuel:</strong> ${formatMoney(e.fuel)}</div>
+        <div><strong>Stationery:</strong> ${formatMoney(e.stationery)} &nbsp;|&nbsp; <strong>Total:</strong> ${formatMoney(e.total)}</div>
+      `;
     } else {
       bodyHtml = `
         <div><strong>BGL Amount:</strong> ${formatMoney(e.bglAmount)} &nbsp;|&nbsp; <strong>Deposit:</strong> ${formatMoney(e.bglDeposit)}</div>
-        <div><strong>Expenses:</strong> ${formatMoney(e.expenses)} &nbsp;|&nbsp; <strong>Slip:</strong> ${escapeHtml(e.slipName || "None")}</div>
+        ${Number(e.expenses) > 0 ? `<div><strong>Legacy BGL Expenses:</strong> ${formatMoney(e.expenses)}</div>` : ""}
+        <div><strong>Slip:</strong> ${escapeHtml(e.slipName || "None")}</div>
         ${e.slipData ? `<button type="button" class="btn btn-outline btn-xs" data-download-slip="${escapeHtml(e.id)}">Download Slip</button>` : ""}
       `;
     }
@@ -1069,6 +1128,7 @@ function handleAgentEntrySubmit(e) {
     let bglAmt = 0;
     let bglDep = 0;
     let bglExp = 0;
+    let expenseTotal = 0;
 
     filtered.forEach((e) => {
       if (e.type === "agent") {
@@ -1086,6 +1146,8 @@ function handleAgentEntrySubmit(e) {
         bglAmt += Number(e.bglAmount) || 0;
         bglDep += Number(e.bglDeposit) || 0;
         bglExp += Number(e.expenses) || 0;
+      } else if (e.type === "expense") {
+        expenseTotal += Number(e.total) || 0;
       }
     });
 
@@ -1094,7 +1156,8 @@ function handleAgentEntrySubmit(e) {
       <div class="summary-card"><span class="s-label">Agent Entries (Valid / Rejected)</span><span class="s-val">${agentTotal} (${agentExec} / ${agentRej})</span></div>
       <div class="summary-card"><span class="s-label">Agent Payable Amount</span><span class="s-val">${formatMoney(agentAmount)}</span></div>
       <div class="summary-card"><span class="s-label">Bank (${bankTotal})</span><span class="s-val">${formatMoney(bankAmt)}</span></div>
-      <div class="summary-card"><span class="s-label">BGL (${bglTotal}) Amt / Dep / Exp</span><span class="s-val">${formatMoney(bglAmt)} / ${formatMoney(bglDep)} / ${formatMoney(bglExp)}</span></div>
+      <div class="summary-card"><span class="s-label">BGL (${bglTotal}) Amt / Dep / Exp*</span><span class="s-val">${formatMoney(bglAmt)} / ${formatMoney(bglDep)} / ${formatMoney(bglExp)}</span></div>
+      <div class="summary-card"><span class="s-label">Expenses (Separate)</span><span class="s-val">${formatMoney(expenseTotal)}</span></div>
     `;
 
     const container = document.getElementById("totalEntriesContainer");
@@ -1333,7 +1396,7 @@ function handleAgentEntrySubmit(e) {
     drawReportHeader(ctx, width, "TOTAL ENTRY REPORT", `${branchText} | Generated: ${new Date().toLocaleString("en-IN")}`);
 
     let agentCnt = 0, agentValid = 0, agentRejected = 0, agentAmount = 0;
-    let bankCnt = 0, bankAmt = 0, bglCnt = 0, bglAmt = 0, bglDep = 0, bglExp = 0;
+    let bankCnt = 0, bankAmt = 0, bglCnt = 0, bglAmt = 0, bglDep = 0, bglExp = 0, expenseTotal = 0;
     filtered.forEach((e) => {
       if (e.type === "agent") {
         agentCnt++;
@@ -1349,6 +1412,8 @@ function handleAgentEntrySubmit(e) {
         bglAmt += Number(e.bglAmount) || 0;
         bglDep += Number(e.bglDeposit) || 0;
         bglExp += Number(e.expenses) || 0;
+      } else if (e.type === "expense") {
+        expenseTotal += Number(e.total) || 0;
       }
     });
 
@@ -1362,7 +1427,7 @@ function handleAgentEntrySubmit(e) {
     );
     ctx.font = "13px sans-serif";
     ctx.fillText(
-      `Bank: ${bankCnt} (${formatMoney(bankAmt)})   |   BGL: ${bglCnt} · Amount ${formatMoney(bglAmt)} · Deposit ${formatMoney(bglDep)} · Expenses ${formatMoney(bglExp)}`,
+      `Bank: ${bankCnt} (${formatMoney(bankAmt)})   |   BGL: ${bglCnt} · Amount ${formatMoney(bglAmt)} · Deposit ${formatMoney(bglDep)} · Legacy Exp ${formatMoney(bglExp)}   |   Expenses: ${formatMoney(expenseTotal)}`,
       34, 158
     );
 
@@ -2867,8 +2932,14 @@ function renderAdminAgentRatesTab() {
       btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
     });
 
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => switchEntryMode(btn.dataset.mode));
+    document.querySelectorAll("[data-entry-type]").forEach((btn) => {
+      btn.addEventListener("click", () => switchEntryMode(btn.dataset.entryType));
+    });
+    document.querySelectorAll("[data-entry-back]").forEach((btn) => {
+      btn.addEventListener("click", () => switchEntryMode(null));
+    });
+    ["expenseWelfare", "expenseFuel", "expenseStationery"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateExpenseTotal);
     });
 
     document.querySelectorAll(".chips-group .chip-btn").forEach((chip) => {
@@ -2886,6 +2957,7 @@ function renderAdminAgentRatesTab() {
     document.getElementById("formBankEntry").addEventListener("submit", handleBankEntrySubmit);
     document.getElementById("bglSlipFile").addEventListener("change", handleBglFileChange);
     document.getElementById("formBglEntry").addEventListener("submit", handleBglEntrySubmit);
+    document.getElementById("formExpenseEntry").addEventListener("submit", handleExpenseEntrySubmit);
     document.getElementById("totalEntriesContainer").addEventListener("click", (event) => {
       const button = event.target.closest("[data-download-slip]");
       if (button) downloadBglSlip(button.dataset.downloadSlip);
