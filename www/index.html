@@ -520,13 +520,14 @@
         <h3>Admin Panel</h3>
         <button type="button" id="closeAdminPanelBtn" class="btn-close">&times;</button>
       </div>
-      <div class="admin-tabs">
-        <button type="button" class="admin-tab-btn active" data-admintab="staff">Staff</button>
-        <button type="button" class="admin-tab-btn" data-admintab="salary">Staff Salary</button>
-        <button type="button" class="admin-tab-btn" data-admintab="rates">Agent Rates</button>
-      </div>
-
-      <!-- Admin Tab 1: Staff Management -->
+      <div class="admin-control-home" id="adminControlHome"><div class="admin-welcome"><span class="admin-eyebrow">AS INFOTECH · CONTROL CENTER</span><h4>Admin Dashboard</h4><p>Manage your Aadhaar Desk from one place</p></div><div class="admin-control-grid">
+<button type="button" class="admin-control-card admin-tab-btn active" data-admintab="staff"><span class="admin-control-icon">♙</span><strong>Staff Management</strong><small>Add staff, edit profile, bank & status</small><span class="admin-card-arrow">›</span></button>
+<button type="button" class="admin-control-card admin-tab-btn" data-admintab="rates"><span class="admin-control-icon agent-icon">♧</span><strong>Agent Management</strong><small>Manage agents and per-entry rates</small><span class="admin-card-arrow">›</span></button>
+<button type="button" class="admin-control-card admin-tab-btn" data-admintab="salary"><span class="admin-control-icon salary-icon">₹</span><strong>Staff Salary</strong><small>Daily rate, salary payments & due</small><span class="admin-card-arrow">›</span></button>
+<button type="button" class="admin-control-card admin-tab-btn" data-admintab="reports"><span class="admin-control-icon report-icon">▤</span><strong>Reports</strong><small>Bank Amount & weekly/monthly accounts</small><span class="admin-card-arrow">›</span></button>
+<button type="button" class="admin-control-card admin-tab-btn" data-admintab="settings"><span class="admin-control-icon settings-icon">⚙</span><strong>Settings</strong><small>Admin preferences & app controls</small><span class="admin-card-arrow">›</span></button>
+<button type="button" class="admin-control-card admin-tab-btn" data-admintab="sync"><span class="admin-control-icon sync-icon">⇄</span><strong>Cloud Sync</strong><small>Cloud connection & sync status</small><span class="admin-card-arrow">›</span></button></div></div>
+<div class="admin-section-top hidden" id="adminSectionTop"><button type="button" id="adminBackHome" class="admin-back-btn">‹ Admin Home</button><span id="adminSectionTitle">Staff Management</span></div><!-- Admin Tab 1: Staff Management -->
       <div id="adminTabStaff" class="admin-tab-content">
         <div class="admin-form-box">
           <h4>Share staff accounts with phones</h4>
@@ -645,6 +646,9 @@
         <div id="salarySlipCapture" class="salary-slip"></div>
       </div>
 
+<div id="adminTabReports" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Bank-wise Reports</h4><p class="hint">Weekly and monthly bank accounts, including Bank Amount, BGL Deposit, Expenses, Staff Salary and Net Amount.</p><div class="admin-report-shortcuts"><div><span>Report Period</span><strong>Weekly · Monthly</strong></div><div><span>Amount</span><strong>Bank Amount</strong></div><div><span>Summary</span><strong>Expenses · Salary · Net Amount</strong></div></div><p class="hint">Detailed report calculations need to be connected to existing saved records.</p></div></div>
+<div id="adminTabSettings" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Admin Settings</h4><p class="hint">App preferences and admin controls. Danger Zone is not included.</p><div class="admin-setting-row"><span>Admin PIN protection</span><strong>Enabled</strong></div><div class="admin-setting-row"><span>Staff access</span><strong>Admin managed</strong></div></div></div>
+<div id="adminTabSync" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Cloud Sync</h4><p class="hint">Sync shared Staff, Entries, Agents and Payment data with Google Apps Script.</p><button type="button" id="adminSyncDashboardBtn" class="btn btn-primary btn-block">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note"></div><p class="hint">Automatic sync and retry behavior will be reviewed without risking duplicate or lost records.</p></div></div>
       <!-- Admin Tab 3: Agent Rates (Admin Only) -->
       <div id="adminTabRates" class="admin-tab-content hidden">
         <div class="admin-form-box">
