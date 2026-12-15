@@ -2973,6 +2973,20 @@ function renderAdminAgentRatesTab() {
   }
   function showAdminHome(){document.getElementById("adminControlHome").classList.remove("hidden");document.getElementById("adminSectionTop").classList.add("hidden");["staff","salary","rates","reports","settings","sync"].forEach(name=>{const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.classList.add("hidden");});}
 
+  // Keep Admin navigation responsive even if another optional initializer fails.
+  document.addEventListener("click", (event) => {
+    const tabButton = event.target.closest(".admin-tab-btn");
+    if (tabButton) {
+      event.preventDefault();
+      switchAdminTab(tabButton.dataset.admintab);
+      return;
+    }
+    if (event.target.closest("#adminBackHome")) {
+      event.preventDefault();
+      showAdminHome();
+    }
+  });
+
   // ---------- Automatic Cloud Associate Refresh ----------
   let cloudAgentRefreshInFlight = false;
   let cloudAgentLastRefreshAt = 0;
@@ -3371,8 +3385,6 @@ function renderAdminAgentRatesTab() {
       refreshAllViews();
     });
 
-    document.querySelectorAll(".admin-tab-btn").forEach((btn) => { btn.addEventListener("click", () => switchAdminTab(btn.dataset.admintab)); });
-    document.getElementById("adminBackHome").addEventListener("click", showAdminHome);
     document.getElementById("adminSyncDashboardBtn").addEventListener("click", async () => { const status=document.getElementById("adminSyncDashboardStatus"); status.textContent="Syncing…"; try { await syncAppData(); status.textContent="Sync completed."; } catch(error) { status.textContent=error.message||"Sync failed. Try again."; } });
 
     document.getElementById("adminStaffForm").addEventListener("submit", handleAdminStaffSubmit);
