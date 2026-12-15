@@ -761,10 +761,23 @@ function ensureAgentRegistered(agentName) {
       const salaryTab = document.getElementById("tabSalary");
       if (salaryTab) salaryTab.classList.toggle("hidden", current.role !== "ADMIN");
       staffProfile.classList.remove("hidden");
-      operatorPhoto.src = current.photo || "";
-      operatorPhoto.classList.toggle("hidden", !current.photo);
       avatarInitials.textContent = staffInitials(current.name);
-      avatarInitials.classList.toggle("hidden", Boolean(current.photo));
+      avatarInitials.classList.remove("hidden");
+      operatorPhoto.onerror = () => {
+        operatorPhoto.classList.add("hidden");
+        avatarInitials.classList.remove("hidden");
+      };
+      operatorPhoto.onload = () => {
+        operatorPhoto.classList.remove("hidden");
+        avatarInitials.classList.add("hidden");
+      };
+      operatorPhoto.src = current.photo || "";
+      if (!current.photo) {
+        operatorPhoto.classList.add("hidden");
+      } else if (operatorPhoto.complete && operatorPhoto.naturalWidth > 0) {
+        operatorPhoto.classList.remove("hidden");
+        avatarInitials.classList.add("hidden");
+      }
       operatorName.textContent = current.name;
       document.getElementById("operatorRole").textContent = current.role;
       document.getElementById("accountMenuName").textContent = current.name;
