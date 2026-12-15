@@ -3249,7 +3249,7 @@ function handleAgentEntrySubmit(e) {
 
     container.innerHTML = staffList
       .map((s) => {
-        const isBlocked = s.status === "Blocked";
+        const isBlocked = s.status === "Blocked" || s.status === "Inactive";
         const isDeleted = s.status === "Deleted";
         const badgeClass = isDeleted ? "badge-blocked" : (isBlocked ? "badge-blocked" : "badge-active");
         return `
@@ -3988,7 +3988,7 @@ function renderAdminAgentRatesTab() {
         const staffList = readJSON(STORAGE_KEYS.STAFF, []);
         const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(toggleId));
         if (idx === -1) return;
-        const newStatus = staffList[idx].status === "Blocked" ? "Active" : "Blocked";
+        const newStatus = (staffList[idx].status === "Blocked" || staffList[idx].status === "Inactive") ? "Active" : "Inactive";
         staffList[idx].status = newStatus;
         writeJSON(STORAGE_KEYS.STAFF, staffList);
         updateAuthUI();
