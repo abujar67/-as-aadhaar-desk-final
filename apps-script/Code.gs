@@ -126,7 +126,7 @@ function dataForRole_(data, user) {
     safe.salaryPayments = [];
     safe.attendance = [];
     return safe;
-  });
+  }
   safe.entries = safe.entries.filter(function (item) { return recordBelongsTo_(item, user); });
   safe.payments = safe.payments.filter(function (item) { return recordBelongsTo_(item, user); });
   safe.salaryPayments = [];
