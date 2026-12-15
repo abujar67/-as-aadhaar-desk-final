@@ -3397,3 +3397,63 @@ body.keyboard-open .desk-sync-footer {
   .login-field-row { grid-template-columns: 104px minmax(0, 1fr); gap: 6px; }
   .login-field-label { font-size: .68rem; }
 }
+
+
+/* Compact staff login layout; field icons only */
+.login-card {
+  width: min(100%, 460px);
+  padding: 21px 25px 19px;
+  border-radius: 22px;
+}
+.login-brand {
+  gap: 4px;
+  margin: 0 0 15px;
+}
+.login-brand-logo {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+}
+.login-brand-name { font-size: 1.08rem; }
+.login-brand-tagline { font-size: .59rem; }
+.login-card-heading { margin-bottom: 14px; }
+.login-card-heading h2 { font-size: 1.38rem; }
+.login-card-heading .subtitle { margin-top: 4px; font-size: .82rem; }
+.login-field-row {
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 9px;
+  margin-bottom: 11px;
+}
+.login-field-label {
+  justify-content: center;
+  width: 38px;
+  height: 44px;
+}
+.login-field-label svg {
+  width: 23px;
+  height: 23px;
+  flex-basis: 23px;
+}
+.login-field-row input {
+  min-height: 44px;
+  padding: 10px 12px;
+}
+#loginBtn { min-height: 44px; margin-top: 2px; }
+.login-card .helper-note { margin-top: 10px; font-size: .72rem; }
+.admin-support-card {
+  margin-top: 13px;
+  padding: 11px 13px;
+  border-radius: 14px;
+}
+.admin-founder-name { margin: 8px 0; font-size: .94rem; }
+.admin-whatsapp-link { min-height: 40px; padding: 8px 10px; }
+@media (max-width: 520px) {
+  .screen-section { padding: 14px 9px; }
+  .login-card { padding: 19px 16px 16px; border-radius: 19px; }
+  .login-brand { margin-bottom: 13px; }
+  .login-brand-logo { width: 54px; height: 54px; }
+  .login-field-row { grid-template-columns: 34px minmax(0, 1fr); gap: 8px; }
+  .login-field-label { width: 34px; height: 42px; }
+  .login-field-row input { min-height: 42px; }
+  .admin-support-card { margin-top: 11px; padding: 10px 11px; }
+}
