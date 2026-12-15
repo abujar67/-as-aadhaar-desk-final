@@ -3871,3 +3871,20 @@ button:active, .btn:active { transform: scale(.985); }
   .weekly-due-head,.weekly-due-row {grid-template-columns:minmax(48px,1.1fr) repeat(3,minmax(0,1fr));gap:2px}
   .weekly-due-row strong,.weekly-due-row span {font-size:.54rem}
 }
+
+
+/* Agent report date range filters */
+.view-date-filter {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: #526174;
+  font-size: 12px;
+  font-weight: 700;
+}
+.view-date-filter input {
+  width: 100%;
+  min-width: 0;
+}
