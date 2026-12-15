@@ -5256,3 +5256,104 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 #tabDashboard .dashboard-total-card{align-self:stretch}
 #tabDashboard .dashboard-total-list .accounting-card:last-child{border-bottom:0}
 #tabDashboard .dashboard-section-title:not(.dashboard-blue-title){display:none}
+
+
+/* Mobile Desk: compact single-screen banking dashboard layout */
+@media (max-width: 760px) {
+  #tabDashboard { display:block!important; }
+  #tabDashboard .dashboard-period-section { margin:0 0 8px!important; }
+  #tabDashboard #dailyAccountingCards.daily-four-boxes {
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:4px!important;
+  }
+  #tabDashboard .daily-info-box {
+    min-width:0!important;
+    padding:5px 4px!important;
+    border-radius:8px!important;
+  }
+  #tabDashboard .daily-info-box h4 {
+    margin:0 0 4px!important;
+    padding:3px 1px!important;
+    font-size:clamp(.55rem,1.8vw,.72rem)!important;
+    line-height:1.1!important;
+  }
+  #tabDashboard .daily-metric-grid {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:3px!important;
+  }
+  #tabDashboard .daily-metric-grid>div {
+    min-width:0!important;
+    padding:3px 1px!important;
+    border-radius:5px!important;
+    text-align:center!important;
+  }
+  #tabDashboard .daily-metric-grid span {
+    font-size:clamp(.46rem,1.55vw,.61rem)!important;
+    line-height:1.05!important;
+  }
+  #tabDashboard .daily-metric-grid strong {
+    display:block!important;
+    font-size:clamp(.58rem,1.9vw,.76rem)!important;
+    line-height:1.15!important;
+    overflow-wrap:anywhere!important;
+  }
+  #tabDashboard .dashboard-chart-grid {
+    grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)!important;
+    gap:5px!important;
+    margin-bottom:5px!important;
+  }
+  #tabDashboard .dashboard-chart-panel {
+    min-height:0!important;
+    padding:6px 5px!important;
+    border-radius:8px!important;
+  }
+  #tabDashboard .dashboard-chart-panel .section-heading {
+    display:block!important;
+    margin:0 0 5px!important;
+  }
+  #tabDashboard .dashboard-chart-panel .section-heading h3 {
+    font-size:clamp(.55rem,1.8vw,.7rem)!important;
+    line-height:1.15!important;
+  }
+  #tabDashboard .dashboard-legend {
+    gap:3px!important;
+    font-size:clamp(.44rem,1.35vw,.55rem)!important;
+  }
+  #tabDashboard .dashboard-trend-chart { height:105px!important; gap:2px!important; padding:5px 1px 0!important; }
+  #tabDashboard .dashboard-trend-bars { height:76px!important; gap:2px!important; }
+  #tabDashboard .dashboard-trend-column small,
+  #tabDashboard .dashboard-trend-column b,
+  #tabDashboard .dashboard-trend-column em { font-size:.48rem!important; }
+  #tabDashboard .dashboard-agent-chart { min-height:105px!important; height:105px!important; gap:2px!important; }
+  #tabDashboard .dashboard-agent-bars { height:78px!important; gap:2px!important; }
+  #tabDashboard .dashboard-agent-column small { font-size:.46rem!important; }
+  #tabDashboard .dashboard-lower-grid {
+    grid-template-columns:minmax(0,1.65fr) minmax(0,.85fr)!important;
+    gap:5px!important;
+    margin-bottom:7px!important;
+  }
+  #tabDashboard .dashboard-table-card,
+  #tabDashboard .dashboard-total-card {
+    min-width:0!important;
+    padding:5px!important;
+    border-radius:8px!important;
+  }
+  #tabDashboard .dashboard-table-card .section-heading h3,
+  #tabDashboard .dashboard-total-card h3 { font-size:.6rem!important; }
+  #tabDashboard .dashboard-data-table { font-size:.48rem!important; }
+  #tabDashboard .dashboard-data-table th,
+  #tabDashboard .dashboard-data-table td { padding:3px 2px!important; }
+  #tabDashboard .dashboard-status { padding:2px 3px!important; font-size:.43rem!important; }
+  #tabDashboard .dashboard-total-list { gap:3px!important; }
+  #tabDashboard .dashboard-total-list .accounting-card { padding:4px!important; gap:2px!important; }
+  #tabDashboard .dashboard-total-list .accounting-label { font-size:.48rem!important; }
+  #tabDashboard .dashboard-total-list strong { font-size:.58rem!important; }
+  #tabDashboard .dashboard-section-title { padding:6px 8px!important; margin-bottom:5px!important; }
+  #tabDashboard .dashboard-section-title span { font-size:.68rem!important; }
+  #tabDashboard .dashboard-section-title small { font-size:.55rem!important; }
+  #tabDashboard .period-toolbar { padding:5px 8px!important; margin-bottom:6px!important; }
+  #tabDashboard .period-toolbar>label { font-size:.58rem!important; }
+  #tabDashboard .period-toolbar select { min-height:28px!important; font-size:.62rem!important; }
+}
