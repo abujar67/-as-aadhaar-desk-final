@@ -315,33 +315,39 @@
           <button type="button" class="subtab-btn active" data-view="total">All Entry</button>
         </div>
 
-        <!-- Total Entry Sub-view -->
-        <div id="viewTotalPanel">
-          <div class="card filter-card">
-            <div class="filter-row">
-              <select id="filterEntryType">
-                <option value="ALL">All Types</option>
-                <option value="agent">Associate Entry</option>
-                <option value="bank">Bank Entry</option>
-                <option value="bgl">BGL Entry</option>
-                <option value="expense">Expenses</option>
-              </select>
-              <input type="date" id="filterEntryDate" />
+        <!-- View: Today's entries and searchable history -->
+        <div id="viewTotalPanel" class="view-records-panel">
+          <div class="card view-filter-card">
+            <div class="view-filter-heading">
+              <h3>Entry Records</h3>
+              <span class="view-today-badge">TODAY'S ENTRIES</span>
             </div>
-            <div class="filter-row">
-              <input type="text" id="filterEntrySearch" placeholder="search customer, associate, staff..." />
-              <button type="button" id="clearViewFiltersBtn" class="btn btn-outline btn-sm">Clear</button>
+            <div class="view-filter-grid">
+              <div class="form-group">
+                <label for="filterEntryDate">Entry Date</label>
+                <input type="date" id="filterEntryDate" />
+              </div>
+              <div class="form-group">
+                <label for="filterEntryType">Entry Type</label>
+                <select id="filterEntryType">
+                  <option value="ALL">All Types</option>
+                  <option value="agent">Associate Entry</option>
+                  <option value="bank">Bank Entry</option>
+                  <option value="bgl">BGL Entry</option>
+                  <option value="expense">Expenses</option>
+                </select>
+              </div>
             </div>
-            
+            <div class="view-search-row">
+              <div class="view-search-input-wrap"><span aria-hidden="true">⌕</span><input type="text" id="filterEntrySearch" placeholder="Search customer, associate or staff name..." /></div>
+              <button type="button" id="clearViewFiltersBtn" class="btn btn-outline btn-sm">Reset</button>
+            </div>
+            <p class="view-filter-hint">Select an earlier date or search a name to find old entries. Tap Edit to update a record.</p>
           </div>
-
-          <div id="totalSummaryCards" class="summary-grid"></div>
-          <div id="totalEntriesContainer" class="entries-list"></div>
+          <div id="totalEntriesContainer" class="entries-list view-entry-list"></div>
         </div>
-
-        <!-- Associate Entry Sub-view -->
         <div id="viewAgentPanel" class="hidden">
-          <div id="agentWiseSummaryContainer class="agent-summary-list"></div>
+          <div id="agentWiseSummaryContainer" class="agent-summary-list"></div>
           <div id="agentWiseEntriesContainer" class="entries-list"></div>
         </div>
       </section>
