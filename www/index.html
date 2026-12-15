@@ -24,11 +24,15 @@
         </div>
       </div>
       <div id="staffProfile" class="staff-profile hidden">
-        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Log out">
+        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Open account menu" aria-haspopup="true" aria-expanded="false">
           <img id="operatorPhoto" class="operator-photo hidden" alt="" />
           <span id="staffAvatarInitials" class="staff-avatar-initials" aria-hidden="true"></span>
         </button>
         <span id="operatorName" class="staff-profile-name"></span>
+        <div id="accountMenu" class="account-menu hidden">
+          <div class="account-menu-user"><strong id="accountMenuName"></strong><small id="accountMenuRole"></small></div>
+          <button id="accountMenuLogout" type="button">Log Out</button>
+        </div>
       </div>
     </header>
 
