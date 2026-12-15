@@ -3497,13 +3497,10 @@ function renderAdminAgentRatesTab() {
               <span class="entry-meta">Total: ${a.totalEntries} | Rej: ${a.rejectedCount} | Valid: ${a.validCount}</span>
             </div>
             <div class="rate-row">
-              <input type="text" value="${escapeHtml(a.name)}" data-agent-name-input="${escapeHtml(a.key)}" />
-              <button type="button" class="btn btn-outline btn-xs" data-save-agent-name="${escapeHtml(a.key)}">Save Name</button>
-            </div>
-            <div class="rate-row">
               <label>Rate (&#8377;):</label>
               <input type="number" min="0" step="0.01" value="${a.rate}" data-rate-input="${escapeHtml(a.key)}" />
-              <button type="button" class="btn btn-primary btn-xs" data-save-rate="${escapeHtml(a.key)}">Save Rate</button>
+              <button type="button" class="btn btn-primary btn-xs" data-save-rate="${escapeHtml(a.key)}">Update Rate</button>
+              ${/test/i.test(a.name) ? '<button type="button" class="btn btn-danger btn-xs" data-delete-test-associate="' + escapeHtml(a.key) + '">Delete Test Associate</button>' : ''}
             </div>
           </div>
         `).join("")
@@ -4199,71 +4196,35 @@ function renderAdminAgentRatesTab() {
         return;
       }
 
-      const renameButton = e.target.closest("[data-save-agent-name]");
-      if (renameButton) {
+      const deleteTestButton = e.target.closest("[data-delete-test-associate]");
+      if (deleteTestButton) {
         if (!adminUnlocked) {
-          showToast("Unlock Admin before renaming an associate.", "error");
+          showToast("Unlock Admin before deleting the test associate.", "error");
           return;
         }
-
-        const oldKey = renameButton.getAttribute("data-save-agent-name");
-        const nameInput = Array.from(document.querySelectorAll("[data-agent-name-input]"))
-          .find((item) => item.dataset.agentNameInput === oldKey);
-
-        const newName = String(nameInput ? nameInput.value : "").trim();
-
-        if (!newName) {
-          showToast("Please enter Associate Name.", "error");
-          return;
-        }
-
+        const key = deleteTestButton.getAttribute("data-delete-test-associate");
         const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-        const oldAgent = agents[oldKey];
-
-        if (!oldAgent) {
-          showToast("Associate not found.", "error");
+        const agent = agents[key];
+        if (!agent || !/test/i.test(String(agent.name || ""))) {
+          showToast("Only the test associate can be deleted.", "error");
           return;
         }
-
-        const newKey = normalizeKey(newName);
-        const duplicate = Object.keys(agents).some(
-          (key) => key !== oldKey && agents[key] &&
-            normalizeKey(agents[key].name) === newKey
-        );
-
-        if (duplicate) {
-          showToast("This Associate name already exists.", "error");
-          return;
-        }
-
-        // Update the display name in every historical record, even when only
-        // capitalization/spelling changes and the normalized key stays the same.
+        if (!window.confirm('Delete test associate "' + agent.name + '" and its test entries and payments? This cannot be undone.')) return;
         const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-        entries.forEach((entry) => {
-          if (entry.type === "agent" && normalizeKey(entry.agentName) === oldKey) {
-            entry.agentName = newName;
-          }
-        });
-        writeJSON(STORAGE_KEYS.ENTRIES, entries);
-
+        writeJSON(STORAGE_KEYS.ENTRIES, entries.filter((entry) =>
+          !(entry && entry.type === "agent" && normalizeKey(entry.agentName) === key)
+        ));
         const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-        payments.forEach((payment) => {
-          if (normalizeKey(payment.agentKey || payment.agentName) === oldKey) {
-            payment.agentKey = newKey;
-            payment.agentName = newName;
-          }
-        });
-        writeJSON(STORAGE_KEYS.PAYMENTS, payments);
-
-        agents[newKey] = { ...oldAgent, name: newName };
-        if (newKey !== oldKey) delete agents[oldKey];
-
+        writeJSON(STORAGE_KEYS.PAYMENTS, payments.filter((payment) =>
+          normalizeKey(payment && (payment.agentKey || payment.agentName)) !== key
+        ));
+        delete agents[key];
         writeJSON(STORAGE_KEYS.AGENTS, agents);
         populateAgentDatalist();
         queueCloudAutoSync(300);
         renderAdminAgentRatesTab();
-        showToast("Associate name updated. History and payments retained; cloud sync queued.");
         refreshAllViews();
+        showToast("Test associate and its test records deleted.");
         return;
       }
 
