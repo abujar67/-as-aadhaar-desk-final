@@ -407,66 +407,89 @@ function ensureAgentRegistered(agentName) {
     yearSelect.value = String(currentYear);
   }
 
+
   function renderDashboard() {
     const today = todayDateKey();
     const todayRecords = accountingRecords(today, today);
     const allStats = getAgentStatsMap();
     const month = Number(document.getElementById("dashboardMonth").value);
     const year = Number(document.getElementById("dashboardYear").value);
-    const selectedRange = monthRange(year, month);
-    const monthRecords = accountingRecords(selectedRange.start, selectedRange.end);
+    const range = monthRange(year, month);
+    const monthRecords = accountingRecords(range.start, range.end);
     const monthName = new Date(year, month, 1).toLocaleString("en-IN", { month: "long" });
-
-    const salaryStats = getStaffSalaryStats();
     const entries = todayRecords.entries;
+    const salaries = getStaffSalaryStats();
     document.getElementById("dailyAccountingCards").innerHTML = [
-      renderAccountingCard("Today's agent entries", entries.filter((entry) => entry.type === "agent").length),
-      renderAccountingCard("Today's bank entries", entries.filter((entry) => entry.type === "bank").length),
-      renderAccountingCard("Today's BGL entries", entries.filter((entry) => entry.type === "bgl").length),
-      renderAccountingCard("Today's valid agent entries", entries.filter((entry) => entry.type === "agent" && entry.status !== "Rejected").length),
-      renderAccountingCard("Today's rejected agent entries", entries.filter((entry) => entry.type === "agent" && entry.status === "Rejected").length),
-      renderAccountingCard("Total agent due", formatMoney(getCurrentDueTotal(allStats)), "Current portfolio balance"),
-      renderAccountingCard("Total staff salary due", formatMoney(salaryStats.reduce((sum, item) => sum + Math.max(0, item.due), 0)), "Daily rate × worked days")
+      renderAccountingCard("Agent Entries", entries.filter(e => e.type === "agent").length),
+      renderAccountingCard("Bank Entries", entries.filter(e => e.type === "bank").length),
+      renderAccountingCard("BGL Entries", entries.filter(e => e.type === "bgl").length),
+      renderAccountingCard("Agent Due", formatMoney(getCurrentDueTotal(allStats))),
+      renderAccountingCard("Staff Salary Due", formatMoney(salaries.reduce((s,x) => s + Math.max(0,x.due),0)))
     ].join("");
+
+    const monday = new Date();
+    monday.setHours(0,0,0,0);
+    monday.setDate(monday.getDate() - ((monday.getDay()+6)%7));
+    const weekStart = dateKeyForDate(monday);
+    const sunday = new Date(monday);
+    sunday.setDate(sunday.getDate()+6);
+    const weekEnd = dateKeyForDate(sunday);
+    const week = accountingRecords(weekStart, weekEnd);
+    const agentRows = new Map();
+    week.entries.forEach(entry => {
+      if (entry.type !== "agent" || entry.status === "Rejected") return;
+      const key = normalizeKey(entry.agentName);
+      const stat = allStats[key];
+      if (!stat) return;
+      const row = agentRows.get(key) || {name:stat.name || entry.agentName, amount:0, paid:0};
+      row.amount += stat.rate;
+      agentRows.set(key,row);
+    });
+    week.payments.forEach(payment => {
+      const key = payment.agentKey || normalizeKey(payment.agentName);
+      const row = agentRows.get(key);
+      if (row) row.paid += Number(payment.amount) || 0;
+    });
+    const dues = Array.from(agentRows.values()).map(row => ({name:row.name,due:Math.max(0,row.amount-row.paid)}))
+      .filter(row => row.due > 0).sort((x,y) => y.due-x.due);
+    document.getElementById("weeklyAccountingSummary").innerHTML = [
+      renderAccountingCard("Total Amount",formatMoney(week.amount)),
+      renderAccountingCard("Collected Amount",formatMoney(week.paid)),
+      renderAccountingCard("Due Amount",formatMoney(Math.max(0,week.amount-week.paid)))
+    ].join("");
+    document.getElementById("weeklyDueCount").textContent = String(dues.length);
+    document.getElementById("weeklyDueAgents").innerHTML = dues.length
+      ? dues.map(row => '<div class="weekly-due-row"><strong>'+escapeHtml(row.name)+'</strong><span>'+formatMoney(row.due)+'</span></div>').join("")
+      : '<div class="weekly-due-empty">No agent due this week.</div>';
+
+    const days = Array.from({length:7},(_,i) => {
+      const date = new Date(monday); date.setDate(monday.getDate()+i);
+      const key = dateKeyForDate(date);
+      return {key:key,label:date.toLocaleString("en-IN",{weekday:"short"}),...accountingRecords(key,key)};
+    });
+    const maxAmount = Math.max(1,...days.map(d=>d.amount),...days.map(d=>d.paid));
+    const maxDue = Math.max(1,...days.map(d=>Math.max(0,d.amount-d.paid)));
+    const bars = days.map(day => '<div class="weekly-chart-day" title="'+escapeHtml(day.key)+' · Total '+formatMoney(day.amount)+' · Collected '+formatMoney(day.paid)+'"><div class="weekly-bar-pair"><i class="weekly-bar weekly-total" style="height:'+Math.max(3,day.amount/maxAmount*100)+'%"></i><i class="weekly-bar weekly-collected" style="height:'+Math.max(3,day.paid/maxAmount*100)+'%"></i></div><small>'+escapeHtml(day.label)+'</small></div>').join("");
+    const pts = days.map((day,i) => ({x:45+i*90,y:142-Math.max(0,day.amount-day.paid)/maxDue*105}));
+    const poly = pts.map(p=>p.x+","+p.y).join(" ");
+    const dots = pts.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#ef4444" stroke="white" stroke-width="2"/>').join("");
+    document.getElementById("weeklyPerformanceChart").innerHTML = '<div class="weekly-chart-bars">'+bars+'</div><svg class="weekly-due-line" viewBox="0 0 636 165" preserveAspectRatio="none"><polyline points="'+poly+'" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'</svg>';
 
     document.getElementById("monthlyAccountingCards").innerHTML = [
-      renderAccountingCard(`${monthName} entries`, monthRecords.entries.length, String(year)),
-      renderAccountingCard(`${monthName} total amount`, formatMoney(monthRecords.amount)),
-      renderAccountingCard(`${monthName} payments`, formatMoney(monthRecords.paid)),
-      renderAccountingCard(`${monthName} net balance`, formatMoney(monthRecords.amount - monthRecords.paid), "Work amount less payments recorded"),
-      renderAccountingCard("Current outstanding due", formatMoney(getCurrentDueTotal(allStats)))
+      renderAccountingCard(monthName+" Entries",monthRecords.entries.length,String(year)),
+      renderAccountingCard(monthName+" Total Amount",formatMoney(monthRecords.amount)),
+      renderAccountingCard(monthName+" Collected",formatMoney(monthRecords.paid)),
+      renderAccountingCard(monthName+" Net Balance",formatMoney(monthRecords.amount-monthRecords.paid)),
+      renderAccountingCard("Current Agent Due",formatMoney(getCurrentDueTotal(allStats)))
     ].join("");
-
-    const chart = document.getElementById("dailyActivityChart");
-    const days = Array.from({ length: 7 }, (_, index) => {
-      const date = new Date();
-      date.setDate(date.getDate() - (6 - index));
-      const key = dateKeyForDate(date);
-      return { key, label: date.toLocaleString("en-IN", { weekday: "short" }), ...accountingRecords(key, key) };
-    });
-    const max = Math.max(1, ...days.map((day) => day.amount), ...days.map((day) => day.paid));
-    chart.innerHTML = days.map((day) => `
-      <div class="chart-day" title="${escapeHtml(day.key)} · Work ${formatMoney(day.amount)} · Paid ${formatMoney(day.paid)}">
-        <div class="chart-bars">
-          <span class="chart-bar chart-work" style="height:${Math.max(3, day.amount / max * 100)}%"></span>
-          <span class="chart-bar chart-paid" style="height:${Math.max(3, day.paid / max * 100)}%"></span>
-        </div>
-        <span>${escapeHtml(day.label)}</span>
-      </div>
-    `).join("") + `<div class="chart-legend"><span><i class="legend-work"></i> Work amount</span><span><i class="legend-paid"></i> Payments recorded</span></div>`;
-
-    const previousDate = new Date(year, month - 1, 1);
-    const previousRange = monthRange(previousDate.getFullYear(), previousDate.getMonth());
-    const previousRecords = accountingRecords(previousRange.start, previousRange.end);
-    const comparisonRows = [
-      ["Work amount", monthRecords.amount, previousRecords.amount],
-      ["Payments", monthRecords.paid, previousRecords.paid],
-      ["Entries", monthRecords.entries.length, previousRecords.entries.length]
-    ];
-    document.getElementById("monthlyComparison").innerHTML = comparisonRows.map(([label, current, previous]) => {
-      const scale = Math.max(1, current, previous);
-      return `<div class="comparison-row"><span>${label}</span><div class="comparison-bars"><span class="comparison-current" style="width:${current / scale * 100}%"></span><span class="comparison-previous" style="width:${previous / scale * 100}%"></span></div><strong>${typeof current === "number" && label === "Entries" ? current : formatMoney(current)}</strong><small>Prev: ${label === "Entries" ? previous : formatMoney(previous)}</small></div>`;
-    }).join("") + `<div class="chart-legend"><span><i class="legend-current"></i>${escapeHtml(monthName)} ${year}</span><span><i class="legend-previous"></i>${previousDate.toLocaleString("en-IN", { month: "short", year: "numeric" })}</span></div>`;
+    const previousDate = new Date(year,month-1,1);
+    const previousRange = monthRange(previousDate.getFullYear(),previousDate.getMonth());
+    const previous = accountingRecords(previousRange.start,previousRange.end);
+    const rows = [["Total amount",monthRecords.amount,previous.amount],["Collected",monthRecords.paid,previous.paid],["Entries",monthRecords.entries.length,previous.entries.length]];
+    document.getElementById("monthlyComparison").innerHTML = rows.map(([label,current,prior]) => {
+      const scale=Math.max(1,current,prior);
+      return '<div class="comparison-row"><span>'+label+'</span><div class="comparison-bars"><span class="comparison-current" style="width:'+current/scale*100+'%"></span><span class="comparison-previous" style="width:'+prior/scale*100+'%"></span></div><strong>'+(label==="Entries"?current:formatMoney(current))+'</strong><small>Prev: '+(label==="Entries"?prior:formatMoney(prior))+'</small></div>';
+    }).join("")+'<div class="chart-legend"><span><i class="legend-current"></i>'+escapeHtml(monthName)+' '+year+'</span><span><i class="legend-previous"></i>'+previousDate.toLocaleString("en-IN",{month:"short",year:"numeric"})+'</span></div>';
   }
 
   // ---------- Session & Auth ----------
