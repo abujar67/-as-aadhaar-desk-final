@@ -573,6 +573,11 @@
 <button type="button" class="admin-control-card admin-tab-btn" data-admintab="sync"><span class="admin-control-icon sync-icon">⇄</span><strong>Cloud Sync</strong><small>Cloud connection & sync status</small><span class="admin-card-arrow">›</span></button></div></div>
 <div class="admin-section-top hidden" id="adminSectionTop"><button type="button" id="adminBackHome" class="admin-back-btn">‹ Admin Home</button><span id="adminSectionTitle">Staff Management</span></div><!-- Admin Tab 1: Staff Management -->
       <div id="adminTabStaff" class="admin-tab-content">
+        <div class="staff-management-switch" role="tablist" aria-label="Staff options">
+          <button type="button" id="staffAddTabBtn" class="staff-management-tab active" aria-selected="true">＋ Add Staff</button>
+          <button type="button" id="staffManageTabBtn" class="staff-management-tab" aria-selected="false">♙ Manage Staff</button>
+        </div>
+        <div id="staffAddPanel" class="staff-management-panel">
         <form id="adminStaffForm" class="admin-form-box">
           <h4 id="staffFormHeading">Add New Staff</h4>
           <input type="hidden" id="editStaffOriginalId" value="" />
@@ -626,8 +631,11 @@
           </div>
         </form>
 
-        <h4 class="section-subtitle">Manage Staff Members</h4>
-        <div id="adminStaffList" class="admin-list"></div>
+        </div>
+        <div id="staffManagePanel" class="staff-management-panel hidden">
+          <h4 class="section-subtitle">Manage Staff Members</h4>
+          <div id="adminStaffList" class="admin-list"></div>
+        </div>
       </div>
 
       <div id="adminTabSalary" class="admin-tab-content hidden">
