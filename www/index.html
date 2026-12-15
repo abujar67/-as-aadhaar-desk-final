@@ -760,11 +760,19 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261215-paymentauto1"></script>
+  <script src="script.js?v=20261215-autoupdate2"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js').catch(() => {});
+navigator.serviceWorker.register('./sw.js?v=20261215-autoupdate2', { updateViaCache: 'none' })
+  .then((registration) => registration.update().catch(() => {}))
+  .catch(() => {});
+let asRefreshingForWorker = false;
+navigator.serviceWorker.addEventListener('controllerchange', () => {
+  if (asRefreshingForWorker) return;
+  asRefreshingForWorker = true;
+  window.location.reload();
+});
 });
 }
 </script>
