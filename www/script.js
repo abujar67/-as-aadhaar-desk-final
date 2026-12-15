@@ -3108,13 +3108,32 @@ function renderAdminAgentRatesTab() {
         }
 
         if (newKey !== oldKey) {
-          showToast("Name changes need a history and payment update. We will do that safely next.", "error");
-          return;
+          // Keep historical entries and payments linked when an agent is renamed.
+          const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+          entries.forEach((entry) => {
+            if (entry.type === "agent" && normalizeKey(entry.agentName) === oldKey) {
+              entry.agentName = newName;
+            }
+          });
+          writeJSON(STORAGE_KEYS.ENTRIES, entries);
+
+          const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+          payments.forEach((payment) => {
+            if (normalizeKey(payment.agentKey || payment.agentName) === oldKey) {
+              payment.agentKey = newKey;
+              payment.agentName = newName;
+            }
+          });
+          writeJSON(STORAGE_KEYS.PAYMENTS, payments);
+
+          agents[newKey] = { ...oldAgent, name: newName };
+          delete agents[oldKey];
+        } else {
+          oldAgent.name = newName;
         }
 
-        oldAgent.name = newName;
         writeJSON(STORAGE_KEYS.AGENTS, agents);
-        showToast("Agent name updated.");
+        showToast("Agent name updated. History and payments retained.");
         refreshAllViews();
         return;
       }
