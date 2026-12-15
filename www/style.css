@@ -5593,3 +5593,13 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 .login-card .admin-whatsapp-link::after{content:"WhatsApp ↗";margin-left:3px;font-size:.65rem;font-weight:700;opacity:.9}
 .login-card .admin-whatsapp-link:hover{background:#087342}
 @media(max-width:520px){.login-card .admin-support-card{margin-top:10px;padding:9px 11px}.login-card .admin-founder-name{margin:6px 0 8px;font-size:.88rem}.login-card .admin-whatsapp-link{min-height:35px;font-size:.78rem}.login-card .admin-whatsapp-link::after{font-size:.6rem}}
+
+/* Center compact login support card and make WhatsApp unmistakable */
+.login-card .admin-support-card{text-align:center}
+.login-card .admin-support-title{justify-content:center}
+.login-card .admin-founder-name{justify-content:center;text-align:center}
+.login-card .admin-whatsapp-link{width:100%;box-sizing:border-box;justify-content:center;background:#087b45;border:2px solid #056638;color:#fff;font-weight:900;box-shadow:0 4px 10px rgba(0,105,55,.25);text-shadow:0 1px 1px rgba(0,0,0,.15)}
+.login-card .admin-whatsapp-link::after{content:"WHATSAPP";margin-left:5px;font-size:.7rem;font-weight:900;letter-spacing:.04em;color:#fff;opacity:1}
+.login-card .admin-whatsapp-link svg{width:21px;height:21px;stroke:#fff}
+.login-card .admin-whatsapp-link span{font-size:.9rem;font-weight:900;color:#fff}
+.login-card .admin-whatsapp-link:hover{background:#066638}
