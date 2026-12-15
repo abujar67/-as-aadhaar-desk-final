@@ -5603,3 +5603,10 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 .login-card .admin-whatsapp-link svg{width:21px;height:21px;stroke:#fff}
 .login-card .admin-whatsapp-link span{font-size:.9rem;font-weight:900;color:#fff}
 .login-card .admin-whatsapp-link:hover{background:#066638}
+
+/* Final alignment and high-contrast WhatsApp override */
+.login-card .admin-support-card .admin-founder-name{display:flex!important;width:100%;justify-content:center!important;align-items:center!important;text-align:center!important;margin-left:auto!important;margin-right:auto!important}
+.login-card .admin-support-card .admin-whatsapp-link{display:flex!important;width:100%!important;min-height:44px!important;justify-content:center!important;align-items:center!important;gap:10px!important;background:#006b36!important;background-image:none!important;border:2px solid #004d27!important;border-radius:11px!important;color:#fff!important;opacity:1!important;filter:none!important;box-shadow:0 4px 0 #004d27,0 5px 12px rgba(0,70,35,.22)!important}
+.login-card .admin-support-card .admin-whatsapp-link span{color:#fff!important;font-size:15px!important;font-weight:900!important;opacity:1!important}
+.login-card .admin-support-card .admin-whatsapp-link::after{content:"WHATSAPP"!important;color:#fff!important;font-size:12px!important;font-weight:900!important;opacity:1!important}
+.login-card .admin-support-card .admin-whatsapp-link svg{stroke:#fff!important;opacity:1!important;width:22px!important;height:22px!important}
