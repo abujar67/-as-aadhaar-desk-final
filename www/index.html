@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261215-login3" />
+  <link rel="stylesheet" href="style.css?v=20261215-expensedate1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -253,6 +253,7 @@
         <form id="formExpenseEntry" class="card entry-form hidden">
           <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
           <h3 class="form-title">Daily Expenses</h3>
+          <div class="form-group expense-date-group"><label for="expenseEntryDate">Expense Date</label><input type="date" id="expenseEntryDate" required /></div>
           <p class="expense-form-hint">Enter the amount for each category. Leave unused categories at zero.</p>
           <div class="expense-amount-row">
             <label for="expenseWelfare">Welfare</label>
@@ -731,7 +732,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261215-entry5"></script>
+  <script src="script.js?v=20261215-expensedate1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
