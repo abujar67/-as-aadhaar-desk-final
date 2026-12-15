@@ -109,7 +109,7 @@
           <div>
             <span class="eyebrow">AS INFOTECH · VERSION 2</span>
             <h2>Accounting dashboard</h2>
-            <p>Daily activity and your live agent balance position.</p>
+            <p>Daily activity and your live associate balance position.</p>
           </div>
         </div>
         <div class="card period-toolbar">
@@ -120,7 +120,7 @@
           </div>
         </div>
         <section class="dashboard-period-section"><div class="dashboard-section-title"><span>01 · DAILY</span><small>Today overview</small></div><div id="dailyAccountingCards" class="accounting-cards daily-four-boxes"></div></section>
-        <section class="dashboard-period-section"><div class="dashboard-section-title"><span>02 · WEEKLY</span><small>Monday – Sunday</small></div><div class="card chart-card"><div class="section-heading"><div><h3>Weekly Performance</h3><p>Total, collected and due trend</p></div></div><div id="weeklyAccountingSummary" class="weekly-summary"></div><div id="weeklyPerformanceChart" class="weekly-performance-chart"></div><div class="weekly-chart-legend"><span><i class="legend-total"></i>Total Amount</span><span><i class="legend-collected"></i>Collected</span><span><i class="legend-due"></i>Due</span></div></div><div class="card"><div class="section-heading"><div><h3>Agent Due List</h3><p>Weekly outstanding amount</p></div><span id="weeklyDueCount" class="due-list-count">0</span></div><div id="weeklyDueAgents" class="weekly-due-list"></div></div></section>
+        <section class="dashboard-period-section"><div class="dashboard-section-title"><span>02 · WEEKLY</span><small>Monday – Sunday</small></div><div class="card chart-card"><div class="section-heading"><div><h3>Weekly Performance</h3><p>Total, collected and due trend</p></div></div><div id="weeklyAccountingSummary" class="weekly-summary"></div><div id="weeklyPerformanceChart" class="weekly-performance-chart"></div><div class="weekly-chart-legend"><span><i class="legend-total"></i>Total Amount</span><span><i class="legend-collected"></i>Collected</span><span><i class="legend-due"></i>Due</span></div></div><div class="card"><div class="section-heading"><div><h3>Associate Due List</h3><p>Weekly outstanding amount</p></div><span id="weeklyDueCount" class="due-list-count">0</span></div><div id="weeklyDueAgents" class="weekly-due-list"></div></div></section>
         <section class="dashboard-period-section"><div class="dashboard-section-title"><span>03 · MONTHLY</span><small>Selected month overview</small></div><div id="monthlyAccountingCards" class="accounting-cards"></div><div class="card chart-card"><div class="section-heading"><div><h3>Monthly comparison</h3><p>Selected period compared with previous month</p></div></div><div id="monthlyComparison" class="comparison-chart"></div></div></section>
       </section>
 
@@ -136,7 +136,7 @@
           <div class="entry-type-grid">
             <button type="button" class="entry-type-card" data-entry-type="agent">
               <span class="entry-type-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m3-3h-6"/></svg></span>
-              <span class="entry-type-name">Agent Entry</span><span class="entry-type-note">Record agent work</span><span class="entry-type-arrow">›</span>
+              <span class="entry-type-name">Associate Entry</span><span class="entry-type-note">Record associate work</span><span class="entry-type-arrow">›</span>
             </button>
             <button type="button" class="entry-type-card" data-entry-type="bank">
               <span class="entry-type-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18M2 10h20"/></svg></span>
@@ -153,10 +153,10 @@
           </div>
         </div>
 
-        <!-- Mode 1: Agent Entry -->
+        <!-- Mode 1: Associate Entry -->
         <form id="formAgentEntry" class="card entry-form hidden">
           <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
-          <h3 class="form-title">Agent Work Entry</h3>
+          <h3 class="form-title">Associate Work Entry</h3>
           <div class="form-group">
             <label for="agentCustomerName">Customer Name *</label>
             <input type="text" id="agentCustomerName" placeholder="Enter customer full name" required />
@@ -173,11 +173,11 @@
             </div>
           </div>
           <div class="form-group">
-  <label for="agentNameInput">Agent Name *</label>
+  <label for="agentNameInput">Associate Name *</label>
   <input
     type="text"
     id="agentNameInput"
-    placeholder="Type first letter to search Agent"
+    placeholder="Type first letter to search Associate"
     autocomplete="off"
     required
   />
@@ -190,7 +190,7 @@
               <button type="button" class="status-btn" data-status="Rejected">Rejected</button>
             </div>
           </div>
-          <button type="submit" id="submitAgentEntryBtn" class="btn btn-primary btn-block">Submit Agent Entry</button>
+          <button type="submit" id="submitAgentEntryBtn" class="btn btn-primary btn-block">Submit Associate Entry</button>
         </form>
 
         <!-- Mode 2: Bank Entry -->
@@ -270,7 +270,7 @@
           <div>
             <span class="eyebrow">RECORDS &amp; INSIGHTS</span>
             <h2>View records</h2>
-            <p>Find entries, review agent activity, and export reports.</p>
+            <p>Find entries, review associate activity, and export reports.</p>
           </div>
           <span class="heading-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm9 0h2v2h-2v-2Zm4-2h3v2h-3v-2Zm-4 5h2v3h-2v-3Zm4 0h3v3h-3v-3Z"/></svg>
@@ -278,7 +278,7 @@
         </div>
         <div class="subtab-switcher">
           <button type="button" class="subtab-btn active" data-view="total">All Entry</button>
-          <button type="button" class="subtab-btn" data-view="agent">Agent Entry</button>
+          <button type="button" class="subtab-btn" data-view="agent">Associate Entry</button>
         </div>
 
         <!-- Total Entry Sub-view -->
@@ -287,7 +287,7 @@
             <div class="filter-row">
               <select id="filterEntryType">
                 <option value="ALL">All Types</option>
-                <option value="agent">Agent Entry</option>
+                <option value="agent">Associate Entry</option>
                 <option value="bank">Bank Entry</option>
                 <option value="bgl">BGL Entry</option>
                 <option value="expense">Expenses</option>
@@ -295,7 +295,7 @@
               <input type="date" id="filterEntryDate" />
             </div>
             <div class="filter-row">
-              <input type="text" id="filterEntrySearch" placeholder="Search customer, agent, staff..." />
+              <input type="text" id="filterEntrySearch" placeholder="search customer, associate, staff..." />
               <button type="button" id="clearViewFiltersBtn" class="btn btn-outline btn-sm">Clear</button>
             </div>
             <div class="report-actions">
@@ -308,12 +308,12 @@
           <div id="totalEntriesContainer" class="entries-list"></div>
         </div>
 
-        <!-- Agent Entry Sub-view -->
+        <!-- Associate Entry Sub-view -->
         <div id="viewAgentPanel" class="hidden">
           <div class="card filter-card">
             <div class="filter-row">
               <select id="viewAgentFilter">
-                <option value="ALL">All Agents</option>
+                <option value="ALL">All Associates</option>
               </select>
             </div>
             <div class="filter-row">
@@ -336,7 +336,7 @@
         <div class="page-heading">
           <div>
             <span class="eyebrow">PAYMENTS &amp; BALANCES</span>
-            <h2>Agent payments</h2>
+            <h2>Associate payments</h2>
             <p>Record payments and keep a clear view of balances due.</p>
           </div>
           <span class="heading-mark" aria-hidden="true">
@@ -347,16 +347,16 @@
           <h3 class="form-title">Record Payment Made / Received</h3>
           <form id="paymentForm">
             <div class="form-group">
-              <label for="payAgentSelect">Select Agent *</label>
+              <label for="payAgentSelect">Select Associate *</label>
               <select id="payAgentSelect" required>
-                <option value="">-- Select Agent --</option>
+                <option value="">-- Select Associate --</option>
               </select>
             </div>
             <div id="payAgentSnapshot" class="snapshot-box hidden"></div>
             <div class="form-group">
               <label for="payAmount">Payment Amount (&#8377;) *</label>
               <input type="number" id="payAmount" min="1" step="0.01" placeholder="Enter payment amount" required />
-              <span class="hint">Record a payment toward this agent's balance; the remaining due updates immediately.</span>
+              <span class="hint">Record a payment toward this associate's balance; the remaining due updates immediately.</span>
             </div>
             <div class="form-group">
               <label for="payNote">Note (Optional)</label>
@@ -367,7 +367,7 @@
         </div>
 
         <div class="card">
-          <h3 class="form-title">Agent Due Summary</h3>
+          <h3 class="form-title">Associate Due Summary</h3>
           <div id="paymentAgentsSummary" class="due-summary-list"></div>
         </div>
 
@@ -425,11 +425,11 @@
           <div class="card filter-card">
             <div class="filter-row">
               <select id="ledgerTypeSelect" aria-label="Ledger type">
-                <option value="agent">Agent</option>
+                <option value="agent">Associate</option>
                 <option value="staff">Staff salary</option>
               </select>
-              <input id="ledgerAgentSearch" type="text" placeholder="Search agent name..." />
-              <select id="ledgerAgentSelect" aria-label="Select agent"><option value="">Select an agent</option></select>
+              <input id="ledgerAgentSearch" type="text" placeholder="Search associate name..." />
+              <select id="ledgerAgentSelect" aria-label="Select agent"><option value="">Select an associate</option></select>
               <select id="ledgerStaffSelect" class="hidden" aria-label="Select staff member"><option value="">Select staff</option></select>
             </div>
             <div class="report-actions">
@@ -451,7 +451,7 @@
             <div class="filter-row">
               <select id="reportGroupBy" aria-label="Group report by">
                 <option value="daily">Daily</option><option value="monthly">Monthly</option>
-                <option value="agent">Agent-wise</option><option value="bankBranch">Bank &amp; branch-wise</option>
+                <option value="agent">Associate-wise</option><option value="bankBranch">Bank &amp; branch-wise</option>
               </select>
               <button type="button" id="clearReportDatesBtn" class="btn btn-outline btn-sm">Clear dates</button>
             </div>
@@ -471,20 +471,20 @@
       </div>
     </section>
 
-    <!-- Agent due management -->
+    <!-- Associate due management -->
     <section id="tabDue" class="tab-panel hidden">
       <div class="page-heading">
         <div>
           <span class="eyebrow">DUE MANAGEMENT</span>
-          <h2>Agent balances</h2>
+          <h2>Associate balances</h2>
           <p>Review outstanding work, fully paid accounts, and payment history.</p>
         </div>
       </div>
       <div id="dueTotals" class="accounting-cards"></div>
       <div class="card filter-card">
         <div class="filter-row">
-          <input id="dueAgentSearch" type="text" placeholder="Search agent name..." />
-          <select id="dueStatusFilter" aria-label="Filter agent balances">
+          <input id="dueAgentSearch" type="text" placeholder="Search associate name..." />
+          <select id="dueStatusFilter" aria-label="Filter associate balances">
             <option value="unpaid">Outstanding</option>
             <option value="paid">Fully paid</option>
             <option value="all">All accounts</option>
@@ -494,7 +494,7 @@
       <div id="dueAgentList" class="entries-list"></div>
       <div class="card">
         <h3 class="form-title">Bank &amp; branch work summary</h3>
-        <p class="hint">Work amounts are grouped by the bank and branch recorded with each entry. Agent payments remain on the agent account ledger.</p>
+        <p class="hint">Work amounts are grouped by the bank and branch recorded with each entry. Associate payments remain on the associate account ledger.</p>
         <div id="bankBranchDueList" class="entries-list"></div>
       </div>
     </section>
@@ -573,7 +573,7 @@
       </div>
       <div class="admin-control-home" id="adminControlHome"><div class="admin-welcome"><span class="admin-eyebrow">AS INFOTECH · CONTROL CENTER</span><h4>Admin Dashboard</h4><p>Manage your Aadhaar Desk from one place</p></div><div class="admin-control-grid">
 <button type="button" class="admin-control-card admin-tab-btn active" data-admintab="staff"><span class="admin-control-icon">♙</span><strong>Staff Management</strong><small>Add staff, edit profile, bank & status</small><span class="admin-card-arrow">›</span></button>
-<button type="button" class="admin-control-card admin-tab-btn" data-admintab="rates"><span class="admin-control-icon agent-icon">♧</span><strong>Agent Management</strong><small>Manage agents and per-entry rates</small><span class="admin-card-arrow">›</span></button>
+<button type="button" class="admin-control-card admin-tab-btn" data-admintab="rates"><span class="admin-control-icon agent-icon">♧</span><strong>Associate Management</strong><small>Manage agents and per-entry rates</small><span class="admin-card-arrow">›</span></button>
 <button type="button" class="admin-control-card admin-tab-btn" data-admintab="salary"><span class="admin-control-icon salary-icon">₹</span><strong>Staff Salary</strong><small>Daily rate, salary payments & due</small><span class="admin-card-arrow">›</span></button>
 <button type="button" class="admin-control-card admin-tab-btn" data-admintab="reports"><span class="admin-control-icon report-icon">▤</span><strong>Reports</strong><small>Bank Amount & weekly/monthly accounts</small><span class="admin-card-arrow">›</span></button>
 <button type="button" class="admin-control-card admin-tab-btn" data-admintab="settings"><span class="admin-control-icon settings-icon">⚙</span><strong>Settings</strong><small>Admin preferences & app controls</small><span class="admin-card-arrow">›</span></button>
@@ -699,12 +699,12 @@
 
 <div id="adminTabReports" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Bank-wise Reports</h4><p class="hint">Weekly and monthly bank accounts, including Bank Amount, BGL Deposit, Expenses, Staff Salary and Net Amount.</p><div class="admin-report-shortcuts"><div><span>Report Period</span><strong>Weekly · Monthly</strong></div><div><span>Amount</span><strong>Bank Amount</strong></div><div><span>Summary</span><strong>Expenses · Salary · Net Amount</strong></div></div><p class="hint">Detailed report calculations need to be connected to existing saved records.</p></div></div>
 <div id="adminTabSettings" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Admin Settings</h4><p class="hint">App preferences and admin controls. Danger Zone is not included.</p><div class="admin-setting-row"><span>Admin PIN protection</span><strong>Enabled</strong></div><div class="admin-setting-row"><span>Staff access</span><strong>Admin managed</strong></div></div></div>
-<div id="adminTabSync" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Cloud Sync</h4><p class="hint">Sync shared Staff, Entries, Agents and Payment data with Google Apps Script.</p><button type="button" id="adminSyncDashboardBtn" class="btn btn-primary btn-block">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note"></div><p class="hint">Automatic sync and retry behavior will be reviewed without risking duplicate or lost records.</p></div></div>
-      <!-- Admin Tab 3: Agent Rates (Admin Only) -->
+<div id="adminTabSync" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Cloud Sync</h4><p class="hint">Sync shared Staff, Entries, Associates and Payment data with Google Apps Script.</p><button type="button" id="adminSyncDashboardBtn" class="btn btn-primary btn-block">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note"></div><p class="hint">Automatic sync and retry behavior will be reviewed without risking duplicate or lost records.</p></div></div>
+      <!-- Admin Tab 3: Associate Rates (Admin Only) -->
       <div id="adminTabRates" class="admin-tab-content hidden">
         <div class="admin-form-box">
-          <h4>Set Agent Per-Piece Rate (Admin Only)</h4>
-          <p class="hint">Agents from Agent Entries appear automatically below. Rejected entries are excluded from payable count.</p>
+          <h4>Set Associate Per-Piece Rate (Admin Only)</h4>
+          <p class="hint">Associates from Associate Entries appear automatically below. Rejected entries are excluded from payable count.</p>
         </div>
         <div id="adminAgentRatesList" class="admin-list"></div>
       </div>
