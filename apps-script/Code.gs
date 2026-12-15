@@ -24,6 +24,7 @@ function doPost(event) {
     try {
       if (action === "login") return jsonOutput_(login_(request));
       if (action === "adminSync") return jsonOutput_(adminSync_(request));
+      if (action === "adminLoad") return jsonOutput_(adminLoad_(request));
 
       const data = loadData_();
       const staff = getSessionStaff_(request.sessionToken, data);
@@ -46,6 +47,13 @@ function doPost(event) {
       message: error && error.message ? error.message : "Request failed."
     });
   }
+}
+
+function adminLoad_(request) {
+  const configuredPin = PropertiesService.getScriptProperties().getProperty(ADMIN_PIN_PROPERTY);
+  if (!configuredPin) throw new Error("Admin cloud access is not configured. Set AS_AADHAAR_DESK_ADMIN_PIN in Script properties.");
+  if (String(request.adminPin || "") !== configuredPin) throw new Error("Admin PIN does not match the server configuration.");
+  return { success: true, data: publicData_(loadData_()) };
 }
 
 function adminSync_(request) {
