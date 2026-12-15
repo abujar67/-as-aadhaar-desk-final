@@ -2930,7 +2930,7 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("saveStaffBtn").textContent = "Add Staff";
     document.getElementById("cancelEditStaffBtn").classList.add("hidden");
     document.getElementById("staffStatusSelect").value = "Active";
-    document.getElementById("staffRoleSelect").value = "OPERATOR";
+    document.getElementById("staffRoleSelect").value = "STAFF";
     document.getElementById("staffSalaryRateInput").required = true;
     document.getElementById("adminStaffError").classList.add("hidden");
   }
@@ -3285,15 +3285,15 @@ function handleAgentEntrySubmit(e) {
     }
 
     const originalId = document.getElementById("editStaffOriginalId").value.trim();
+    const name = document.getElementById("staffNameInput").value.trim();
     const customId = name.replace(/[^a-zA-Z0-9]/g, "") + "67";
     document.getElementById("staffCustomIdInput").value = customId;
-    const name = document.getElementById("staffNameInput").value.trim();
     const mobileNumber = normalizeMobileNumber(document.getElementById("staffMobileNumberInput").value);
     const bankName = document.getElementById("staffBankNameInput").value.trim();
     const branchName = document.getElementById("staffBranchNameInput").value.trim();
     const salaryDailyRate = Number(document.getElementById("staffSalaryRateInput").value || 0);
     const status = document.getElementById("staffStatusSelect").value || "Active";
-    const role = document.getElementById("staffRoleSelect").value || "OPERATOR";
+    const role = "STAFF";
     const photo = document.getElementById("staffPhotoData").value;
 
     if (!customId || !name || !mobileNumber || !bankName || !branchName || !Number.isFinite(salaryDailyRate) || salaryDailyRate < 0) {
@@ -3400,6 +3400,7 @@ function handleAgentEntrySubmit(e) {
 
     resetStaffForm();
     renderAdminStaffList();
+    queueCloudAutoSync(700);
   }
 
   
@@ -3975,7 +3976,7 @@ function renderAdminAgentRatesTab() {
         document.getElementById("staffBranchNameInput").value = s.branchName || s.branch || "";
         document.getElementById("staffSalaryRateInput").value = s.salaryDailyRate ?? ((Number(s.salaryMonthly) || 0) / 30);
         document.getElementById("staffStatusSelect").value = s.status || "Active";
-        document.getElementById("staffRoleSelect").value = String(s.role || "OPERATOR").toUpperCase();
+        document.getElementById("staffRoleSelect").value = "STAFF";
         document.getElementById("staffPhotoInput").value = "";
         document.getElementById("staffPhotoData").value = s.photo || "";
         const preview = document.getElementById("staffPhotoPreview");
@@ -4011,7 +4012,8 @@ function renderAdminAgentRatesTab() {
           updateAuthUI();
           renderAdminStaffList();
           refreshAllViews();
-          showToast(`Staff "${staffToArchive.name}" archived. Historical data is safe.`);
+          queueCloudAutoSync(700);
+          showToast(`Staff "${staffToArchive.name}" deleted from active staff. Past entries and salary history are preserved.`);
         });
       } else if (restoreId) {
         const staffList = readJSON(STORAGE_KEYS.STAFF, []);
@@ -4022,6 +4024,7 @@ function renderAdminAgentRatesTab() {
         writeJSON(STORAGE_KEYS.STAFF, staffList);
         renderAdminStaffList();
         refreshAllViews();
+        queueCloudAutoSync(700);
         showToast(`Staff "${staffList[idx].name}" restored.`);
       }
     });
