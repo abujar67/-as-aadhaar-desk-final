@@ -1963,7 +1963,7 @@ function handleAgentEntrySubmit(e) {
       let cx=x+pad;specs.forEach(sp=>{ctx.fillText(sp.title,cx+5,tableTop+30);cx+=sp.width;});let y=tableTop+headH;
       items.forEach((entry,i)=>{const h=rows[i],bad=String(entry.status||"Executed").toLowerCase()==="rejected";
         ctx.fillStyle=bad?"#fee2e2":"#dcfce7";ctx.fillRect(x,y,colWidth,h);ctx.strokeStyle=bad?"#fca5a5":"#86efac";ctx.strokeRect(x,y,colWidth,h);
-        ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="bold 15px Arial, sans-serif";cx=x+pad;ctx.fillText(String(first+i),cx+5,y+30);cx+=specs[0].width;
+        ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="bold 15px Arial, sans-serif";cx=x+pad;ctx.fillText(String(first+i*2),cx+5,y+30);cx+=specs[0].width;
         measure.font="17px Arial, sans-serif";const a=wrap(entry.customerName||"—",specs[1].width-18),b=wrap((entry.workDetails||[]).join(", ")||"—",specs[2].width-18);
         ctx.font="17px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,cx+5,y+27+n*23));cx+=specs[1].width;b.forEach((v,n)=>ctx.fillText(v,cx+5,y+27+n*23));y+=h+rowGap;});
     };
