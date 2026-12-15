@@ -4751,3 +4751,66 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .app-header .staff-profile-copy { max-width: 72px; }
   .app-header .staff-profile-name { max-width: 72px; }
 }
+
+
+/* Mobile refresh: frosted identity bar, preserving the original app logo */
+@media (max-width: 520px) {
+  .app-header {
+    min-height: 62px;
+    padding: 8px 12px;
+    gap: 10px;
+    border: 0;
+    border-bottom: 1px solid rgba(211, 225, 243, .9);
+    border-radius: 0 0 17px 17px;
+    background: rgba(255, 255, 255, .94);
+    color: #17385f;
+    box-shadow: 0 5px 18px rgba(20, 53, 91, .09);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .app-header::after { display: none; }
+  .app-header .brand-wrap { gap: 9px; }
+  .app-header .brand-logo {
+    width: 40px;
+    height: 40px;
+    border: 1px solid #dbe6f4;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 3px 9px rgba(23, 61, 112, .12);
+  }
+  .app-header .brand-text { gap: 3px; }
+  .app-header .brand-text h1 {
+    color: #17385f;
+    font-size: .86rem;
+    font-weight: 800;
+    letter-spacing: -.015em;
+  }
+  .app-header .brand-text p {
+    max-width: 53vw;
+    color: #6c7f98;
+    font-size: .57rem;
+    font-weight: 750;
+    letter-spacing: .025em;
+    line-height: 1.15;
+  }
+  .app-header .staff-profile { gap: 0; }
+  .app-header .staff-profile-copy { display: none; }
+  .app-header #operatorLogoutAction {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border: 2px solid #dce8f6;
+    border-radius: 50%;
+    background: #edf4fd;
+    box-shadow: 0 2px 8px rgba(23, 61, 112, .08);
+  }
+  .app-header #staffAvatarInitials { color: #174477; font-weight: 800; }
+  .app-header .operator-photo { border-radius: 50%; }
+  .app-header .account-menu { top: calc(100% + 9px); }
+}
+@media (max-width: 360px) {
+  .app-header { padding-left: 9px; padding-right: 9px; }
+  .app-header .brand-logo { width: 37px; height: 37px; }
+  .app-header .brand-text h1 { font-size: .8rem; }
+  .app-header .brand-text p { max-width: 50vw; font-size: .53rem; }
+}
