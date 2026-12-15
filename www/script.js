@@ -94,6 +94,7 @@
         adminPin: credentials.adminPin,
         data,
         mobileNumber: credentials.mobileNumber,
+        staffId: credentials.staffId,
         pin: credentials.pin,
         role: credentials.role
       })
