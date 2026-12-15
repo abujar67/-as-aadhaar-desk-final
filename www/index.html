@@ -119,20 +119,9 @@
             <select id="dashboardYear" aria-label="Dashboard year"></select>
           </div>
         </div>
-        <div id="dailyAccountingCards" class="accounting-cards"></div>
-        <div id="monthlyAccountingCards" class="accounting-cards"></div>
-        <div class="card chart-card">
-          <div class="section-heading">
-            <div><h3>Last 7 days</h3><p>Work amount and payments recorded</p></div>
-          </div>
-          <div id="dailyActivityChart" class="activity-chart" aria-label="Daily activity chart"></div>
-        </div>
-        <div class="card chart-card">
-          <div class="section-heading">
-            <div><h3>Monthly comparison</h3><p>Selected period compared with the previous month</p></div>
-          </div>
-          <div id="monthlyComparison" class="comparison-chart"></div>
-        </div>
+        <section class="dashboard-period-section"><div class="dashboard-section-title"><span>01 · DAILY</span><small>Today overview</small></div><div id="dailyAccountingCards" class="accounting-cards"></div></section>
+        <section class="dashboard-period-section"><div class="dashboard-section-title"><span>02 · WEEKLY</span><small>Monday – Sunday</small></div><div class="card chart-card"><div class="section-heading"><div><h3>Weekly Performance</h3><p>Total, collected and due trend</p></div></div><div id="weeklyAccountingSummary" class="weekly-summary"></div><div id="weeklyPerformanceChart" class="weekly-performance-chart"></div><div class="weekly-chart-legend"><span><i class="legend-total"></i>Total Amount</span><span><i class="legend-collected"></i>Collected</span><span><i class="legend-due"></i>Due</span></div></div><div class="card"><div class="section-heading"><div><h3>Agent Due List</h3><p>Weekly outstanding amount</p></div><span id="weeklyDueCount" class="due-list-count">0</span></div><div id="weeklyDueAgents" class="weekly-due-list"></div></div></section>
+        <section class="dashboard-period-section"><div class="dashboard-section-title"><span>03 · MONTHLY</span><small>Selected month overview</small></div><div id="monthlyAccountingCards" class="accounting-cards"></div><div class="card chart-card"><div class="section-heading"><div><h3>Monthly comparison</h3><p>Selected period compared with previous month</p></div></div><div id="monthlyComparison" class="comparison-chart"></div></div></section>
       </section>
 
       <!-- 1. ENTRY TAB -->
