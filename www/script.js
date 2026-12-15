@@ -3645,12 +3645,9 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
-    // Bind Staff Management controls before the rest of the page setup.
-    // If another optional page widget fails to initialize, staff actions still work.
+    // Staff actions are bound first so an unrelated widget error cannot disable them.
     const staffForm = document.getElementById("adminStaffForm");
-    if (staffForm) {
-      staffForm.addEventListener("submit", handleAdminStaffSubmit);
-    }
+    if (staffForm) staffForm.addEventListener("submit", handleAdminStaffSubmit);
     const staffListContainer = document.getElementById("adminStaffList");
     if (staffListContainer) {
       document.getElementById("adminStaffList").addEventListener("click", (e) => {
@@ -4016,6 +4013,7 @@ function renderAdminAgentRatesTab() {
     document.getElementById("adminSyncDashboardBtn").addEventListener("click", async () => { const button=document.getElementById("adminSyncDashboardBtn"); const status=document.getElementById("adminSyncDashboardStatus"); button.disabled=true; button.textContent="Syncing…"; status.textContent=""; try { await syncAppData(); status.textContent="All pending data synced successfully."; } catch(error) { status.textContent=error.message||"Sync failed. It will retry automatically."; } finally { button.disabled=false; button.textContent="Sync Now"; renderAdminCloudSyncStatus(); } });
 
     document.getElementById("staffNameInput").addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
+    document.getElementById("adminStaffForm").addEventListener("submit", handleAdminStaffSubmit);
     document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
     document.getElementById("saveStaffSalaryBtn").addEventListener("click", handleStaffSalarySave);
     document.getElementById("salaryPaymentForm").addEventListener("submit", handleStaffSalaryPaymentSubmit);
@@ -4039,8 +4037,8 @@ function renderAdminAgentRatesTab() {
     document.getElementById("downloadSalaryJpgBtn").addEventListener("click", () => exportStaffSalary("jpg"));
     document.getElementById("downloadSalaryPdfBtn").addEventListener("click", () => exportStaffSalary("pdf"));
     document.getElementById("cancelEditStaffBtn").addEventListener("click", resetStaffForm);
-    document.getElementById("adminStaffList").addEventListener("click", (e) => {
-      const target addButton = e.target.closest("[data-add-agent]");
+    document.getElementById("adminAgentRatesList").addEventListener("click", (e) => {
+      const addButton = e.target.closest("[data-add-agent]");
       if (addButton) {
         if (!adminUnlocked) {
           showToast("Unlock Admin before adding an associate.", "error");
