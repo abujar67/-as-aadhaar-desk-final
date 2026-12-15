@@ -2671,9 +2671,15 @@ function renderAdminAgentRatesTab() {
       }
 
       const currentAgents = readJSON(STORAGE_KEYS.AGENTS, {});
+      // Merge cloud + local agents instead of replacing local records.
+      // This prevents older locally saved agents disappearing if cloud data is incomplete.
+      const mergedAgents = {
+        ...(currentAgents && typeof currentAgents === "object" && !Array.isArray(currentAgents) ? currentAgents : {}),
+        ...(remoteAgents && typeof remoteAgents === "object" && !Array.isArray(remoteAgents) ? remoteAgents : {})
+      };
 
-      if (JSON.stringify(currentAgents) !== JSON.stringify(remoteAgents)) {
-        writeJSON(STORAGE_KEYS.AGENTS, remoteAgents);
+      if (JSON.stringify(currentAgents) !== JSON.stringify(mergedAgents)) {
+        writeJSON(STORAGE_KEYS.AGENTS, mergedAgents);
         populateAgentDatalist();
         refreshAllViews();
 
