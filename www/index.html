@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261215-glass5" />
+  <link rel="stylesheet" href="style.css?v=20261215-premium1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -134,6 +134,39 @@
 
     <!-- Main Authenticated App -->
     <main id="mainApp" class="main-app hidden">
+      <!-- Premium dashboard welcome and shortcuts -->
+      <section class="premium-dashboard-intro" aria-label="Dashboard welcome">
+        <div class="premium-welcome-card">
+          <div class="premium-welcome-copy">
+            <span class="premium-welcome-kicker">A.S INFOTECH · AADHAAR DESK</span>
+            <h2>Welcome Back</h2>
+            <p>Your Aadhaar Desk is ready!</p>
+          </div>
+          <div class="premium-welcome-mark" aria-hidden="true">
+            <span class="premium-aadhaar-sun">✦</span>
+            <span class="premium-aadhaar-rings">◎</span>
+            <strong>AADHAAR</strong>
+          </div>
+        </div>
+        <div class="premium-quick-head">
+          <div><span class="premium-section-kicker">WORKSPACE</span><h3>Quick Actions</h3></div>
+          <span class="premium-quick-caption">Get work done faster</span>
+        </div>
+        <div class="premium-quick-grid">
+          <button type="button" class="premium-quick-action" data-tab="entry">
+            <span class="premium-action-icon action-entry">＋</span><span><strong>New Entry</strong><small>Add Aadhaar Entry</small></span><b aria-hidden="true">›</b>
+          </button>
+          <button type="button" class="premium-quick-action" data-tab="payment">
+            <span class="premium-action-icon action-payment">₹</span><span><strong>Payment</strong><small>Process Payment</small></span><b aria-hidden="true">›</b>
+          </button>
+          <button type="button" class="premium-quick-action" data-tab="view">
+            <span class="premium-action-icon action-associates">♧</span><span><strong>Records</strong><small>View Entries &amp; Records</small></span><b aria-hidden="true">›</b>
+          </button>
+          <button type="button" class="premium-quick-action" data-tab="logs">
+            <span class="premium-action-icon action-reports">▥</span><span><strong>Activity Logs</strong><small>View Recent Activity</small></span><b aria-hidden="true">›</b>
+          </button>
+        </div>
+      </section>
       <!-- Accounting dashboard -->
       <section id="tabDashboard" class="tab-panel hidden">
         <div class="page-heading">
