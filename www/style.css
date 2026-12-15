@@ -5043,3 +5043,70 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 @media (max-width:520px) { .staff-management-switch { gap:6px; margin-bottom:10px; } .staff-management-tab { min-height:40px; font-size:.78rem; } #adminStaffList .admin-item { padding:10px; } }
 
 .staff-view-back { display:inline-flex; align-items:center; gap:6px; margin:0 0 12px; padding:8px 12px; border:1px solid #d8e3f0; border-radius:9px; background:#f4f8fd; color:#244b76; font-size:.78rem; font-weight:750; cursor:pointer; }
+
+
+/* Dashboard refresh — premium banking analytics layout */
+#tabDashboard {padding-top:12px}
+#tabDashboard .dashboard-topbar {
+  display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:12px 16px;
+  min-height:48px;border:1px solid #b8d0ef;border-radius:15px;color:#fff;
+  background:linear-gradient(105deg,#123d83,#176bc2);
+  box-shadow:0 5px 14px rgba(20,65,130,.16)
+}
+.dashboard-topbar-icon {font-size:1.35rem;line-height:1}
+.dashboard-topbar>div {display:grid;gap:2px}
+.dashboard-topbar strong {font-size:1rem;font-weight:850}
+.dashboard-topbar small {font-size:.75rem;color:#e1edff}
+#tabDashboard .dashboard-period-section {margin:0 0 14px}
+#tabDashboard .dashboard-section-title.dashboard-blue-title {
+  min-height:43px;margin:0 0 9px;padding:8px 14px;border-radius:13px;
+  color:#fff;background:linear-gradient(100deg,#102f70,#176fc5);
+  box-shadow:0 4px 12px rgba(18,62,128,.16)
+}
+.dashboard-blue-title span {font-size:.95rem!important;letter-spacing:0!important;color:#fff}
+.dashboard-blue-title small {padding:5px 12px;border-radius:20px;background:#087ee8;color:#fff!important;font-size:.72rem!important;font-weight:800}
+#dailyAccountingCards.daily-four-boxes {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+#dailyAccountingCards .daily-info-box {
+  padding:0 0 9px;border:1px solid #c7d9ed;border-radius:15px;
+  background:linear-gradient(180deg,#f7fbff,#fff);box-shadow:0 4px 12px rgba(25,65,115,.08);
+  overflow:hidden
+}
+#dailyAccountingCards .daily-info-box h4 {
+  margin:0 0 6px;padding:8px 5px;text-align:center;font-size:.88rem;
+  letter-spacing:.02em;color:#092f7e;background:linear-gradient(90deg,#dcecff,#edf5ff)
+}
+#dailyAccountingCards .daily-info-box:nth-child(2) h4 {color:#075b3b;background:#dff5e8}
+#dailyAccountingCards .daily-info-box:nth-child(3) h4 {color:#4a258e;background:#eee5ff}
+#dailyAccountingCards .daily-info-box:nth-child(4) h4 {color:#8b4a08;background:#fff0d9}
+#dailyAccountingCards .daily-info-box>div {padding:6px 9px;font-size:.72rem}
+#dailyAccountingCards .daily-info-box>div strong {font-size:.8rem}
+#tabDashboard .dashboard-period-section>.card {
+  border:1px solid #c8d9ec;border-radius:15px;background:#fff;
+  box-shadow:0 4px 14px rgba(20,58,105,.07)
+}
+#tabDashboard .chart-card {margin-bottom:9px}
+#tabDashboard .section-heading h3 {color:#132b50;font-size:.95rem}
+#tabDashboard .section-heading p {color:#71839a;font-size:.72rem}
+#weeklyAccountingSummary .accounting-card,
+#monthlyAccountingCards .accounting-card {
+  border:1px solid #d6e4f3;border-radius:11px;background:linear-gradient(145deg,#fff,#f2f7ff);
+  box-shadow:0 3px 9px rgba(25,62,110,.06)
+}
+#weeklyAccountingSummary .accounting-card strong,
+#monthlyAccountingCards .accounting-card strong {color:#123f85}
+#weeklyDueAgents .weekly-due-row:nth-child(even) {background:#f0f6fd}
+#monthlyComparison .comparison-row {padding:9px 10px;border-bottom:1px solid #e8eef6}
+#monthlyComparison .comparison-current {background:linear-gradient(90deg,#178bce,#2772d2)}
+#monthlyComparison .comparison-previous {background:#21a879}
+@media(min-width:760px) {
+  #tabDashboard .dashboard-analytics-section > .card.chart-card {width:100%}
+  #tabDashboard .dashboard-analytics-section > .card:not(.chart-card) {width:100%}
+}
+@media(max-width:700px) {
+  #dailyAccountingCards.daily-four-boxes {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #dailyAccountingCards .daily-info-box h4 {font-size:.76rem}
+  #dailyAccountingCards .daily-info-box>div {font-size:.66rem;padding:5px 7px}
+  #dailyAccountingCards .daily-info-box>div strong {font-size:.7rem}
+  .dashboard-topbar {padding:10px 13px!important}
+  .dashboard-blue-title span {font-size:.82rem!important}
+}
