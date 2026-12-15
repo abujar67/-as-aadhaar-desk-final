@@ -4842,3 +4842,49 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .app-header .account-menu-user small { font-size: .7rem; }
   .app-header .account-menu button { min-height: 42px; font-size: .84rem; }
 }
+
+
+/* TRUE FLOATING GLASS HEADER — detached from screen edges */
+.app-header {
+  position: sticky;
+  top: 10px;
+  z-index: 100;
+  width: calc(100% - 28px);
+  max-width: 692px;
+  min-height: 66px;
+  margin: 10px auto 14px;
+  padding: 9px 15px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,.78);
+  border-radius: 20px;
+  background: rgba(255,255,255,.78);
+  color: #17385f;
+  box-shadow: 0 10px 30px rgba(20,53,91,.13), inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+.app-header::before,
+.app-header::after { display: none !important; }
+.app-header .brand-text h1 { color: #17385f; }
+.app-header .brand-text p { color: #6c7f98; opacity: 1; }
+.app-header .staff-profile-name { color: #17385f; }
+.app-header .staff-profile-role { color: #71839a; }
+.app-header #operatorLogoutAction {
+  border-color: #dce8f6;
+  background: rgba(237,244,253,.92);
+}
+@media (max-width: 520px) {
+  .app-header {
+    top: 8px;
+    width: calc(100% - 20px);
+    min-height: 60px;
+    margin: 8px auto 12px;
+    padding: 7px 11px;
+    border: 1px solid rgba(255,255,255,.88);
+    border-radius: 18px;
+    background: rgba(255,255,255,.82);
+    box-shadow: 0 8px 24px rgba(20,53,91,.12), inset 0 1px 0 rgba(255,255,255,.95);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(22px) saturate(165%);
+  }
+}
