@@ -21,6 +21,7 @@
     ENTRIES: "as_entries",
     AGENTS: "as_agents",
     PAYMENTS: "as_payments",
+    DUE_CLEARANCES: "as_due_clearances",
     SALARY_PAYMENTS: "as_salary_payments",
     ATTENDANCE: "as_staff_attendance",
     SYNCED_ENTRY_IDS: "as_synced_entry_ids"
@@ -332,6 +333,7 @@ function ensureAgentRegistered(agentName) {
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const clearances = readJSON(STORAGE_KEYS.DUE_CLEARANCES, []);
 
     const stats = {};
     Object.keys(agents).forEach((key) => {
@@ -384,7 +386,7 @@ function ensureAgentRegistered(agentName) {
       const s = stats[key];
       s.validCount = Math.max(0, s.totalEntries - s.rejectedCount);
       s.totalAmount = s.validCount * s.rate;
-      s.dueAmount = s.totalAmount - s.paidAmount;
+      s.clearedAmount = Number(s.clearedAmount) || 0;\n      s.dueAmount = Math.max(0, s.totalAmount - s.paidAmount - s.clearedAmount);
     });
 
     return stats;
@@ -3287,7 +3289,7 @@ function renderAdminAgentRatesTab() {
     });
     document.getElementById("downloadTotalPdfBtn").addEventListener("click", () => exportTotalEntryJpg("pdf"));
 
-    document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
+    document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);\n    document.getElementById("paymentAgentsSummary").addEventListener("click", (event) => {\n      const button = event.target.closest("[data-clear-agent-due]");\n      if (!button || getCurrentStaff()?.role !== "ADMIN") return;\n      const key = button.dataset.clearAgentDue;\n      const stats = getAgentStatsMap()[key];\n      if (!stats || stats.dueAmount <= 0) return;\n      if (!confirm(`Admin only: clear remaining due ${formatMoney(stats.dueAmount)} for ${stats.name}?`)) return;\n      const clearances = readJSON(STORAGE_KEYS.DUE_CLEARANCES, []);\n      clearances.unshift({ id: uid(), agentKey: key, agentName: stats.name, amount: stats.dueAmount, timestamp: new Date().toISOString(), staffId: getCurrentStaff().id, staffName: getCurrentStaff().name, note: "Admin due clearance" });\n      writeJSON(STORAGE_KEYS.DUE_CLEARANCES, clearances);\n      refreshAllViews();\n      showToast("Remaining due cleared by Admin.");\n    });
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
     document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
     document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
