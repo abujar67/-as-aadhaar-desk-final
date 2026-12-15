@@ -3281,6 +3281,14 @@ function renderAdminAgentRatesTab() {
         showAdminHome();
       }
     });
+    document.getElementById("staffProfile").addEventListener("click", (event) => {
+      if (event.target.closest("#accountMenu")) return;
+      if (event.target.closest("#operatorLogoutAction")) return;
+      const menu = document.getElementById("accountMenu");
+      const opening = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !opening);
+      document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", String(opening));
+    });
     document.getElementById("operatorLogoutAction").addEventListener("click", (event) => {
       event.stopPropagation();
       const menu = document.getElementById("accountMenu");
