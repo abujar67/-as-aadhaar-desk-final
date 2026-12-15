@@ -4008,3 +4008,89 @@ body * {
   .login-role-card { min-height: 73px; padding: 11px 12px; }
   .login-role-card-icon { width: 43px; height: 43px; flex-basis: 43px; }
 }
+
+
+/* Compact modern login layout: keep role selection visible without scrolling */
+#loginSection {
+  min-height: calc(100dvh - 68px);
+  padding: 10px 16px;
+  align-items: center;
+}
+#loginSection .login-card {
+  width: min(100%, 680px);
+  padding: 17px 22px 14px;
+  border-radius: 22px;
+  box-shadow: 0 18px 48px rgba(16, 42, 75, .13);
+}
+#loginSection .login-brand {
+  gap: 3px;
+  margin: 0 0 11px;
+}
+#loginSection .login-brand-logo {
+  width: 48px;
+  height: 48px;
+  padding: 3px;
+  border-radius: 13px;
+}
+#loginSection .login-brand-name { font-size: 1.02rem; letter-spacing: .045em; }
+#loginSection .login-brand-tagline { font-size: .58rem; letter-spacing: .13em; }
+#loginSection .login-role-picker { margin: 0 0 10px; }
+#loginSection .login-role-picker-heading { margin: 0 0 10px; }
+#loginSection .login-section-kicker { padding: 4px 9px; font-size: .58rem; }
+#loginSection .login-role-picker-heading h2 { margin: 6px 0 2px; font-size: 1.18rem; }
+#loginSection .login-role-picker-heading p { font-size: .74rem; }
+#loginSection .login-role-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 9px;
+  border-radius: 16px;
+}
+#loginSection .login-role-card {
+  min-height: 104px;
+  padding: 10px 7px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  border-radius: 12px;
+}
+#loginSection .login-role-card-icon { width: 36px; height: 36px; flex-basis: 36px; border-radius: 11px; }
+#loginSection .login-role-card-icon svg { width: 20px; height: 20px; }
+#loginSection .login-role-card-copy { gap: 2px; }
+#loginSection .login-role-card-copy strong { font-size: .73rem; }
+#loginSection .login-role-card-copy small { font-size: .59rem; line-height: 1.25; }
+#loginSection .login-role-card-arrow { display: none; }
+#loginSection > .helper-note { margin: 8px 0 7px; font-size: .66rem; text-align: center; }
+#loginSection .admin-support-card { margin-top: 7px; padding: 8px 12px; }
+#loginSection .admin-support-title { margin-bottom: 4px; font-size: .61rem; }
+#loginSection .admin-founder-name { font-size: .75rem; }
+#loginSection .admin-whatsapp-link { margin-top: 3px; font-size: .72rem; }
+#loginSection .login-form-panel .login-card-heading { margin-bottom: 9px; }
+#loginSection .login-form-panel .login-field-row { margin-bottom: 9px; }
+#loginSection .login-form-panel .login-field-row input { min-height: 42px; }
+#loginSection .login-form-panel .login-back-link { margin-bottom: 8px; }
+#loginSection .login-form-panel .login-role-badge { margin-bottom: 5px; }
+@media (max-width: 520px) {
+  #loginSection { min-height: calc(100dvh - 58px); padding: 7px 10px; }
+  #loginSection .login-card { width: min(100%, 430px); padding: 13px 12px 11px; border-radius: 18px; }
+  #loginSection .login-brand { margin-bottom: 8px; }
+  #loginSection .login-brand-logo { width: 42px; height: 42px; }
+  #loginSection .login-role-picker-heading { margin-bottom: 8px; }
+  #loginSection .login-role-picker-heading h2 { font-size: 1.08rem; }
+  #loginSection .login-role-cards { grid-template-columns: 1fr; gap: 6px; padding: 7px; }
+  #loginSection .login-role-card { min-height: 55px; padding: 7px 10px; flex-direction: row; justify-content: flex-start; gap: 10px; text-align: left; }
+  #loginSection .login-role-card-icon { width: 34px; height: 34px; flex-basis: 34px; }
+  #loginSection .login-role-card-copy strong { font-size: .72rem; }
+  #loginSection .login-role-card-copy small { font-size: .58rem; }
+  #loginSection .login-role-card-arrow { display: inline; margin-left: auto; font-size: 1.35rem; }
+  #loginSection > .helper-note { margin: 6px 0; font-size: .61rem; }
+  #loginSection .admin-support-card { margin-top: 5px; padding: 6px 9px; }
+}
+@media (max-height: 700px) {
+  #loginSection { padding-top: 5px; padding-bottom: 5px; }
+  #loginSection .login-brand { margin-bottom: 5px; }
+  #loginSection .login-brand-logo { width: 38px; height: 38px; }
+  #loginSection .login-role-picker-heading { margin-bottom: 5px; }
+  #loginSection .login-role-card { min-height: 48px; }
+  #loginSection .admin-support-card { padding-top: 5px; padding-bottom: 5px; }
+}
