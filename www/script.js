@@ -2995,6 +2995,16 @@ function renderAdminAgentRatesTab() {
     if (!target) return;
     const modal = document.getElementById("adminPanelModal");
     if (!modal || modal.classList.contains("hidden")) return;
+    const closeButton = target.closest("#adminPanelModal #closeAdminPanelBtn");
+    if (closeButton) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      modal.classList.add("hidden");
+      adminUnlocked = false;
+      adminSessionPin = "";
+      refreshAllViews();
+      return;
+    }
     const tabButton = target.closest("#adminPanelModal .admin-tab-btn");
     if (tabButton) {
       event.preventDefault();
