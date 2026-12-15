@@ -1793,8 +1793,11 @@ function handleAgentEntrySubmit(e) {
     ctx.fillText(subtitle, 24, 85);
   }
 
-  function exportTotalEntryJpg(format = "pdf") {
-    const filtered = getFilteredTotalEntries();
+  function exportTotalEntryJpg(scope = "all") {
+    const today = todayDateKey();
+    const filtered = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
+      scope === "today" ? entry.dateKey === today : true
+    );
     const statsMap = getAgentStatsMap();
     const staff = getCurrentStaff();
     const width = 1000, rowHeight = 44, tableTop = 210, footerHeight = 190;
@@ -1857,7 +1860,109 @@ function handleAgentEntrySubmit(e) {
     ctx.fillStyle="#fff7ed"; ctx.fillRect(20,y,width-40,60); ctx.strokeStyle="#fed7aa"; ctx.strokeRect(20,y,width-40,60);
     ctx.fillStyle="#9a3412"; ctx.font="bold 15px sans-serif"; ctx.fillText("EXPENSES DETAILS",34,y+24);
     ctx.font="13px sans-serif"; ctx.fillText(`Expense Records: ${filtered.filter(e=>e.type==="expense").length}   Total Expenses: ${formatMoney(expenseTotal)}`,34,y+46);
-    exportCanvas(canvas,`AS_Total_Entry_Report_${todayDateKey()}.pdf`,"pdf");
+    exportCanvas(canvas,`AS_${scope === "today" ? "Todays" : "All"}_Entry_Report_${todayDateKey()}.pdf`,"pdf");
+  }
+
+
+  // All Associate PDF: all dates, associate records only.
+  async function exportAllAssociatePdf() {
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, [])
+      .filter((entry) => entry.type === "agent")
+      .sort((a, b) => String(a.dateKey || "").localeCompare(String(b.dateKey || "")) ||
+        String(a.agentName || "").localeCompare(String(b.agentName || "")) ||
+        new Date(a.timestamp) - new Date(b.timestamp));
+    if (!entries.length) { showToast("No associate entries found.", "error"); return; }
+    const width = 1200, margin = 28, rowHeight = 54, top = 170, footer = 55;
+    const height = top + entries.length * rowHeight + footer;
+    const canvas = document.createElement("canvas");
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) { showToast("Could not prepare the Associate PDF.", "error"); return; }
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, width, height);
+    drawReportHeader(ctx, width, "ALL ASSOCIATE ENTRY REPORT",
+      "ALL DATES  |  TOTAL RECORDS: " + entries.length);
+    const widths = [135, 220, 260, 300, 175];
+    const headers = ["Date", "Associate", "Customer Name", "Work Details", "Work Status"];
+    let x = margin, y = top;
+    ctx.fillStyle = "#123b70"; ctx.fillRect(margin, y, width - margin * 2, 48);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 17px sans-serif";
+    headers.forEach((label, i) => { ctx.fillText(label, x + 10, y + 30); x += widths[i]; });
+    entries.forEach((entry, index) => {
+      y = top + 48 + index * rowHeight;
+      const rejected = entry.status === "Rejected";
+      ctx.fillStyle = rejected ? "#fee2e2" : (index % 2 ? "#f8fafc" : "#fff");
+      ctx.fillRect(margin, y, width - margin * 2, rowHeight);
+      ctx.strokeStyle = "#dbe3ee"; ctx.strokeRect(margin, y, width - margin * 2, rowHeight);
+      ctx.fillStyle = rejected ? "#991b1b" : "#166534";
+      ctx.font = "15px sans-serif"; x = margin;
+      const date = entry.dateKey ? new Date(entry.dateKey + "T00:00:00").toLocaleDateString("en-IN") : "—";
+      const vals = [date, entry.agentName || "—", entry.customerName || "—",
+        (entry.workDetails || []).join(", ") || "—", entry.status || "Executed"];
+      vals.forEach((value, i) => {
+        let shown = String(value);
+        while (shown.length > 4 && ctx.measureText(shown).width > widths[i] - 18) shown = shown.slice(0, -2) + "…";
+        ctx.fillText(shown, x + 10, y + 32); x += widths[i];
+      });
+    });
+    await exportCanvas(canvas, "AS_All_Associate_Entry_Report.pdf", "pdf");
+  }
+
+  // Today's Associate JPG: daily associate-wise summary, matching the agreed sheet layout.
+  async function exportTodaysAssociateJpg() {
+    const today = todayDateKey();
+    const all = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
+      entry.type === "agent" && entry.dateKey === today
+    );
+    if (!all.length) { showToast("No associate entries found for today.", "error"); return; }
+    const stats = getAgentStatsMap();
+    const grouped = new Map();
+    all.forEach((entry) => {
+      const key = normalizeKey(entry.agentName);
+      if (!grouped.has(key)) grouped.set(key, { name: entry.agentName || "—", total: 0, rejected: 0, net: 0, amount: 0 });
+      const item = grouped.get(key);
+      item.total++;
+      if (entry.status === "Rejected") item.rejected++;
+      else item.net++;
+      item.amount = item.net * (Number(stats[key]?.rate) || 0);
+    });
+    const rows = [...grouped.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const totals = rows.reduce((acc, item) => ({
+      total: acc.total + item.total, rejected: acc.rejected + item.rejected,
+      net: acc.net + item.net, amount: acc.amount + item.amount
+    }), { total: 0, rejected: 0, net: 0, amount: 0 });
+    const current = getCurrentStaff() || {};
+    const firstEntry = all.find((entry) => entry.branchName || entry.branch);
+    const branch = current.branchName || current.branch || firstEntry?.branchName || firstEntry?.branch || "—";
+    const width = 1100, margin = 34, top = 260, rowHeight = 64, height = top + (rows.length + 1) * rowHeight + 100;
+    const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) { showToast("Could not prepare today's Associate JPG.", "error"); return; }
+    ctx.fillStyle = "#f1f5f9"; ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = "#fff"; ctx.fillRect(18, 18, width - 36, height - 36);
+    ctx.fillStyle = "#123b70"; ctx.fillRect(18, 18, width - 36, 150);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+    ctx.font = "bold 32px sans-serif"; ctx.fillText("AS INFOTECH - AADHAAR DESK", width / 2, 66);
+    ctx.font = "bold 26px sans-serif"; ctx.fillText("TODAY ASSOCIATE SUMMARY", width / 2, 108);
+    ctx.font = "19px sans-serif"; ctx.fillText(new Date(today + "T00:00:00").toLocaleDateString("en-IN") + "   |   " + branch, width / 2, 142);
+    const widths = [390, 145, 155, 145, 185];
+    const headers = ["Associate Name", "Entry", "Reject", "Net", "Amount"];
+    let x = margin, y = top;
+    ctx.fillStyle = "#123b70"; ctx.fillRect(margin, y, width - margin * 2, 58);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "left";
+    headers.forEach((label, i) => { ctx.fillText(label, x + 12, y + 36); x += widths[i]; });
+    rows.concat([{ name: "TOTAL", ...totals, isTotal: true }]).forEach((item, index) => {
+      y = top + 58 + index * rowHeight;
+      ctx.fillStyle = item.isTotal ? "#dbeafe" : (index % 2 ? "#f8fafc" : "#fff");
+      ctx.fillRect(margin, y, width - margin * 2, rowHeight);
+      ctx.strokeStyle = "#cbd5e1"; ctx.strokeRect(margin, y, width - margin * 2, rowHeight);
+      ctx.fillStyle = item.isTotal ? "#123b70" : "#1e293b";
+      ctx.font = item.isTotal ? "bold 20px sans-serif" : "19px sans-serif";
+      x = margin;
+      const vals = [item.name, item.total, item.rejected, item.net, formatMoney(item.amount)];
+      vals.forEach((value, i) => { ctx.fillText(String(value), x + 12, y + 39); x += widths[i]; });
+    });
+    ctx.textAlign = "left";
+    await exportCanvas(canvas, "AS_Todays_Associate_Summary_" + today + ".jpg", "jpg");
   }
 
   async function exportAgentWiseJpg() {
@@ -3420,18 +3525,11 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
-    // Attach receipt download first so later initialization errors cannot disable it.
-    const associateReceiptButton = document.getElementById("downloadAgentJpgBtn");
-    if (associateReceiptButton) {
-      associateReceiptButton.addEventListener("click", async () => {
-        try {
-          await exportAgentWiseJpg();
-        } catch (error) {
-          console.error("Associate receipt export failed:", error);
-          showToast("Could not download receipt. Please try again.", "error");
-        }
-      });
-    }
+    // Report download actions are independent of the on-screen date filters.
+    document.getElementById("downloadAllEntryBtn").addEventListener("click", () => exportTotalEntryJpg("all"));
+    document.getElementById("downloadTodayEntryBtn").addEventListener("click", () => exportTotalEntryJpg("today"));
+    document.getElementById("downloadAllAssociateBtn").addEventListener("click", () => exportAllAssociatePdf());
+    document.getElementById("downloadTodayAssociateBtn").addEventListener("click", () => exportTodaysAssociateJpg());
     initDefaults();
     populateAccountingPeriodSelectors();
     if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) {
@@ -3636,7 +3734,7 @@ function renderAdminAgentRatesTab() {
       document.getElementById("viewAgentToDate").value = today;
       renderAgentWiseView();
     });
-    document.getElementById("downloadTotalPdfBtn").addEventListener("click", () => exportTotalEntryJpg("pdf"));
+
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
