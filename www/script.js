@@ -32,7 +32,7 @@
 
   async function callCloudApi(action, data, credentials = {}) {
     const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
-    if (action !== "login" && action !== "adminSync" && !sessionToken) {
+    if (action !== "login" && action !== "adminSync" && action !== "adminLoad" && !sessionToken) {
       throw new Error("Please log in again to sync shared data.");
     }
     const response = await fetch(APPS_SCRIPT_URL, {
