@@ -57,7 +57,8 @@
         adminPin: credentials.adminPin,
         data,
         mobileNumber: credentials.mobileNumber,
-        pin: credentials.pin
+        pin: credentials.pin,
+        role: credentials.role
       })
     });
     if (!response.ok) throw new Error(`Apps Script returned HTTP ${response.status}.`);
@@ -83,7 +84,7 @@
     return Array.from(merged.values());
   }
 
-  function applyCloudData(remoteData) {
+  function applyCloudData(remoteData, profile) {
     const localStaff = readJSON(STORAGE_KEYS.STAFF, []);
     const localEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const localPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
@@ -93,23 +94,39 @@
     const staff = mergeCloudRecords(remoteData.staff, localStaff, (item) =>
       normalizeMobileNumber(item.mobileNumber || item.id)
     ).map(({ pin, ...member }) => member);
-    const entries = mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
-    const payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
-    const salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
-    const attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
+    let entries = mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
+    let payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
+    let salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
+    let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
+    if (profile && profile.role !== "ADMIN") {
+      const belongsToProfile = (item) => String(item.staffId || "") === String(profile.id || "") || normalizeMobileNumber(item.staffMobileNumber || "") === normalizeMobileNumber(profile.mobileNumber || "");
+      if (profile.role === "OPERATOR") {
+        entries = entries.filter(belongsToProfile);
+        payments = payments.filter(belongsToProfile);
+        salaryPayments = [];
+        attendance = [];
+      } else {
+        salaryPayments = [];
+        attendance = [];
+        payments = [];
+      }
+    }
+    const scopedStaff = profile && profile.role !== "ADMIN"
+      ? staff.filter((member) => normalizeMobileNumber(member.mobileNumber || member.id) === normalizeMobileNumber(profile.mobileNumber))
+      : staff;
     const agents = {
       ...(localAgents && typeof localAgents === "object" && !Array.isArray(localAgents) ? localAgents : {}),
       ...(remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents) ? remoteData.agents : {})
     };
 
-    writeJSON(STORAGE_KEYS.STAFF, staff);
+    writeJSON(STORAGE_KEYS.STAFF, scopedStaff);
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
     writeJSON(STORAGE_KEYS.AGENTS, agents);
     writeJSON(STORAGE_KEYS.PAYMENTS, payments);
     writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, salaryPayments);
     writeJSON(STORAGE_KEYS.ATTENDANCE, attendance);
     writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.map((entry) => entry.id));
-    return { staff, entries, agents, payments, salaryPayments, attendance };
+    return { staff: scopedStaff, entries, agents, payments, salaryPayments, attendance };
   }
 
   function downloadBglSlip(entryId) {
@@ -148,7 +165,8 @@
         branchName: String(staff.branchName || staff.branch || "").trim(),
         bank: String(staff.bankName || staff.bank || "").trim(),
         branch: String(staff.branchName || staff.branch || "").trim(),
-        photo: String(staff.photo || "")
+        photo: String(staff.photo || ""),
+        role: String(staff.role || "OPERATOR").toUpperCase()
       }));
       if (JSON.stringify(normalizedStaff) !== JSON.stringify(storedStaff)) {
         writeJSON(STORAGE_KEYS.STAFF, normalizedStaff);
@@ -534,11 +552,12 @@ function ensureAgentRegistered(agentName) {
   function getCurrentStaff() {
     const session = readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
     if (!session) return null;
+    if (session.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) return session;
 
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
       (member) => normalizeKey(member.mobileNumber || member.id) === normalizeKey(session.mobileNumber || session.id)
     );
-    if (!staff || staff.status !== "Active") {
+    if (!staff || staff.status !== "Active" || String(staff.role || "OPERATOR").toUpperCase() !== String(session.role || "OPERATOR").toUpperCase()) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       return null;
     }
@@ -551,7 +570,8 @@ function ensureAgentRegistered(agentName) {
       branchName: staff.branchName || staff.branch || "",
       bank: staff.bankName || staff.bank || "",
       branch: staff.branchName || staff.branch || "",
-      photo: staff.photo || ""
+      photo: staff.photo || "",
+      role: String(staff.role || "OPERATOR").toUpperCase()
     };
     if (JSON.stringify(current) !== JSON.stringify(session)) {
       writeJSON(STORAGE_KEYS.CURRENT_STAFF, current);
@@ -576,7 +596,11 @@ function ensureAgentRegistered(agentName) {
       loginSection.classList.add("hidden");
       mainApp.classList.remove("hidden");
       bottomNav.classList.remove("hidden");
-      brandAction.setAttribute("aria-label", "Open Admin");
+      brandAction.setAttribute("aria-label", current.role === "ADMIN" ? "Open Admin Panel" : "AS Aadhaar Desk");
+      brandAction.disabled = current.role !== "ADMIN";
+      document.querySelectorAll(".nav-item[data-tab=\"payment\"]").forEach((item) => item.classList.toggle("hidden", current.role === "SUPERVISOR"));
+      const salaryTab = document.getElementById("tabSalary");
+      if (salaryTab) salaryTab.classList.toggle("hidden", current.role !== "ADMIN");
       staffProfile.classList.remove("hidden");
       operatorPhoto.src = current.photo || "";
       operatorPhoto.classList.toggle("hidden", !current.photo);
@@ -607,6 +631,7 @@ function ensureAgentRegistered(agentName) {
     e.preventDefault();
     const mobileNumber = normalizeMobileNumber(document.getElementById("loginMobileNumber").value);
     const pin = document.getElementById("loginPin").value.trim();
+    const role = document.querySelector('input[name="loginRole"]:checked')?.value || "OPERATOR";
     const errEl = document.getElementById("loginError");
     const button = document.getElementById("loginBtn");
     errEl.classList.add("hidden");
@@ -620,10 +645,12 @@ function ensureAgentRegistered(agentName) {
     button.disabled = true;
     button.textContent = "Logging in…";
     try {
-      const result = await callCloudApi("login", null, { mobileNumber, pin });
+      const result = await callCloudApi("login", null, { mobileNumber, pin, role });
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
-      const merged = applyCloudData(result.data || {});
-      const matched = merged.staff.find((staff) =>
+      const profile = result.profile || {};
+      if (String(profile.role || "").toUpperCase() !== role) throw new Error("The server did not confirm the selected role.");
+      const merged = applyCloudData(result.data || {}, profile);
+      const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
         normalizeMobileNumber(staff.mobileNumber || staff.id) === mobileNumber
       );
       if (!matched) throw new Error("Staff login succeeded but the staff profile was not returned.");
@@ -635,12 +662,19 @@ function ensureAgentRegistered(agentName) {
         branchName: matched.branchName || matched.branch || "",
         bank: matched.bankName || matched.bank || "",
         branch: matched.branchName || matched.branch || "",
-        photo: matched.photo || ""
+        photo: matched.photo || "",
+        role
       });
+      adminUnlocked = role === "ADMIN";
+      adminSessionPin = role === "ADMIN" ? "SESSION" : "";
       document.getElementById("loginForm").reset();
       showToast(`Welcome, ${matched.name}! Shared data is loaded.`);
       switchMainTab("entry");
       updateAuthUI();
+      if (role === "ADMIN") {
+        document.getElementById("adminPanelModal").classList.remove("hidden");
+        showAdminHome();
+      }
     } catch (error) {
       sessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
@@ -677,6 +711,9 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("tabDue").classList.add("hidden");
     document.getElementById("deskSyncFooter").classList.toggle("hidden", tabName !== "entry" || !getCurrentStaff());
 
+    const activeUser = getCurrentStaff();
+    if (activeUser && activeUser.role === "SUPERVISOR" && tabName === "payment") tabName = "view";
+    if (activeUser && activeUser.role !== "ADMIN" && tabName === "salary") tabName = "view";
     if (tabName === "dashboard") {
       renderDashboard();
     } else if (tabName === "view") {
@@ -2403,6 +2440,7 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("saveStaffBtn").textContent = "Add Staff";
     document.getElementById("cancelEditStaffBtn").classList.add("hidden");
     document.getElementById("staffStatusSelect").value = "Active";
+    document.getElementById("staffRoleSelect").value = "OPERATOR";
     document.getElementById("staffPinInput").required = true;
     document.querySelector('label[for="staffPinInput"]').textContent = "PIN *";
     document.getElementById("staffPinInput").placeholder = "Login PIN";
@@ -2758,6 +2796,7 @@ function handleAgentEntrySubmit(e) {
     const branchName = document.getElementById("staffBranchNameInput").value.trim();
     const pin = document.getElementById("staffPinInput").value.trim();
     const status = document.getElementById("staffStatusSelect").value || "Active";
+    const role = document.getElementById("staffRoleSelect").value || "OPERATOR";
     const photo = document.getElementById("staffPhotoData").value;
 
     if (!name || !mobileNumber || !bankName || !branchName || (!originalId && !pin)) {
@@ -2798,6 +2837,7 @@ function handleAgentEntrySubmit(e) {
         mobileNumber,
         bankName,
         branchName,
+        role,
         bank: bankName,
         branch: branchName,
         ...(pin ? { pin } : {}),
@@ -2846,6 +2886,7 @@ function handleAgentEntrySubmit(e) {
         pin,
         photo,
         status: status || "Active",
+        role,
         createdAt: new Date().toISOString()
       });
       writeJSON(STORAGE_KEYS.STAFF, staffList);
@@ -2913,11 +2954,11 @@ function renderAdminAgentRatesTab() {
   function handleAdminPinSubmit(e) {
     e.preventDefault();
     const entered = document.getElementById("adminPinInput").value.trim();
-    const storedPin = localStorage.getItem(STORAGE_KEYS.ADMIN_PIN) || DEFAULT_ADMIN_PIN;
+    const storedPin = "";
     const errEl = document.getElementById("adminPinError");
 
-    if (entered !== storedPin) {
-      errEl.textContent = "Incorrect Admin PIN.";
+    if (!getCurrentStaff() || getCurrentStaff().role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      errEl.textContent = "Please sign in through the ADMIN option on the main login page.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -2925,7 +2966,7 @@ function renderAdminAgentRatesTab() {
     document.getElementById("adminPinModal").classList.add("hidden");
     document.getElementById("adminPanelModal").classList.remove("hidden");
     adminUnlocked = true;
-    adminSessionPin = entered;
+    adminSessionPin = "SESSION";
     showAdminHome();
   }
   // ---------- Automatic Cloud Associate Refresh ----------
@@ -2934,7 +2975,7 @@ function renderAdminAgentRatesTab() {
 
   async function refreshCloudAgents(force = false) {
     if (cloudAgentRefreshInFlight) return;
-    if (!adminUnlocked || !adminSessionPin) return;
+    if (!adminUnlocked || !adminSessionPin || getCurrentStaff()?.role !== "ADMIN") return;
 
     const now = Date.now();
     if (!force && now - cloudAgentLastRefreshAt < 15000) return;
@@ -3153,7 +3194,15 @@ function renderAdminAgentRatesTab() {
     window.addEventListener("resize", updateKeyboardLayout);
 
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
-    document.getElementById("brandAction").addEventListener("click", openAdminPinModal);
+    document.getElementById("brandAction").addEventListener("click", () => {
+      const current = getCurrentStaff();
+      if (current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+        adminUnlocked = true;
+        adminSessionPin = "SESSION";
+        document.getElementById("adminPanelModal").classList.remove("hidden");
+        showAdminHome();
+      }
+    });
     document.getElementById("operatorLogoutAction").addEventListener("click", handleLogout);
     document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
     document.getElementById("adminSyncNowBtn").addEventListener("click", syncAdminData);
@@ -3321,6 +3370,7 @@ function renderAdminAgentRatesTab() {
         document.getElementById("staffPinInput").placeholder = "Leave blank to keep current PIN";
         document.querySelector('label[for="staffPinInput"]').textContent = "New PIN (optional)";
         document.getElementById("staffStatusSelect").value = s.status || "Active";
+        document.getElementById("staffRoleSelect").value = String(s.role || "OPERATOR").toUpperCase();
         document.getElementById("staffPhotoInput").value = "";
         document.getElementById("staffPhotoData").value = s.photo || "";
         const preview = document.getElementById("staffPhotoPreview");
