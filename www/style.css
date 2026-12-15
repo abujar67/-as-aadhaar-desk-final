@@ -3774,3 +3774,17 @@ button:active, .btn:active { transform: scale(.985); }
 .weekly-due-empty {padding:12px;text-align:center;color:#71839a;font-size:.78rem}
 .due-list-count {border-radius:999px;padding:3px 9px;background:#fff0f0;color:#d83c45;font-size:.72rem;font-weight:800}
 @media(max-width:420px){.weekly-summary{gap:5px}.weekly-summary .accounting-card{padding:8px 5px}.weekly-summary .accounting-label{font-size:.59rem}.weekly-performance-chart{height:170px}.weekly-bar-pair{height:132px}}
+
+/* Compact four-box daily dashboard */
+#dailyAccountingCards.daily-four-boxes,.daily-four-boxes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.daily-info-box {min-width:0;padding:13px 12px;border:1px solid rgba(112,145,185,.2);border-radius:17px;background:rgba(255,255,255,.76);box-shadow:0 7px 20px rgba(28,67,112,.07);backdrop-filter:blur(12px)}
+.daily-info-box h4 {margin:0 0 9px;color:#245a98;font-size:.76rem;font-weight:900;letter-spacing:.12em}
+.daily-info-box>div {display:flex;justify-content:space-between;align-items:flex-start;gap:7px;padding:5px 0;border-bottom:1px solid rgba(110,137,168,.12);font-size:.72rem}
+.daily-info-box>div:last-child {border-bottom:0}
+.daily-info-box>div span {color:#687d95;min-width:0}
+.daily-info-box>div strong {color:#203d5e;text-align:right;font-size:.75rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.daily-info-box .daily-info-total {margin-top:3px;padding-top:8px;border-top:1px solid rgba(85,120,160,.22);border-bottom:0}
+.daily-info-box .daily-info-total span,.daily-info-box .daily-info-total strong {color:#174d8b;font-weight:900}
+.daily-info-box .amount-green {color:#15966d}
+.daily-info-box .amount-red {color:#d83c45}
+@media(max-width:360px){#dailyAccountingCards.daily-four-boxes,.daily-four-boxes{gap:7px}.daily-info-box{padding:10px 8px}.daily-info-box>div{font-size:.66rem}.daily-info-box>div strong{font-size:.68rem}}
