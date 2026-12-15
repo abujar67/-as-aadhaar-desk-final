@@ -138,7 +138,7 @@
     let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
     if (profile && profile.role !== "ADMIN") {
       const belongsToProfile = (item) => String(item.staffId || "") === String(profile.id || "") || normalizeMobileNumber(item.staffMobileNumber || "") === normalizeMobileNumber(profile.mobileNumber || "");
-      if (profile.role === "OPERATOR") {
+      if (profile.role === "STAFF" || profile.role === "OPERATOR" || profile.role === "SUPERVISOR") {
         entries = entries.filter(belongsToProfile);
         payments = payments.filter(belongsToProfile);
         salaryPayments = [];
@@ -1344,7 +1344,7 @@ function handleAgentEntrySubmit(e) {
     }
 
     const current = getCurrentStaff();
-    const canEdit = current && ["SUPERVISOR", "ADMIN"].includes(String(current.role || "").toUpperCase());
+    const canEdit = current && ["STAFF", "ADMIN"].includes(String(current.role || "").toUpperCase());
     const canDelete = current && String(current.role || "").toUpperCase() === "ADMIN";
     const actionHtml = canEdit ? `
       <div class="entry-actions">
@@ -1449,7 +1449,7 @@ function handleAgentEntrySubmit(e) {
   function editEntryRecord(entryId) {
     const current = getCurrentStaff();
     const role = String(current && current.role || "").toUpperCase();
-    if (!current || !["SUPERVISOR", "ADMIN"].includes(role)) {
+    if (!current || !["STAFF", "ADMIN"].includes(role)) {
       showToast("You do not have permission to edit entries.", "error");
       return;
     }
@@ -3731,7 +3731,7 @@ function renderAdminAgentRatesTab() {
         const role = card.dataset.loginRole;
         const radio = document.querySelector(`input[name="loginRole"][value="${role}"]`);
         if (radio) radio.checked = true;
-        const labels = { OPERATOR: "Operator", SUPERVISOR: "Supervisor", ADMIN: "Admin" };
+        const labels = { STAFF: "Staff", ADMIN: "Admin" };
         const isAdminLogin = role === "ADMIN";
         document.getElementById("loginPinRow").classList.toggle("hidden", !isAdminLogin);
         document.getElementById("loginStaffMobileRow").classList.toggle("hidden", isAdminLogin);
