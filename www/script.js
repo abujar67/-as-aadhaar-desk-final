@@ -1937,38 +1937,38 @@ function handleAgentEntrySubmit(e) {
     const staffName = all[0].staffName || staff.name || "—";
     const staffMobile = staff.mobileNumber || staffId || "—";
     const dateText = new Date(today + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"});
-    const width=900,margin=28,gap=18,colWidth=(width-margin*2-gap)/2,pad=10,headH=44,rowGap=6;
-    const specs=[{title:"SL",width:54},{title:"CUSTOMER NAME",width:205},{title:"WORK DETAILS",width:colWidth-28-259}];
+    const width=720,margin=24,gap=14,colWidth=(width-margin*2-gap)/2,pad=8,headH=40,rowGap=6;
+    const specs=[{title:"SL",width:38},{title:"CUSTOMER NAME",width:125},{title:"WORK DETAILS",width:colWidth-28-163}];
     const measure=document.createElement("canvas").getContext("2d");
     if(!measure){showToast("Could not prepare the Associate JPG.","error");return;}
     const wrap=(value,max)=>{const words=String(value||"—").split(/\s+/),lines=[];let line="";words.forEach(word=>{const test=line?line+" "+word:word;if(line&&measure.measureText(test).width>max){lines.push(line);line=word;}else line=test;});if(line)lines.push(line);return lines.length?lines:["—"];};
-    measure.font="17px Arial, sans-serif";
+    measure.font="14px Arial, sans-serif";
     const heights=all.map(e=>Math.max(56,Math.max(wrap(e.customerName||"—",specs[1].width-18).length,wrap((e.workDetails||[]).join(", ")||"—",specs[2].width-18).length)*23+22));
     const left=all.filter((_,i)=>i%2===0),right=all.filter((_,i)=>i%2===1),lh=heights.filter((_,i)=>i%2===0),rh=heights.filter((_,i)=>i%2===1);
     const tableH=Math.max(lh.reduce((a,b)=>a+b+rowGap,0),rh.reduce((a,b)=>a+b+rowGap,0)),tableTop=286,footerH=230;
-    const height=tableTop+headH+tableH+footerH+30,canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+    const height=Math.max(1280,tableTop+headH+tableH+footerH+30),canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext("2d");if(!ctx){showToast("Could not prepare the Associate JPG.","error");return;}
     ctx.fillStyle="#f1f5f9";ctx.fillRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(18,18,width-36,height-36);
     ctx.fillStyle="#0b2b52";ctx.fillRect(18,18,width-36,155);
     const logo=document.getElementById("brandLogo");
     if(logo&&logo.complete&&logo.naturalWidth>0){ctx.fillStyle="#fff";ctx.beginPath();ctx.roundRect(42,42,104,104,18);ctx.fill();const ratio=Math.min(82/logo.naturalWidth,82/logo.naturalHeight),w=logo.naturalWidth*ratio,h=logo.naturalHeight*ratio;ctx.drawImage(logo,42+(104-w)/2,42+(104-h)/2,w,h);}
-    ctx.fillStyle="#fff";ctx.textAlign="left";ctx.font="bold 38px Arial, sans-serif";ctx.fillText("AS AADHAAR DESK",172,86);
-    ctx.fillStyle="#dbeafe";ctx.font="20px Arial, sans-serif";ctx.fillText("ASSOCIATE WORK REPORT",174,122);
-    ctx.textAlign="right";ctx.font="18px Arial, sans-serif";ctx.fillText(dateText,width-52,92);
-    ctx.textAlign="left";ctx.fillStyle="#0f172a";ctx.font="bold 31px Arial, sans-serif";ctx.fillText(selectedName,margin,222);
-    ctx.textAlign="right";ctx.fillStyle="#123b70";ctx.font="bold 24px Arial, sans-serif";ctx.fillText("TOTAL ENTRIES: "+all.length,width-margin,222);
-    ctx.textAlign="left";ctx.fillStyle="#64748b";ctx.font="17px Arial, sans-serif";ctx.fillText("Date: "+dateText+"   |   Staff: "+staffName+"   |   Staff Mobile: "+staffMobile,margin,258);
+    ctx.fillStyle="#fff";ctx.textAlign="left";ctx.font="bold 30px Arial, sans-serif";ctx.fillText("AS AADHAAR DESK",172,86);
+    ctx.fillStyle="#dbeafe";ctx.font="16px Arial, sans-serif";ctx.fillText("ASSOCIATE WORK REPORT",174,122);
+    ctx.textAlign="right";ctx.font="15px Arial, sans-serif";ctx.fillText(dateText,width-52,92);
+    ctx.textAlign="left";ctx.fillStyle="#0f172a";ctx.font="bold 24px Arial, sans-serif";ctx.fillText(selectedName,margin,222);
+    ctx.textAlign="right";ctx.fillStyle="#123b70";ctx.font="bold 19px Arial, sans-serif";ctx.fillText("TOTAL ENTRIES: "+all.length,width-margin,222);
+    ctx.textAlign="left";ctx.fillStyle="#64748b";ctx.font="14px Arial, sans-serif";ctx.fillText("Date: "+dateText+"   |   Staff: "+staffName+"   |   Staff Mobile: "+staffMobile,margin,258);
     const drawCol=(items,rows,x,first)=>{
       ctx.fillStyle="#123b70";ctx.fillRect(x,tableTop,colWidth,headH);ctx.fillStyle="#fff";ctx.font="bold 15px Arial, sans-serif";ctx.textAlign="left";
       let cx=x+pad;specs.forEach(sp=>{ctx.fillText(sp.title,cx+5,tableTop+30);cx+=sp.width;});let y=tableTop+headH;
       items.forEach((entry,i)=>{const h=rows[i],bad=String(entry.status||"Executed").toLowerCase()==="rejected";
         ctx.fillStyle=bad?"#fee2e2":"#dcfce7";ctx.fillRect(x,y,colWidth,h);ctx.strokeStyle=bad?"#fca5a5":"#86efac";ctx.strokeRect(x,y,colWidth,h);
         ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="bold 15px Arial, sans-serif";cx=x+pad;ctx.fillText(String(first+i*2),cx+5,y+30);cx+=specs[0].width;
-        measure.font="17px Arial, sans-serif";const a=wrap(entry.customerName||"—",specs[1].width-18),b=wrap((entry.workDetails||[]).join(", ")||"—",specs[2].width-18);
-        ctx.font="17px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,cx+5,y+27+n*23));cx+=specs[1].width;b.forEach((v,n)=>ctx.fillText(v,cx+5,y+27+n*23));y+=h+rowGap;});
+        measure.font="14px Arial, sans-serif";const a=wrap(entry.customerName||"—",specs[1].width-12),b=wrap((entry.workDetails||[]).join(", ")||"—",specs[2].width-12);
+        ctx.font="14px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));cx+=specs[1].width;b.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));y+=h+rowGap;});
     };
     drawCol(left,lh,margin,1);drawCol(right,rh,margin+colWidth+gap,2);
-    const foot=tableTop+headH+tableH+28;ctx.fillStyle="#eff6ff";ctx.fillRect(margin,foot,width-margin*2,footerH-28);
+    const foot=height-footerH+8;ctx.fillStyle="#eff6ff";ctx.fillRect(margin,foot,width-margin*2,footerH-28);
     ctx.textAlign="center";ctx.fillStyle="#123b70";ctx.font="bold 22px Arial, sans-serif";ctx.fillText("THANK YOU FOR WORKING WITH US!",width/2,foot+42);
     ctx.fillStyle="#334155";ctx.font="17px Arial, sans-serif";ctx.fillText("We truly appreciate your support and cooperation.",width/2,foot+76);
     ctx.fillText("We are committed to serving your customers with care, accuracy and professionalism.",width/2,foot+105);
