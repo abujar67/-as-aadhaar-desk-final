@@ -645,6 +645,8 @@ function ensureAgentRegistered(agentName) {
       avatarInitials.textContent = staffInitials(current.name);
       avatarInitials.classList.toggle("hidden", Boolean(current.photo));
       operatorName.textContent = current.name;
+      document.getElementById("accountMenuName").textContent = current.name;
+      document.getElementById("accountMenuRole").textContent = current.role;
       headerBranch.textContent = [current.bankName, current.branchName].filter(Boolean).join(" • ");
       syncFooter.classList.toggle(
         "hidden",
@@ -657,6 +659,8 @@ function ensureAgentRegistered(agentName) {
       bottomNav.classList.add("hidden");
       brandAction.setAttribute("aria-label", "Open Admin");
       staffProfile.classList.add("hidden");
+      document.getElementById("accountMenu").classList.add("hidden");
+      document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", "false");
       operatorPhoto.src = "";
       operatorPhoto.classList.add("hidden");
       avatarInitials.classList.add("hidden");
@@ -3275,7 +3279,21 @@ function renderAdminAgentRatesTab() {
         showAdminHome();
       }
     });
-    document.getElementById("operatorLogoutAction").addEventListener("click", handleLogout);
+    document.getElementById("operatorLogoutAction").addEventListener("click", (event) => {
+      event.stopPropagation();
+      const menu = document.getElementById("accountMenu");
+      const opening = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !opening);
+      document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", String(opening));
+    });
+    document.getElementById("accountMenuLogout").addEventListener("click", handleLogout);
+    document.addEventListener("click", (event) => {
+      const menu = document.getElementById("accountMenu");
+      if (!menu.contains(event.target) && !document.getElementById("staffProfile").contains(event.target)) {
+        menu.classList.add("hidden");
+        document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", "false");
+      }
+    });
     document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
 
     document.querySelectorAll(".nav-item").forEach((btn) => {
