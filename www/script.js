@@ -3585,11 +3585,17 @@ function renderAdminAgentRatesTab() {
     try {
       const result = await callCloudApi("adminLoad", null, { adminPin: adminSessionPin });
       const cloudData = result.data || {};
-      const remoteAgents = cloudData.agents && typeof cloudData.agents === "object" && !Array.isArray(cloudData.agents)
+      const deletedAssociateKeys = new Set(readJSON("as_deleted_associate_keys", []));
+      const remoteAgentsRaw = cloudData.agents && typeof cloudData.agents === "object" && !Array.isArray(cloudData.agents)
         ? cloudData.agents
         : {};
-      const cloudEntries = Array.isArray(cloudData.entries) ? cloudData.entries : [];
-      const cloudPayments = Array.isArray(cloudData.payments) ? cloudData.payments : [];
+      const remoteAgents = Object.fromEntries(Object.entries(remoteAgentsRaw).filter(([key]) => !deletedAssociateKeys.has(normalizeKey(key))));
+      const cloudEntries = (Array.isArray(cloudData.entries) ? cloudData.entries : []).filter(entry =>
+        !(entry && entry.type === "agent" && deletedAssociateKeys.has(normalizeKey(entry.agentName)))
+      );
+      const cloudPayments = (Array.isArray(cloudData.payments) ? cloudData.payments : []).filter(payment =>
+        !deletedAssociateKeys.has(normalizeKey(payment && (payment.agentKey || payment.agentName)))
+      );
 
       // Restore shared cloud history locally as well, deduplicating by record ID.
       const localEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
@@ -3759,6 +3765,8 @@ function renderAdminAgentRatesTab() {
           showToast("This Associate already exists.", "error"); return;
         }
         agents[key] = { name, rate, testOnly: false };
+        const deletedKeys = readJSON("as_deleted_associate_keys", []).filter(item => normalizeKey(item) !== key);
+        writeJSON("as_deleted_associate_keys", deletedKeys);
         writeJSON(STORAGE_KEYS.AGENTS, agents);
         queueCloudAutoSync(300);
         showToast("Associate added: " + name);
@@ -3782,6 +3790,9 @@ function renderAdminAgentRatesTab() {
         writeJSON(STORAGE_KEYS.PAYMENTS, readJSON(STORAGE_KEYS.PAYMENTS, []).filter(payment =>
           normalizeKey(payment && (payment.agentKey || payment.agentName)) !== key
         ));
+        const deletedKeys = new Set(readJSON("as_deleted_associate_keys", []));
+        deletedKeys.add(key);
+        writeJSON("as_deleted_associate_keys", Array.from(deletedKeys));
         delete agents[key];
         writeJSON(STORAGE_KEYS.AGENTS, agents);
         populateAgentDatalist();
