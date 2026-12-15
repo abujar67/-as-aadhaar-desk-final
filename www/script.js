@@ -2333,7 +2333,7 @@ function handleAgentEntrySubmit(e) {
       return;
     }
     const statsMap = getAgentStatsMap();
-    const s = statsMap[key] || Object.values(statsMap).find((item) => normalizeKey(item.name) === normalizeKey(key));
+    const s = statsMap[key] || statsMap[normalizeKey(key)] || Object.values(statsMap).find((item) => normalizeKey(item.name) === normalizeKey(key));
     if (!s) {
       box.classList.add("hidden");
       const amountInput = document.getElementById("payAmount");
@@ -4218,8 +4218,15 @@ function renderAdminAgentRatesTab() {
 
 
     document.getElementById("payAgentSelect").addEventListener("change", () => { renderPaymentSnapshot(); const amount = document.getElementById("payAmount"); if (amount) amount.focus({ preventScroll: true }); });
-    document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
-    document.addEventListener("click", (event) => {\n      const savePaymentButton = event.target instanceof Element ? event.target.closest("#submitPaymentBtn") : null;\n      if (!savePaymentButton) return;\n      event.preventDefault();\n      event.stopPropagation();\n      event.stopImmediatePropagation();\n      handlePaymentSubmit({ preventDefault() {}, stopPropagation() {} });\n    }, true);
+    document.getElementById("paymentForm").addEventListener("submit", (event) => { event.preventDefault(); event.stopPropagation(); handlePaymentSubmit(event); });
+    document.addEventListener("click", (event) => {
+      const savePaymentButton = event.target instanceof Element ? event.target.closest("#submitPaymentBtn") : null;
+      if (!savePaymentButton) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      handlePaymentSubmit({ preventDefault() {}, stopPropagation() {} });
+    }, true);
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
       if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
