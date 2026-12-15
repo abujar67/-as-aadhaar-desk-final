@@ -4919,3 +4919,113 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 .custom-report-actions #customReportDownloadBtn { flex:1; min-height:42px; }
 .custom-report-actions #customReportClearBtn { min-height:36px; }
 @media (max-width:420px) { .custom-report-card { padding:14px; } .custom-report-date-row { gap:5px; } .report-date-chip { padding:6px 12px; } }
+
+
+/* Refined two-option AS Aadhaar Desk login */
+#loginSection .login-card {
+  position: relative;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(212, 169, 87, .09), transparent 28%),
+    linear-gradient(160deg, #ffffff 0%, #f8fbff 100%);
+  border-color: #dce6f2;
+}
+#loginSection .login-card::before {
+  height: 4px;
+  background: linear-gradient(90deg, #102b4d 0%, #2b5c91 55%, #d6ad62 100%);
+}
+#loginSection .login-brand-logo {
+  filter: drop-shadow(0 4px 8px rgba(19, 48, 82, .12));
+}
+#loginSection .login-role-picker-heading h2 {
+  color: #142d4d;
+  font-size: 1.32rem;
+  letter-spacing: -.035em;
+}
+#loginSection .login-role-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #d9e4f1;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #edf3fa 0%, #f7faff 100%);
+  box-shadow: inset 0 1px 0 #fff;
+}
+#loginSection .login-role-card {
+  min-height: 126px;
+  padding: 15px 12px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  border: 1px solid #d6e2ef;
+  border-radius: 16px;
+  color: #193755;
+  background: linear-gradient(155deg, #ffffff 0%, #f2f7fd 100%);
+  box-shadow: 0 8px 20px rgba(23, 55, 91, .08);
+  backdrop-filter: none;
+}
+#loginSection .login-role-card:hover {
+  transform: translateY(-3px);
+  border-color: #8eafd2;
+  background: linear-gradient(155deg, #ffffff 0%, #eaf3ff 100%);
+  box-shadow: 0 13px 26px rgba(23, 55, 91, .13);
+}
+#loginSection .login-role-card-icon {
+  width: 48px;
+  height: 48px;
+  flex-basis: 48px;
+  border-radius: 15px;
+  color: #2b659f;
+  background: linear-gradient(145deg, #e1edfb, #f2f7ff);
+  border: 1px solid #d4e3f4;
+}
+#loginSection .login-role-card-copy strong {
+  color: #163656;
+  font-size: .88rem;
+  letter-spacing: .11em;
+}
+#loginSection .login-role-card-copy small {
+  color: #6b7f96;
+  font-size: .68rem;
+  line-height: 1.35;
+}
+#loginSection .login-role-card-arrow {
+  display: block;
+  color: #6484a6;
+  font-size: 1.2rem;
+}
+#loginSection .admin-role-card {
+  border-color: #e7d7b3;
+  background: linear-gradient(155deg, #fffefa 0%, #fbf5e8 100%);
+}
+#loginSection .admin-role-card:hover {
+  border-color: #c9a65f;
+  background: linear-gradient(155deg, #fffefa 0%, #f8edd4 100%);
+}
+#loginSection .admin-role-card .login-role-card-icon {
+  color: #9a722c;
+  background: linear-gradient(145deg, #f7e9c8, #fff8e9);
+  border-color: #ead8af;
+}
+#loginSection .admin-role-card .login-role-card-copy strong { color: #79591f; }
+#loginSection .admin-role-card .login-role-card-arrow { color: #a17b39; }
+#loginSection .admin-support-card {
+  border: 1px solid #dce6f1;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #f4f8fd, #fffdf8);
+}
+#loginSection .admin-whatsapp-link {
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: #e6f7ee;
+  border: 1px solid #c9ead8;
+  color: #167449;
+}
+@media (max-width: 520px) {
+  #loginSection .login-role-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; }
+  #loginSection .login-role-card { min-height: 112px; padding: 10px 6px; flex-direction: column; text-align: center; gap: 7px; }
+  #loginSection .login-role-card-icon { width: 40px; height: 40px; flex-basis: 40px; }
+  #loginSection .login-role-card-copy strong { font-size: .75rem; }
+  #loginSection .login-role-card-copy small { font-size: .6rem; }
+  #loginSection .login-role-card-arrow { display: none; }
+}
