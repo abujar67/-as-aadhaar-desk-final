@@ -4219,7 +4219,7 @@ function renderAdminAgentRatesTab() {
 
     document.getElementById("payAgentSelect").addEventListener("change", () => { renderPaymentSnapshot(); const amount = document.getElementById("payAmount"); if (amount) amount.focus({ preventScroll: true }); });
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
-    document.getElementById("submitPaymentBtn").addEventListener("click", (event) => event.stopPropagation());
+    document.addEventListener("click", (event) => {\n      const savePaymentButton = event.target instanceof Element ? event.target.closest("#submitPaymentBtn") : null;\n      if (!savePaymentButton) return;\n      event.preventDefault();\n      event.stopPropagation();\n      event.stopImmediatePropagation();\n      handlePaymentSubmit({ preventDefault() {}, stopPropagation() {} });\n    }, true);
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
       if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
