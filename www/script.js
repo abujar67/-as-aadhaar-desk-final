@@ -3131,6 +3131,33 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
+    // Wire login before any other startup code. If another initializer fails,
+    // the form must not fall back to a native page reload to role selection.
+    const loginForm = document.getElementById("loginForm");
+    const loginButton = document.getElementById("loginBtn");
+    let loginInProgress = false;
+    if (loginForm && loginButton) {
+      loginForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (loginInProgress) return;
+        loginInProgress = true;
+        Promise.resolve(handleLogin(event)).catch((error) => {
+          const errEl = document.getElementById("loginError");
+          if (errEl) { errEl.textContent = error.message || String(error); errEl.classList.remove("hidden"); }
+          loginInProgress = false;
+        }).finally(() => { loginInProgress = false; });
+      });
+      loginButton.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (loginInProgress) return;
+        loginInProgress = true;
+        Promise.resolve(handleLogin(event)).catch((error) => {
+          const errEl = document.getElementById("loginError");
+          if (errEl) { errEl.textContent = error.message || String(error); errEl.classList.remove("hidden"); }
+          loginInProgress = false;
+        }).finally(() => { loginInProgress = false; });
+      });
+    }
     // Attach receipt download first so later initialization errors cannot disable it.
     const associateReceiptButton = document.getElementById("downloadAgentJpgBtn");
     if (associateReceiptButton) {
@@ -3228,20 +3255,6 @@ function renderAdminAgentRatesTab() {
       document.getElementById("loginRolePicker").classList.remove("hidden");
       document.getElementById("loginForm").reset();
       document.getElementById("loginError").classList.add("hidden");
-    });
-    const loginForm = document.getElementById("loginForm");
-    const loginButton = document.getElementById("loginBtn");
-    let loginInProgress = false;
-    loginForm.addEventListener("submit", (event) => {
-      if (loginInProgress) { event.preventDefault(); return; }
-      loginInProgress = true;
-      handleLogin(event).finally(() => { loginInProgress = false; });
-    });
-    loginButton.addEventListener("click", (event) => {
-      event.preventDefault();
-      if (loginInProgress) return;
-      loginInProgress = true;
-      handleLogin(event).finally(() => { loginInProgress = false; });
     });
     document.getElementById("brandAction").addEventListener("click", () => {
       const current = getCurrentStaff();
