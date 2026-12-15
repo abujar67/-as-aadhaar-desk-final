@@ -391,17 +391,21 @@ function ensureAgentRegistered(agentName) {
   }
 
   function getAgentStatsMap() {
-    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const storedAgents = readJSON(STORAGE_KEYS.AGENTS, {});
+    const agents = storedAgents && typeof storedAgents === "object" ? storedAgents : {};
+    const storedEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const entries = Array.isArray(storedEntries) ? storedEntries : [];
+    const storedPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const payments = Array.isArray(storedPayments) ? storedPayments : [];
 
     const stats = {};
     Object.keys(agents).forEach((key) => {
+      const savedAgent = agents[key] && typeof agents[key] === "object" ? agents[key] : {};
       stats[key] = {
         key,
-        name: agents[key].name,
-        testOnly: agents[key].testOnly !== false,
-        rate: Number(agents[key].rate) || 0,
+        name: String(savedAgent.name || savedAgent.agentName || key),
+        testOnly: savedAgent.testOnly !== false,
+        rate: Number(savedAgent.rate) || 0,
         totalEntries: 0,
         rejectedCount: 0,
         validCount: 0,
@@ -2436,23 +2440,26 @@ function handleAgentEntrySubmit(e) {
 
   function renderDueTab() {
     const statsMap = getAgentStatsMap();
-    const agents = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
+    const agents = Object.values(statsMap).filter(Boolean).map((agent) => ({ ...agent, name: String(agent.name || agent.key || "Unnamed associate"), dueAmount: Number(agent.dueAmount) || 0, totalAmount: Number(agent.totalAmount) || 0, paidAmount: Number(agent.paidAmount) || 0 })).sort((a, b) => a.name.localeCompare(b.name));
     const totalDue = agents.reduce((sum, agent) => sum + Math.max(0, agent.dueAmount), 0);
     const totalWork = agents.reduce((sum, agent) => sum + agent.totalAmount, 0);
     const totalPaid = agents.reduce((sum, agent) => sum + agent.paidAmount, 0);
-    document.getElementById("dueTotals").innerHTML = [
+    const totalsContainer = document.getElementById("dueTotals");
+    if (totalsContainer) totalsContainer.innerHTML = [
       renderAccountingCard("Associate work amount", formatMoney(totalWork)),
       renderAccountingCard("paid to associates", formatMoney(totalPaid)),
       renderAccountingCard("Outstanding due", formatMoney(totalDue)),
       renderAccountingCard("Unpaid accounts", agents.filter((agent) => agent.dueAmount > 0).length)
     ].join("");
 
-    const search = document.getElementById("dueAgentSearch").value.trim().toLowerCase();
+    const searchInput = document.getElementById("dueAgentSearch");
+    const search = (searchInput ? searchInput.value : "").trim().toLowerCase();
     // Due Summary shows only associates with a positive outstanding balance.
     const filtered = agents.filter((agent) =>
       agent.name.toLowerCase().includes(search) && Number(agent.dueAmount) > 0
     );
     const container = document.getElementById("dueAgentList");
+    if (!container) return;
     container.innerHTML = filtered.length ? filtered.map((agent) => `
       <article class="entry-item due-agent-item ${agent.dueAmount > 0 ? "has-due" : "is-paid"}">
         <div class="entry-top">
@@ -2471,6 +2478,7 @@ function handleAgentEntrySubmit(e) {
 
     const branchContainer = document.getElementById("bankBranchDueList");
     const branchGroups = getAgentBranchBreakdown(statsMap);
+    if (!branchContainer) return;
     branchContainer.innerHTML = branchGroups.length ? branchGroups.map((group) => `
       <div class="entry-item">
         <div class="entry-top"><strong>${escapeHtml(group.bank)} · ${escapeHtml(group.branch)}</strong><span>${group.entries} entries</span></div>
