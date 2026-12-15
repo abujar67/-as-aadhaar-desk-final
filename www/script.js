@@ -131,7 +131,7 @@
     const staff = mergeCloudRecords(remoteData.staff, localStaff, (item) =>
       normalizeMobileNumber(item.mobileNumber || item.id)
     ).map(({ pin, ...member }) => member);
-    let entries = mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
+    // Prefer the latest local entry record when the same ID exists in cloud data.\n    // This prevents an older cloud copy from undoing a Supervisor/Admin edit during auto-sync.\n    let entries = mergeCloudRecords(localEntries, remoteData.entries, (item) => String(item.id || ""));
     let payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
     let salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
     let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
