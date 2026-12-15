@@ -3500,7 +3500,7 @@ function renderAdminAgentRatesTab() {
               <label>Rate (&#8377;):</label>
               <input type="number" min="0" step="0.01" value="${a.rate}" data-rate-input="${escapeHtml(a.key)}" />
               <button type="button" class="btn btn-primary btn-xs" data-save-rate="${escapeHtml(a.key)}">Update Rate</button>
-              ${/test/i.test(a.name) ? '<button type="button" class="btn btn-danger btn-xs" data-delete-test-associate="' + escapeHtml(a.key) + '">Delete Test Associate</button>' : ''}
+              ${a.testOnly !== false ? '<button type="button" class="btn btn-danger btn-xs" data-delete-test-associate="' + escapeHtml(a.key) + '">Delete Test Associate</button>' : ''}
             </div>
           </div>
         `).join("")
@@ -4186,7 +4186,7 @@ function renderAdminAgentRatesTab() {
           return;
         }
 
-        agents[key] = { name, rate };
+        agents[key] = { name, rate, testOnly: false };
         writeJSON(STORAGE_KEYS.AGENTS, agents);
         queueCloudAutoSync(300);
 
@@ -4205,8 +4205,8 @@ function renderAdminAgentRatesTab() {
         const key = deleteTestButton.getAttribute("data-delete-test-associate");
         const agents = readJSON(STORAGE_KEYS.AGENTS, {});
         const agent = agents[key];
-        if (!agent || !/test/i.test(String(agent.name || ""))) {
-          showToast("Only the test associate can be deleted.", "error");
+        if (!agent || agent.testOnly === false) {
+          showToast("Only associates created before real operations began can be deleted.", "error");
           return;
         }
         if (!window.confirm('Delete test associate "' + agent.name + '" and its test entries and payments? This cannot be undone.')) return;
