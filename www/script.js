@@ -734,7 +734,11 @@ function ensureAgentRegistered(agentName) {
   }
 
   // Direct fallback entry point for the HTML form if startup listeners fail.
-  window.__AS_AADHAAR_LOGIN__ = (event) => {\n    if (window.__AS_AADHAAR_LOGIN_BUSY__) return;\n    window.__AS_AADHAAR_LOGIN_BUSY__ = true;\n    return Promise.resolve(handleLogin(event)).finally(() => { window.__AS_AADHAAR_LOGIN_BUSY__ = false; });\n  };
+  window.__AS_AADHAAR_LOGIN__ = (event) => {
+    if (window.__AS_AADHAAR_LOGIN_BUSY__) return;
+    window.__AS_AADHAAR_LOGIN_BUSY__ = true;
+    return Promise.resolve(handleLogin(event)).finally(() => { window.__AS_AADHAAR_LOGIN_BUSY__ = false; });
+  };
 
   function handleLogout() {
     sessionStorage.removeItem(CLOUD_SESSION_KEY);
