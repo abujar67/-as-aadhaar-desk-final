@@ -420,6 +420,8 @@ function ensureAgentRegistered(agentName) {
 
     const entries = todayRecords.entries;
     const agentEntries = entries.filter(e => e.type === "agent");
+    const executedAgentEntries = agentEntries.filter(e => e.status !== "Rejected");
+    const rejectedAgentEntries = agentEntries.filter(e => e.status === "Rejected");
     const bankEntries = entries.filter(e => e.type === "bank");
     const bglEntries = entries.filter(e => e.type === "bgl");
     const expenseEntries = entries.filter(e => e.type === "expense");
@@ -431,14 +433,15 @@ function ensureAgentRegistered(agentName) {
     const bglAmount = bglEntries.reduce((sum,e) => sum + (Number(e.bglAmount)||0),0);
     const bglDeposit = bglEntries.reduce((sum,e) => sum + (Number(e.bglDeposit)||0),0);
     const bglSlips = bglEntries.filter(e => Boolean(e.slipData)).length;
+    const bglDue = Math.max(0, bglAmount - bglDeposit);
     const welfare = expenseEntries.reduce((sum,e) => sum + (Number(e.welfare)||0),0);
     const fuel = expenseEntries.reduce((sum,e) => sum + (Number(e.fuel)||0),0);
     const stationery = expenseEntries.reduce((sum,e) => sum + (Number(e.stationery)||0),0);
     const expenseTotal = expenseEntries.reduce((sum,e) => sum + (Number(e.total)||0),0);
     document.getElementById("dailyAccountingCards").innerHTML = [
-      '<section class="daily-info-box"><h4>ENTRY</h4><div><span>Agent Entry</span><strong>'+agentEntries.length+'</strong></div><div><span>Bank Entry</span><strong>'+bankEntries.length+'</strong></div><div class="daily-info-total"><span>Total Entry</span><strong>'+ (agentEntries.length+bankEntries.length) +'</strong></div></section>',
+      '<section class="daily-info-box"><h4>ENTRY</h4><div><span>Executed Entry</span><strong>'+executedAgentEntries.length+'</strong></div><div><span>Reject Entry</span><strong class="amount-red">'+rejectedAgentEntries.length+'</strong></div><div><span>Bank Entry</span><strong>'+bankEntries.length+'</strong></div><div class="daily-info-total"><span>Total Entry</span><strong>'+ (agentEntries.length+bankEntries.length) +'</strong></div></section>',
       '<section class="daily-info-box"><h4>AMOUNT</h4><div><span>Agent Amount</span><strong>'+formatMoney(agentAmount)+'</strong></div><div><span>Bank Amount</span><strong>'+formatMoney(bankAmount)+'</strong></div><div class="daily-info-total"><span>Total Amount</span><strong>'+formatMoney(totalAmount)+'</strong></div><div><span>Collected Amount</span><strong class="amount-green">'+formatMoney(agentPaid)+'</strong></div><div><span>Due Amount</span><strong class="amount-red">'+formatMoney(agentDue)+'</strong></div></section>',
-      '<section class="daily-info-box"><h4>BGL</h4><div><span>BGL Amount</span><strong>'+formatMoney(bglAmount)+'</strong></div><div><span>Deposit</span><strong>'+formatMoney(bglDeposit)+'</strong></div><div class="daily-info-total"><span>Deposit Slip</span><strong>'+bglSlips+'</strong></div></section>',
+      '<section class="daily-info-box"><h4>BGL</h4><div><span>BGL Amount</span><strong>'+formatMoney(bglAmount)+'</strong></div><div><span>Deposit</span><strong>'+formatMoney(bglDeposit)+'</strong></div><div><span>BGL Due</span><strong class="amount-red">'+formatMoney(bglDue)+'</strong></div><div class="daily-info-total"><span>Deposit Slip</span><strong>'+bglSlips+'</strong></div></section>',
       '<section class="daily-info-box"><h4>EXPENSES</h4><div><span>Welfare</span><strong>'+formatMoney(welfare)+'</strong></div><div><span>Fuel</span><strong>'+formatMoney(fuel)+'</strong></div><div><span>Stationery</span><strong>'+formatMoney(stationery)+'</strong></div><div class="daily-info-total"><span>Total Expenses</span><strong class="amount-red">'+formatMoney(expenseTotal)+'</strong></div></section>'
     ].join("");
 
