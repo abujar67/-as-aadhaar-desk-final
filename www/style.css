@@ -5246,3 +5246,13 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 #tabDashboard .dashboard-total-card .weekly-due-row{grid-template-columns:1fr auto;padding:5px 2px;background:#f4f8fc}
 #tabDashboard .dashboard-empty{padding:18px 4px;text-align:center;color:#77869a;font-size:.72rem}
 @media(max-width:680px){#dailyAccountingCards.daily-four-boxes{grid-template-columns:1fr;gap:7px}#tabDashboard .dashboard-chart-grid{grid-template-columns:1fr}#tabDashboard .dashboard-lower-grid{grid-template-columns:1fr}#tabDashboard .dashboard-chart-panel{min-height:195px}}
+
+
+/* Keep dashboard totals panels clean like the reference */
+#tabDashboard .dashboard-total-card .section-heading,
+#tabDashboard .dashboard-total-card .weekly-due-list,
+#tabDashboard .dashboard-total-card .due-list-count,
+#tabDashboard #monthlyComparison{display:none!important}
+#tabDashboard .dashboard-total-card{align-self:stretch}
+#tabDashboard .dashboard-total-list .accounting-card:last-child{border-bottom:0}
+#tabDashboard .dashboard-section-title:not(.dashboard-blue-title){display:none}
