@@ -2793,16 +2793,16 @@ input[type="file"]::file-selector-button {
   }
 }
 
-/* Six compact destinations fit the fixed app navigation on phone and tablet. */
+/* Five compact destinations fit the fixed app navigation on phone and tablet. */
 .bottom-nav {
   position: fixed;
   top: auto;
   bottom: calc(8px + env(safe-area-inset-bottom));
   left: 50%;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  width: min(calc(100% - 16px), 600px);
-  max-width: 600px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(calc(100% - 20px), 560px);
+  max-width: 560px;
   margin: 0;
   transform: translateX(-50%);
   z-index: 60;
