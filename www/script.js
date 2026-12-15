@@ -2654,7 +2654,7 @@ function renderAdminAgentRatesTab() {
 
   async function refreshCloudAgents(force = false) {
     if (cloudAgentRefreshInFlight) return;
-    if (!sessionStorage.getItem(CLOUD_SESSION_KEY) || !getCurrentStaff()) return;
+    if (!adminUnlocked || !adminSessionPin) return;
 
     const now = Date.now();
     if (!force && now - cloudAgentLastRefreshAt < 15000) return;
@@ -2663,7 +2663,7 @@ function renderAdminAgentRatesTab() {
     cloudAgentLastRefreshAt = now;
 
     try {
-      const result = await callCloudApi("load", null);
+      const result = await callCloudApi("adminLoad", null, { adminPin: adminSessionPin });
       const cloudData = result.data || {};
       const remoteAgents = cloudData.agents && typeof cloudData.agents === "object" && !Array.isArray(cloudData.agents)
         ? cloudData.agents
@@ -2707,7 +2707,11 @@ function renderAdminAgentRatesTab() {
         }
       }
     } catch (error) {
-      console.warn("Automatic Agent list refresh failed:", error);
+      console.warn("Admin Cloud Agent refresh failed:", error);
+      const ratesList = document.getElementById("adminAgentRatesList");
+      if (ratesList && !ratesList.classList.contains("hidden")) {
+        ratesList.insertAdjacentHTML("afterbegin", `<p class="helper-note error-msg">Cloud Agent history could not load: ${escapeHtml(error.message || "Check server Admin PIN configuration and deployment.")}</p>`);
+      }
     } finally {
       cloudAgentRefreshInFlight = false;
     }
