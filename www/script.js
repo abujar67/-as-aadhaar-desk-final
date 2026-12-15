@@ -52,7 +52,7 @@
   }
 
   function queueCloudAutoSync(delay = 1400) {
-    if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+    if (!localStorage.getItem(CLOUD_SESSION_KEY)) return;
     localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
     renderAdminCloudSyncStatus();
     if (!navigator.onLine) return;
@@ -65,7 +65,7 @@
 
   async function runCloudAutoSync() {
     if (cloudAutoSyncInFlight || !localStorage.getItem(CLOUD_SYNC_PENDING_KEY)) return;
-    if (!navigator.onLine || !sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+    if (!navigator.onLine || !localStorage.getItem(CLOUD_SESSION_KEY)) return;
     cloudAutoSyncInFlight = true;
     try {
       await syncAppData({ silent: true });
@@ -81,7 +81,7 @@
   }
 
   async function callCloudApi(action, data, credentials = {}) {
-    const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
+    const sessionToken = localStorage.getItem(CLOUD_SESSION_KEY);
     if (action !== "login" && action !== "adminSync" && action !== "adminLoad" && !sessionToken) {
       throw new Error("Please log in again to sync shared data.");
     }
@@ -711,7 +711,7 @@ function ensureAgentRegistered(agentName) {
   function getCurrentStaff() {
     const session = readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
     if (!session) return null;
-    if (session.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) return session;
+    if (session.role === "ADMIN" && localStorage.getItem(CLOUD_SESSION_KEY)) return session;
 
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
       (member) => normalizeKey(member.mobileNumber || member.id) === normalizeKey(session.mobileNumber || session.id)
@@ -814,7 +814,7 @@ function ensureAgentRegistered(agentName) {
     button.textContent = "Logging in…";
     try {
       const result = await callCloudApi("login", null, { mobileNumber, staffId, pin, role });
-      sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
+      localStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
       const profile = result.profile || {};
       if (String(profile.role || "").toUpperCase() !== role) throw new Error("The server did not confirm the selected role.");
       const merged = applyCloudData(result.data || {}, profile);
@@ -845,7 +845,7 @@ function ensureAgentRegistered(agentName) {
         showAdminHome();
       }
     } catch (error) {
-      sessionStorage.removeItem(CLOUD_SESSION_KEY);
+      localStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       errEl.textContent = error.message || String(error);
       errEl.classList.remove("hidden");
@@ -856,7 +856,7 @@ function ensureAgentRegistered(agentName) {
   }
 
   function handleLogout() {
-    sessionStorage.removeItem(CLOUD_SESSION_KEY);
+    localStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     adminUnlocked = false;
     adminSessionPin = "";
@@ -2999,7 +2999,7 @@ function handleAgentEntrySubmit(e) {
 
   function handleAgentDueWaiver(agentKey) {
     const staff = getCurrentStaff();
-    if (!staff || staff.role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (!staff || staff.role !== "ADMIN" || !localStorage.getItem(CLOUD_SESSION_KEY)) {
       showToast("Only the signed-in ADMIN can waive an associate due.", "error"); return;
     }
     const stats = getAgentStatsMap()[agentKey];
@@ -3007,7 +3007,7 @@ function handleAgentEntrySubmit(e) {
     if (!stats || due <= 0) { showToast("There is no outstanding due to waive.", "error"); return; }
     openConfirm("ADMIN ONLY: Waive the remaining " + formatMoney(due) + " due for " + stats.name + "? This will be permanently recorded in the ledger.", () => {
       const current = getCurrentStaff();
-      if (!current || current.role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) { showToast("Admin authorization is required.", "error"); return; }
+      if (!current || current.role !== "ADMIN" || !localStorage.getItem(CLOUD_SESSION_KEY)) { showToast("Admin authorization is required.", "error"); return; }
       const latestStats = getAgentStatsMap()[agentKey];
       const latestDue = latestStats ? Math.max(0, Number(latestStats.dueAmount) || 0) : 0;
       if (latestDue <= 0) { showToast("The due has already been cleared.", "error"); return; }
@@ -3769,7 +3769,7 @@ function renderAdminAgentRatesTab() {
       if (!silent) showToast("Data synced with Google Apps Script.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
-        sessionStorage.removeItem(CLOUD_SESSION_KEY);
+        localStorage.removeItem(CLOUD_SESSION_KEY);
         localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
         updateAuthUI();
       }
@@ -3998,7 +3998,7 @@ function renderAdminAgentRatesTab() {
     populateCustomReportAssociateSelect();
     initDefaults();
     populateAccountingPeriodSelectors();
-    if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (!localStorage.getItem(CLOUD_SESSION_KEY)) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     }
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
@@ -4012,7 +4012,7 @@ function renderAdminAgentRatesTab() {
     }, 20000);
 
     // Automatic Cloud Associate Refresh
-    if (sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (localStorage.getItem(CLOUD_SESSION_KEY)) {
       window.setTimeout(() => refreshCloudAgents(true), 500);
     }
 
@@ -4091,7 +4091,7 @@ function renderAdminAgentRatesTab() {
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
     document.getElementById("brandAction").addEventListener("click", () => {
       const current = getCurrentStaff();
-      if (current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      if (current && current.role === "ADMIN" && localStorage.getItem(CLOUD_SESSION_KEY)) {
         adminUnlocked = true;
         adminSessionPin = "SESSION";
         document.getElementById("adminPanelModal").classList.remove("hidden");
