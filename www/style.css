@@ -5364,3 +5364,43 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
  #tabDashboard .daily-amount-box .daily-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  #tabDashboard .daily-bgl-box .daily-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Weekly and Monthly Totals: three compact items in one horizontal row on mobile */
+@media (max-width: 760px) {
+  #tabDashboard #weeklyAccountingSummary,
+  #tabDashboard #monthlyAccountingCards {
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:4px!important;
+    width:100%!important;
+  }
+  #tabDashboard #weeklyAccountingSummary .accounting-card,
+  #tabDashboard #monthlyAccountingCards .accounting-card {
+    min-width:0!important;
+    min-height:48px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    justify-content:center!important;
+    align-items:center!important;
+    text-align:center!important;
+    gap:3px!important;
+    padding:5px 2px!important;
+    border:1px solid #d6e4f3!important;
+    border-radius:7px!important;
+    border-bottom:1px solid #d6e4f3!important;
+    background:linear-gradient(145deg,#fff,#f2f7ff)!important;
+  }
+  #tabDashboard #weeklyAccountingSummary .accounting-label,
+  #tabDashboard #monthlyAccountingCards .accounting-label {
+    font-size:clamp(.46rem,1.55vw,.6rem)!important;
+    line-height:1.1!important;
+    text-align:center!important;
+  }
+  #tabDashboard #weeklyAccountingSummary .accounting-card strong,
+  #tabDashboard #monthlyAccountingCards .accounting-card strong {
+    font-size:clamp(.58rem,1.9vw,.72rem)!important;
+    line-height:1.1!important;
+    overflow-wrap:anywhere!important;
+  }
+}
