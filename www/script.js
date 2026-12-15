@@ -1362,6 +1362,10 @@ function handleAgentEntrySubmit(e) {
     updateCounters();
     refreshAllViews();
     populateTodayAssociateExportSelect();
+    const associateReportSelect = document.getElementById("todayAssociateSelect");
+    if (associateReportSelect && updated.type === "agent" && updated.agentName) {
+      associateReportSelect.value = String(updated.agentName).trim();
+    }
     showToast("Entry updated successfully. Cloud sync queued.");
     return true;
   }
