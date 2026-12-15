@@ -3150,3 +3150,62 @@ body.keyboard-open .desk-sync-footer {
 #adminPanelModal input,#adminPanelModal select{border-radius:10px;border-color:#d5dfeb;background:#fff}
 #adminPanelModal .btn-primary{background:linear-gradient(120deg,#123563,#1c568c);border:0;border-radius:10px;box-shadow:0 3px 8px rgba(17,55,99,.14)}
 @media(max-width:390px){#adminPanelModal .admin-control-grid{gap:8px}#adminPanelModal .admin-control-card{min-height:116px;padding:11px}#adminPanelModal .admin-control-card strong{font-size:12px}}
+
+
+/* Four-section Entry Center */
+.entry-type-picker {
+  max-width: 760px;
+  margin: 4px auto 18px;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid #e3eaf3;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #ffffff, #f6f9fd);
+  box-shadow: 0 12px 34px rgba(22, 52, 88, .07);
+}
+.entry-picker-heading { margin: 0 0 18px; text-align: center; }
+.entry-picker-eyebrow { color: #6480a3; font-size: .68rem; font-weight: 800; letter-spacing: .16em; }
+.entry-picker-heading h3 { margin: 5px 0 3px; color: #173b67; font-size: 1.22rem; font-weight: 800; }
+.entry-picker-heading p { margin: 0; color: #7c8da3; font-size: .82rem; }
+.entry-type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.entry-type-card {
+  position: relative; display: flex; min-height: 142px; flex-direction: column; align-items: flex-start; justify-content: center;
+  gap: 7px; padding: 18px; overflow: hidden; border: 1px solid #dfe8f3; border-radius: 17px;
+  background: #fff; color: #193e6c; text-align: left; cursor: pointer;
+  box-shadow: 0 5px 16px rgba(25, 59, 99, .045); transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.entry-type-card:hover { transform: translateY(-2px); border-color: #8eadd2; box-shadow: 0 10px 22px rgba(25, 59, 99, .10); }
+.entry-type-icon { display: grid; width: 43px; height: 43px; place-items: center; border-radius: 13px; background: #eaf1fb; color: #17477e; }
+.entry-type-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.entry-type-name { font-size: .98rem; font-weight: 800; }
+.entry-type-note { color: #7c8da3; font-size: .74rem; }
+.entry-type-arrow { position: absolute; top: 17px; right: 17px; color: #7c99ba; font-size: 1.45rem; }
+.entry-back-btn {
+  display: inline-flex; grid-column: 1 / -1; align-items: center; justify-self: start; gap: 8px; min-height: 36px;
+  margin: 0 0 5px; padding: 7px 12px; border: 1px solid #dce6f2; border-radius: 10px;
+  background: #f5f8fc; color: #244d7c; font-size: .78rem; font-weight: 750; cursor: pointer;
+}
+.entry-back-btn span { font-size: 1rem; }
+.expense-form-hint { grid-column: 1 / -1; margin: -7px 0 9px; color: #7789a0; font-size: .8rem; }
+.expense-amount-row {
+  display: grid; grid-template-columns: minmax(85px, 1fr) 34px minmax(110px, 1fr); align-items: center; gap: 10px;
+  grid-column: 1 / -1; min-height: 62px; padding: 10px 12px; margin-bottom: 9px;
+  border: 1px solid #e4ebf4; border-radius: 13px; background: #fbfcfe;
+}
+.expense-amount-row label { margin: 0; color: #284768; font-size: .88rem; font-weight: 750; }
+.expense-category-icon { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 10px; background: #eaf1fb; color: #285987; font-size: 1rem; }
+.expense-input-wrap { display: flex; align-items: center; gap: 5px; }
+.expense-input-wrap > span { color: #72849b; font-weight: 750; }
+.expense-input-wrap input { width: 100%; min-width: 0; min-height: 40px; padding: 8px 9px; text-align: right; font-weight: 750; }
+.expense-total-row { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; margin: 5px 0 12px; padding: 15px; border-radius: 13px; background: #edf3fb; color: #24466f; font-weight: 750; }
+.expense-total-row strong { color: #123d70; font-size: 1.22rem; }
+.badge-expense { background: #e0f2fe; color: #075985; }
+@media (max-width: 520px) {
+  .entry-type-picker { padding: 15px; border-radius: 18px; }
+  .entry-type-grid { gap: 10px; }
+  .entry-type-card { min-height: 132px; padding: 14px 12px; border-radius: 14px; }
+  .entry-type-icon { width: 39px; height: 39px; }
+  .entry-type-name { font-size: .87rem; }
+  .entry-type-note { font-size: .68rem; }
+  .entry-back-btn { font-size: .74rem; }
+  .expense-amount-row { grid-template-columns: minmax(72px, 1fr) 30px minmax(100px, 1fr); gap: 7px; padding: 9px; }
+}
