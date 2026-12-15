@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261215-roleclickfix1" />
+  <link rel="stylesheet" href="style.css?v=20261215-modernroles2" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -74,7 +74,7 @@
             <h2 id="loginHeading">Operator Login</h2>
             <p class="subtitle">Sign in to your account</p>
           </div>
-          <form id="loginForm" autocomplete="off" onsubmit="return false;">
+          <form id="loginForm" autocomplete="off">
             <div class="login-role-options" role="group" aria-label="Selected login role">
               <label class="login-role-option"><input type="radio" name="loginRole" value="OPERATOR" checked /><span>OPERATOR</span></label>
               <label class="login-role-option"><input type="radio" name="loginRole" value="SUPERVISOR" /><span>SUPERVISOR</span></label>
@@ -742,8 +742,7 @@
     </div>
   </div>
 
-
-<script src="script.js?v=20261215-loginfix13"></script>
+  <script src="script.js?v=20261215-paymentdueadmin1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
