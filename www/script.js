@@ -131,7 +131,8 @@
     const staff = mergeCloudRecords(remoteData.staff, localStaff, (item) =>
       normalizeMobileNumber(item.mobileNumber || item.id)
     ).map(({ pin, ...member }) => member);
-    // Merge cloud and local entries; prefer the local edited record when IDs match.\n    let entries = mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
+    // Merge cloud and local entries; prefer the local edited record when IDs match.
+    let entries = mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
     let payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
     let salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
     let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
