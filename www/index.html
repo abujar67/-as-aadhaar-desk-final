@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261215-uppercase1" />
+  <link rel="stylesheet" href="style.css?v=20261215-roles1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -551,24 +551,6 @@
 
   </div>
 
-  <!-- Admin PIN Unlock Modal -->
-  <div id="adminPinModal" class="modal-overlay hidden">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>Admin Unlock</h3>
-        <button type="button" id="closeAdminPinBtn" class="btn-close">&times;</button>
-      </div>
-      <form id="adminPinForm">
-        <div class="form-group">
-          <label for="adminPinInput">Enter Admin PIN</label>
-          <input type="password" id="adminPinInput" inputmode="numeric" placeholder="Admin PIN" required />
-        </div>
-        <div id="adminPinError" class="error-msg hidden"></div>
-        <button type="submit" id="unlockAdminBtn" class="btn btn-primary btn-block">Unlock Admin Panel</button>
-      </form>
-    </div>
-  </div>
-
   <!-- Admin Panel Modal -->
   <div id="adminPanelModal" class="modal-overlay hidden">
     <div class="modal-card modal-lg">
@@ -734,7 +716,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261215-uppercase1"></script>
+  <script src="script.js?v=20261215-roles1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
