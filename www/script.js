@@ -2521,6 +2521,71 @@ function handleAgentEntrySubmit(e) {
     `).join("") : `<div class="empty-state">No bank or branch entries recorded yet.</div>`;
   }
 
+  let activeAssociateLedgerKey = "";
+
+  function getAssociateLedgerItems(key) {
+    const stats = getAgentStatsMap()[key];
+    if (!stats) return [];
+    return [
+      ...stats.entries.map((entry) => ({
+        timestamp: entry.timestamp, dateKey: entry.dateKey,
+        label: entry.status === "Rejected" ? "Rejected work (not payable)" : "Work entry",
+        detail: `${entry.customerName || "Customer"} · ${(entry.workDetails || []).join(", ")} · ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"}`,
+        debit: getEntryAmount(entry, getAgentStatsMap()), credit: 0
+      })),
+      ...readJSON(STORAGE_KEYS.PAYMENTS, [])
+        .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === key)
+        .map((payment) => ({
+          timestamp: payment.timestamp, dateKey: payment.dateKey,
+          label: payment.type === "waiver" ? "Due waived by Admin" : "Payment recorded",
+          detail: [payment.note, payment.staffName ? `By ${payment.staffName}` : ""].filter(Boolean).join(" · "),
+          debit: 0, credit: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0)
+        }))
+    ].sort((a,b) => new Date(a.timestamp || a.dateKey) - new Date(b.timestamp || b.dateKey));
+  }
+
+  function renderAssociateLedger() {
+    const key = activeAssociateLedgerKey;
+    const stats = getAgentStatsMap()[key];
+    if (!stats) return;
+    const start = document.getElementById("associateLedgerStart").value;
+    const end = document.getElementById("associateLedgerEnd").value;
+    const allItems = getAssociateLedgerItems(key);
+    const items = allItems.filter(item => dateInRange(item.dateKey || "", start, end));
+    const work = items.reduce((sum,item) => sum + item.debit, 0);
+    const paid = items.reduce((sum,item) => sum + item.credit, 0);
+    document.getElementById("associateLedgerTitle").textContent = stats.name + " · Ledger";
+    document.getElementById("associateLedgerSummary").innerHTML = [
+      renderAccountingCard("Work amount", formatMoney(work)),
+      renderAccountingCard("Paid", formatMoney(paid)),
+      renderAccountingCard("Current due", formatMoney(Math.max(0, work-paid)))
+    ].join("");
+    let balance = 0;
+    document.getElementById("associateLedgerTransactions").innerHTML = items.length ? items.map(item => {
+      balance += item.debit - item.credit;
+      return `<article class="entry-item ledger-transaction">
+        <div class="entry-top"><strong>${escapeHtml(item.label)}</strong><span class="${item.credit ? "ledger-credit" : "ledger-debit"}">${item.credit ? "−" : "+"}${formatMoney(item.credit || item.debit)}</span></div>
+        <div class="entry-meta">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}${item.timestamp ? " · " + escapeHtml(formatDateTime(item.timestamp)) : ""}</div>
+        <div class="entry-meta">${escapeHtml(item.detail || "—")}</div>
+        <div class="ledger-running">Running balance: ${formatMoney(balance)}</div>
+      </article>`;
+    }).join("") : '<div class="empty-state">No transactions found for this date range.</div>';
+  }
+
+  function exportAssociateLedgerCsv() {
+    const stats = getAgentStatsMap()[activeAssociateLedgerKey];
+    if (!stats) return;
+    const start = document.getElementById("associateLedgerStart").value;
+    const end = document.getElementById("associateLedgerEnd").value;
+    const rows = [["Date","Transaction","Details","Work / Debit (INR)","Paid / Credit (INR)","Running due (INR)"]];
+    let balance = 0;
+    getAssociateLedgerItems(activeAssociateLedgerKey).filter(item => dateInRange(item.dateKey || "",start,end)).forEach(item => {
+      balance += item.debit-item.credit;
+      rows.push([item.dateKey || "",item.label,item.detail,item.debit,item.credit,balance]);
+    });
+    downloadCsv(`AS_Associate_Ledger_${stats.name.replace(/[^a-z0-9_-]+/gi,"_")}_${todayDateKey()}.csv`,rows);
+  }
+
   function renderLedgerAgentOptions() {
     const select = document.getElementById("ledgerAgentSelect");
     const previous = select.value;
@@ -4176,17 +4241,29 @@ function renderAdminAgentRatesTab() {
     document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
     document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
     document.getElementById("dashboardYear").addEventListener("change", renderDashboard);
+    document.getElementById("closeAssociateLedgerBtn").addEventListener("click", () => {
+      document.getElementById("associateLedgerPanel").classList.add("hidden");
+      activeAssociateLedgerKey = "";
+    });
+    document.getElementById("associateLedgerFilterBtn").addEventListener("click", renderAssociateLedger);
+    document.getElementById("associateLedgerClearBtn").addEventListener("click", () => {
+      document.getElementById("associateLedgerStart").value = "";
+      document.getElementById("associateLedgerEnd").value = "";
+      renderAssociateLedger();
+    });
+    document.getElementById("associateLedgerCsvBtn").addEventListener("click", exportAssociateLedgerCsv);
+    document.getElementById("associateLedgerPrintBtn").addEventListener("click", () => window.print());
     document.getElementById("dueAgentSearch").addEventListener("input", renderDueTab);
     document.getElementById("dueStatusFilter").addEventListener("change", renderDueTab);
     document.getElementById("dueAgentList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-ledger-agent]");
       if (!button) return;
-      document.getElementById("ledgerAgentSearch").value = "";
-      document.getElementById("ledgerTypeSelect").value = "agent";
-      renderLedgerAgentOptions();
-      document.getElementById("ledgerAgentSelect").value = button.dataset.ledgerAgent;
-      switchMainTab("logs");
-      switchLogsView("ledger");
+      activeAssociateLedgerKey = button.dataset.ledgerAgent;
+      document.getElementById("associateLedgerStart").value = "";
+      document.getElementById("associateLedgerEnd").value = "";
+      document.getElementById("associateLedgerPanel").classList.remove("hidden");
+      renderAssociateLedger();
+      document.getElementById("associateLedgerPanel").scrollIntoView({behavior:"smooth",block:"start"});
     });
     document.getElementById("ledgerAgentSearch").addEventListener("input", () => {
       renderLedgerAgentOptions();
