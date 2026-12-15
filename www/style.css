@@ -4052,3 +4052,9 @@ body * {
   .admin-support-card { margin-top: 8px; padding: 8px 10px; }
   .admin-founder-name { margin: 5px 0; }
 }
+
+/* Emergency login-role clickability override */
+#loginSection, #loginSection .login-card, #loginRolePicker, #loginRolePicker .login-role-cards { position: relative !important; pointer-events: auto !important; }
+#loginRolePicker { z-index: 20 !important; }
+#loginRolePicker .login-role-card { position: relative !important; z-index: 21 !important; pointer-events: auto !important; touch-action: manipulation !important; cursor: pointer !important; }
+#loginSection .login-card::before, #loginSection .login-card::after, #loginRolePicker::before, #loginRolePicker::after { pointer-events: none !important; }
