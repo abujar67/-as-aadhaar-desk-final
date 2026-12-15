@@ -3286,7 +3286,6 @@ function renderAdminAgentRatesTab() {
       document.getElementById("viewAgentToDate").value = today;
       renderAgentWiseView();
     });
-    document.getElementById("downloadTotalJpgBtn").addEventListener("click", () => exportTotalEntryJpg("jpg"));
     document.getElementById("downloadTotalPdfBtn").addEventListener("click", () => exportTotalEntryJpg("pdf"));
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
