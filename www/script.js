@@ -1,6 +1,19 @@
 (() => {
   "use strict";
 
+  // Render all canvas-exported text in uppercase without changing stored data.
+  if (typeof CanvasRenderingContext2D !== "undefined" &&
+      !CanvasRenderingContext2D.prototype.__asUppercaseText) {
+    const originalFillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      return originalFillText.call(this, typeof text === "string" ? text.toUpperCase() : text, ...args);
+    };
+    Object.defineProperty(CanvasRenderingContext2D.prototype, "__asUppercaseText", {
+      value: true,
+      configurable: false
+    });
+  }
+
   const STORAGE_KEYS = {
     ADMIN_PIN: "as_admin_pin",
     STAFF: "as_staff_list",
