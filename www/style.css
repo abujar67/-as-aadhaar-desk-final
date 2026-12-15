@@ -5507,3 +5507,17 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   #adminPanelModal .admin-control-card{min-height:126px;padding:13px 11px}
   #adminPanelModal .admin-form-box{padding:14px}
 }
+
+
+/* Five-section Admin Panel bottom navigation */
+#adminPanelModal .admin-bottom-nav{position:sticky;bottom:-16px;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:20px -16px -16px;padding:9px 5px calc(9px + env(safe-area-inset-bottom));border-top:1px solid #e2eaf4;background:rgba(255,255,255,.97);box-shadow:0 -7px 20px rgba(27,54,91,.08);backdrop-filter:blur(12px)}
+#adminPanelModal .admin-nav-item{display:flex;min-width:0;min-height:53px;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;border:0;border-radius:11px;background:transparent;color:#718198;font-size:clamp(8px,2.25vw,10px);font-weight:750;line-height:1.15;text-align:center;cursor:pointer}
+#adminPanelModal .admin-nav-item.active{background:#edf4fd;color:#17477e}
+#adminPanelModal .admin-nav-icon{display:grid;width:24px;height:23px;place-items:center;font-size:19px;line-height:1}
+#adminPanelModal .admin-section-top{margin-bottom:14px}
+#adminTabReports #tabLogs.hidden{display:block!important}
+#adminTabReports #tabLogs>.page-heading{display:none}
+#adminTabReports .subtab-switcher{margin:0 0 14px}
+#adminTabReports #tabLedger,#adminTabReports #tabReports{padding:0}
+#adminTabSettings .admin-sync-settings{margin-top:14px}
+@media(max-width:380px){#adminPanelModal .admin-bottom-nav{gap:1px;padding-left:2px;padding-right:2px}#adminPanelModal .admin-nav-item{font-size:8px}#adminPanelModal .admin-nav-icon{font-size:18px}}
