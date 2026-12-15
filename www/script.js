@@ -2793,19 +2793,22 @@ function handleAgentEntrySubmit(e) {
     container.innerHTML = staffList
       .map((s) => {
         const isBlocked = s.status === "Blocked";
-        const badgeClass = isBlocked ? "badge-blocked" : "badge-active";
+        const isDeleted = s.status === "Deleted";
+        const badgeClass = isDeleted ? "badge-blocked" : (isBlocked ? "badge-blocked" : "badge-active");
         return `
           <div class="admin-item">
             <div class="entry-top">
               <strong>${escapeHtml(s.name)} (${escapeHtml(s.mobileNumber || s.id)})</strong>
-              <span class="badge ${badgeClass}">${escapeHtml(s.status)}</span>
+              <span class="badge ${badgeClass}">${isDeleted ? "Archived" : escapeHtml(s.status || "Active")}</span>
             </div>
             <div class="entry-meta">Bank: ${escapeHtml(s.bankName || s.bank)} &bull; Branch: ${escapeHtml(s.branchName || s.branch)}</div>
             <div class="entry-meta">Daily salary rate: ${formatMoney(s.salaryDailyRate ?? ((Number(s.salaryMonthly) || 0) / 30))}/day</div>
             <div class="admin-item-actions">
-              <button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(s.id)}">Edit</button>
-              <button type="button" class="btn ${isBlocked ? "btn-success" : "btn-warning"} btn-xs" data-toggle-staff="${escapeHtml(s.id)}">${isBlocked ? "Unblock" : "Block"}</button>
-              <button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(s.id)}">Delete</button>
+              ${isDeleted
+                ? `<button type="button" class="btn btn-success btn-xs" data-restore-staff="${escapeHtml(s.id)}">Restore</button>`
+                : `<button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(s.id)}">Edit</button>
+                   <button type="button" class="btn ${isBlocked ? "btn-success" : "btn-warning"} btn-xs" data-toggle-staff="${escapeHtml(s.id)}">${isBlocked ? "Unblock" : "Block"}</button>
+                   <button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(s.id)}">Delete</button>`}
             </div>
           </div>
         `;
@@ -3396,11 +3399,12 @@ function renderAdminAgentRatesTab() {
     document.getElementById("downloadSalaryPdfBtn").addEventListener("click", () => exportStaffSalary("pdf"));
     document.getElementById("cancelEditStaffBtn").addEventListener("click", resetStaffForm);
     document.getElementById("adminStaffList").addEventListener("click", (e) => {
-      const target = e.target.closest("[data-edit-staff], [data-toggle-staff], [data-del-staff]");
+      const target = e.target.closest("[data-edit-staff], [data-toggle-staff], [data-del-staff], [data-restore-staff]");
       if (!target) return;
       const editId = target.getAttribute("data-edit-staff");
       const toggleId = target.getAttribute("data-toggle-staff");
       const delId = target.getAttribute("data-del-staff");
+      const restoreId = target.getAttribute("data-restore-staff");
 
       if (editId) {
         const staffList = readJSON(STORAGE_KEYS.STAFF, []);
@@ -3439,18 +3443,31 @@ function renderAdminAgentRatesTab() {
         renderAdminStaffList();
         showToast(`Staff ${staffList[idx].name} is now ${newStatus}.`);
       } else if (delId) {
-        openConfirm(`Permanently delete staff "${delId}"? This cannot be undone.`, () => {
-          let staffList = readJSON(STORAGE_KEYS.STAFF, []);
-          staffList = staffList.filter((x) => normalizeKey(x.id) !== normalizeKey(delId));
+        const staffToArchive = readJSON(STORAGE_KEYS.STAFF, []).find((x) => normalizeKey(x.id) === normalizeKey(delId));
+        if (!staffToArchive) return;
+        openConfirm(`Archive staff "${staffToArchive.name}"? Their login will be disabled, but all past entries, salary records and payment history will be preserved.`, () => {
+          const staffList = readJSON(STORAGE_KEYS.STAFF, []);
+          const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(delId));
+          if (idx === -1) return;
+          staffList[idx].status = "Deleted";
+          staffList[idx].archivedAt = new Date().toISOString();
           writeJSON(STORAGE_KEYS.STAFF, staffList);
-
-          if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(delId)) {
-            resetStaffForm();
-          }
+          if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(delId)) resetStaffForm();
           updateAuthUI();
           renderAdminStaffList();
-          showToast(`Staff "${delId}" deleted.`);
+          refreshAllViews();
+          showToast(`Staff "${staffToArchive.name}" archived. Historical data is safe.`);
         });
+      } else if (restoreId) {
+        const staffList = readJSON(STORAGE_KEYS.STAFF, []);
+        const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(restoreId));
+        if (idx === -1) return;
+        staffList[idx].status = "Active";
+        delete staffList[idx].archivedAt;
+        writeJSON(STORAGE_KEYS.STAFF, staffList);
+        renderAdminStaffList();
+        refreshAllViews();
+        showToast(`Staff "${staffList[idx].name}" restored.`);
       }
     });
 
