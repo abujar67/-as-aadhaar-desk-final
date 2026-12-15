@@ -1937,7 +1937,7 @@ function handleAgentEntrySubmit(e) {
     const staffName = all[0].staffName || staff.name || "—";
     const staffMobile = staff.mobileNumber || staffId || "—";
     const dateText = new Date(today + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"});
-    const width=1400,margin=42,gap=28,colWidth=(width-margin*2-gap)/2,pad=14,headH=48,rowGap=8;
+    const width=900,margin=28,gap=18,colWidth=(width-margin*2-gap)/2,pad=10,headH=44,rowGap=6;
     const specs=[{title:"SL",width:54},{title:"CUSTOMER NAME",width:205},{title:"WORK DETAILS",width:colWidth-28-259}];
     const measure=document.createElement("canvas").getContext("2d");
     if(!measure){showToast("Could not prepare the Associate JPG.","error");return;}
@@ -1977,7 +1977,7 @@ function handleAgentEntrySubmit(e) {
     ctx.fillStyle="#fff";ctx.font="bold 20px Arial, sans-serif";ctx.fillText("☎",width/2-170,foot+184);
     ctx.fillStyle="#14532d";ctx.font="bold 21px Arial, sans-serif";ctx.fillText("WhatsApp Helpline: 9144607467",width/2+85,foot+184);
     ctx.textAlign="left";
-    await exportCanvas(canvas,"AS_"+selectedName.replace(/[^a-z0-9]+/gi,"_")+"_Today_"+today+".jpg","jpg");
+    await exportCanvas(canvas,"AS_"+selectedName.replace(/[^a-z0-9]+/gi,"_")+"_Today_"+today+".png","png");
   }
 
   async function exportAgentWiseJpg() {
