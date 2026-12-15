@@ -499,9 +499,11 @@ function ensureAgentRegistered(agentName) {
     const attendance = readJSON(STORAGE_KEYS.ATTENDANCE, []);
     const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
     return staffList.map((staff) => {
-      const workDays = attendance.filter((day) =>
+      const legacyWorkDays = attendance.filter((day) =>
         normalizeKey(day.staffId) === normalizeKey(staff.id) && day.worked !== false
       );
+      const salaryWorkDays = payments.filter((payment) => normalizeKey(payment.staffId) === normalizeKey(staff.id)).reduce((sum, payment) => sum + Math.max(0, Number(payment.workedDays) || 0), 0);
+      const workDays = [...legacyWorkDays, ...Array.from({ length: salaryWorkDays }, (_, i) => ({ dateKey: "Salary period day " + (i + 1), worked: true, fromSalaryRecord: true }))];
       const dailyRate = Number(staff.salaryDailyRate ?? ((Number(staff.salaryMonthly) || 0) / 30)) || 0;
       const paid = payments
         .filter((payment) => normalizeKey(payment.staffId) === normalizeKey(staff.id))
@@ -1355,7 +1357,7 @@ function handleAgentEntrySubmit(e) {
         </div>
         <div class="entry-body">
           ${bodyHtml}
-          <div class="entry-meta">By: ${escapeHtml(e.staffName)} (${escapeHtml(e.staffId)}) &bull; ${escapeHtml(e.bankName)} - ${escapeHtml(e.branchName)}</div>
+          <div class="entry-meta">By: ${escapeHtml(e.staffName)} (${escapeHtml((readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(e.staffId)) || {}).customId || e.staffId)}) &bull; ${escapeHtml(e.bankName)} - ${escapeHtml(e.branchName)}</div>
           ${renderEntryHistoryHTML(e)}
           ${actionHtml}
         </div>
@@ -3181,13 +3183,16 @@ function handleAgentEntrySubmit(e) {
       return;
     }
     const staffId = document.getElementById("salaryStaffSelect").value;
-    const amountRaw = document.getElementById("salaryPaymentAmount").value;
-    const amount = Number(amountRaw);
+    const daysRaw = document.getElementById("salaryWorkedDays").value;
+    const workedDays = Number(daysRaw);
+    const staffForRate = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
+    const dailyRate = staffForRate ? Number(staffForRate.salaryDailyRate ?? ((Number(staffForRate.salaryMonthly) || 0) / 30)) || 0 : 0;
+    const amount = workedDays * dailyRate;
     const dateKey = document.getElementById("salaryPaymentDate").value;
     const paymentMode = document.getElementById("salaryPaymentMode").value;
     const note = document.getElementById("salaryPaymentNote").value.trim();
-    if (!staffId || amountRaw === "" || !Number.isFinite(amount) || amount <= 0 || !dateKey || !paymentMode) {
-      showToast("Select a staff member and enter a valid amount, date, and payment mode.", "error");
+    if (!staffId || daysRaw === "" || !Number.isInteger(workedDays) || workedDays <= 0 || dailyRate <= 0 || !Number.isFinite(amount) || amount <= 0 || !dateKey || !paymentMode) {
+      showToast("Select staff, set a daily rate, and enter valid worked days, date, and payment mode.", "error");
       return;
     }
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
@@ -3199,7 +3204,7 @@ function handleAgentEntrySubmit(e) {
     const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
     const current = getCurrentStaff();
     payments.unshift({
-      id: uid(), staffId: staff.id, staffName: staff.name, amount, dateKey,
+      id: uid(), staffId: staff.id, staffName: staff.name, workedDays, amount, dateKey,
       monthKey: dateKey.slice(0, 7), paymentMode, note,
       recordedBy: current ? current.name : "Admin",
       timestamp: new Date().toISOString()
@@ -3210,7 +3215,8 @@ function handleAgentEntrySubmit(e) {
       showToast(`Could not save the salary payment: ${error && error.message ? error.message : String(error)}`, "error");
       return;
     }
-    document.getElementById("salaryPaymentAmount").value = "";
+    document.getElementById("salaryWorkedDays").value = "";
+    document.getElementById("salaryCalculatedAmount").textContent = "Salary amount: ₹0";
     document.getElementById("salaryPaymentNote").value = "";
     renderStaffSalaryTab();
     refreshAllViews();
@@ -3249,7 +3255,7 @@ function handleAgentEntrySubmit(e) {
         return `
           <div class="admin-item">
             <div class="entry-top">
-              <strong>${escapeHtml(s.name)} (${escapeHtml(s.mobileNumber || s.id)})</strong>
+              <strong>${escapeHtml(s.customId || s.name)} · ${escapeHtml(s.name)} (${escapeHtml(s.mobileNumber || s.id)})</strong>
               <span class="badge ${badgeClass}">${isDeleted ? "Archived" : escapeHtml(s.status || "Active")}</span>
             </div>
             <div class="entry-meta">Bank: ${escapeHtml(s.bankName || s.bank)} &bull; Branch: ${escapeHtml(s.branchName || s.branch)}</div>
@@ -3278,6 +3284,7 @@ function handleAgentEntrySubmit(e) {
     }
 
     const originalId = document.getElementById("editStaffOriginalId").value.trim();
+    const customId = document.getElementById("staffCustomIdInput").value.trim().toUpperCase();
     const name = document.getElementById("staffNameInput").value.trim();
     const mobileNumber = normalizeMobileNumber(document.getElementById("staffMobileNumberInput").value);
     const bankName = document.getElementById("staffBankNameInput").value.trim();
@@ -3287,8 +3294,8 @@ function handleAgentEntrySubmit(e) {
     const role = document.getElementById("staffRoleSelect").value || "OPERATOR";
     const photo = document.getElementById("staffPhotoData").value;
 
-    if (!name || !mobileNumber || !bankName || !branchName || (!originalId && !pin)) {
-      errEl.textContent = "Name, mobile number, bank, branch, and a PIN for new staff are required.";
+    if (!customId || !name || !mobileNumber || !bankName || !branchName || (!originalId && !pin)) {
+      errEl.textContent = "Custom ID, name, mobile number, bank, branch, and a PIN for new staff are required.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -3312,6 +3319,12 @@ function handleAgentEntrySubmit(e) {
       (s, index) => index !== originalIndex &&
         normalizeMobileNumber(s.mobileNumber || s.id) === mobileNumber
     );
+    const duplicateCustomId = staffList.some((s, index) => index !== originalIndex && normalizeKey(s.customId) === normalizeKey(customId));
+    if (duplicateCustomId) {
+      errEl.textContent = "This Custom Staff ID is already assigned to another staff member.";
+      errEl.classList.remove("hidden");
+      return;
+    }
     if (duplicate) {
       errEl.textContent = `Mobile number "${mobileNumber}" is already assigned to another staff member.`;
       errEl.classList.remove("hidden");
@@ -3321,6 +3334,7 @@ function handleAgentEntrySubmit(e) {
     if (originalId) {
       staffList[originalIndex] = {
         ...staffList[originalIndex],
+        customId,
         name,
         mobileNumber,
         bankName,
@@ -3365,6 +3379,7 @@ function handleAgentEntrySubmit(e) {
     } else {
       staffList.push({
         id: uid(),
+        customId,
         name,
         mobileNumber,
         bankName,
@@ -3912,6 +3927,12 @@ function renderAdminAgentRatesTab() {
     document.getElementById("saveStaffSalaryBtn").addEventListener("click", handleStaffSalarySave);
     document.getElementById("salaryPaymentForm").addEventListener("submit", handleStaffSalaryPaymentSubmit);
     document.getElementById("salaryStaffSelect").addEventListener("change", renderStaffSalaryTab);
+    document.getElementById("salaryWorkedDays").addEventListener("input", () => {
+      const staff = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(document.getElementById("salaryStaffSelect").value));
+      const rate = staff ? Number(staff.salaryDailyRate ?? ((Number(staff.salaryMonthly) || 0) / 30)) || 0 : 0;
+      const days = Number(document.getElementById("salaryWorkedDays").value) || 0;
+      document.getElementById("salaryCalculatedAmount").textContent = "Salary amount: " + formatMoney(Math.max(0, days) * rate);
+    });
     document.getElementById("ledgerTypeSelect").addEventListener("change", renderLedgerTab);
     document.getElementById("salaryStaffSummaryList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-salary-staff]");
@@ -3938,6 +3959,7 @@ function renderAdminAgentRatesTab() {
         const s = staffList.find((x) => normalizeKey(x.id) === normalizeKey(editId));
         if (!s) return;
         document.getElementById("editStaffOriginalId").value = s.id;
+        document.getElementById("staffCustomIdInput").value = s.customId || "";
         document.getElementById("staffNameInput").value = s.name;
         document.getElementById("staffMobileNumberInput").value = s.mobileNumber || s.id;
         document.getElementById("staffBankNameInput").value = s.bankName || s.bank || "";
