@@ -1929,6 +1929,9 @@ function handleAgentEntrySubmit(e) {
   }
 
   async function exportTodaysAssociateJpg() {
+    // Rebuild the Associate dropdown from the current saved entries at download time.
+    // This prevents an old rendered list from hiding an entry reassigned by Edit.
+    populateTodayAssociateExportSelect();
     const today = todayDateKey();
     const select = document.getElementById("todayAssociateSelect");
     const selectedName = select ? select.value : "";
