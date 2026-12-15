@@ -467,8 +467,12 @@ function ensureAgentRegistered(agentName) {
       const row = agentRows.get(key);
       if (row) row.paid += Number(payment.amount) || 0;
     });
-    const dues = Array.from(agentRows.values()).map(row => ({name:row.name,due:Math.max(0,row.amount-row.paid)}))
-      .filter(row => row.due > 0).sort((x,y) => y.due-x.due);
+    const dues = Array.from(agentRows.values()).map(row => ({
+      name: row.name,
+      amount: row.amount,
+      paid: row.paid,
+      due: Math.max(0, row.amount - row.paid)
+    })).filter(row => row.due > 0).sort((x,y) => y.due-x.due);
     document.getElementById("weeklyAccountingSummary").innerHTML = [
       renderAccountingCard("Total Amount",formatMoney(weeklyAgentAmount)),
       renderAccountingCard("Collected Amount",formatMoney(weeklyCollected)),
@@ -476,7 +480,7 @@ function ensureAgentRegistered(agentName) {
     ].join("");
     document.getElementById("weeklyDueCount").textContent = String(dues.length);
     document.getElementById("weeklyDueAgents").innerHTML = dues.length
-      ? dues.map(row => '<div class="weekly-due-row"><strong>'+escapeHtml(row.name)+'</strong><span>'+formatMoney(row.due)+'</span></div>').join("")
+      ? '<div class="weekly-due-head"><span>Agent</span><span>Amount</span><span>Paid</span><span>Due</span></div>' + dues.map(row => '<div class="weekly-due-row"><strong>'+escapeHtml(row.name)+'</strong><span>'+formatMoney(row.amount)+'</span><span class="weekly-paid-value">'+formatMoney(row.paid)+'</span><span class="weekly-due-value">'+formatMoney(row.due)+'</span></div>').join("")
       : '<div class="weekly-due-empty">No agent due this week.</div>';
 
     const days = Array.from({length:7},(_,i) => {
