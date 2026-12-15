@@ -141,8 +141,22 @@
           </div>
         </div>
         <section class="dashboard-period-section dashboard-daily-section"><div id="dailyAccountingCards" class="accounting-cards daily-four-boxes"></div></section>
-        <section class="dashboard-period-section dashboard-analytics-section"><div class="dashboard-section-title dashboard-blue-title"><span>▥ &nbsp; Weekly Performance</span><small>This Week</small></div><div class="card chart-card"><div class="section-heading"><div><h3>Weekly Performance</h3><p>Total, collected and due trend</p></div></div><div id="weeklyAccountingSummary" class="weekly-summary"></div><div id="weeklyPerformanceChart" class="weekly-performance-chart"></div><div class="weekly-chart-legend"><span><i class="legend-total"></i>Total Amount</span><span><i class="legend-collected"></i>Collected</span><span><i class="legend-due"></i>Due</span></div></div><div class="card"><div class="section-heading"><div><h3>Associate Due List</h3><p>Weekly outstanding amount</p></div><span id="weeklyDueCount" class="due-list-count">0</span></div><div id="weeklyDueAgents" class="weekly-due-list"></div></div></section>
-        <section class="dashboard-period-section dashboard-analytics-section"><div class="dashboard-section-title dashboard-blue-title"><span>▥ &nbsp; Monthly Performance</span><small id="monthlyPeriodLabel">Selected Month</small></div><div id="monthlyAccountingCards" class="accounting-cards"></div><div class="card chart-card"><div class="section-heading"><div><h3>Monthly comparison</h3><p>Selected period compared with previous month</p></div></div><div id="monthlyComparison" class="comparison-chart"></div></div></section>
+        <section class="dashboard-period-section dashboard-analytics-section">
+          <div class="dashboard-section-title dashboard-blue-title"><span>▥ &nbsp; Weekly Performance</span><small>This Week</small></div>
+          <div class="dashboard-chart-grid">
+            <div class="card dashboard-chart-panel"><div class="section-heading"><h3>Weekly Entry Trend</h3><span class="dashboard-legend"><i class="legend-agent"></i> Agent <i class="legend-bank"></i> Bank</span></div><div id="weeklyEntryTrend" class="dashboard-trend-chart"></div></div>
+            <div class="card dashboard-chart-panel"><div class="section-heading"><h3>Agent-wise Performance (This Week)</h3><span class="dashboard-legend"><i class="legend-agent"></i> Amount <i class="legend-paid"></i> Paid <i class="legend-due"></i> Due</span></div><div id="weeklyAgentPerformance" class="dashboard-agent-chart"></div></div>
+          </div>
+          <div class="dashboard-lower-grid"><div class="card dashboard-table-card"><div class="section-heading"><h3>Weekly Associate Summary</h3></div><div id="weeklyAgentTable" class="dashboard-table-wrap"></div></div><div class="card dashboard-total-card"><h3>Weekly Totals</h3><div id="weeklyAccountingSummary" class="dashboard-total-list"></div><div class="section-heading"><h3>Associate Due List</h3><span id="weeklyDueCount" class="due-list-count">0</span></div><div id="weeklyDueAgents" class="weekly-due-list"></div></div></div>
+        </section>
+        <section class="dashboard-period-section dashboard-analytics-section">
+          <div class="dashboard-section-title dashboard-blue-title"><span>▥ &nbsp; Monthly Performance</span><small id="monthlyPeriodLabel">Selected Month</small></div>
+          <div class="dashboard-chart-grid">
+            <div class="card dashboard-chart-panel"><div class="section-heading"><h3>Monthly Entry Trend</h3><span class="dashboard-legend"><i class="legend-agent"></i> Agent <i class="legend-bank"></i> Bank</span></div><div id="monthlyEntryTrend" class="dashboard-trend-chart"></div></div>
+            <div class="card dashboard-chart-panel"><div class="section-heading"><h3>Agent-wise Performance (This Month)</h3><span class="dashboard-legend"><i class="legend-agent"></i> Amount <i class="legend-paid"></i> Paid <i class="legend-due"></i> Due</span></div><div id="monthlyAgentPerformance" class="dashboard-agent-chart"></div></div>
+          </div>
+          <div class="dashboard-lower-grid"><div class="card dashboard-table-card"><div class="section-heading"><h3>Monthly Associate Summary</h3></div><div id="monthlyAgentTable" class="dashboard-table-wrap"></div></div><div class="card dashboard-total-card"><h3>Monthly Totals</h3><div id="monthlyAccountingCards" class="dashboard-total-list"></div><div class="section-heading"><h3>Monthly Comparison</h3></div><div id="monthlyComparison" class="comparison-chart"></div></div></div>
+        </section>
       </section>
 
       <!-- 1. ENTRY TAB -->
