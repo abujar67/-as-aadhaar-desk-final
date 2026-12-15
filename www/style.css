@@ -4480,3 +4480,9 @@ body * {
   #loginSection .login-brand-logo { width: 64px; height: 64px; }
   #loginSection .login-role-card { min-height: 104px; }
 }
+
+
+/* Keep the login screen clean: hide the duplicate top app heading while signed out. */
+body:has(#loginSection:not(.hidden)) .app-container > .app-header {
+  display: none !important;
+}
