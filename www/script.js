@@ -2971,9 +2971,25 @@ function renderAdminAgentRatesTab() {
     document.getElementById("adminControlHome").classList.add("hidden");document.getElementById("adminSectionTop").classList.remove("hidden");document.getElementById("adminSectionTitle").textContent=titles[tabName]||"Admin";
     if(tabName==="staff")renderAdminStaffList();else if(tabName==="salary")renderStaffSalaryTab();else if(tabName==="rates"){renderAdminAgentRatesTab();refreshCloudAgents(true);}
   }
-  function showAdminHome(){document.getElementById("adminControlHome").classList.remove("hidden");document.getElementById("adminSectionTop").classList.add("hidden");["staff","salary","rates","reports","settings","sync"].forEach(name=>{const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.classList.add("hidden");});}
+  function showAdminHome(){
+    const home = document.getElementById("adminControlHome");
+    const sectionTop = document.getElementById("adminSectionTop");
+    if (home) home.classList.remove("hidden");
+    if (sectionTop) sectionTop.classList.add("hidden");
+    ["staff","salary","rates","reports","settings","sync"].forEach(name=>{
+      const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));
+      if(panel) panel.classList.add("hidden");
+    });
+  }
 
-  // Keep Admin navigation responsive even if another optional initializer fails.
+  // Bind the back button directly; keep delegated handling only for dashboard cards.
+  const adminBackHomeButton = document.getElementById("adminBackHome");
+  if (adminBackHomeButton) {
+    adminBackHomeButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      showAdminHome();
+    });
+  }
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
@@ -2984,12 +3000,6 @@ function renderAdminAgentRatesTab() {
       event.preventDefault();
       event.stopImmediatePropagation();
       switchAdminTab(tabButton.dataset.admintab);
-      return;
-    }
-    if (target.closest("#adminPanelModal #adminBackHome")) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      showAdminHome();
     }
   }, true);
 
