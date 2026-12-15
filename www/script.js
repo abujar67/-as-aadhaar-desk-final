@@ -3525,6 +3525,7 @@ function renderAdminAgentRatesTab() {
 
   function refreshAllViews() {
     updateCounters();
+    populateCustomReportAssociateSelect();
     populateAgentDatalist();
     renderViewTab();
     renderPaymentTab();
