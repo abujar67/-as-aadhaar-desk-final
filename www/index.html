@@ -311,18 +311,6 @@
             <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm9 0h2v2h-2v-2Zm4-2h3v2h-3v-2Zm-4 5h2v3h-2v-3Zm4 0h3v3h-3v-3Z"/></svg>
           </span>
         </div>
-        <div class="card filter-card view-export-card custom-report-card">
-          <div class="custom-report-heading"><span class="custom-report-icon">⇩</span><div><h3 class="form-title">Download Reports</h3><p>Custom Entry Report</p></div></div>
-          <div class="custom-report-fields">
-            <label class="custom-report-label" for="customReportAssociateSelect">Select Associate</label>
-            <select id="customReportAssociateSelect" aria-label="Select Associate"><option value="ALL">All Associates</option></select>
-            <input type="hidden" id="customReportDateMode" value="today" /><div class="custom-report-date-row" role="group" aria-label="Report date range">
-              <button type="button" id="customReportTodayBtn" class="report-date-chip active">Today</button>
-              <button type="button" id="customReportAllBtn" class="report-date-chip">All Entries</button>
-            </div>
-            <div class="custom-report-actions"><button type="button" id="customReportDownloadBtn" class="btn btn-success">Download JPG</button><button type="button" id="customReportClearBtn" class="btn btn-outline btn-sm">Clear</button></div>
-          </div>
-        </div>
         <div class="subtab-switcher">
           <button type="button" class="subtab-btn active" data-view="total">All Entry</button>
           <button type="button" class="subtab-btn" data-view="agent">Associate Entry</button>
@@ -504,6 +492,18 @@
           <p>Only associates with an outstanding due are shown here.</p>
         </div>
       </div>
+        <div class="card filter-card view-export-card custom-report-card">
+          <div class="custom-report-heading"><span class="custom-report-icon">⇩</span><div><h3 class="form-title">Download Reports</h3><p>Custom Entry Report</p></div></div>
+          <div class="custom-report-fields">
+            <label class="custom-report-label" for="customReportAssociateSelect">Select Associate</label>
+            <select id="customReportAssociateSelect" aria-label="Select Associate"><option value="ALL">All Associates</option></select>
+            <input type="hidden" id="customReportDateMode" value="today" /><div class="custom-report-date-row" role="group" aria-label="Report date range">
+              <button type="button" id="customReportTodayBtn" class="report-date-chip active">Today</button>
+              <button type="button" id="customReportAllBtn" class="report-date-chip">All Entries</button>
+            </div>
+            <div class="custom-report-actions"><button type="button" id="customReportDownloadBtn" class="btn btn-success">Download JPG</button><button type="button" id="customReportClearBtn" class="btn btn-outline btn-sm">Clear</button></div>
+          </div>
+        </div>
       <div id="dueTotals" class="accounting-cards"></div>
       <div class="card filter-card">
         <div class="filter-row">
