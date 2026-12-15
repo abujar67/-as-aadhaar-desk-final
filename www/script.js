@@ -3733,6 +3733,111 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
+    // Bind Associate actions first, before optional UI setup can throw.
+    const associateList = document.getElementById("adminAgentRatesList");
+    if (associateList) {
+      associateList.addEventListener("click", (e) => {
+      const addButton = e.target.closest("[data-add-agent]");
+      if (addButton) {
+        if (!adminUnlocked) {
+          showToast("Unlock Admin before adding an associate.", "error");
+          return;
+        }
+
+        const nameInput = document.querySelector("[data-new-agent-name]");
+        const rateInput = document.querySelector("[data-new-agent-rate]");
+
+        const name = String(nameInput ? nameInput.value : "").trim();
+        const rate = Number(rateInput ? rateInput.value : 0);
+
+        if (!name) {
+          showToast("Please enter Associate Name.", "error");
+          return;
+        }
+
+        if (!Number.isFinite(rate) || rate < 0) {
+          showToast("Enter a valid rate (>= 0).", "error");
+          return;
+        }
+
+        const key = normalizeKey(name);
+        const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+
+        const duplicate = Object.values(agents).some(
+          (agent) => agent && normalizeKey(agent.name) === key
+        );
+
+        if (duplicate) {
+          showToast("This Associate already exists.", "error");
+          return;
+        }
+
+        agents[key] = { name, rate, testOnly: false };
+        writeJSON(STORAGE_KEYS.AGENTS, agents);
+        queueCloudAutoSync(300);
+
+        showToast(`Associate added: ${name}`);
+        renderAdminAgentRatesTab();
+        refreshAllViews();
+        return;
+      }
+
+      const deleteTestButton = e.target.closest("[data-delete-test-associate]");
+      if (deleteTestButton) {
+        if (!adminUnlocked) {
+          showToast("Unlock Admin before deleting the test associate.", "error");
+          return;
+        }
+        const key = deleteTestButton.getAttribute("data-delete-test-associate");
+        const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+        const agent = agents[key];
+        if (!agent || agent.testOnly === false) {
+          showToast("Only associates created before real operations began can be deleted.", "error");
+          return;
+        }
+        if (!window.confirm('Delete test associate "' + agent.name + '" and its test entries and payments? This cannot be undone.')) return;
+        const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+        writeJSON(STORAGE_KEYS.ENTRIES, entries.filter((entry) =>
+          !(entry && entry.type === "agent" && normalizeKey(entry.agentName) === key)
+        ));
+        const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+        writeJSON(STORAGE_KEYS.PAYMENTS, payments.filter((payment) =>
+          normalizeKey(payment && (payment.agentKey || payment.agentName)) !== key
+        ));
+        delete agents[key];
+        writeJSON(STORAGE_KEYS.AGENTS, agents);
+        populateAgentDatalist();
+        queueCloudAutoSync(300);
+        renderAdminAgentRatesTab();
+        refreshAllViews();
+        showToast("Test associate and its test records deleted.");
+        return;
+      }
+
+      const button = e.target.closest("[data-save-rate]");
+      const key = button && button.getAttribute("data-save-rate");
+      if (!key) return;
+      if (!adminUnlocked) {
+        showToast("Unlock Admin before changing agent rates.", "error");
+        return;
+      }
+      const input = Array.from(document.querySelectorAll("[data-rate-input]"))
+        .find((item) => item.dataset.rateInput === key);
+      const rate = Number(input ? input.value : 0);
+      if (Number.isNaN(rate) || rate < 0) {
+        showToast("Enter a valid rate (>= 0).", "error");
+        return;
+      }
+      const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+      if (agents[key]) {
+        agents[key].rate = rate;
+        writeJSON(STORAGE_KEYS.AGENTS, agents);
+        queueCloudAutoSync(300);
+        showToast(`Rate updated for ${agents[key].name}: ${formatMoney(rate)}`);
+        refreshAllViews();
+      }
+    });
+    }
     // Bind primary navigation before optional page widgets initialize.
     document.querySelectorAll(".nav-item").forEach((btn) => {
       if (btn.dataset.navBound === "1") return;
@@ -4152,107 +4257,7 @@ function renderAdminAgentRatesTab() {
     document.getElementById("downloadSalaryJpgBtn").addEventListener("click", () => exportStaffSalary("jpg"));
     document.getElementById("downloadSalaryPdfBtn").addEventListener("click", () => exportStaffSalary("pdf"));
     document.getElementById("cancelEditStaffBtn").addEventListener("click", () => { resetStaffForm(); switchStaffManagementView("add"); });
-    document.getElementById("adminAgentRatesList").addEventListener("click", (e) => {
-      const addButton = e.target.closest("[data-add-agent]");
-      if (addButton) {
-        if (!adminUnlocked) {
-          showToast("Unlock Admin before adding an associate.", "error");
-          return;
-        }
 
-        const nameInput = document.querySelector("[data-new-agent-name]");
-        const rateInput = document.querySelector("[data-new-agent-rate]");
-
-        const name = String(nameInput ? nameInput.value : "").trim();
-        const rate = Number(rateInput ? rateInput.value : 0);
-
-        if (!name) {
-          showToast("Please enter Associate Name.", "error");
-          return;
-        }
-
-        if (!Number.isFinite(rate) || rate < 0) {
-          showToast("Enter a valid rate (>= 0).", "error");
-          return;
-        }
-
-        const key = normalizeKey(name);
-        const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-
-        const duplicate = Object.values(agents).some(
-          (agent) => agent && normalizeKey(agent.name) === key
-        );
-
-        if (duplicate) {
-          showToast("This Associate already exists.", "error");
-          return;
-        }
-
-        agents[key] = { name, rate, testOnly: false };
-        writeJSON(STORAGE_KEYS.AGENTS, agents);
-        queueCloudAutoSync(300);
-
-        showToast(`Associate added: ${name}`);
-        renderAdminAgentRatesTab();
-        refreshAllViews();
-        return;
-      }
-
-      const deleteTestButton = e.target.closest("[data-delete-test-associate]");
-      if (deleteTestButton) {
-        if (!adminUnlocked) {
-          showToast("Unlock Admin before deleting the test associate.", "error");
-          return;
-        }
-        const key = deleteTestButton.getAttribute("data-delete-test-associate");
-        const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-        const agent = agents[key];
-        if (!agent || agent.testOnly === false) {
-          showToast("Only associates created before real operations began can be deleted.", "error");
-          return;
-        }
-        if (!window.confirm('Delete test associate "' + agent.name + '" and its test entries and payments? This cannot be undone.')) return;
-        const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-        writeJSON(STORAGE_KEYS.ENTRIES, entries.filter((entry) =>
-          !(entry && entry.type === "agent" && normalizeKey(entry.agentName) === key)
-        ));
-        const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-        writeJSON(STORAGE_KEYS.PAYMENTS, payments.filter((payment) =>
-          normalizeKey(payment && (payment.agentKey || payment.agentName)) !== key
-        ));
-        delete agents[key];
-        writeJSON(STORAGE_KEYS.AGENTS, agents);
-        populateAgentDatalist();
-        queueCloudAutoSync(300);
-        renderAdminAgentRatesTab();
-        refreshAllViews();
-        showToast("Test associate and its test records deleted.");
-        return;
-      }
-
-      const button = e.target.closest("[data-save-rate]");
-      const key = button && button.getAttribute("data-save-rate");
-      if (!key) return;
-      if (!adminUnlocked) {
-        showToast("Unlock Admin before changing agent rates.", "error");
-        return;
-      }
-      const input = Array.from(document.querySelectorAll("[data-rate-input]"))
-        .find((item) => item.dataset.rateInput === key);
-      const rate = Number(input ? input.value : 0);
-      if (Number.isNaN(rate) || rate < 0) {
-        showToast("Enter a valid rate (>= 0).", "error");
-        return;
-      }
-      const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-      if (agents[key]) {
-        agents[key].rate = rate;
-        writeJSON(STORAGE_KEYS.AGENTS, agents);
-        queueCloudAutoSync(300);
-        showToast(`Rate updated for ${agents[key].name}: ${formatMoney(rate)}`);
-        refreshAllViews();
-      }
-    });
 
     document.getElementById("confirmYesBtn").addEventListener("click", (event) => {
       event.preventDefault();
