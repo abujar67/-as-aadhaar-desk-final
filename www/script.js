@@ -989,14 +989,14 @@ function handleAgentEntrySubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
     if (!staff) return;
-    const welfareRaw = document.getElementById("expenseWelfare").value;
-    const fuelRaw = document.getElementById("expenseFuel").value;
-    const stationeryRaw = document.getElementById("expenseStationery").value;
-    const welfare = Number(welfareRaw);
-    const fuel = Number(fuelRaw);
-    const stationery = Number(stationeryRaw);
+    const welfareRaw = document.getElementById("expenseWelfare").value.trim();
+    const fuelRaw = document.getElementById("expenseFuel").value.trim();
+    const stationeryRaw = document.getElementById("expenseStationery").value.trim();
+    const welfare = welfareRaw === "" ? 0 : Number(welfareRaw);
+    const fuel = fuelRaw === "" ? 0 : Number(fuelRaw);
+    const stationery = stationeryRaw === "" ? 0 : Number(stationeryRaw);
     const amounts = [welfare, fuel, stationery];
-    if ([welfareRaw, fuelRaw, stationeryRaw].some((raw) => raw === "") ||
+    if (
         amounts.some((amount) => !Number.isFinite(amount) || amount < 0 || amount > 9999 || !Number.isInteger(amount))) {
       showToast("Each expense must be a whole amount from ₹0 to ₹9,999.", "error");
       return;
@@ -1031,7 +1031,7 @@ function handleAgentEntrySubmit(e) {
     }
     document.getElementById("formExpenseEntry").reset();
     ["expenseWelfare", "expenseFuel", "expenseStationery"].forEach((id) => {
-      document.getElementById(id).value = "0";
+      document.getElementById(id).value = "";
     });
     updateExpenseTotal();
     updateCounters();
