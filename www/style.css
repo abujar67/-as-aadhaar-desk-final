@@ -4505,3 +4505,102 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   margin-left: auto;
   margin-right: auto;
 }
+
+
+/* ---------- Premium Banking Dashboard Refresh (Dec 2026) ---------- */
+.app-header {
+  min-height: 76px;
+  padding: 12px 20px;
+  background: linear-gradient(112deg, #07366f 0%, #092b58 58%, #061e42 100%);
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 10px 26px rgba(7, 40, 83, .18);
+}
+.brand-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: 2px solid rgba(255,255,255,.72);
+  box-shadow: 0 5px 14px rgba(0,0,0,.16);
+}
+.brand-text { display: none !important; }
+.staff-profile { gap: 10px; }
+.staff-profile-name { color: #fff; font-weight: 650; }
+.operator-photo, .staff-avatar-initials { border: 2px solid rgba(255,255,255,.65); }
+#tabDashboard { padding-top: 14px; }
+#tabDashboard > .page-heading { display: none; }
+.premium-dashboard-intro { display: grid; gap: 16px; margin-bottom: 20px; }
+.premium-welcome-card {
+  min-height: 150px; position: relative; overflow: hidden; display: flex;
+  align-items: center; justify-content: space-between; gap: 12px;
+  padding: 24px 26px; border-radius: 24px; color: #fff;
+  background: radial-gradient(circle at 84% 18%, rgba(255,255,255,.32), transparent 27%),
+              linear-gradient(115deg, #0875dc 0%, #0750ad 52%, #dceaff 100%);
+  border: 1px solid rgba(255,255,255,.75);
+  box-shadow: 0 12px 28px rgba(18,91,177,.17);
+}
+.premium-welcome-card:after {
+  content: ""; position: absolute; width: 240px; height: 240px; right: 85px; top: 48px;
+  border: 1px solid rgba(255,255,255,.18); border-radius: 50%;
+  box-shadow: 0 0 0 24px rgba(255,255,255,.06), 0 0 0 48px rgba(255,255,255,.04);
+}
+.premium-welcome-copy { position: relative; z-index: 1; }
+.premium-welcome-kicker, .premium-section-kicker {
+  display: block; font-size: .68rem; letter-spacing: 1.35px; font-weight: 800; opacity: .82;
+}
+.premium-welcome-copy h2 { font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.15; margin: 9px 0 7px; letter-spacing: -.5px; }
+.premium-welcome-copy p { font-size: .98rem; opacity: .94; }
+.premium-welcome-mark { position: relative; z-index: 1; min-width: 112px; display: grid; justify-items: center; color: #fff; }
+.premium-aadhaar-sun { color: #ffd44d; font-size: 2.2rem; line-height: .8; }
+.premium-aadhaar-rings { font-size: 4.4rem; line-height: .95; font-weight: 800; text-shadow: 0 3px 8px rgba(0,0,0,.12); }
+.premium-welcome-mark strong { font-size: .72rem; letter-spacing: 1.8px; }
+.premium-quick-head { display: flex; align-items: end; justify-content: space-between; gap: 10px; padding: 2px 3px 0; }
+.premium-quick-head h3 { color: #102e59; font-size: 1.15rem; margin-top: 3px; }
+.premium-section-kicker { color: #4780bd; font-size: .62rem; }
+.premium-quick-caption { color: #71839c; font-size: .76rem; }
+.premium-quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; }
+.premium-quick-action {
+  display: flex; align-items: center; gap: 12px; min-width: 0; text-align: left;
+  padding: 14px 13px; border: 1px solid #d8e6f8; border-radius: 17px;
+  background: linear-gradient(145deg, #fff, #f2f7ff); color: #102d58;
+  box-shadow: 0 6px 16px rgba(25,69,125,.08); cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.premium-quick-action:hover { transform: translateY(-2px); border-color: #9fc4f4; box-shadow: 0 10px 20px rgba(25,69,125,.13); }
+.premium-quick-action > span:nth-child(2) { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.premium-quick-action strong { font-size: .9rem; }
+.premium-quick-action small { color: #71819a; font-size: .7rem; }
+.premium-quick-action > b { color: #1766c2; font-size: 1.55rem; font-weight: 500; }
+.premium-action-icon { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; flex: 0 0 42px; color: #fff; font-size: 1.55rem; font-weight: 700; box-shadow: 0 5px 10px rgba(14,69,133,.16); }
+.action-entry { background: linear-gradient(145deg,#1689ed,#0754b5); }
+.action-payment { background: linear-gradient(145deg,#16b981,#07845d); }
+.action-associates { background: linear-gradient(145deg,#8b5cf6,#5b35bd); }
+.action-reports { background: linear-gradient(145deg,#f6a623,#e87512); }
+#tabDashboard .period-toolbar, #tabDashboard .dashboard-period-section .card {
+  border: 1px solid #e0eafa; box-shadow: 0 7px 20px rgba(20,55,103,.055);
+}
+#tabDashboard .dashboard-section-title { color: #174477; }
+#bottomNav {
+  border: 1px solid #dce8f7; border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 26px rgba(17,54,102,.10); background: rgba(255,255,255,.96);
+  backdrop-filter: blur(16px);
+}
+#bottomNav .nav-item { min-height: 64px; }
+@media (max-width: 520px) {
+  .app-header { min-height: 66px; padding: 9px 14px; border-radius: 0 0 18px 18px; }
+  .brand-logo { width: 46px; height: 46px; }
+  #tabDashboard { padding: 12px 12px 18px; }
+  .premium-welcome-card { min-height: 132px; padding: 19px 17px; border-radius: 20px; }
+  .premium-welcome-mark { min-width: 76px; }
+  .premium-aadhaar-rings { font-size: 3.2rem; }
+  .premium-welcome-mark strong { font-size: .58rem; }
+  .premium-welcome-copy p { font-size: .84rem; }
+  .premium-quick-grid { gap: 9px; }
+  .premium-quick-action { padding: 11px 9px; gap: 8px; border-radius: 14px; }
+  .premium-action-icon { width: 36px; height: 36px; flex-basis: 36px; border-radius: 11px; font-size: 1.3rem; }
+  .premium-quick-action strong { font-size: .8rem; }
+  .premium-quick-action small { font-size: .64rem; }
+}
+@media (min-width: 900px) {
+  .app-container { max-width: 1120px; }
+  .premium-quick-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+}
