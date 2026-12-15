@@ -1,6 +1,7 @@
 const DATA_PROPERTY = "AS_AADHAAR_DESK_DATA";
 const SPREADSHEET_PROPERTY = "AS_AADHAAR_DESK_SPREADSHEET_ID";
 const ADMIN_PIN_PROPERTY = "AS_AADHAAR_DESK_ADMIN_PIN";
+const ADMIN_MOBILE_PROPERTY = "AS_AADHAAR_DESK_ADMIN_MOBILE";
 const DATA_SHEET_NAME = "AppData";
 const DATA_CHUNK_SIZE = 40000;
 const SESSION_TTL_SECONDS = 21600;
@@ -8,10 +9,7 @@ const LOGIN_ATTEMPT_TTL_SECONDS = 900;
 const MAX_LOGIN_ATTEMPTS = 5;
 
 function doGet() {
-  return jsonOutput_({
-    success: false,
-    message: "Use the staff login in the app to access shared data."
-  });
+  return jsonOutput_({ success: false, message: "Use the staff login in the app to access shared data." });
 }
 
 function doPost(event) {
@@ -20,110 +18,172 @@ function doPost(event) {
     const action = String(request.action || "");
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
-
     try {
       if (action === "login") return jsonOutput_(login_(request));
-      if (action === "adminSync") return jsonOutput_(adminSync_(request));
-      if (action === "adminLoad") return jsonOutput_(adminLoad_(request));
-
       const data = loadData_();
-      const staff = getSessionStaff_(request.sessionToken, data);
-      if (action === "load") {
+      const user = getSessionUser_(request.sessionToken, data);
+      if (action === "load") return jsonOutput_({ success: true, data: dataForRole_(data, user) });
+      if (action === "sync") return jsonOutput_(syncForRole_(request.data, data, user));
+      if (action === "adminLoad") {
+        requireRole_(user, "ADMIN");
         return jsonOutput_({ success: true, data: publicData_(data) });
       }
-      if (action === "sync") {
+      if (action === "adminSync") {
+        requireRole_(user, "ADMIN");
         const incoming = normalizeData_(request.data);
         incoming.staff = preserveStoredPins_(incoming.staff, data.staff);
         saveData_(incoming);
-        return jsonOutput_({ success: true, staffId: staff.id, syncedAt: new Date().toISOString() });
+        return jsonOutput_({ success: true, syncedAt: new Date().toISOString() });
       }
       return jsonOutput_({ success: false, message: "Unsupported action." });
     } finally {
       lock.releaseLock();
     }
   } catch (error) {
-    return jsonOutput_({
-      success: false,
-      message: error && error.message ? error.message : "Request failed."
-    });
+    return jsonOutput_({ success: false, message: error && error.message ? error.message : "Request failed." });
   }
-}
-
-function adminLoad_(request) {
-  const configuredPin = PropertiesService.getScriptProperties().getProperty(ADMIN_PIN_PROPERTY);
-  if (!configuredPin) throw new Error("Admin cloud access is not configured. Set AS_AADHAAR_DESK_ADMIN_PIN in Script properties.");
-  if (String(request.adminPin || "") !== configuredPin) throw new Error("Admin PIN does not match the server configuration.");
-  return { success: true, data: publicData_(loadData_()) };
-}
-
-function adminSync_(request) {
-  const properties = PropertiesService.getScriptProperties();
-  const configuredPin = properties.getProperty(ADMIN_PIN_PROPERTY);
-  if (!configuredPin) {
-    throw new Error("Admin sync is not configured. Set AS_AADHAAR_DESK_ADMIN_PIN in Script properties.");
-  }
-
-  const cache = CacheService.getScriptCache();
-  const attempts = Number(cache.get("admin_sync_attempts") || 0);
-  if (attempts >= MAX_LOGIN_ATTEMPTS) {
-    throw new Error("Too many admin sync attempts. Try again in 15 minutes.");
-  }
-  if (String(request.adminPin || "") !== configuredPin) {
-    cache.put("admin_sync_attempts", String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
-    throw new Error("Admin PIN does not match the server configuration.");
-  }
-  cache.remove("admin_sync_attempts");
-
-  const existing = loadData_();
-  const incoming = normalizeData_(request.data);
-  incoming.staff = preserveStoredPins_(incoming.staff, existing.staff);
-  saveData_(incoming);
-  return { success: true, syncedAt: new Date().toISOString() };
 }
 
 function login_(request) {
   const mobileNumber = normalizeMobile_(request.mobileNumber);
   const pin = String(request.pin || "").trim();
-  if (!mobileNumber || !pin) throw new Error("Enter your staff mobile number and PIN.");
+  const requestedRole = String(request.role || "").toUpperCase();
+  if (!mobileNumber || !pin) throw new Error("Enter your mobile number and PIN.");
+  if (["OPERATOR", "SUPERVISOR", "ADMIN"].indexOf(requestedRole) === -1) throw new Error("Select a valid login role.");
 
   const cache = CacheService.getScriptCache();
   const attemptsKey = loginAttemptsKey_(mobileNumber);
   const attempts = Number(cache.get(attemptsKey) || 0);
-  if (attempts >= MAX_LOGIN_ATTEMPTS) {
-    throw new Error("Too many login attempts. Try again in 15 minutes.");
-  }
+  if (attempts >= MAX_LOGIN_ATTEMPTS) throw new Error("Too many login attempts. Try again in 15 minutes.");
 
-  const staffList = loadData_().staff;
-  const staff = staffList.find(function (member) {
-    return normalizeMobile_(member.mobileNumber || member.id) === mobileNumber;
-  });
-  if (!staff || staff.status !== "Active" || String(staff.pin || "") !== pin) {
-    cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
-    throw new Error("Mobile number or PIN is incorrect, or the account is inactive.");
+  const properties = PropertiesService.getScriptProperties();
+  const adminMobile = normalizeMobile_(properties.getProperty("AS_AADHAAR_DESK_ADMIN_MOBILE"));
+  const adminPin = String(properties.getProperty(ADMIN_PIN_PROPERTY) || "");
+  let user;
+  if (requestedRole === "ADMIN") {
+    if (!adminMobile || !adminPin) throw new Error("Admin login is not configured in Script Properties.");
+    if (mobileNumber !== adminMobile || pin !== adminPin) {
+      cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
+      throw new Error("Admin mobile number or PIN is incorrect.");
+    }
+    user = { id: adminMobile, mobileNumber: adminMobile, name: "ADMIN", role: "ADMIN", status: "Active" };
+  } else {
+    const staff = loadData_().staff.find(function (member) {
+      return normalizeMobile_(member.mobileNumber || member.id) === mobileNumber;
+    });
+    const storedRole = String(staff && staff.role || "OPERATOR").toUpperCase();
+    if (!staff || staff.status !== "Active" || String(staff.pin || "") !== pin || storedRole !== requestedRole) {
+      cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
+      throw new Error("Mobile number, PIN or selected role is incorrect, or the account is inactive.");
+    }
+    user = { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: storedRole, status: staff.status };
   }
 
   cache.remove(attemptsKey);
   const sessionToken = Utilities.getUuid() + Utilities.getUuid();
-  cache.put("staff_session_" + sessionToken, mobileNumber, SESSION_TTL_SECONDS);
-  return {
-    success: true,
-    sessionToken: sessionToken,
-    data: publicData_(loadData_())
-  };
+  cache.put("desk_session_" + sessionToken, JSON.stringify({ mobileNumber: user.mobileNumber, role: user.role }), SESSION_TTL_SECONDS);
+  const latestData = loadData_();
+  return { success: true, sessionToken: sessionToken, role: user.role, data: dataForRole_(latestData, user) };
 }
 
-function getSessionStaff_(sessionToken, data) {
+function getSessionUser_(sessionToken, data) {
   if (!sessionToken) throw new Error("Your session has expired. Log in again.");
-  const mobileNumber = CacheService.getScriptCache().get("staff_session_" + sessionToken);
-  if (!mobileNumber) throw new Error("Your session has expired. Log in again.");
+  const cached = CacheService.getScriptCache().get("desk_session_" + sessionToken);
+  if (!cached) throw new Error("Your session has expired. Log in again.");
+  let session;
+  try { session = JSON.parse(cached); } catch (_) { throw new Error("Invalid session. Log in again."); }
+  const mobileNumber = normalizeMobile_(session.mobileNumber);
+  const role = String(session.role || "").toUpperCase();
+  if (role === "ADMIN") {
+    const properties = PropertiesService.getScriptProperties();
+    if (mobileNumber !== normalizeMobile_(properties.getProperty("AS_AADHAAR_DESK_ADMIN_MOBILE"))) {
+      throw new Error("Admin session is no longer valid. Log in again.");
+    }
+    return { id: mobileNumber, mobileNumber: mobileNumber, name: "ADMIN", role: "ADMIN", status: "Active" };
+  }
   const staff = data.staff.find(function (member) {
     return normalizeMobile_(member.mobileNumber || member.id) === mobileNumber;
   });
-  if (!staff || staff.status !== "Active") {
-    CacheService.getScriptCache().remove("staff_session_" + sessionToken);
-    throw new Error("This staff account is inactive. Contact Admin.");
+  if (!staff || staff.status !== "Active" || String(staff.role || "OPERATOR").toUpperCase() !== role) {
+    CacheService.getScriptCache().remove("desk_session_" + sessionToken);
+    throw new Error("This staff account is inactive or its role changed. Log in again.");
   }
-  return staff;
+  return { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: role, status: staff.status };
+}
+
+function requireRole_(user, requiredRole) {
+  if (!user || user.role !== requiredRole) throw new Error("Access denied. This action is available to Admin only.");
+}
+
+function dataForRole_(data, user) {
+  const safe = publicData_(data);
+  if (user.role === "ADMIN") return safe;
+  if (user.role === "SUPERVISOR") {
+    safe.staff = safe.staff.filter(function (member) {
+      return String(member.role || "OPERATOR").toUpperCase() === "OPERATOR" ||
+        String(member.role || "").toUpperCase() === "SUPERVISOR";
+    });
+    safe.salaryPayments = [];
+    safe.attendance = [];
+    return safe;
+  }
+  safe.staff = safe.staff.filter(function (member) {
+    return normalizeMobile_(member.mobileNumber || member.id) === user.mobileNumber;
+  });
+  safe.entries = safe.entries.filter(function (item) { return recordBelongsTo_(item, user); });
+  safe.payments = safe.payments.filter(function (item) { return recordBelongsTo_(item, user); });
+  safe.salaryPayments = [];
+  safe.attendance = [];
+  return safe;
+}
+
+function recordBelongsTo_(record, user) {
+  return normalizeMobile_(record && (record.staffMobileNumber || record.staffId)) === user.mobileNumber;
+}
+
+function syncForRole_(payload, existing, user) {
+  const incoming = normalizeData_(payload);
+  if (user.role === "ADMIN") {
+    incoming.staff = preserveStoredPins_(incoming.staff, existing.staff);
+    saveData_(incoming);
+    return { success: true, role: user.role, syncedAt: new Date().toISOString() };
+  }
+
+  const merged = normalizeData_(existing);
+  if (user.role === "SUPERVISOR") {
+    const existingById = new Map(merged.entries.map(function (item) { return [String(item.id || ""), item]; }));
+    incoming.entries.forEach(function (item) {
+      const id = String(item && item.id || "");
+      if (!id || !existingById.has(id)) return;
+      const prior = existingById.get(id);
+      if (recordBelongsTo_(prior, user) || prior.staffId) {
+        existingById.set(id, Object.assign({}, prior, item, {
+          id: prior.id, staffId: prior.staffId, staffName: prior.staffName,
+          staffMobileNumber: prior.staffMobileNumber
+        }));
+      }
+    });
+    merged.entries = Array.from(existingById.values());
+  } else {
+    const ownIncoming = incoming.entries.filter(function (item) { return recordBelongsTo_(item, user); });
+    merged.entries = upsertOwnRecords_(merged.entries, ownIncoming, user);
+    const ownPayments = incoming.payments.filter(function (item) { return recordBelongsTo_(item, user); });
+    merged.payments = upsertOwnRecords_(merged.payments, ownPayments, user);
+  }
+  saveData_(merged);
+  return { success: true, role: user.role, syncedAt: new Date().toISOString() };
+}
+
+function upsertOwnRecords_(stored, incoming, user) {
+  const map = new Map(stored.map(function (item) { return [String(item.id || ""), item]; }));
+  incoming.forEach(function (item) {
+    const id = String(item && item.id || "");
+    if (!id) return;
+    const prior = map.get(id);
+    if (prior && !recordBelongsTo_(prior, user)) return;
+    map.set(id, Object.assign({}, prior || {}, item, { staffId: user.id, staffMobileNumber: user.mobileNumber }));
+  });
+  return Array.from(map.values());
 }
 
 function loginAttemptsKey_(mobileNumber) {
@@ -160,16 +220,13 @@ function preserveStoredPins_(incomingStaff, storedStaff) {
 }
 
 function normalizeData_(data) {
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error("Invalid data payload.");
-  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid data payload.");
   return {
     version: Number(data.version) || 3,
     syncedAt: String(data.syncedAt || new Date().toISOString()),
     staff: Array.isArray(data.staff) ? data.staff : [],
     entries: Array.isArray(data.entries) ? data.entries : [],
-    agents: data.agents && typeof data.agents === "object" && !Array.isArray(data.agents)
-      ? data.agents : {},
+    agents: data.agents && typeof data.agents === "object" && !Array.isArray(data.agents) ? data.agents : {},
     payments: Array.isArray(data.payments) ? data.payments : [],
     salaryPayments: Array.isArray(data.salaryPayments) ? data.salaryPayments : [],
     attendance: Array.isArray(data.attendance) ? data.attendance : []
@@ -180,15 +237,12 @@ function loadData_() {
   const sheet = getDataSheet_();
   const rowCount = sheet.getLastRow();
   if (rowCount > 0) {
-    const serialized = sheet.getRange(1, 1, rowCount, 1).getValues()
-      .map(function (row) {
-        const chunk = String(row[0] || "");
-        return chunk.indexOf("json:") === 0 ? chunk.slice(5) : chunk;
-      })
-      .join("");
+    const serialized = sheet.getRange(1, 1, rowCount, 1).getValues().map(function (row) {
+      const chunk = String(row[0] || "");
+      return chunk.indexOf("json:") === 0 ? chunk.slice(5) : chunk;
+    }).join("");
     if (serialized) return normalizeData_(JSON.parse(serialized));
   }
-
   const legacyData = PropertiesService.getScriptProperties().getProperty(DATA_PROPERTY);
   if (!legacyData) return normalizeData_({});
   const data = normalizeData_(JSON.parse(legacyData));
@@ -201,8 +255,7 @@ function saveData_(data) {
   const chunks = splitIntoChunks_(serialized);
   const sheet = getDataSheet_();
   sheet.clearContents();
-  sheet.getRange(1, 1, chunks.length, 1)
-    .setValues(chunks.map(function (chunk) { return ["json:" + chunk]; }));
+  sheet.getRange(1, 1, chunks.length, 1).setValues(chunks.map(function (chunk) { return ["json:" + chunk]; }));
   PropertiesService.getScriptProperties().deleteProperty(DATA_PROPERTY);
 }
 
@@ -223,13 +276,11 @@ function getDataSheet_() {
   const properties = PropertiesService.getScriptProperties();
   let spreadsheetId = properties.getProperty(SPREADSHEET_PROPERTY);
   let spreadsheet;
-  if (spreadsheetId) {
-    spreadsheet = SpreadsheetApp.openById(spreadsheetId);
-  } else {
+  if (spreadsheetId) spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+  else {
     spreadsheet = SpreadsheetApp.create("AS Aadhaar Desk Shared Data");
     properties.setProperty(SPREADSHEET_PROPERTY, spreadsheet.getId());
   }
-
   let sheet = spreadsheet.getSheetByName(DATA_SHEET_NAME);
   if (!sheet) {
     sheet = spreadsheet.getSheets()[0];
@@ -244,6 +295,5 @@ function initializeStorage() {
 }
 
 function jsonOutput_(value) {
-  return ContentService.createTextOutput(JSON.stringify(value))
-    .setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
 }
