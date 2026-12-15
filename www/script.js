@@ -2439,55 +2439,76 @@ function handleAgentEntrySubmit(e) {
   }
 
   function renderDueTab() {
-    const statsMap = getAgentStatsMap();
-    const agents = Object.values(statsMap).filter(Boolean).map((agent) => ({ ...agent, name: String(agent.name || agent.key || "Unnamed associate"), dueAmount: Number(agent.dueAmount) || 0, totalAmount: Number(agent.totalAmount) || 0, paidAmount: Number(agent.paidAmount) || 0 })).sort((a, b) => a.name.localeCompare(b.name));
-    const totalDue = agents.reduce((sum, agent) => sum + Math.max(0, agent.dueAmount), 0);
-    const totalWork = agents.reduce((sum, agent) => sum + agent.totalAmount, 0);
-    const totalPaid = agents.reduce((sum, agent) => sum + agent.paidAmount, 0);
     const totalsContainer = document.getElementById("dueTotals");
-    if (totalsContainer) totalsContainer.innerHTML = [
-      renderAccountingCard("Associate work amount", formatMoney(totalWork)),
-      renderAccountingCard("paid to associates", formatMoney(totalPaid)),
-      renderAccountingCard("Outstanding due", formatMoney(totalDue)),
-      renderAccountingCard("Unpaid accounts", agents.filter((agent) => agent.dueAmount > 0).length)
-    ].join("");
-
-    const searchInput = document.getElementById("dueAgentSearch");
-    const search = (searchInput ? searchInput.value : "").trim().toLowerCase();
-    // Due Summary shows only associates with a positive outstanding balance.
-    const filtered = agents.filter((agent) =>
-      agent.name.toLowerCase().includes(search) && Number(agent.dueAmount) > 0
-    );
     const container = document.getElementById("dueAgentList");
-    if (!container) return;
-    container.innerHTML = filtered.length ? filtered.map((agent) => `
-      <article class="entry-item due-agent-item ${agent.dueAmount > 0 ? "has-due" : "is-paid"}">
-        <div class="entry-top">
-          <strong>${escapeHtml(agent.name)}</strong>
-          <span class="badge ${agent.dueAmount > 0 ? "badge-rejected" : "badge-executed"}">${agent.dueAmount > 0 ? "Outstanding" : "Fully paid"}</span>
-        </div>
-        <div class="agent-metrics">
-          <div class="metric-pill"><span>Work amount</span><strong>${formatMoney(agent.totalAmount)}</strong></div>
-          <div class="metric-pill"><span>Payments</span><strong>${formatMoney(agent.paidAmount)}</strong></div>
-          <div class="metric-pill"><span>Remaining due</span><strong class="${agent.dueAmount > 0 ? "due-highlight" : ""}">${formatMoney(Math.max(0, agent.dueAmount))}</strong></div>
-          <div class="metric-pill"><span>Valid work</span><strong>${agent.validCount}</strong></div>
-        </div>
-        <div class="report-actions"><button type="button" class="btn btn-outline btn-xs" data-ledger-agent="${escapeHtml(agent.key)}">Open ledger</button></div>
-      </article>
-    `).join("") : `<div class="empty-state">No accounts match this filter.</div>`;
-
     const branchContainer = document.getElementById("bankBranchDueList");
-    const branchGroups = getAgentBranchBreakdown(statsMap);
-    if (!branchContainer) return;
-    branchContainer.innerHTML = branchGroups.length ? branchGroups.map((group) => `
-      <div class="entry-item">
-        <div class="entry-top"><strong>${escapeHtml(group.bank)} · ${escapeHtml(group.branch)}</strong><span>${group.entries} entries</span></div>
-        <div class="agent-metrics">
-          <div class="metric-pill"><span>Work amount</span><strong>${formatMoney(group.amount)}</strong></div>
-          <div class="metric-pill"><span>Associate due (oldest work first)</span><strong class="${group.due > 0 ? "due-highlight" : ""}">${formatMoney(group.due)}</strong></div>
-        </div>
-      </div>
-    `).join("") : `<div class="empty-state">No bank or branch entries recorded yet.</div>`;
+    if (!container) return;
+
+    try {
+      const statsMap = getAgentStatsMap();
+      const agents = Object.values(statsMap || {}).filter(Boolean).map((agent) => ({
+        ...agent,
+        name: String(agent.name || agent.key || "Unnamed associate"),
+        dueAmount: Number(agent.dueAmount) || 0,
+        totalAmount: Number(agent.totalAmount) || 0,
+        paidAmount: Number(agent.paidAmount) || 0,
+        validCount: Number(agent.validCount) || 0
+      })).sort((a, b) => a.name.localeCompare(b.name));
+      const totalDue = agents.reduce((sum, agent) => sum + Math.max(0, agent.dueAmount), 0);
+      const totalWork = agents.reduce((sum, agent) => sum + agent.totalAmount, 0);
+      const totalPaid = agents.reduce((sum, agent) => sum + agent.paidAmount, 0);
+
+      if (totalsContainer) totalsContainer.innerHTML = [
+        renderAccountingCard("Associate work amount", formatMoney(totalWork)),
+        renderAccountingCard("paid to associates", formatMoney(totalPaid)),
+        renderAccountingCard("Outstanding due", formatMoney(totalDue)),
+        renderAccountingCard("Unpaid accounts", agents.filter((agent) => agent.dueAmount > 0).length)
+      ].join("");
+
+      const searchInput = document.getElementById("dueAgentSearch");
+      const search = String(searchInput ? searchInput.value : "").trim().toLowerCase();
+      const filtered = agents.filter((agent) =>
+        agent.name.toLowerCase().includes(search) && agent.dueAmount > 0
+      );
+      container.innerHTML = filtered.length ? filtered.map((agent) => `
+        <article class="entry-item due-agent-item ${agent.dueAmount > 0 ? "has-due" : "is-paid"}">
+          <div class="entry-top">
+            <strong>${escapeHtml(agent.name)}</strong>
+            <span class="badge badge-rejected">Outstanding</span>
+          </div>
+          <div class="agent-metrics">
+            <div class="metric-pill"><span>Work amount</span><strong>${formatMoney(agent.totalAmount)}</strong></div>
+            <div class="metric-pill"><span>Payments</span><strong>${formatMoney(agent.paidAmount)}</strong></div>
+            <div class="metric-pill"><span>Remaining due</span><strong class="due-highlight">${formatMoney(Math.max(0, agent.dueAmount))}</strong></div>
+            <div class="metric-pill"><span>Valid work</span><strong>${agent.validCount}</strong></div>
+          </div>
+          <div class="report-actions"><button type="button" class="btn btn-outline btn-xs" data-ledger-agent="${escapeHtml(agent.key)}">Open ledger</button></div>
+        </article>
+      `).join("") : `<div class="empty-state">${agents.length ? "No outstanding associate due. All associate balances are clear." : "No associate records found. Please check Associate Management in Admin Panel."}</div>`;
+
+      if (branchContainer) {
+        try {
+          const branchGroups = getAgentBranchBreakdown(statsMap);
+          branchContainer.innerHTML = branchGroups.length ? branchGroups.map((group) => `
+            <div class="entry-item">
+              <div class="entry-top"><strong>${escapeHtml(group.bank)} · ${escapeHtml(group.branch)}</strong><span>${group.entries} entries</span></div>
+              <div class="agent-metrics">
+                <div class="metric-pill"><span>Work amount</span><strong>${formatMoney(group.amount)}</strong></div>
+                <div class="metric-pill"><span>Associate due (oldest work first)</span><strong class="${group.due > 0 ? "due-highlight" : ""}">${formatMoney(group.due)}</strong></div>
+              </div>
+            </div>
+          `).join("") : '<div class="empty-state">No bank or branch entries recorded yet.</div>';
+        } catch (branchError) {
+          console.error("Associate branch summary failed:", branchError);
+          branchContainer.innerHTML = '<div class="empty-state">Branch summary is temporarily unavailable.</div>';
+        }
+      }
+    } catch (error) {
+      console.error("Associate page render failed:", error);
+      container.innerHTML = '<div class="empty-state">Associate page could not load. Please reopen the page.</div>';
+      if (totalsContainer) totalsContainer.innerHTML = "";
+      if (branchContainer) branchContainer.innerHTML = "";
+    }
   }
 
   let activeAssociateLedgerKey = "";
