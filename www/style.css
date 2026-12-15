@@ -3516,3 +3516,146 @@ body {
     padding-bottom: 0;
   }
 }
+
+
+/* Modern Glass UI theme — AS Aadhaar Desk */
+:root {
+  --primary: #123b78;
+  --primary-light: #1678df;
+  --accent: #42b8f5;
+  --bg: #eaf4ff;
+  --surface: rgba(255,255,255,.76);
+  --text: #142d50;
+  --muted: #667f9f;
+  --border: rgba(255,255,255,.78);
+  --radius: 20px;
+  --shadow: 0 8px 26px rgba(28,91,158,.10);
+  --shadow-raised: 0 16px 36px rgba(22,89,160,.16);
+}
+body {
+  background:
+    radial-gradient(ellipse at 8% 8%, rgba(104,196,255,.38), transparent 34%),
+    radial-gradient(ellipse at 92% 24%, rgba(125,174,255,.28), transparent 32%),
+    linear-gradient(145deg,#edf7ff 0%,#e6f1ff 48%,#f7fbff 100%);
+  color: var(--text);
+}
+.app-container { background: transparent; }
+.app-header {
+  background: linear-gradient(115deg,rgba(12,57,120,.94),rgba(20,128,222,.88));
+  border: 1px solid rgba(255,255,255,.22);
+  border-top: 0;
+  box-shadow: 0 8px 26px rgba(14,72,143,.20);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.brand-logo {
+  border-radius: 13px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.12);
+}
+.screen-section, .main-app { padding: 15px; }
+.card, .summary-card, .entry-item, .agent-card, .admin-item,
+.period-toolbar, .chart-card, .entry-type-card, .entry-form,
+.filter-card, .modal-card {
+  background: rgba(255,255,255,.72);
+  border: 1px solid rgba(255,255,255,.92);
+  border-radius: 20px;
+  box-shadow: 0 8px 26px rgba(31,91,153,.10), inset 0 1px 0 rgba(255,255,255,.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.card { padding: 17px; }
+.card-header h2, .form-title, .section-heading h3 { color: #164a88; }
+.form-title { border-bottom-color: rgba(66,132,198,.18); }
+input[type="text"], input[type="password"], input[type="number"],
+input[type="date"], input[type="file"], select, textarea {
+  border: 1px solid rgba(91,148,205,.25);
+  border-radius: 13px;
+  background: rgba(255,255,255,.82);
+  color: #17385f;
+  min-height: 43px;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #48a8ed;
+  box-shadow: 0 0 0 3px rgba(58,157,231,.15);
+}
+button, .btn, .mode-btn, .subtab-btn, .admin-tab-btn, .chip-btn {
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+button:active, .btn:active { transform: scale(.985); }
+.btn-primary, button.primary, #loginBtn {
+  background: linear-gradient(120deg,#0876df,#1551ad);
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 14px;
+  box-shadow: 0 7px 18px rgba(17,103,194,.22);
+}
+.entry-picker-heading { margin-bottom: 14px; }
+.entry-picker-heading h3 { color: #174a84; letter-spacing: -.02em; }
+.entry-picker-heading p { color: #6c83a0; }
+.entry-type-grid { gap: 12px; }
+.entry-type-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 126px;
+  border-radius: 20px;
+  padding: 16px 12px;
+  text-align: center;
+  color: #174477;
+}
+.entry-type-card::before {
+  content: "";
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  right: -48px;
+  top: -55px;
+  border-radius: 50%;
+  background: rgba(91,181,255,.13);
+}
+.entry-type-icon { filter: drop-shadow(0 4px 7px rgba(20,103,185,.15)); }
+.entry-type-name { font-weight: 800; }
+.entry-type-note { color: #7288a3; }
+.summary-card { border-radius: 17px; }
+.accounting-cards > *, .summary-grid > * { border-radius: 17px; }
+.bottom-nav {
+  background: rgba(248,252,255,.84);
+  border-top: 1px solid rgba(255,255,255,.95);
+  box-shadow: 0 -8px 28px rgba(30,83,140,.12);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  padding: 5px 5px max(5px, env(safe-area-inset-bottom));
+}
+.nav-item {
+  border: 0;
+  border-radius: 14px;
+  padding: 7px 3px;
+  color: #6d82a0;
+}
+.nav-item.active {
+  color: #075fca;
+  background: linear-gradient(145deg,rgba(255,255,255,.95),rgba(208,232,255,.8));
+  box-shadow: 0 4px 13px rgba(30,105,185,.13);
+}
+.nav-item .nav-icon { font-size: 1.2rem; }
+.admin-tabs, .mode-switcher, .subtab-switcher { gap: 9px; }
+.mode-btn, .subtab-btn, .admin-tab-btn, .chip-btn {
+  border-radius: 13px;
+  background: rgba(255,255,255,.78);
+  border-color: rgba(89,145,202,.22);
+}
+.mode-btn.active, .subtab-btn.active, .admin-tab-btn.active, .chip-btn.active {
+  background: linear-gradient(120deg,#1679d9,#164d9d);
+  border-color: transparent;
+  box-shadow: 0 5px 14px rgba(20,99,180,.2);
+}
+.entry-back-btn { border-radius: 12px; }
+.modal-overlay { background: rgba(13,39,75,.48); backdrop-filter: blur(7px); }
+.modal-card { background: rgba(248,252,255,.94); }
+.toast { border-radius: 14px; box-shadow: 0 10px 28px rgba(13,54,99,.22); }
+@media (max-width: 520px) {
+  .screen-section, .main-app { padding: 12px 10px; }
+  .card { border-radius: 18px; padding: 14px; }
+  .entry-type-grid { gap: 10px; }
+  .entry-type-card { min-height: 116px; border-radius: 18px; }
+  .bottom-nav { padding-left: 4px; padding-right: 4px; }
+}
