@@ -3596,21 +3596,32 @@ function renderAdminAgentRatesTab() {
   }
 
   function switchAdminTab(tabName) {
-    const titles = { staff:"Staff Management", salary:"Staff Salary", rates:"Associate Management", reports:"Reports", settings:"Settings", sync:"Cloud Sync" };
-    document.querySelectorAll(".admin-tab-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.admintab===tabName));
-    ["staff","salary","rates","reports","settings","sync"].forEach(name=>{const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.classList.toggle("hidden",name!==tabName);});
-    document.getElementById("adminControlHome").classList.add("hidden");document.getElementById("adminSectionTop").classList.remove("hidden");document.getElementById("adminSectionTitle").textContent=titles[tabName]||"Admin";
-    if(tabName==="staff")renderAdminStaffList();else if(tabName==="salary")renderStaffSalaryTab();else if(tabName==="rates"){renderAdminAgentRatesTab();refreshCloudAgents(true);}else if(tabName==="sync")renderAdminCloudSyncStatus();
-  }
-  function showAdminHome(){
-    const home = document.getElementById("adminControlHome");
-    const sectionTop = document.getElementById("adminSectionTop");
-    if (home) home.classList.remove("hidden");
-    if (sectionTop) sectionTop.classList.add("hidden");
-    ["staff","salary","rates","reports","settings","sync"].forEach(name=>{
-      const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));
-      if(panel) panel.classList.add("hidden");
+    const titles = {
+      staff:"Staff Management",
+      rates:"Associate Management",
+      salary:"Staff Salary",
+      reports:"Reports & Logs",
+      settings:"Settings & Cloud Sync"
+    };
+    const allowedTabs = ["staff","rates","salary","reports","settings"];
+    if (!allowedTabs.includes(tabName)) tabName = "staff";
+    document.querySelectorAll("#adminBottomNav .admin-tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.admintab === tabName);
     });
+    allowedTabs.forEach(name => {
+      const panel = document.getElementById("adminTab" + name.charAt(0).toUpperCase() + name.slice(1));
+      if (panel) panel.classList.toggle("hidden", name !== tabName);
+    });
+    const sectionTitle = document.getElementById("adminSectionTitle");
+    if (sectionTitle) sectionTitle.textContent = titles[tabName];
+    if (tabName === "staff") renderAdminStaffList();
+    else if (tabName === "salary") renderStaffSalaryTab();
+    else if (tabName === "rates") { renderAdminAgentRatesTab(); refreshCloudAgents(true); }
+    else if (tabName === "reports") { renderLedgerTab(); renderReportsTab(); }
+    else if (tabName === "settings") renderAdminCloudSyncStatus();
+  }
+  function showAdminHome() {
+    switchAdminTab("staff");
   }
 
   // Bind the back button directly; keep delegated handling only for dashboard cards.
