@@ -48,6 +48,11 @@
           <p class="subtitle">Sign in to your staff account</p>
         </div>
         <form id="loginForm" autocomplete="off">
+          <div class="login-role-options" role="group" aria-label="Select login role">
+            <label class="login-role-option"><input type="radio" name="loginRole" value="OPERATOR" checked /><span>OPERATOR</span></label>
+            <label class="login-role-option"><input type="radio" name="loginRole" value="SUPERVISOR" /><span>SUPERVISOR</span></label>
+            <label class="login-role-option"><input type="radio" name="loginRole" value="ADMIN" /><span>ADMIN</span></label>
+          </div>
           <div class="login-field-row">
             <label for="loginMobileNumber" class="login-field-label">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M10 18h4"></path></svg>
@@ -610,6 +615,10 @@
             </div>
           </div>
           <div class="form-row-2">
+            <div class="form-group">
+              <label for="staffRoleSelect">Staff Role *</label>
+              <select id="staffRoleSelect"><option value="OPERATOR">OPERATOR</option><option value="SUPERVISOR">SUPERVISOR</option></select>
+            </div>
             <div class="form-group">
               <label for="staffPinInput">PIN *</label>
               <input type="text" id="staffPinInput" inputmode="numeric" placeholder="Login PIN" />
