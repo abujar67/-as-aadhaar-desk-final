@@ -2619,7 +2619,7 @@ function renderAdminAgentRatesTab() {
     document.querySelectorAll(".admin-tab-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.admintab===tabName));
     ["staff","salary","rates","reports","settings","sync"].forEach(name=>{const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.classList.toggle("hidden",name!==tabName);});
     document.getElementById("adminControlHome").classList.add("hidden");document.getElementById("adminSectionTop").classList.remove("hidden");document.getElementById("adminSectionTitle").textContent=titles[tabName]||"Admin";
-    if(tabName==="staff")renderAdminStaffList();else if(tabName==="salary")renderStaffSalaryTab();else if(tabName==="rates")renderAdminAgentRatesTab();
+    if(tabName==="staff")renderAdminStaffList();else if(tabName==="salary")renderStaffSalaryTab();else if(tabName==="rates"){renderAdminAgentRatesTab();refreshCloudAgents(true);}
   }
   function showAdminHome(){document.getElementById("adminControlHome").classList.remove("hidden");document.getElementById("adminSectionTop").classList.add("hidden");["staff","salary","rates","reports","settings","sync"].forEach(name=>{const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.classList.add("hidden");});}
 
@@ -2646,7 +2646,7 @@ function renderAdminAgentRatesTab() {
     document.getElementById("adminPanelModal").classList.remove("hidden");
     adminUnlocked = true;
     adminSessionPin = entered;
-    switchAdminTab("staff");
+    showAdminHome();
   }
   // ---------- Automatic Cloud Agent Refresh ----------
   let cloudAgentRefreshInFlight = false;
@@ -2669,6 +2669,15 @@ function renderAdminAgentRatesTab() {
         ? cloudData.agents
         : {};
       const cloudEntries = Array.isArray(cloudData.entries) ? cloudData.entries : [];
+      const cloudPayments = Array.isArray(cloudData.payments) ? cloudData.payments : [];
+
+      // Restore shared cloud history locally as well, deduplicating by record ID.
+      const localEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
+      const localPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+      const mergedEntries = mergeCloudRecords(cloudEntries, localEntries, (item) => String(item.id || ""));
+      const mergedPayments = mergeCloudRecords(cloudPayments, localPayments, (item) => String(item.id || ""));
+      if (mergedEntries.length !== localEntries.length) writeJSON(STORAGE_KEYS.ENTRIES, mergedEntries);
+      if (mergedPayments.length !== localPayments.length) writeJSON(STORAGE_KEYS.PAYMENTS, mergedPayments);
 
       const currentAgents = readJSON(STORAGE_KEYS.AGENTS, {});
       // Recover agent names from cloud agent registry AND old agent-entry history.
@@ -2687,7 +2696,7 @@ function renderAdminAgentRatesTab() {
         ...remoteAgents
       };
 
-      if (JSON.stringify(currentAgents) !== JSON.stringify(mergedAgents)) {
+      if (JSON.stringify(currentAgents) !== JSON.stringify(mergedAgents) || mergedEntries.length !== localEntries.length || mergedPayments.length !== localPayments.length) {
         writeJSON(STORAGE_KEYS.AGENTS, mergedAgents);
         populateAgentDatalist();
         refreshAllViews();
