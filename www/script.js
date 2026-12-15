@@ -1642,6 +1642,7 @@ function handleAgentEntrySubmit(e) {
   }
 
   function renderViewTab() {
+    populateTodayAssociateExportSelect();
     const isTotal = !document.getElementById("viewTotalPanel").classList.contains("hidden");
     if (isTotal) {
       renderTotalView();
@@ -1907,62 +1908,76 @@ function handleAgentEntrySubmit(e) {
     await exportCanvas(canvas, "AS_All_Associate_Entry_Report.pdf", "pdf");
   }
 
-  // Today's Associate JPG: daily associate-wise summary, matching the agreed sheet layout.
+
+  function populateTodayAssociateExportSelect() {
+    const select = document.getElementById("todayAssociateSelect");
+    if (!select) return;
+    const today = todayDateKey();
+    const names = [...new Set(readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
+      entry.type === "agent" && entry.dateKey === today).map((entry) => String(entry.agentName || "").trim()).filter(Boolean))]
+      .sort((a,b) => a.localeCompare(b));
+    const previous = select.value;
+    select.innerHTML = '<option value="">Select Associate</option>' +
+      names.map((name) => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join("");
+    if (names.includes(previous)) select.value = previous;
+  }
+
   async function exportTodaysAssociateJpg() {
     const today = todayDateKey();
+    const select = document.getElementById("todayAssociateSelect");
+    const selectedName = select ? select.value : "";
+    if (!selectedName) { showToast("Please select an Associate first.", "error"); return; }
     const all = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
-      entry.type === "agent" && entry.dateKey === today
-    );
-    if (!all.length) { showToast("No associate entries found for today.", "error"); return; }
-    const stats = getAgentStatsMap();
-    const grouped = new Map();
-    all.forEach((entry) => {
-      const key = normalizeKey(entry.agentName);
-      if (!grouped.has(key)) grouped.set(key, { name: entry.agentName || "—", total: 0, rejected: 0, net: 0, amount: 0 });
-      const item = grouped.get(key);
-      item.total++;
-      if (entry.status === "Rejected") item.rejected++;
-      else item.net++;
-      item.amount = item.net * (Number(stats[key]?.rate) || 0);
-    });
-    const rows = [...grouped.values()].sort((a, b) => a.name.localeCompare(b.name));
-    const totals = rows.reduce((acc, item) => ({
-      total: acc.total + item.total, rejected: acc.rejected + item.rejected,
-      net: acc.net + item.net, amount: acc.amount + item.amount
-    }), { total: 0, rejected: 0, net: 0, amount: 0 });
-    const current = getCurrentStaff() || {};
-    const firstEntry = all.find((entry) => entry.branchName || entry.branch);
-    const branch = current.branchName || current.branch || firstEntry?.branchName || firstEntry?.branch || "—";
-    const width = 1100, margin = 34, top = 260, rowHeight = 64, height = top + (rows.length + 1) * rowHeight + 100;
-    const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) { showToast("Could not prepare today's Associate JPG.", "error"); return; }
-    ctx.fillStyle = "#f1f5f9"; ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = "#fff"; ctx.fillRect(18, 18, width - 36, height - 36);
-    ctx.fillStyle = "#123b70"; ctx.fillRect(18, 18, width - 36, 150);
-    ctx.fillStyle = "#fff"; ctx.textAlign = "center";
-    ctx.font = "bold 32px sans-serif"; ctx.fillText("AS INFOTECH - AADHAAR DESK", width / 2, 66);
-    ctx.font = "bold 26px sans-serif"; ctx.fillText("TODAY ASSOCIATE SUMMARY", width / 2, 108);
-    ctx.font = "19px sans-serif"; ctx.fillText(new Date(today + "T00:00:00").toLocaleDateString("en-IN") + "   |   " + branch, width / 2, 142);
-    const widths = [390, 145, 155, 145, 185];
-    const headers = ["Associate Name", "Entry", "Reject", "Net", "Amount"];
-    let x = margin, y = top;
-    ctx.fillStyle = "#123b70"; ctx.fillRect(margin, y, width - margin * 2, 58);
-    ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "left";
-    headers.forEach((label, i) => { ctx.fillText(label, x + 12, y + 36); x += widths[i]; });
-    rows.concat([{ name: "TOTAL", ...totals, isTotal: true }]).forEach((item, index) => {
-      y = top + 58 + index * rowHeight;
-      ctx.fillStyle = item.isTotal ? "#dbeafe" : (index % 2 ? "#f8fafc" : "#fff");
-      ctx.fillRect(margin, y, width - margin * 2, rowHeight);
-      ctx.strokeStyle = "#cbd5e1"; ctx.strokeRect(margin, y, width - margin * 2, rowHeight);
-      ctx.fillStyle = item.isTotal ? "#123b70" : "#1e293b";
-      ctx.font = item.isTotal ? "bold 20px sans-serif" : "19px sans-serif";
-      x = margin;
-      const vals = [item.name, item.total, item.rejected, item.net, formatMoney(item.amount)];
-      vals.forEach((value, i) => { ctx.fillText(String(value), x + 12, y + 39); x += widths[i]; });
-    });
-    ctx.textAlign = "left";
-    await exportCanvas(canvas, "AS_Todays_Associate_Summary_" + today + ".jpg", "jpg");
+      entry.type === "agent" && entry.dateKey === today && normalizeKey(entry.agentName) === normalizeKey(selectedName)
+    ).sort((a,b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
+    if (!all.length) { showToast("No entries found for this Associate today.", "error"); return; }
+    const staffId = all[0].staffId || "";
+    const staff = readJSON(STORAGE_KEYS.STAFF, []).find((item) =>
+      normalizeKey(item.id) === normalizeKey(staffId) || normalizeKey(item.mobileNumber) === normalizeKey(staffId)) || {};
+    const staffName = all[0].staffName || staff.name || "—";
+    const staffMobile = staff.mobileNumber || staffId || "—";
+    const dateText = new Date(today + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"});
+    const width=1400,margin=42,gap=28,colWidth=(width-margin*2-gap)/2,pad=14,headH=48,rowGap=8;
+    const specs=[{title:"SL",width:54},{title:"CUSTOMER NAME",width:205},{title:"WORK DETAILS",width:colWidth-28-259}];
+    const measure=document.createElement("canvas").getContext("2d");
+    if(!measure){showToast("Could not prepare the Associate JPG.","error");return;}
+    const wrap=(value,max)=>{const words=String(value||"—").split(/\s+/),lines=[];let line="";words.forEach(word=>{const test=line?line+" "+word:word;if(line&&measure.measureText(test).width>max){lines.push(line);line=word;}else line=test;});if(line)lines.push(line);return lines.length?lines:["—"];};
+    measure.font="17px Arial, sans-serif";
+    const heights=all.map(e=>Math.max(56,Math.max(wrap(e.customerName||"—",specs[1].width-18).length,wrap((e.workDetails||[]).join(", ")||"—",specs[2].width-18).length)*23+22));
+    const left=all.filter((_,i)=>i%2===0),right=all.filter((_,i)=>i%2===1),lh=heights.filter((_,i)=>i%2===0),rh=heights.filter((_,i)=>i%2===1);
+    const tableH=Math.max(lh.reduce((a,b)=>a+b+rowGap,0),rh.reduce((a,b)=>a+b+rowGap,0)),tableTop=286,footerH=230;
+    const height=tableTop+headH+tableH+footerH+30,canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext("2d");if(!ctx){showToast("Could not prepare the Associate JPG.","error");return;}
+    ctx.fillStyle="#f1f5f9";ctx.fillRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(18,18,width-36,height-36);
+    ctx.fillStyle="#0b2b52";ctx.fillRect(18,18,width-36,155);
+    const logo=document.getElementById("brandLogo");
+    if(logo&&logo.complete&&logo.naturalWidth>0){ctx.fillStyle="#fff";ctx.beginPath();ctx.roundRect(42,42,104,104,18);ctx.fill();const ratio=Math.min(82/logo.naturalWidth,82/logo.naturalHeight),w=logo.naturalWidth*ratio,h=logo.naturalHeight*ratio;ctx.drawImage(logo,42+(104-w)/2,42+(104-h)/2,w,h);}
+    ctx.fillStyle="#fff";ctx.textAlign="left";ctx.font="bold 38px Arial, sans-serif";ctx.fillText("AS AADHAAR DESK",172,86);
+    ctx.fillStyle="#dbeafe";ctx.font="20px Arial, sans-serif";ctx.fillText("ASSOCIATE WORK REPORT",174,122);
+    ctx.textAlign="right";ctx.font="18px Arial, sans-serif";ctx.fillText(dateText,width-52,92);
+    ctx.textAlign="left";ctx.fillStyle="#0f172a";ctx.font="bold 31px Arial, sans-serif";ctx.fillText(selectedName,margin,222);
+    ctx.textAlign="right";ctx.fillStyle="#123b70";ctx.font="bold 24px Arial, sans-serif";ctx.fillText("TOTAL ENTRIES: "+all.length,width-margin,222);
+    ctx.textAlign="left";ctx.fillStyle="#64748b";ctx.font="17px Arial, sans-serif";ctx.fillText("Date: "+dateText+"   |   Staff: "+staffName+"   |   Staff Mobile: "+staffMobile,margin,258);
+    const drawCol=(items,rows,x,first)=>{
+      ctx.fillStyle="#123b70";ctx.fillRect(x,tableTop,colWidth,headH);ctx.fillStyle="#fff";ctx.font="bold 15px Arial, sans-serif";ctx.textAlign="left";
+      let cx=x+pad;specs.forEach(sp=>{ctx.fillText(sp.title,cx+5,tableTop+30);cx+=sp.width;});let y=tableTop+headH;
+      items.forEach((entry,i)=>{const h=rows[i],bad=String(entry.status||"Executed").toLowerCase()==="rejected";
+        ctx.fillStyle=bad?"#fee2e2":"#dcfce7";ctx.fillRect(x,y,colWidth,h);ctx.strokeStyle=bad?"#fca5a5":"#86efac";ctx.strokeRect(x,y,colWidth,h);
+        ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="bold 15px Arial, sans-serif";cx=x+pad;ctx.fillText(String(first+i),cx+5,y+30);cx+=specs[0].width;
+        measure.font="17px Arial, sans-serif";const a=wrap(entry.customerName||"—",specs[1].width-18),b=wrap((entry.workDetails||[]).join(", ")||"—",specs[2].width-18);
+        ctx.font="17px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,cx+5,y+27+n*23));cx+=specs[1].width;b.forEach((v,n)=>ctx.fillText(v,cx+5,y+27+n*23));y+=h+rowGap;});
+    };
+    drawCol(left,lh,margin,1);drawCol(right,rh,margin+colWidth+gap,2);
+    const foot=tableTop+headH+tableH+28;ctx.fillStyle="#eff6ff";ctx.fillRect(margin,foot,width-margin*2,footerH-28);
+    ctx.textAlign="center";ctx.fillStyle="#123b70";ctx.font="bold 22px Arial, sans-serif";ctx.fillText("THANK YOU FOR WORKING WITH US!",width/2,foot+42);
+    ctx.fillStyle="#334155";ctx.font="17px Arial, sans-serif";ctx.fillText("We truly appreciate your support and cooperation.",width/2,foot+76);
+    ctx.fillText("We are committed to serving your customers with care, accuracy and professionalism.",width/2,foot+105);
+    ctx.fillText("Together, we deliver a smooth and reliable Aadhaar service experience.",width/2,foot+134);
+    ctx.fillStyle="#16a34a";ctx.beginPath();ctx.arc(width/2-170,foot+177,19,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";ctx.font="bold 20px Arial, sans-serif";ctx.fillText("W",width/2-170,foot+184);
+    ctx.fillStyle="#14532d";ctx.font="bold 21px Arial, sans-serif";ctx.fillText("WhatsApp Helpline: 9144607467",width/2+85,foot+184);
+    ctx.textAlign="left";
+    await exportCanvas(canvas,"AS_"+selectedName.replace(/[^a-z0-9]+/gi,"_")+"_Today_"+today+".jpg","jpg");
   }
 
   async function exportAgentWiseJpg() {
