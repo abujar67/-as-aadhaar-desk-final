@@ -3724,6 +3724,22 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
+    // Bind primary navigation before optional page widgets initialize.
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      if (btn.dataset.navBound === "1") return;
+      btn.dataset.navBound = "1";
+      btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
+    });
+    document.querySelectorAll("[data-entry-type]").forEach((btn) => {
+      if (btn.dataset.entryBound === "1") return;
+      btn.dataset.entryBound = "1";
+      btn.addEventListener("click", () => switchEntryMode(btn.dataset.entryType));
+    });
+    document.querySelectorAll("[data-entry-back]").forEach((btn) => {
+      if (btn.dataset.entryBackBound === "1") return;
+      btn.dataset.entryBackBound = "1";
+      btn.addEventListener("click", () => switchEntryMode(null));
+    });
     // Staff actions are bound first so an unrelated widget error cannot disable them.
     const staffForm = document.getElementById("adminStaffForm");
     if (staffForm) staffForm.addEventListener("submit", handleAdminStaffSubmit);
@@ -3976,16 +3992,7 @@ function renderAdminAgentRatesTab() {
     });
     document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
 
-    document.querySelectorAll(".nav-item").forEach((btn) => {
-      btn.addEventListener("click", () => switchMainTab(btn.dataset.tab));
-    });
-
-    document.querySelectorAll("[data-entry-type]").forEach((btn) => {
-      btn.addEventListener("click", () => switchEntryMode(btn.dataset.entryType));
-    });
-    document.querySelectorAll("[data-entry-back]").forEach((btn) => {
-      btn.addEventListener("click", () => switchEntryMode(null));
-    });
+    // Primary navigation and entry-mode handlers were bound at initialization start.
     ["expenseWelfare", "expenseFuel", "expenseStationery"].forEach((id) => {
       document.getElementById(id).addEventListener("input", updateExpenseTotal);
     });
