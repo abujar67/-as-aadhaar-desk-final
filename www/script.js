@@ -721,8 +721,15 @@ function ensureAgentRegistered(agentName) {
       document.getElementById("loginForm").reset();
       queueCloudAutoSync(1800);
       showToast(`Welcome, ${matched.name}! Shared data is loaded.`);
+      // Authentication has already succeeded and the session/profile are saved.
+      // Keep UI rendering errors from being mistaken for a failed login.
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      document.getElementById("bottomNav").classList.remove("hidden");
+      document.getElementById("loginRolePicker").classList.add("hidden");
+      document.getElementById("loginFormPanel").classList.add("hidden");
       switchMainTab("entry");
-      updateAuthUI();
+      try { updateAuthUI(); } catch (uiError) { console.error("Post-login UI refresh failed:", uiError); }
       if (role === "ADMIN") {
         document.getElementById("adminPanelModal").classList.remove("hidden");
         showAdminHome();
