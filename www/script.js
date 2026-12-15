@@ -649,6 +649,9 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("formBankEntry").classList.toggle("hidden", mode !== "bank");
     document.getElementById("formBglEntry").classList.toggle("hidden", mode !== "bgl");
     document.getElementById("formExpenseEntry").classList.toggle("hidden", mode !== "expense");
+    if (mode === "expense" && !document.getElementById("expenseEntryDate").value) {
+      document.getElementById("expenseEntryDate").value = todayDateKey();
+    }
   }
 
   function switchViewSubtab(viewName) {
@@ -794,8 +797,8 @@ function handleAgentEntrySubmit(e) {
       workDetails,
       agentName: registeredAgentName,
       status,
-      timestamp: now.toISOString(),
-      dateKey: todayDateKey(),
+      timestamp: expenseDate.toISOString(),
+      dateKey: selectedDate,
       staffId: staff.id,
       staffName: staff.name,
       bankName: staff.bank,
@@ -1006,7 +1009,12 @@ function handleAgentEntrySubmit(e) {
       showToast("Enter an amount in at least one expense category.", "error");
       return;
     }
-    const now = new Date();
+    const selectedDate = document.getElementById("expenseEntryDate").value;
+    if (!selectedDate) {
+      showToast("Please select the expense date.", "error");
+      return;
+    }
+    const expenseDate = new Date(`${selectedDate}T12:00:00`);
     const entry = {
       id: uid(),
       type: "expense",
@@ -1030,6 +1038,7 @@ function handleAgentEntrySubmit(e) {
       return;
     }
     document.getElementById("formExpenseEntry").reset();
+    document.getElementById("expenseEntryDate").value = todayDateKey();
     ["expenseWelfare", "expenseFuel", "expenseStationery"].forEach((id) => {
       document.getElementById(id).value = "";
     });
