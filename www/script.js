@@ -4218,20 +4218,26 @@ function renderAdminAgentRatesTab() {
       document.getElementById("filterEntrySearch").value = "";
       renderTotalView();
     });
-    const reportToday = todayDateKey();
     const reportFromDate = document.getElementById("viewAgentFromDate");
     const reportToDate = document.getElementById("viewAgentToDate");
-    if (!reportFromDate.value) reportFromDate.value = reportToday;
-    if (!reportToDate.value) reportToDate.value = reportToday;
-    document.getElementById("viewAgentFilter").addEventListener("change", renderAgentWiseView);
-    document.getElementById("viewAgentFromDate").addEventListener("change", renderAgentWiseView);
-    document.getElementById("viewAgentToDate").addEventListener("change", renderAgentWiseView);
-    document.getElementById("viewAgentTodayBtn").addEventListener("click", () => {
-      const today = todayDateKey();
-      document.getElementById("viewAgentFromDate").value = today;
-      document.getElementById("viewAgentToDate").value = today;
-      renderAgentWiseView();
-    });
+    const reportAgentFilter = document.getElementById("viewAgentFilter");
+    const reportTodayBtn = document.getElementById("viewAgentTodayBtn");
+    // These optional View filters are not present in the current layout.
+    // Do not let their absence stop later form handlers (including Save Payment) from binding.
+    if (reportFromDate && reportToDate && reportAgentFilter && reportTodayBtn) {
+      const reportToday = todayDateKey();
+      if (!reportFromDate.value) reportFromDate.value = reportToday;
+      if (!reportToDate.value) reportToDate.value = reportToday;
+      reportAgentFilter.addEventListener("change", renderAgentWiseView);
+      reportFromDate.addEventListener("change", renderAgentWiseView);
+      reportToDate.addEventListener("change", renderAgentWiseView);
+      reportTodayBtn.addEventListener("click", () => {
+        const today = todayDateKey();
+        reportFromDate.value = today;
+        reportToDate.value = today;
+        renderAgentWiseView();
+      });
+    }
 
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
