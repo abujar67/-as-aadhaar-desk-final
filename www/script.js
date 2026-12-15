@@ -872,7 +872,22 @@ function ensureAgentRegistered(agentName) {
     const activeUser = getCurrentStaff();
     if (activeUser && activeUser.role !== "ADMIN" && tabName === "salary") tabName = "view";
     if (tabName === "dashboard") {
-      renderDashboard();
+      try {
+        renderDashboard();
+      } catch (error) {
+        console.error("Desk dashboard render failed:", error);
+        const dashboard = document.getElementById("tabDashboard");
+        if (dashboard) {
+          let notice = document.getElementById("dashboardRenderError");
+          if (!notice) {
+            notice = document.createElement("div");
+            notice.id = "dashboardRenderError";
+            notice.className = "dashboard-empty";
+            dashboard.appendChild(notice);
+          }
+          notice.textContent = "Dashboard data is loading. Please refresh once.";
+        }
+      }
     } else if (tabName === "view") {
       renderViewTab();
     } else if (tabName === "payment") {
@@ -3647,7 +3662,11 @@ function renderAdminAgentRatesTab() {
     populateAgentDatalist();
     renderViewTab();
     renderPaymentTab();
-    renderDashboard();
+    try {
+      renderDashboard();
+    } catch (error) {
+      console.error("Desk dashboard initial render failed:", error);
+    }
     renderSalaryTab();
     renderDueTab();
     renderLedgerTab();
