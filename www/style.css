@@ -5430,3 +5430,80 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   font-size: 1rem !important;
   font-weight: 800 !important;
 }
+
+
+/* Admin Panel aligned with the main AS Aadhaar Desk form */
+#adminPanelModal .modal-card{
+  width:min(100%,850px);
+  max-width:850px;
+  max-height:92vh;
+  padding:22px;
+  overflow-y:auto;
+  background:#f8faff;
+  border:1px solid #e3eaf3;
+  border-radius:22px;
+  box-shadow:0 14px 34px rgba(23,61,112,.16);
+}
+#adminPanelModal .modal-header{
+  margin:-22px -22px 20px;
+  padding:17px 22px;
+  border:0;
+  border-radius:20px 20px 0 0;
+  background:linear-gradient(118deg,#15345c 0%,#1d4f89 52%,#3479c9 100%);
+}
+#adminPanelModal .modal-header h3{color:#fff;font-size:1.08rem;font-weight:800}
+#adminPanelModal .btn-close{background:rgba(255,255,255,.14);color:#fff}
+#adminPanelModal .admin-control-home{padding:0 0 14px}
+#adminPanelModal .admin-welcome{padding:8px 3px 18px}
+#adminPanelModal .admin-welcome h4{color:#1b3d68;font-size:1.22rem;font-weight:800}
+#adminPanelModal .admin-control-card{
+  min-height:140px;
+  padding:17px;
+  border:1px solid #dfe8f3;
+  border-radius:17px;
+  background:#fff;
+  box-shadow:0 5px 16px rgba(25,59,99,.045);
+  color:#193e6c;
+}
+#adminPanelModal .admin-control-card:hover{border-color:#8eadd2;box-shadow:0 10px 22px rgba(25,59,99,.10)}
+#adminPanelModal .admin-control-card.active{border-color:#9bb8df;box-shadow:0 0 0 2px #e7effa}
+#adminPanelModal .admin-control-icon{width:40px;height:40px;border-radius:12px;background:#eaf1fb;color:#17477e}
+#adminPanelModal .admin-control-card strong{color:#193e6c;font-size:.88rem;font-weight:800}
+#adminPanelModal .admin-control-card small{color:#7c8da3;font-size:.72rem}
+#adminPanelModal .admin-section-top{background:#f8faff;padding:12px 0;border-color:#e4ebf4}
+#adminPanelModal .admin-back-btn{min-height:38px;border:1px solid #dce6f2;border-radius:10px;background:#f5f8fc;color:#244d7c;font-size:.78rem;font-weight:750}
+#adminPanelModal .admin-form-box{
+  padding:19px;
+  margin-bottom:16px;
+  border:1px solid #e3eaf3;
+  border-radius:17px;
+  background:#fff;
+  box-shadow:0 8px 24px rgba(27,54,91,.045);
+}
+#adminPanelModal .admin-form-box h4,
+#adminPanelModal .section-subtitle{color:#1b3d68;font-weight:750}
+#adminPanelModal input:not([type="hidden"]),#adminPanelModal select{
+  min-height:46px;
+  padding:11px 13px;
+  border:1px solid #dce5ef;
+  border-radius:11px;
+  background:#fbfcfe;
+  color:#1d3554;
+  font-size:.88rem;
+}
+#adminPanelModal input:focus,#adminPanelModal select:focus{
+  border-color:#5a96df;
+  background:#fff;
+  box-shadow:0 0 0 4px rgba(75,156,245,.12);
+}
+#adminPanelModal .btn{border-radius:11px;font-weight:750}
+#adminPanelModal .btn-primary{background:linear-gradient(118deg,#15345c,#3479c9);box-shadow:0 5px 14px rgba(23,61,112,.15)}
+#adminPanelModal .admin-item{border:1px solid #e2e8f0;border-radius:13px;background:#fff;box-shadow:0 5px 17px rgba(27,54,91,.045)}
+@media(max-width:600px){
+  #adminPanelModal.modal-overlay{align-items:flex-end;padding:8px}
+  #adminPanelModal .modal-card{width:100%;max-width:none;max-height:94vh;padding:16px;border-radius:20px 20px 14px 14px}
+  #adminPanelModal .modal-header{margin:-16px -16px 16px;padding:15px 17px;border-radius:18px 18px 0 0}
+  #adminPanelModal .admin-control-grid{gap:10px}
+  #adminPanelModal .admin-control-card{min-height:126px;padding:13px 11px}
+  #adminPanelModal .admin-form-box{padding:14px}
+}
