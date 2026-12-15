@@ -1640,49 +1640,6 @@ function handleAgentEntrySubmit(e) {
 
   function renderTotalView() {
     const filtered = getFilteredTotalEntries();
-    const statsMap = getAgentStatsMap();
-    let agentTotal = 0;
-    let agentExec = 0;
-    let agentRej = 0;
-    let agentAmount = 0;
-    let bankTotal = 0;
-    let bankAmt = 0;
-    let bglTotal = 0;
-    let bglAmt = 0;
-    let bglDep = 0;
-    let bglExp = 0;
-    let expenseTotal = 0;
-
-    filtered.forEach((e) => {
-      if (e.type === "agent") {
-        agentTotal += 1;
-        if (e.status === "Rejected") agentRej += 1;
-        else {
-          agentExec += 1;
-          agentAmount += statsMap[normalizeKey(e.agentName)]?.rate || 0;
-        }
-      } else if (e.type === "bank") {
-        bankTotal += 1;
-        bankAmt += Number(e.amount) || 0;
-      } else if (e.type === "bgl") {
-        bglTotal += 1;
-        bglAmt += Number(e.bglAmount) || 0;
-        bglDep += Number(e.bglDeposit) || 0;
-        bglExp += Number(e.expenses) || 0;
-      } else if (e.type === "expense") {
-        expenseTotal += Number(e.total) || 0;
-      }
-    });
-
-    document.getElementById("totalSummaryCards").innerHTML = `
-      <div class="summary-card"><span class="s-label">Total Records</span><span class="s-val">${filtered.length}</span></div>
-      <div class="summary-card"><span class="s-label">Associate Entries (Valid / Rejected)</span><span class="s-val">${agentTotal} (${agentExec} / ${agentRej})</span></div>
-      <div class="summary-card"><span class="s-label">Associate Payable Amount</span><span class="s-val">${formatMoney(agentAmount)}</span></div>
-      <div class="summary-card"><span class="s-label">Bank (${bankTotal})</span><span class="s-val">${formatMoney(bankAmt)}</span></div>
-      <div class="summary-card"><span class="s-label">BGL (${bglTotal}) Amt / Dep / Exp*</span><span class="s-val">${formatMoney(bglAmt)} / ${formatMoney(bglDep)} / ${formatMoney(bglExp)}</span></div>
-      <div class="summary-card"><span class="s-label">Expenses (Separate)</span><span class="s-val">${formatMoney(expenseTotal)}</span></div>
-    `;
-
     const container = document.getElementById("totalEntriesContainer");
     if (filtered.length === 0) {
       container.innerHTML = `<div class="empty-state">No entries found for the selected filter.</div>`;
@@ -4217,6 +4174,8 @@ function renderAdminAgentRatesTab() {
     document.querySelectorAll(".subtab-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchViewSubtab(btn.dataset.view));
     });
+    const viewDateFilter = document.getElementById("filterEntryDate");
+    if (!viewDateFilter.value) viewDateFilter.value = todayDateKey();
     document.getElementById("filterEntryType").addEventListener("change", renderTotalView);
     document.getElementById("filterEntryDate").addEventListener("change", renderTotalView);
     document.getElementById("filterEntrySearch").addEventListener("input", renderTotalView);
