@@ -311,6 +311,15 @@
             <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm9 0h2v2h-2v-2Zm4-2h3v2h-3v-2Zm-4 5h2v3h-2v-3Zm4 0h3v3h-3v-3Z"/></svg>
           </span>
         </div>
+        <div class="card filter-card view-export-card">
+          <h3 class="form-title">Download Reports</h3>
+          <div class="view-export-grid">
+            <button type="button" id="downloadAllEntryBtn" class="btn btn-primary">All Entry · PDF</button>
+            <button type="button" id="downloadAllAssociateBtn" class="btn btn-primary">Associate Entry · PDF</button>
+            <button type="button" id="downloadTodayEntryBtn" class="btn btn-outline">Today's Entry · PDF</button>
+            <button type="button" id="downloadTodayAssociateBtn" class="btn btn-success">Today's Associate · JPG</button>
+          </div>
+        </div>
         <div class="subtab-switcher">
           <button type="button" class="subtab-btn active" data-view="total">All Entry</button>
           <button type="button" class="subtab-btn" data-view="agent">Associate Entry</button>
@@ -333,10 +342,7 @@
               <input type="text" id="filterEntrySearch" placeholder="search customer, associate, staff..." />
               <button type="button" id="clearViewFiltersBtn" class="btn btn-outline btn-sm">Clear</button>
             </div>
-            <div class="report-actions">
-              
-              <button type="button" id="downloadTotalPdfBtn" class="btn btn-primary btn-sm">Download PDF</button>
-            </div>
+            
           </div>
 
           <div id="totalSummaryCards" class="summary-grid"></div>
@@ -356,9 +362,7 @@
               <label class="view-date-filter">To Date<input type="date" id="viewAgentToDate" /></label>
               <button type="button" id="viewAgentTodayBtn" class="btn btn-primary btn-sm">Today</button>
             </div>
-            <div class="report-actions">
-              <button type="button" id="downloadAgentJpgBtn" class="btn btn-success btn-sm">Download JPG Receipt</button>
-            </div>
+            
           </div>
 
           <div id="agentWiseSummaryContainer" class="agent-summary-list"></div>
