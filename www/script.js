@@ -1535,106 +1535,71 @@ function handleAgentEntrySubmit(e) {
     ctx.fillText(subtitle, 24, 85);
   }
 
-  function exportTotalEntryJpg(format = "jpg") {
+  function exportTotalEntryJpg(format = "pdf") {
     const filtered = getFilteredTotalEntries();
     const statsMap = getAgentStatsMap();
     const staff = getCurrentStaff();
-    const maxRows = filtered.length;
-    const width = 920;
-    const height = 232 + maxRows * 34 + 60;
-
-    const canvas = document.createElement("canvas");
-    // Keep canvas pixels aligned with report drawing coordinates and size for every row.
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, width, height);
-
-    const branchText = staff ? `${staff.bank} - ${staff.branch} | Staff: ${staff.name}` : "AS Aadhaar Desk";
-    drawReportHeader(ctx, width, "TOTAL ENTRY REPORT", `${branchText} | Generated: ${new Date().toLocaleString("en-IN")}`);
-
-    let agentCnt = 0, agentValid = 0, agentRejected = 0, agentAmount = 0;
+    const width = 1000, rowHeight = 44, tableTop = 210, footerHeight = 190;
+    let associateCnt = 0, validCnt = 0, rejectedCnt = 0, payable = 0;
     let bankCnt = 0, bankAmt = 0, bglCnt = 0, bglAmt = 0, bglDep = 0, bglExp = 0, expenseTotal = 0;
-    filtered.forEach((e) => {
+    filtered.forEach(e => {
       if (e.type === "agent") {
-        agentCnt++;
-        if (e.status === "Rejected") agentRejected++;
-        else {
-          agentValid++;
-          agentAmount += statsMap[normalizeKey(e.agentName)]?.rate || 0;
-        }
-      }
-      else if (e.type === "bank") { bankCnt++; bankAmt += Number(e.amount) || 0; }
-      else if (e.type === "bgl") {
-        bglCnt++;
-        bglAmt += Number(e.bglAmount) || 0;
-        bglDep += Number(e.bglDeposit) || 0;
-        bglExp += Number(e.expenses) || 0;
-      } else if (e.type === "expense") {
-        expenseTotal += Number(e.total) || 0;
-      }
+        associateCnt++;
+        if (e.status === "Rejected") rejectedCnt++;
+        else { validCnt++; payable += statsMap[normalizeKey(e.agentName)]?.rate || 0; }
+      } else if (e.type === "bank") { bankCnt++; bankAmt += Number(e.amount) || 0; }
+      else if (e.type === "bgl") { bglCnt++; bglAmt += Number(e.bglAmount)||0; bglDep += Number(e.bglDeposit)||0; bglExp += Number(e.expenses)||0; }
+      else if (e.type === "expense") expenseTotal += Number(e.total)||0;
     });
-
-    ctx.fillStyle = "#f1f5f9";
-    ctx.fillRect(20, 110, width - 40, 64);
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 15px sans-serif";
-    ctx.fillText(
-      `Total: ${filtered.length}   |   Associate: ${agentCnt} (${agentValid} valid / ${agentRejected} rejected)   |   Payable: ${formatMoney(agentAmount)}`,
-      34, 136
-    );
-    ctx.font = "13px sans-serif";
-    ctx.fillText(
-      `Bank: ${bankCnt} (${formatMoney(bankAmt)})   |   BGL: ${bglCnt} · Amount ${formatMoney(bglAmt)} · Deposit ${formatMoney(bglDep)} · Legacy Exp ${formatMoney(bglExp)}   |   Expenses: ${formatMoney(expenseTotal)}`,
-      34, 158
-    );
-
-    let y = 182;
-    ctx.fillStyle = "#0055a5";
-    ctx.fillRect(20, y, width - 40, 32);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 14px sans-serif";
-    ctx.fillText("Type", 30, y + 21);
-    ctx.fillText("Details", 125, y + 21);
-    ctx.fillText("Work / Info", 450, y + 21);
-    ctx.fillText("Status / Amt", 690, y + 21);
-    y += 32;
-
-    ctx.font = "13px sans-serif";
-    for (let i = 0; i < maxRows; i++) {
-      const e = filtered[i];
-      ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#f8fafc";
-      ctx.fillRect(20, y, width - 40, 34);
-      ctx.strokeStyle = "#e2e8f0";
-      ctx.strokeRect(20, y, width - 40, 34);
-
-      ctx.fillStyle = "#1e293b";
-      ctx.fillText(e.type.toUpperCase(), 30, y + 22);
-      if (e.type === "agent") {
-        ctx.fillText(`${e.customerName} (Ag: ${e.agentName})`.slice(0, 36), 125, y + 22);
-        ctx.fillText((e.workDetails || []).join(",").slice(0, 26), 450, y + 22);
-        ctx.fillText(e.status, 690, y + 22);
-      } else if (e.type === "bank") {
-        ctx.fillText(`${e.customerName}`.slice(0, 36), 125, y + 22);
-        ctx.fillText((e.workDetails || []).join(",").slice(0, 26), 450, y + 22);
-        ctx.fillText(formatMoney(e.amount), 690, y + 22);
+    const height = tableTop + 36 + filtered.length * rowHeight + footerHeight;
+    const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) { showToast("Could not prepare the PDF report.", "error"); return; }
+    ctx.fillStyle="#fff"; ctx.fillRect(0,0,width,height);
+    const staffLine = staff ? `ALL-ALL | STAFF: ${staff.name} | GENERATED: ${new Date().toLocaleString("en-IN")}` : `ALL-ALL | GENERATED: ${new Date().toLocaleString("en-IN")}`;
+    drawReportHeader(ctx,width,"TOTAL ENTRY REPORT",staffLine);
+    ctx.fillStyle="#f1f5f9"; ctx.fillRect(20,110,width-40,78);
+    ctx.fillStyle="#0f172a"; ctx.font="bold 15px sans-serif";
+    ctx.fillText(`TOTAL: ${filtered.length}   ASSOCIATE: ${associateCnt} (${validCnt} VALID / ${rejectedCnt} REJECTED)   PAYABLE: ${formatMoney(payable)}`,34,136);
+    ctx.font="13px sans-serif";
+    ctx.fillText(`BANK: ${bankCnt} (${formatMoney(bankAmt)})   BGL: ${bglCnt}   AMOUNT: ${formatMoney(bglAmt)}   DEPOSIT: ${formatMoney(bglDep)}   LEGACY EXP: ${formatMoney(bglExp)}   EXPENSES: ${formatMoney(expenseTotal)}`,34,160);
+    let y=tableTop;
+    ctx.fillStyle="#0055a5"; ctx.fillRect(20,y,width-40,36);
+    ctx.fillStyle="#fff"; ctx.font="bold 14px sans-serif";
+    ctx.fillText("TYPE",32,y+23); ctx.fillText("CUSTOMER / DETAILS",150,y+23); ctx.fillText("WORK DETAILS",530,y+23); ctx.fillText("WORK STATUS / AMOUNT",760,y+23); y+=36;
+    ctx.font="13px sans-serif";
+    filtered.forEach((e,i)=>{
+      const isRejected=e.type==="agent" && e.status==="Rejected";
+      const isExecuted=e.type==="agent" && e.status==="Executed";
+      ctx.fillStyle=isRejected?"#fee2e2":isExecuted?"#dcfce7":(i%2?"#f8fafc":"#fff");
+      ctx.fillRect(20,y,width-40,rowHeight);
+      ctx.strokeStyle="#dbe3ee"; ctx.strokeRect(20,y,width-40,rowHeight);
+      ctx.fillStyle=isRejected?"#991b1b":isExecuted?"#166534":"#1e293b";
+      ctx.fillText(String(e.type==="agent"?"ASSOCIATE":e.type==="bank"?"BANK":e.type==="bgl"?"BGL":"EXPENSE").toUpperCase(),32,y+27);
+      if(e.type==="agent" || e.type==="bank"){
+        ctx.fillText(String(e.customerName||"—").slice(0,42),150,y+27);
+        ctx.fillText((e.workDetails||[]).join(", ").slice(0,30),530,y+27);
+        ctx.fillText(e.type==="bank"?formatMoney(e.amount):String(e.status||"—"),760,y+27);
+      } else if(e.type==="bgl"){
+        ctx.fillText(`AMOUNT ${formatMoney(e.bglAmount)}`,150,y+27);
+        ctx.fillText(`DEPOSIT ${formatMoney(e.bglDeposit)}`,530,y+27);
+        ctx.fillText(`EXP ${formatMoney(e.expenses)}`,760,y+27);
       } else {
-        ctx.fillText(`BGL Amt: ${formatMoney(e.bglAmount)}`, 125, y + 22);
-        ctx.fillText(`Dep: ${formatMoney(e.bglDeposit)}`, 450, y + 22);
-        ctx.fillText(`Exp: ${formatMoney(e.expenses)}`, 690, y + 22);
+        ctx.fillText(String(e.category||e.description||"Expenses").slice(0,42),150,y+27);
+        ctx.fillText("EXPENSE DETAILS",530,y+27);
+        ctx.fillText(formatMoney(e.total),760,y+27);
       }
-      y += 34;
-    }
-
-    if (filtered.length > maxRows) {
-      ctx.fillStyle = "#64748b";
-      ctx.font = "italic 13px sans-serif";
-      ctx.fillText(`...and ${filtered.length - maxRows} more entries.`, 24, y + 24);
-    }
-
-    exportCanvas(canvas, `AS_Total_Entry_${todayDateKey()}.jpg`, format);
+      y+=rowHeight;
+    });
+    y+=20;
+    ctx.fillStyle="#eff6ff"; ctx.fillRect(20,y,width-40,70); ctx.strokeStyle="#bfdbfe"; ctx.strokeRect(20,y,width-40,70);
+    ctx.fillStyle="#1e3a8a"; ctx.font="bold 15px sans-serif"; ctx.fillText("BGL DETAILS",34,y+25);
+    ctx.font="13px sans-serif"; ctx.fillText(`BGL Entries: ${bglCnt}   Amount: ${formatMoney(bglAmt)}   Deposit: ${formatMoney(bglDep)}   Legacy Expenses: ${formatMoney(bglExp)}`,34,y+49);
+    y+=82;
+    ctx.fillStyle="#fff7ed"; ctx.fillRect(20,y,width-40,60); ctx.strokeStyle="#fed7aa"; ctx.strokeRect(20,y,width-40,60);
+    ctx.fillStyle="#9a3412"; ctx.font="bold 15px sans-serif"; ctx.fillText("EXPENSES DETAILS",34,y+24);
+    ctx.font="13px sans-serif"; ctx.fillText(`Expense Records: ${filtered.filter(e=>e.type==="expense").length}   Total Expenses: ${formatMoney(expenseTotal)}`,34,y+46);
+    exportCanvas(canvas,`AS_Total_Entry_Report_${todayDateKey()}.pdf`,"pdf");
   }
 
   async function exportAgentWiseJpg() {
