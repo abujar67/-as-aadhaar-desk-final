@@ -3446,14 +3446,12 @@ function renderAdminAgentRatesTab() {
 }
 
   function switchStaffManagementView(view) {
-    const add = view !== "manage";
+    const chooser = view === "home";
+    const add = view === "add";
+    document.querySelector(".staff-management-switch").classList.toggle("hidden", !chooser);
     document.getElementById("staffAddPanel").classList.toggle("hidden", !add);
-    document.getElementById("staffManagePanel").classList.toggle("hidden", add);
-    document.getElementById("staffAddTabBtn").classList.toggle("active", add);
-    document.getElementById("staffManageTabBtn").classList.toggle("active", !add);
-    document.getElementById("staffAddTabBtn").setAttribute("aria-selected", String(add));
-    document.getElementById("staffManageTabBtn").setAttribute("aria-selected", String(!add));
-    if (!add) renderAdminStaffList();
+    document.getElementById("staffManagePanel").classList.toggle("hidden", chooser || add);
+    if (!chooser && !add) renderAdminStaffList();
   }
 
   function switchAdminTab(tabName) {
@@ -3662,6 +3660,8 @@ function renderAdminAgentRatesTab() {
     if (staffForm) staffForm.addEventListener("submit", handleAdminStaffSubmit);
     document.getElementById("staffAddTabBtn")?.addEventListener("click", () => switchStaffManagementView("add"));
     document.getElementById("staffManageTabBtn")?.addEventListener("click", () => switchStaffManagementView("manage"));
+    document.getElementById("staffAddBackBtn")?.addEventListener("click", () => switchStaffManagementView("home"));
+    document.getElementById("staffManageBackBtn")?.addEventListener("click", () => switchStaffManagementView("home"));
     const staffListContainer = document.getElementById("adminStaffList");
     if (staffListContainer) {
       document.getElementById("adminStaffList").addEventListener("click", (e) => {
