@@ -878,7 +878,7 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("tabPayment").classList.toggle("hidden", tabName !== "payment");
     document.getElementById("tabSalary").classList.toggle("hidden", tabName !== "salary");
     document.getElementById("tabLogs").classList.toggle("hidden", tabName !== "logs");
-    document.getElementById("tabDue").classList.add("hidden");
+    document.getElementById("tabDue").classList.toggle("hidden", tabName !== "due");
     document.getElementById("deskSyncFooter").classList.toggle("hidden", tabName !== "entry" || !getCurrentStaff());
 
     const activeUser = getCurrentStaff();
@@ -902,6 +902,8 @@ function ensureAgentRegistered(agentName) {
       }
     } else if (tabName === "view") {
       renderViewTab();
+    } else if (tabName === "due") {
+      renderDueTab();
     } else if (tabName === "payment") {
       renderPaymentTab();
     } else if (tabName === "salary") {
