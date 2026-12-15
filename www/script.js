@@ -645,6 +645,7 @@ function ensureAgentRegistered(agentName) {
       avatarInitials.textContent = staffInitials(current.name);
       avatarInitials.classList.toggle("hidden", Boolean(current.photo));
       operatorName.textContent = current.name;
+      document.getElementById("operatorRole").textContent = current.role;
       document.getElementById("accountMenuName").textContent = current.name;
       document.getElementById("accountMenuRole").textContent = current.role;
       headerBranch.textContent = [current.bankName, current.branchName].filter(Boolean).join(" • ");
@@ -662,6 +663,7 @@ function ensureAgentRegistered(agentName) {
       document.getElementById("accountMenu").classList.add("hidden");
       document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", "false");
       operatorPhoto.src = "";
+      document.getElementById("operatorRole").textContent = "";
       operatorPhoto.classList.add("hidden");
       avatarInitials.classList.add("hidden");
       syncFooter.classList.add("hidden");
