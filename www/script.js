@@ -2971,6 +2971,7 @@ function handleAgentEntrySubmit(e) {
 
   function handlePaymentSubmit(e) {
     e.preventDefault();
+    e.stopPropagation();
     const staff = getCurrentStaff();
     if (!staff) return;
 
@@ -4218,6 +4219,7 @@ function renderAdminAgentRatesTab() {
 
     document.getElementById("payAgentSelect").addEventListener("change", () => { renderPaymentSnapshot(); const amount = document.getElementById("payAmount"); if (amount) amount.focus({ preventScroll: true }); });
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
+    document.getElementById("submitPaymentBtn").addEventListener("click", (event) => event.stopPropagation());
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
       if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
