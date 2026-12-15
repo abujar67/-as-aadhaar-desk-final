@@ -74,7 +74,7 @@
             <h2 id="loginHeading">Operator Login</h2>
             <p class="subtitle">Sign in to your account</p>
           </div>
-          <form id="loginForm" autocomplete="off">
+          <form id="loginForm" autocomplete="off" onsubmit="if(window.__AS_AADHAAR_LOGIN__){window.__AS_AADHAAR_LOGIN__(event);} return false;">
             <div class="login-role-options" role="group" aria-label="Selected login role">
               <label class="login-role-option"><input type="radio" name="loginRole" value="OPERATOR" checked /><span>OPERATOR</span></label>
               <label class="login-role-option"><input type="radio" name="loginRole" value="SUPERVISOR" /><span>SUPERVISOR</span></label>
@@ -764,7 +764,7 @@ document.addEventListener("click", function(event) {
   if (mobile) mobile.focus();
 });
 </script>
-<script src="script.js?v=20261215-loginfix11"></script>
+<script src="script.js?v=20261215-loginfix12"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
