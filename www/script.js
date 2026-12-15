@@ -3288,7 +3288,14 @@ function renderAdminAgentRatesTab() {
       menu.classList.toggle("hidden", !opening);
       document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", String(opening));
     });
-    document.getElementById("accountMenuLogout").addEventListener("click", handleLogout);
+    document.getElementById("accountMenuLogout").addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const menu = document.getElementById("accountMenu");
+      menu.classList.add("hidden");
+      document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", "false");
+      handleLogout();
+    });
     document.addEventListener("click", (event) => {
       const menu = document.getElementById("accountMenu");
       if (!menu.contains(event.target) && !document.getElementById("staffProfile").contains(event.target)) {
