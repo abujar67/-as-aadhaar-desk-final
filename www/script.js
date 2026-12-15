@@ -540,6 +540,10 @@ function ensureAgentRegistered(agentName) {
 
   function renderDashboard() {
     const today = todayDateKey();
+    const todayDate = new Date(today + "T00:00:00");
+    const dateLabel = todayDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", weekday: "short" });
+    const dateNode = document.getElementById("dailySummaryDate");
+    if (dateNode) dateNode.textContent = dateLabel;
     const todayRecords = accountingRecords(today, today);
     const allStats = getAgentStatsMap();
     const month = Number(document.getElementById("dashboardMonth").value);
