@@ -400,6 +400,7 @@ function ensureAgentRegistered(agentName) {
       stats[key] = {
         key,
         name: agents[key].name,
+        testOnly: agents[key].testOnly !== false,
         rate: Number(agents[key].rate) || 0,
         totalEntries: 0,
         rejectedCount: 0,
@@ -420,6 +421,7 @@ function ensureAgentRegistered(agentName) {
         stats[key] = {
           key,
           name: entry.agentName,
+          testOnly: false,
           rate: 0,
           totalEntries: 0,
           rejectedCount: 0,
