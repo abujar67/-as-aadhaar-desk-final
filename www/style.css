@@ -5579,3 +5579,17 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .login-card .admin-founder-name { margin: 10px 0 12px; font-size: 1rem; }
   .login-card .admin-whatsapp-link::after { font-size: .57rem; }
 }
+
+
+/* Compact luxury Admin Support card: fits login panel without oversized banner */
+.login-card .admin-support-card{margin:12px 0 0;padding:11px 13px;border:1px solid #d7e3f2;border-radius:14px;background:linear-gradient(135deg,#fff 0%,#f3f7fc 100%);box-shadow:0 4px 12px rgba(13,43,82,.07);color:#18365d}
+.login-card .admin-support-title{display:flex;align-items:center;gap:7px;color:#244c7d;font-size:.66rem;font-weight:800;letter-spacing:.12em}
+.login-card .support-shield{width:21px;height:21px;display:inline-grid;place-items:center;border:1px solid #d5b45a;border-radius:7px;background:#fff8e4;color:#b08a2d;font-size:12px}
+.login-card .admin-founder-name{display:flex;align-items:center;justify-content:center;gap:7px;margin:7px 0 9px;color:#142f55;font-size:.92rem;font-weight:800;letter-spacing:.01em}
+.login-card .admin-founder-name svg{width:20px;height:20px;fill:none;stroke:#b18a2c;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.login-card .admin-whatsapp-link{display:flex;align-items:center;justify-content:center;gap:9px;min-height:37px;padding:7px 12px;border:1px solid #16844f;border-radius:10px;background:linear-gradient(100deg,#087b48,#15985b);box-shadow:0 3px 8px rgba(7,112,65,.14);color:#fff;font-size:.82rem;font-weight:800;text-decoration:none}
+.login-card .admin-whatsapp-link svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.login-card .admin-whatsapp-link span{margin:0}
+.login-card .admin-whatsapp-link::after{content:"WhatsApp ↗";margin-left:3px;font-size:.65rem;font-weight:700;opacity:.9}
+.login-card .admin-whatsapp-link:hover{background:#087342}
+@media(max-width:520px){.login-card .admin-support-card{margin-top:10px;padding:9px 11px}.login-card .admin-founder-name{margin:6px 0 8px;font-size:.88rem}.login-card .admin-whatsapp-link{min-height:35px;font-size:.78rem}.login-card .admin-whatsapp-link::after{font-size:.6rem}}
