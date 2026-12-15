@@ -2333,9 +2333,11 @@ function handleAgentEntrySubmit(e) {
       return;
     }
     const statsMap = getAgentStatsMap();
-    const s = statsMap[key];
+    const s = statsMap[key] || Object.values(statsMap).find((item) => normalizeKey(item.name) === normalizeKey(key));
     if (!s) {
       box.classList.add("hidden");
+      const amountInput = document.getElementById("payAmount");
+      if (amountInput) amountInput.value = "";
       return;
     }
     box.classList.remove("hidden");
@@ -2347,7 +2349,7 @@ function handleAgentEntrySubmit(e) {
       <div>Remaining Due: <strong class="due-highlight">${formatMoney(Math.max(0, s.dueAmount))}</strong></div>
       ${getCurrentStaff()?.role === "ADMIN" && s.dueAmount > 0 ? `<div class="report-actions"><button type="button" class="btn btn-outline btn-sm" data-waive-agent-due="${escapeHtml(s.key)}">Waive Remaining Due (Admin Only)</button></div>` : ""}
     `;
-    // Prefill the current outstanding due; staff may edit it or enter zero.
+    // Always fill the payment field from the selected associate's latest due.
     const amountInput = document.getElementById("payAmount");
     if (amountInput) amountInput.value = String(Math.max(0, Number(s.dueAmount) || 0));
   }
