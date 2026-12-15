@@ -3896,12 +3896,6 @@ function renderAdminAgentRatesTab() {
         refreshAllViews();
       }
     }, true);
-    // Bind Payment immediately so unrelated optional widgets cannot leave the form with native submit behavior.
-    const primaryPaymentForm = document.getElementById("paymentForm");
-    if (primaryPaymentForm && primaryPaymentForm.dataset.submitBound !== "1") {
-      primaryPaymentForm.dataset.submitBound = "1";
-      primaryPaymentForm.addEventListener("submit", handlePaymentSubmit);
-    }
     // Bind primary navigation before optional page widgets initialize.
     document.querySelectorAll(".nav-item").forEach((btn) => {
       if (btn.dataset.navBound === "1") return;
@@ -4247,7 +4241,7 @@ function renderAdminAgentRatesTab() {
 
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
-    // Payment submit handler was bound at the start of DOM initialization.
+    document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
       if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
