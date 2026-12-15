@@ -3744,3 +3744,33 @@ button:active, .btn:active { transform: scale(.985); }
   .bottom-nav .nav-item { min-height: 52px; font-size: .65rem; }
   .bottom-nav .nav-item[data-tab="entry"] { min-height: 61px; margin-top: -16px; }
 }
+
+#tabDashboard { display:block; }
+.dashboard-period-section { margin:0 0 18px; }
+.dashboard-section-title { display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px;color:#173b68; }
+.dashboard-section-title span {font-size:.78rem;font-weight:900;letter-spacing:.13em}
+.dashboard-section-title small {font-size:.72rem;color:#71839a}
+.weekly-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 16px}
+.weekly-summary .accounting-card {min-width:0;padding:9px 7px}
+.weekly-summary .accounting-label {font-size:.64rem}
+.weekly-summary .accounting-card strong {font-size:clamp(.78rem,2.7vw,1rem);overflow-wrap:anywhere}
+.weekly-performance-chart {position:relative;height:184px}
+.weekly-chart-bars {position:absolute;inset:0 0 18px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.weekly-chart-day {position:relative;display:flex;align-items:flex-end;justify-content:center}
+.weekly-bar-pair {height:145px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid rgba(100,125,155,.2)}
+.weekly-bar {display:block;width:min(30%,18px);min-height:3px;border-radius:5px 5px 1px 1px}
+.weekly-total {background:linear-gradient(180deg,#347ee5,#1c55a8)}
+.weekly-collected {background:linear-gradient(180deg,#36c99a,#15966d)}
+.weekly-chart-day small {position:absolute;bottom:-18px;color:#71839a;font-size:.68rem;font-weight:700}
+.weekly-due-line {position:absolute;inset:0 0 18px;width:100%;height:calc(100% - 18px);pointer-events:none;overflow:visible}
+.weekly-chart-legend {display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:14px 0 2px;font-size:.68rem;color:#71839a}
+.weekly-chart-legend span {display:flex;align-items:center;gap:5px}
+.weekly-chart-legend i {width:9px;height:9px;border-radius:3px;display:inline-block}
+.legend-total {background:#2871cf}.legend-collected {background:#20ad80}.legend-due {height:3px!important;border-radius:0!important;background:#ef4444}
+.weekly-due-list {display:grid;gap:5px;max-height:190px;overflow:auto}
+.weekly-due-row {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(232,240,250,.65);font-size:.76rem}
+.weekly-due-row strong {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#294766}
+.weekly-due-row span {flex:none;color:#d83c45;font-weight:850;font-size:.75rem}
+.weekly-due-empty {padding:12px;text-align:center;color:#71839a;font-size:.78rem}
+.due-list-count {border-radius:999px;padding:3px 9px;background:#fff0f0;color:#d83c45;font-size:.72rem;font-weight:800}
+@media(max-width:420px){.weekly-summary{gap:5px}.weekly-summary .accounting-card{padding:8px 5px}.weekly-summary .accounting-label{font-size:.59rem}.weekly-performance-chart{height:170px}.weekly-bar-pair{height:132px}}
