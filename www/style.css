@@ -4604,3 +4604,45 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
   .app-container { max-width: 1120px; }
   .premium-quick-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
 }
+
+
+/* Final mobile bottom bar sizing: compact buttons and keep sync status visible */
+@media (max-width: 520px) {
+  #bottomNav {
+    min-height: 54px;
+    padding: 3px 4px;
+    gap: 2px;
+    border-radius: 16px;
+  }
+  #bottomNav .nav-item {
+    min-height: 46px;
+    padding: 4px 2px;
+    gap: 2px;
+    font-size: .62rem;
+    border-radius: 11px;
+  }
+  #bottomNav .nav-item .nav-icon {
+    width: 24px;
+    height: 22px;
+  }
+  #bottomNav .nav-item .nav-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  #bottomNav .nav-item[data-tab="entry"] {
+    min-height: 50px;
+    margin-top: -8px;
+    padding: 4px 2px;
+    border-radius: 14px;
+  }
+  #bottomNav .nav-item[data-tab="entry"] .nav-icon {
+    width: 27px;
+    height: 25px;
+  }
+  #deskSyncFooter {
+    bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+  .main-app {
+    padding-bottom: calc(130px + env(safe-area-inset-bottom));
+  }
+}
