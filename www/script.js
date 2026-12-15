@@ -2664,18 +2664,27 @@ function renderAdminAgentRatesTab() {
 
     try {
       const result = await callCloudApi("load", null);
-      const remoteAgents = result.data && result.data.agents;
-
-      if (!remoteAgents || typeof remoteAgents !== "object" || Array.isArray(remoteAgents)) {
-        return;
-      }
+      const cloudData = result.data || {};
+      const remoteAgents = cloudData.agents && typeof cloudData.agents === "object" && !Array.isArray(cloudData.agents)
+        ? cloudData.agents
+        : {};
+      const cloudEntries = Array.isArray(cloudData.entries) ? cloudData.entries : [];
 
       const currentAgents = readJSON(STORAGE_KEYS.AGENTS, {});
-      // Merge cloud + local agents instead of replacing local records.
-      // This prevents older locally saved agents disappearing if cloud data is incomplete.
+      // Recover agent names from cloud agent registry AND old agent-entry history.
+      // Merge only; never erase local records or entries.
+      const recoveredFromEntries = {};
+      cloudEntries.forEach((entry) => {
+        if (!entry || entry.type !== "agent") return;
+        const name = String(entry.agentName || "").trim();
+        const key = normalizeKey(name);
+        if (!name || !key || remoteAgents[key] || currentAgents[key]) return;
+        recoveredFromEntries[key] = { name, rate: 0 };
+      });
       const mergedAgents = {
         ...(currentAgents && typeof currentAgents === "object" && !Array.isArray(currentAgents) ? currentAgents : {}),
-        ...(remoteAgents && typeof remoteAgents === "object" && !Array.isArray(remoteAgents) ? remoteAgents : {})
+        ...recoveredFromEntries,
+        ...remoteAgents
       };
 
       if (JSON.stringify(currentAgents) !== JSON.stringify(mergedAgents)) {
