@@ -731,15 +731,17 @@ function ensureAgentRegistered(agentName) {
 
   async function handleLogin(e) {
     e.preventDefault();
-    const mobileNumber = normalizeMobileNumber(document.getElementById("loginMobileNumber").value);
+    const loginIdentity = document.getElementById("loginMobileNumber").value.trim();
+    const mobileNumber = normalizeMobileNumber(loginIdentity);
+    const staffId = loginIdentity.toLowerCase();
     const pin = document.getElementById("loginPin").value.trim();
     const role = document.querySelector('input[name="loginRole"]:checked')?.value || "OPERATOR";
     const errEl = document.getElementById("loginError");
     const button = document.getElementById("loginBtn");
     errEl.classList.add("hidden");
 
-    if (!mobileNumber || !pin) {
-      errEl.textContent = "Please enter both mobile number and PIN.";
+    if (!loginIdentity || (role === "ADMIN" && !pin)) {
+      errEl.textContent = role === "ADMIN" ? "Please enter admin mobile number and PIN." : "Please enter your Staff ID and mobile number.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -747,13 +749,13 @@ function ensureAgentRegistered(agentName) {
     button.disabled = true;
     button.textContent = "Logging in…";
     try {
-      const result = await callCloudApi("login", null, { mobileNumber, pin, role });
+      const result = await callCloudApi("login", null, { mobileNumber, staffId, pin, role });
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
       const profile = result.profile || {};
       if (String(profile.role || "").toUpperCase() !== role) throw new Error("The server did not confirm the selected role.");
       const merged = applyCloudData(result.data || {}, profile);
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
-        normalizeMobileNumber(staff.mobileNumber || staff.id) === mobileNumber
+        String(staff.customId || "").trim().toLowerCase() === staffId && normalizeMobileNumber(staff.mobileNumber || staff.id) === mobileNumber
       );
       if (!matched) throw new Error("Staff login succeeded but the staff profile was not returned.");
       writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
@@ -2928,9 +2930,7 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("cancelEditStaffBtn").classList.add("hidden");
     document.getElementById("staffStatusSelect").value = "Active";
     document.getElementById("staffRoleSelect").value = "OPERATOR";
-    document.getElementById("staffPinInput").required = true;
-    document.querySelector('label[for="staffPinInput"]').textContent = "PIN *";
-    document.getElementById("staffPinInput").placeholder = "Login PIN";
+    document.getElementById("staffSalaryRateInput").required = true;
     document.getElementById("adminStaffError").classList.add("hidden");
   }
 
@@ -3284,18 +3284,19 @@ function handleAgentEntrySubmit(e) {
     }
 
     const originalId = document.getElementById("editStaffOriginalId").value.trim();
-    const customId = document.getElementById("staffCustomIdInput").value.trim().toUpperCase();
+    const customId = name.replace(/[^a-zA-Z0-9]/g, "") + "67";
+    document.getElementById("staffCustomIdInput").value = customId;
     const name = document.getElementById("staffNameInput").value.trim();
     const mobileNumber = normalizeMobileNumber(document.getElementById("staffMobileNumberInput").value);
     const bankName = document.getElementById("staffBankNameInput").value.trim();
     const branchName = document.getElementById("staffBranchNameInput").value.trim();
-    const pin = document.getElementById("staffPinInput").value.trim();
+    const salaryDailyRate = Number(document.getElementById("staffSalaryRateInput").value || 0);
     const status = document.getElementById("staffStatusSelect").value || "Active";
     const role = document.getElementById("staffRoleSelect").value || "OPERATOR";
     const photo = document.getElementById("staffPhotoData").value;
 
-    if (!customId || !name || !mobileNumber || !bankName || !branchName || (!originalId && !pin)) {
-      errEl.textContent = "Custom ID, name, mobile number, bank, branch, and a PIN for new staff are required.";
+    if (!customId || !name || !mobileNumber || !bankName || !branchName || !Number.isFinite(salaryDailyRate) || salaryDailyRate < 0) {
+      errEl.textContent = "Name, mobile number, bank, branch and valid daily salary are required.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -3340,9 +3341,9 @@ function handleAgentEntrySubmit(e) {
         bankName,
         branchName,
         role,
+        salaryDailyRate,
         bank: bankName,
         branch: branchName,
-        ...(pin ? { pin } : {}),
         status,
         photo
       };
@@ -3386,7 +3387,7 @@ function handleAgentEntrySubmit(e) {
         branchName,
         bank: bankName,
         branch: branchName,
-        pin,
+        salaryDailyRate,
         photo,
         status: status || "Active",
         role,
@@ -3730,6 +3731,10 @@ function renderAdminAgentRatesTab() {
         const radio = document.querySelector(`input[name="loginRole"][value="${role}"]`);
         if (radio) radio.checked = true;
         const labels = { OPERATOR: "Operator", SUPERVISOR: "Supervisor", ADMIN: "Admin" };
+        const isAdminLogin = role === "ADMIN";
+        document.getElementById("loginPinRow").classList.toggle("hidden", !isAdminLogin);
+        document.getElementById("loginMobileNumber").placeholder = isAdminLogin ? "Enter Admin mobile number" : "Enter Staff ID";
+        document.getElementById("loginPin").required = isAdminLogin;
         document.getElementById("loginHeading").textContent = labels[role] + " Login";
         document.getElementById("loginRoleBadge").textContent = role + " LOGIN";
         document.getElementById("loginRolePicker").classList.add("hidden");
@@ -3922,6 +3927,7 @@ function renderAdminAgentRatesTab() {
 
     document.getElementById("adminSyncDashboardBtn").addEventListener("click", async () => { const button=document.getElementById("adminSyncDashboardBtn"); const status=document.getElementById("adminSyncDashboardStatus"); button.disabled=true; button.textContent="Syncing…"; status.textContent=""; try { await syncAppData(); status.textContent="All pending data synced successfully."; } catch(error) { status.textContent=error.message||"Sync failed. It will retry automatically."; } finally { button.disabled=false; button.textContent="Sync Now"; renderAdminCloudSyncStatus(); } });
 
+    document.getElementById("staffNameInput").addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
     document.getElementById("adminStaffForm").addEventListener("submit", handleAdminStaffSubmit);
     document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
     document.getElementById("saveStaffSalaryBtn").addEventListener("click", handleStaffSalarySave);
@@ -3959,15 +3965,12 @@ function renderAdminAgentRatesTab() {
         const s = staffList.find((x) => normalizeKey(x.id) === normalizeKey(editId));
         if (!s) return;
         document.getElementById("editStaffOriginalId").value = s.id;
-        document.getElementById("staffCustomIdInput").value = s.customId || "";
+        document.getElementById("staffCustomIdInput").value = s.customId || (String(s.name || "").replace(/[^a-zA-Z0-9]/g, "") + "67");
         document.getElementById("staffNameInput").value = s.name;
         document.getElementById("staffMobileNumberInput").value = s.mobileNumber || s.id;
         document.getElementById("staffBankNameInput").value = s.bankName || s.bank || "";
         document.getElementById("staffBranchNameInput").value = s.branchName || s.branch || "";
-        document.getElementById("staffPinInput").value = "";
-        document.getElementById("staffPinInput").required = false;
-        document.getElementById("staffPinInput").placeholder = "Leave blank to keep current PIN";
-        document.querySelector('label[for="staffPinInput"]').textContent = "New PIN (optional)";
+        document.getElementById("staffSalaryRateInput").value = s.salaryDailyRate ?? ((Number(s.salaryMonthly) || 0) / 30);
         document.getElementById("staffStatusSelect").value = s.status || "Active";
         document.getElementById("staffRoleSelect").value = String(s.role || "OPERATOR").toUpperCase();
         document.getElementById("staffPhotoInput").value = "";
