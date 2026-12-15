@@ -1361,7 +1361,7 @@ function handleAgentEntrySubmit(e) {
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
     updateCounters();
     refreshAllViews();
-    populateTodayAssociateExportSelect();
+    populateTodayAssociateExportSelect(updated.type === "agent" ? updated.agentName : "");
     const associateReportSelect = document.getElementById("todayAssociateSelect");
     if (associateReportSelect && updated.type === "agent" && updated.agentName) {
       associateReportSelect.value = String(updated.agentName).trim();
@@ -1915,14 +1915,14 @@ function handleAgentEntrySubmit(e) {
   }
 
 
-  function populateTodayAssociateExportSelect() {
+  function populateTodayAssociateExportSelect(preferredName = "") {
     const select = document.getElementById("todayAssociateSelect");
     if (!select) return;
     const today = todayDateKey();
     const names = [...new Set(readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
       entry.type === "agent" && entry.dateKey === today).map((entry) => String(entry.agentName || "").trim()).filter(Boolean))]
       .sort((a,b) => a.localeCompare(b));
-    const previous = select.value;
+    const previous = String(preferredName || select.value || "").trim();
     select.innerHTML = '<option value="">Select Associate</option>' +
       names.map((name) => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join("");
     if (names.includes(previous)) select.value = previous;
