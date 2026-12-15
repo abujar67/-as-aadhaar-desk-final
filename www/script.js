@@ -1238,6 +1238,8 @@ function handleAgentEntrySubmit(e) {
     }
 
     const selectedKey = filterEl.value;
+    const fromDate = document.getElementById("viewAgentFromDate").value;
+    const toDate = document.getElementById("viewAgentToDate").value;
     const displayAgents = selectedKey === "ALL" ? sortedAgents : (statsMap[selectedKey] ? [statsMap[selectedKey]] : []);
 
     const summaryContainer = document.getElementById("agentWiseSummaryContainer");
@@ -1270,7 +1272,11 @@ function handleAgentEntrySubmit(e) {
 
     const matchingEntries = [];
     displayAgents.forEach((a) => {
-      a.entries.forEach((entry) => matchingEntries.push(entry));
+      a.entries.forEach((entry) => {
+        if (fromDate && (!entry.dateKey || entry.dateKey < fromDate)) return;
+        if (toDate && (!entry.dateKey || entry.dateKey > toDate)) return;
+        matchingEntries.push(entry);
+      });
     });
     matchingEntries.sort((x, y) => new Date(y.timestamp) - new Date(x.timestamp));
 
@@ -1534,75 +1540,196 @@ function handleAgentEntrySubmit(e) {
     exportCanvas(canvas, `AS_Total_Entry_${todayDateKey()}.jpg`, format);
   }
 
-  function exportAgentWiseJpg(format = "jpg") {
+  async function exportAgentWiseJpg() {
     const statsMap = getAgentStatsMap();
     const selectedKey = document.getElementById("viewAgentFilter").value || "ALL";
     const sorted = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
-    const list = selectedKey === "ALL" ? sorted : (statsMap[selectedKey] ? [statsMap[selectedKey]] : []);
-
-    if (list.length === 0) {
-      showToast("No agent data to export.", "error");
+    const selectedAgent = selectedKey === "ALL" ? null : statsMap[selectedKey];
+    if (selectedKey !== "ALL" && !selectedAgent) {
+      showToast("Select an agent before downloading.", "error");
       return;
     }
 
-    const staff = getCurrentStaff();
-    const width = 940;
-    const height = 190 + list.length * 42 + 70;
+    const fromDate = document.getElementById("viewAgentFromDate").value;
+    const toDate = document.getElementById("viewAgentToDate").value;
+    if (fromDate && toDate && fromDate > toDate) {
+      showToast("From Date cannot be later than To Date.", "error");
+      return;
+    }
 
+    const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) => {
+      if (entry.type !== "agent") return false;
+      if (selectedAgent && normalizeKey(entry.agentName) !== selectedAgent.key) return false;
+      if (fromDate && (!entry.dateKey || entry.dateKey < fromDate)) return false;
+      if (toDate && (!entry.dateKey || entry.dateKey > toDate)) return false;
+      return true;
+    }).sort((a, b) => {
+      const dateCompare = String(a.dateKey || "").localeCompare(String(b.dateKey || ""));
+      return dateCompare || new Date(a.timestamp) - new Date(b.timestamp);
+    });
+
+    if (!allEntries.length) {
+      showToast("No agent entries found for the selected filter.", "error");
+      return;
+    }
+
+    const staffRecords = readJSON(STORAGE_KEYS.STAFF, []);
+    const staffIds = [...new Set(allEntries.map((entry) => normalizeKey(entry.staffId)).filter(Boolean))];
+    const staffMatches = staffIds.map((id) => staffRecords.find((member) => normalizeKey(member.id) === id)).filter(Boolean);
+    const currentStaff = getCurrentStaff();
+    const staffNames = [...new Set(allEntries.map((entry) => entry.staffName).filter(Boolean))];
+    const staffMobiles = [...new Set(staffMatches.map((member) => member.mobileNumber).filter(Boolean))];
+    const staffName = staffNames.length === 1 ? staffNames[0] : staffNames.length > 1 ? "Multiple Staff" : (currentStaff?.name || "—");
+    const staffMobile = staffMobiles.length === 1 ? staffMobiles[0] : staffMobiles.length > 1 ? "Multiple" : (currentStaff?.mobileNumber || "—");
+
+    const agentNames = [...new Set(allEntries.map((entry) => entry.agentName).filter(Boolean))];
+    const headingAgent = selectedAgent ? selectedAgent.name : (agentNames.length === 1 ? agentNames[0] : "All Agents");
+    const dateLabel = fromDate && toDate
+      ? (fromDate === toDate ? new Date(fromDate + "T00:00:00").toLocaleDateString("en-IN") : new Date(fromDate + "T00:00:00").toLocaleDateString("en-IN") + " - " + new Date(toDate + "T00:00:00").toLocaleDateString("en-IN"))
+      : fromDate ? "From " + new Date(fromDate + "T00:00:00").toLocaleDateString("en-IN")
+      : toDate ? "Up to " + new Date(toDate + "T00:00:00").toLocaleDateString("en-IN")
+      : "All Dates";
+
+    const width = 1440;
+    const margin = 34;
+    const gap = 24;
+    const tableWidth = (width - margin * 2 - gap) / 2;
+    const rowHeight = 42;
+    const rowsPerSide = Math.ceil(allEntries.length / 2);
+    const tableTop = 300;
+    const footerHeight = 112;
+    const height = tableTop + 58 + rowsPerSide * rowHeight + footerHeight;
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      showToast("Could not prepare the JPG report.", "error");
+      return;
+    }
 
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#f1f5f9";
     ctx.fillRect(0, 0, width, height);
-
-    const title = list.length === 1 ? `AGENT REPORT: ${list[0].name.toUpperCase()}` : "AGENT WISE SUMMARY REPORT";
-    const sub = `${staff ? staff.bank + " - " + staff.branch : ""} | Date: ${new Date().toLocaleDateString("en-IN")}`;
-    drawReportHeader(ctx, width, title, sub);
-
-    let y = 120;
-    ctx.fillStyle = "#0055a5";
-    ctx.fillRect(20, y, width - 40, 36);
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 14px sans-serif";
-    ctx.fillText("Agent Name", 30, y + 23);
-    ctx.fillText("Total", 250, y + 23);
-    ctx.fillText("Rej", 325, y + 23);
-    ctx.fillText("Valid", 390, y + 23);
-    ctx.fillText("Rate", 465, y + 23);
-    ctx.fillText("Amount", 555, y + 23);
-    ctx.fillText("Paid", 685, y + 23);
-    ctx.fillText("Due", 805, y + 23);
-    y += 36;
+    ctx.fillRect(16, 16, width - 32, height - 32);
+    ctx.strokeStyle = "#dbe3ee";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(16, 16, width - 32, height - 32);
 
+    // Official app logo from the repository.
+    try {
+      const logo = new Image();
+      logo.src = "A.S.jpg";
+      await new Promise((resolve, reject) => {
+        logo.onload = resolve;
+        logo.onerror = reject;
+      });
+      const maxLogoW = 118, maxLogoH = 92;
+      const ratio = Math.min(maxLogoW / logo.width, maxLogoH / logo.height);
+      const logoW = logo.width * ratio, logoH = logo.height * ratio;
+      ctx.drawImage(logo, (width - logoW) / 2, 32, logoW, logoH);
+    } catch (_) {
+      // Keep the receipt usable if the logo asset cannot be loaded.
+      ctx.fillStyle = "#123b70";
+      ctx.font = "bold 30px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("A.S INFOTECH", width / 2, 78);
+      ctx.textAlign = "left";
+    }
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#123b70";
+    ctx.font = "bold 30px sans-serif";
+    ctx.fillText("AADHAAR DESK — AGENT ENTRY REPORT", width / 2, 158);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "18px sans-serif";
+    ctx.fillText("OFFICIAL ENTRY RECEIPT", width / 2, 188);
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.beginPath();
+    ctx.moveTo(54, 210);
+    ctx.lineTo(width - 54, 210);
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 21px sans-serif";
+    ctx.fillText("Agent Name: " + headingAgent, 58, 250);
+    ctx.textAlign = "right";
+    ctx.fillText("Date: " + dateLabel, width - 58, 250);
+    ctx.textAlign = "left";
+    ctx.font = "18px sans-serif";
+    ctx.fillStyle = "#334155";
+    ctx.fillText("Staff Name: " + staffName + "     |     Staff Mobile: " + staffMobile, 58, 280);
+
+    const drawTable = (x, firstIndex, count) => {
+      const colWidths = [76, 226, 214, tableWidth - 516];
+      const headers = ["Sl. No.", "Customer Name", "Work Details", "Work Status"];
+      let colX = x;
+      ctx.fillStyle = "#123b70";
+      ctx.fillRect(x, tableTop, tableWidth, 48);
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "left";
+      headers.forEach((header, index) => {
+        ctx.fillText(header, colX + 10, tableTop + 30);
+        colX += colWidths[index];
+      });
+
+      for (let row = 0; row < count; row++) {
+        const entry = allEntries[firstIndex + row];
+        const y = tableTop + 48 + row * rowHeight;
+        const rejected = entry.status === "Rejected";
+        const rowColor = rejected ? "#dc2626" : "#15803d";
+        ctx.fillStyle = row % 2 === 0 ? "#ffffff" : "#f8fafc";
+        ctx.fillRect(x, y, tableWidth, rowHeight);
+        ctx.strokeStyle = "#dbe3ee";
+        ctx.strokeRect(x, y, tableWidth, rowHeight);
+        ctx.fillStyle = rowColor;
+        ctx.font = "bold 15px sans-serif";
+        ctx.textAlign = "left";
+        const values = [
+          String(firstIndex + row + 1),
+          String(entry.customerName || "—"),
+          (entry.workDetails || []).join(", ") || "—",
+          String(entry.status || "Executed").toUpperCase()
+        ];
+        colX = x;
+        values.forEach((value, index) => {
+          const maxWidth = colWidths[index] - 18;
+          let display = value;
+          while (display.length > 3 && ctx.measureText(display).width > maxWidth) display = display.slice(0, -2) + "…";
+          ctx.fillText(display, colX + 10, y + 26);
+          colX += colWidths[index];
+        });
+      }
+    };
+
+    const leftCount = Math.min(15, allEntries.length);
+    const rightCount = Math.max(0, allEntries.length - 15);
+    drawTable(margin, 0, leftCount);
+    drawTable(margin + tableWidth + gap, 15, rightCount);
+
+    const footerY = tableTop + 48 + rowsPerSide * rowHeight + 28;
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.beginPath();
+    ctx.moveTo(54, footerY - 12);
+    ctx.lineTo(width - 54, footerY - 12);
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#16a34a";
+    ctx.font = "bold 19px sans-serif";
+    ctx.fillText("☘  WHATSAPP  HELPDESK", width / 2, footerY + 20);
+    ctx.fillStyle = "#123b70";
+    ctx.font = "bold 25px sans-serif";
+    ctx.fillText("9144607467", width / 2, footerY + 56);
+    ctx.fillStyle = "#64748b";
     ctx.font = "14px sans-serif";
-    list.forEach((a, i) => {
-      ctx.fillStyle = i % 2 === 0 ? "#ffffff" : "#f8fafc";
-      ctx.fillRect(20, y, width - 40, 42);
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.strokeRect(20, y, width - 40, 42);
+    ctx.fillText("Thank you", width / 2, footerY + 82);
+    ctx.textAlign = "left";
 
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 14px sans-serif";
-      ctx.fillText(a.name.slice(0, 22), 30, y + 26);
-      ctx.font = "14px sans-serif";
-      ctx.fillText(String(a.totalEntries), 255, y + 26);
-      ctx.fillText(String(a.rejectedCount), 330, y + 26);
-      ctx.fillText(String(a.validCount), 395, y + 26);
-      ctx.fillText(formatMoney(a.rate), 465, y + 26);
-      ctx.fillText(formatMoney(a.totalAmount), 555, y + 26);
-      ctx.fillText(formatMoney(a.paidAmount), 685, y + 26);
-      ctx.fillStyle = a.dueAmount > 0 ? "#dc2626" : "#16a34a";
-      ctx.font = "bold 14px sans-serif";
-      ctx.fillText(formatMoney(a.dueAmount), 805, y + 26);
-      y += 42;
-    });
-
-    const fname = list.length === 1
-      ? `AS_Agent_${list[0].name.replace(/[^a-z0-9_-]+/gi, "_")}_${todayDateKey()}.jpg`
-      : `AS_Agent_Wise_Report_${todayDateKey()}.jpg`;
-    exportCanvas(canvas, fname, format);
+    const safeAgent = headingAgent.replace(/[^a-z0-9_-]+/gi, "_");
+    const safeDate = (fromDate || toDate || todayDateKey()).replace(/[^0-9-]/g, "");
+    await exportCanvas(canvas, "AS_Agent_Entry_" + safeAgent + "_" + safeDate + ".jpg", "jpg");
   }
 
   // ---------- Payment Tab Logic ----------
@@ -3033,10 +3160,11 @@ function renderAdminAgentRatesTab() {
       renderTotalView();
     });
     document.getElementById("viewAgentFilter").addEventListener("change", renderAgentWiseView);
+    document.getElementById("viewAgentFromDate").addEventListener("change", renderAgentWiseView);
+    document.getElementById("viewAgentToDate").addEventListener("change", renderAgentWiseView);
     document.getElementById("downloadTotalJpgBtn").addEventListener("click", () => exportTotalEntryJpg("jpg"));
     document.getElementById("downloadTotalPdfBtn").addEventListener("click", () => exportTotalEntryJpg("pdf"));
-    document.getElementById("downloadAgentJpgBtn").addEventListener("click", () => exportAgentWiseJpg("jpg"));
-    document.getElementById("downloadAgentPdfBtn").addEventListener("click", () => exportAgentWiseJpg("pdf"));
+    document.getElementById("downloadAgentJpgBtn").addEventListener("click", exportAgentWiseJpg);
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
