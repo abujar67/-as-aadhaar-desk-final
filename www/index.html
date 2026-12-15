@@ -600,15 +600,10 @@
               <input type="text" id="staffBranchNameInput" placeholder="Enter branch name" required />
             </div>
           </div>
-          <div class="form-row-2">
-            <div class="form-group">
-              <label for="staffRoleSelect">Staff Role *</label>
-              <select id="staffRoleSelect"><option value="OPERATOR">OPERATOR</option><option value="SUPERVISOR">SUPERVISOR</option></select>
-            </div>
-            <div class="form-group">
-              <label for="staffSalaryRateInput">Daily Salary (₹/day) *</label>
-              <input type="number" id="staffSalaryRateInput" min="0" step="0.01" placeholder="Daily salary rate" required />
-            </div>
+          <input type="hidden" id="staffRoleSelect" value="STAFF" />
+          <div class="form-group">
+            <label for="staffSalaryRateInput">Daily Salary (₹/day) *</label>
+            <input type="number" id="staffSalaryRateInput" min="0" step="0.01" placeholder="Daily salary rate" required />
           </div>
           <div class="form-group">
             <label for="staffStatusSelect">Status</label>
