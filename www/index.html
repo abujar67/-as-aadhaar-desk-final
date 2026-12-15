@@ -584,12 +584,6 @@
 <button type="button" class="admin-control-card admin-tab-btn" data-admintab="sync"><span class="admin-control-icon sync-icon">⇄</span><strong>Cloud Sync</strong><small>Cloud connection & sync status</small><span class="admin-card-arrow">›</span></button></div></div>
 <div class="admin-section-top hidden" id="adminSectionTop"><button type="button" id="adminBackHome" class="admin-back-btn">‹ Admin Home</button><span id="adminSectionTitle">Staff Management</span></div><!-- Admin Tab 1: Staff Management -->
       <div id="adminTabStaff" class="admin-tab-content">
-        <div class="admin-form-box">
-          <h4>Share staff accounts with phones</h4>
-          <p class="hint">After creating or updating staff, sync this device's data to the shared desk.</p>
-          <button type="button" id="adminSyncNowBtn" class="btn btn-primary">Sync Staff &amp; Desk Data</button>
-          <div id="adminSyncStatus" class="helper-note" role="status" aria-live="polite"></div>
-        </div>
         <form id="adminStaffForm" class="admin-form-box">
           <h4 id="staffFormHeading">Add New Staff</h4>
           <input type="hidden" id="editStaffOriginalId" value="" />
@@ -707,7 +701,7 @@
 
 <div id="adminTabReports" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Bank-wise Reports</h4><p class="hint">Weekly and monthly bank accounts, including Bank Amount, BGL Deposit, Expenses, Staff Salary and Net Amount.</p><div class="admin-report-shortcuts"><div><span>Report Period</span><strong>Weekly · Monthly</strong></div><div><span>Amount</span><strong>Bank Amount</strong></div><div><span>Summary</span><strong>Expenses · Salary · Net Amount</strong></div></div><p class="hint">Detailed report calculations need to be connected to existing saved records.</p></div></div>
 <div id="adminTabSettings" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Admin Settings</h4><p class="hint">App preferences and admin controls. Danger Zone is not included.</p><div class="admin-setting-row"><span>Admin PIN protection</span><strong>Enabled</strong></div><div class="admin-setting-row"><span>Staff access</span><strong>Admin managed</strong></div></div></div>
-<div id="adminTabSync" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Cloud Sync</h4><p class="hint">Sync shared Staff, Entries, Associates and Payment data with Google Apps Script.</p><button type="button" id="adminSyncDashboardBtn" class="btn btn-primary btn-block">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note"></div><p class="hint">Automatic sync and retry behavior will be reviewed without risking duplicate or lost records.</p></div></div>
+<div id="adminTabSync" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Cloud Sync</h4><p class="hint">All cloud synchronization options are managed here.</p><div class="admin-form-box"><h4>Sync Desk Data</h4><p class="hint">Sync entries and desk records with the cloud.</p><button type="button" id="adminSyncDashboardBtn" class="btn btn-primary btn-block">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note" role="status" aria-live="polite"></div></div><div class="admin-form-box"><h4>Sync Staff &amp; Desk Data</h4><p class="hint">Share the latest staff accounts and complete desk data with staff phones.</p><button type="button" id="adminSyncNowBtn" class="btn btn-primary btn-block">Sync Staff &amp; Desk Data</button><div id="adminSyncStatus" class="helper-note" role="status" aria-live="polite"></div></div><p class="hint">Automatic sync and retry behavior remains active.</p></div></div>
       <!-- Admin Tab 3: Associate Rates (Admin Only) -->
       <div id="adminTabRates" class="admin-tab-content hidden">
         <div class="admin-form-box">
