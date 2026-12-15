@@ -5176,3 +5176,73 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
  .dashboard-data-table{font-size:.64rem}
  .dashboard-data-table th,.dashboard-data-table td{padding:7px 6px}
 }
+
+
+/* Exact reference dashboard layout */
+#tabDashboard{display:block;width:100%;color:#102b55}
+#tabDashboard .dashboard-topbar{display:flex;align-items:center;gap:10px;min-height:48px;margin:0 0 8px;padding:8px 13px;border:1px solid #b9cce5;border-radius:14px;background:linear-gradient(100deg,#092e75,#1765b8);color:#fff;box-shadow:0 3px 9px #123b7026}
+#tabDashboard .dashboard-topbar-icon{font-size:1.25rem;color:#fff}
+#tabDashboard .dashboard-topbar strong{display:block;font-size:1rem;font-weight:850}
+#tabDashboard .dashboard-topbar small{display:block;color:#e7f1ff;font-size:.78rem;font-weight:700}
+#tabDashboard .period-toolbar{display:flex;justify-content:flex-end;margin:0 0 7px;padding:3px;border:0;background:transparent;box-shadow:none}
+#tabDashboard .period-toolbar>label{display:none}
+#tabDashboard .period-toolbar select{min-height:30px;padding:4px 9px;border:1px solid #b7cce5;border-radius:8px;background:white;color:#12366c;font-size:.72rem;font-weight:800}
+#tabDashboard .dashboard-period-section{margin:0 0 12px}
+#tabDashboard .dashboard-blue-title{display:flex;align-items:center;justify-content:space-between;min-height:43px;margin:0 0 8px;padding:6px 12px;border:1px solid #0d4e9d;border-radius:12px;background:linear-gradient(100deg,#082d73,#1d70bd);color:white;box-shadow:0 3px 8px #0a316929}
+#tabDashboard .dashboard-blue-title span{font-size:.95rem;font-weight:850;letter-spacing:0;color:white}
+#tabDashboard .dashboard-blue-title small{padding:6px 13px;border-radius:18px;background:#087de2;color:white;font-size:.7rem;font-weight:800}
+#dailyAccountingCards.daily-four-boxes{display:grid;grid-template-columns:1fr 1.35fr 1.15fr;gap:7px}
+#tabDashboard .daily-info-box{min-width:0;overflow:hidden;padding:0;border:1px solid #bfd0e4;border-radius:13px;background:linear-gradient(180deg,#fff,#f5f9ff);box-shadow:0 2px 7px #1e3f641f}
+#tabDashboard .daily-info-box h4{margin:0;padding:8px 4px;text-align:center;color:#0d3280;font-size:.95rem;letter-spacing:0;font-weight:900;background:linear-gradient(90deg,#d9eaff,#eef6ff)}
+#tabDashboard .daily-amount-box h4{color:#064d35;background:linear-gradient(90deg,#d7f3e2,#effbf3)}
+#tabDashboard .daily-bgl-box h4{color:#382080;background:linear-gradient(90deg,#e9e0ff,#f7f2ff)}
+#tabDashboard .daily-metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-height:110px}
+#tabDashboard .daily-amount-box .daily-metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#tabDashboard .daily-metric-grid>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;padding:8px 3px;border-right:1px solid #cbd8e7;text-align:center}
+#tabDashboard .daily-metric-grid>div:last-child{border:0}
+#tabDashboard .daily-metric-grid span{min-height:35px;color:#12365f;font-size:.68rem;font-weight:750;line-height:1.2}
+#tabDashboard .daily-metric-grid strong{color:#073d78;font-size:clamp(.82rem,2.5vw,1.22rem);font-weight:900;white-space:nowrap}
+#tabDashboard .daily-amount-box .daily-metric-grid strong{font-size:clamp(.66rem,1.9vw,1rem)}
+#tabDashboard .daily-metric-grid .amount-green{color:#07814c}
+#tabDashboard .daily-metric-grid .amount-red{color:#d71932}
+#tabDashboard .dashboard-chart-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:7px;margin-bottom:7px}
+#tabDashboard .dashboard-chart-panel{min-width:0;min-height:220px;padding:10px;border:1px solid #c3d2e4;border-radius:13px;background:linear-gradient(180deg,#fff,#f8fbff);box-shadow:0 2px 8px #193c691c}
+#tabDashboard .dashboard-chart-panel .section-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0 0 9px}
+#tabDashboard .dashboard-chart-panel .section-heading h3{margin:0;color:#111c35;font-size:.79rem;font-weight:850}
+#tabDashboard .dashboard-legend{display:flex;align-items:center;gap:4px;flex-wrap:wrap;color:#233b5a;font-size:.59rem;font-weight:750}
+#tabDashboard .dashboard-legend i{display:inline-block;width:8px;height:8px;margin-left:3px;border-radius:50%}
+#tabDashboard .legend-agent,#tabDashboard .trend-agent{background:#169a5b}
+#tabDashboard .legend-bank,#tabDashboard .trend-bank{background:#126be0}
+#tabDashboard .legend-paid{background:#0864d9}#tabDashboard .legend-due{background:#ed1c3b}
+#tabDashboard .dashboard-trend-chart,#tabDashboard .dashboard-agent-chart{height:165px;display:flex;align-items:stretch;gap:4px;overflow:hidden;padding:6px 2px 0;border-bottom:1px solid #bfcddd;background:repeating-linear-gradient(to bottom,transparent 0,transparent 38px,#e6edf5 39px)}
+#tabDashboard .dashboard-trend-column{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+#tabDashboard .dashboard-trend-bars{height:128px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+#tabDashboard .dashboard-trend-bars i{display:block;width:min(34%,16px);border-radius:4px 4px 0 0}
+#tabDashboard .dashboard-trend-column small{font-size:.62rem;color:#172c4a;font-weight:800}
+#tabDashboard .dashboard-agent-chart{overflow-x:auto}
+#tabDashboard .dashboard-agent-column{flex:1 0 17px;min-width:17px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+#tabDashboard .dashboard-agent-bars{height:130px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+#tabDashboard .dashboard-agent-bars i{display:block;width:4px;border-radius:3px 3px 0 0}
+#tabDashboard .agent-amount-bar{background:#14995a}#tabDashboard .agent-paid-bar{background:#126be0}#tabDashboard .agent-due-bar{background:#ed1c3b}
+#tabDashboard .dashboard-agent-column small{font-size:.56rem;color:#172c4a;font-weight:750}
+#tabDashboard .dashboard-lower-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(190px,.8fr);gap:7px;margin-bottom:10px}
+#tabDashboard .dashboard-table-card,#tabDashboard .dashboard-total-card{min-width:0;padding:9px;border:1px solid #c3d2e4;border-radius:12px;background:white;box-shadow:0 2px 8px #193c691a}
+#tabDashboard .dashboard-table-card .section-heading h3,#tabDashboard .dashboard-total-card>h3{margin:0;color:#0d2f69;font-size:.8rem;font-weight:850}
+#tabDashboard .dashboard-table-wrap{width:100%;overflow-x:auto}
+#tabDashboard .dashboard-data-table{width:100%;border-collapse:collapse;font-size:.66rem;white-space:nowrap}
+#tabDashboard .dashboard-data-table th{padding:7px 5px;background:#e4f0ff;color:#0b2f68;border:1px solid #c8d8e9;text-align:center}
+#tabDashboard .dashboard-data-table td{padding:7px 5px;border:1px solid #d5e0ec;text-align:center;color:#142d4d}
+#tabDashboard .dashboard-data-table tbody tr:nth-child(even){background:#f4f8fc}
+#tabDashboard .dashboard-status{display:inline-block;padding:4px 7px;border-radius:15px;font-size:.59rem;font-weight:850}
+#tabDashboard .dashboard-status.is-paid{background:#13985c;color:white}#tabDashboard .dashboard-status.is-partial{background:#ffcf37;color:#663e00}#tabDashboard .dashboard-status.is-due{background:#ed1d37;color:white}
+#tabDashboard .dashboard-total-card>h3{text-align:center;padding:7px;margin:-1px -1px 8px;border-radius:8px;background:#ddecff}
+#tabDashboard .dashboard-total-list{display:grid;gap:0;margin:0}
+#tabDashboard .dashboard-total-list .accounting-card{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:8px 5px;border:0;border-bottom:1px solid #e1e9f2;border-radius:0;background:transparent}
+#tabDashboard .dashboard-total-list .accounting-label{font-size:.68rem;color:#233d5f}
+#tabDashboard .dashboard-total-list .accounting-card strong{font-size:.78rem;color:#0a2d68}
+#tabDashboard .dashboard-total-list .accounting-detail{display:none}
+#tabDashboard .dashboard-total-card .section-heading{margin-top:8px}
+#tabDashboard .dashboard-total-card .section-heading h3{font-size:.73rem}
+#tabDashboard .dashboard-total-card .weekly-due-row{grid-template-columns:1fr auto;padding:5px 2px;background:#f4f8fc}
+#tabDashboard .dashboard-empty{padding:18px 4px;text-align:center;color:#77869a;font-size:.72rem}
+@media(max-width:680px){#dailyAccountingCards.daily-four-boxes{grid-template-columns:1fr;gap:7px}#tabDashboard .dashboard-chart-grid{grid-template-columns:1fr}#tabDashboard .dashboard-lower-grid{grid-template-columns:1fr}#tabDashboard .dashboard-chart-panel{min-height:195px}}
