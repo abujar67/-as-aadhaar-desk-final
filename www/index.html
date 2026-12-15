@@ -496,11 +496,12 @@
           <div class="custom-report-fields">
             <label class="custom-report-label" for="customReportAssociateSelect">Select Associate</label>
             <select id="customReportAssociateSelect" aria-label="Select Associate"><option value="ALL">All Associates</option></select>
-            <input type="hidden" id="customReportDateMode" value="today" /><div class="custom-report-date-row" role="group" aria-label="Report date range">
+            <input type="hidden" id="customReportDateMode" value="today" />
+            <div class="custom-report-date-row" role="group" aria-label="Report date range and download">
               <button type="button" id="customReportTodayBtn" class="report-date-chip active">Today</button>
               <button type="button" id="customReportAllBtn" class="report-date-chip">All Entries</button>
+              <button type="button" id="customReportDownloadBtn" class="btn btn-success">Download</button>
             </div>
-            <div class="custom-report-actions"><button type="button" id="customReportDownloadBtn" class="btn btn-success">Download JPG</button><button type="button" id="customReportClearBtn" class="btn btn-outline btn-sm">Clear</button></div>
           </div>
         </div>
       <div id="dueTotals" class="accounting-cards"></div>
