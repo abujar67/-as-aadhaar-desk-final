@@ -3895,12 +3895,20 @@ function renderAdminAgentRatesTab() {
       }
     });
 
-    document.getElementById("confirmYesBtn").addEventListener("click", () => {
-      if (typeof confirmCallback === "function") {
-        confirmCallback();
-      }
+    document.getElementById("confirmYesBtn").addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const callback = confirmCallback;
       closeConfirm();
-    });
+      if (typeof callback === "function") {
+        try {
+          callback();
+        } catch (error) {
+          console.error("Confirmation action failed:", error);
+          showToast("Action failed. Please try again.", "error");
+        }
+      }
+    }, true);
     document.getElementById("confirmNoBtn").addEventListener("click", closeConfirm);
 
     window.addEventListener("storage", (e) => {
