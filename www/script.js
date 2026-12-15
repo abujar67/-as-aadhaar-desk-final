@@ -1307,6 +1307,79 @@ function handleAgentEntrySubmit(e) {
     `;
   }
 
+  function saveEditedEntryRecord(original, updated, current, role) {
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const index = entries.findIndex((item) => String(item.id) === String(original.id));
+    if (index < 0) {
+      showToast("Entry not found. Please refresh and try again.", "error");
+      return false;
+    }
+    const latestOriginal = entries[index];
+    const previousData = getEntryHistorySnapshot(latestOriginal);
+    const newData = getEntryHistorySnapshot(updated);
+    if (JSON.stringify(previousData) !== JSON.stringify(newData)) {
+      const historyItem = {
+        editedAt: new Date().toISOString(),
+        editedById: current.id || current.mobileNumber || "",
+        editedByName: current.name || "Unknown",
+        editedByRole: role,
+        previousData,
+        newData
+      };
+      updated.editHistory = [...(Array.isArray(latestOriginal.editHistory) ? latestOriginal.editHistory : []), historyItem];
+    } else {
+      updated.editHistory = Array.isArray(latestOriginal.editHistory) ? latestOriginal.editHistory : [];
+    }
+    entries[index] = updated;
+    writeJSON(STORAGE_KEYS.ENTRIES, entries);
+    updateCounters();
+    refreshAllViews();
+    showToast("Entry updated successfully. Cloud sync queued.");
+    return true;
+  }
+
+  function openAgentEntryEditModal(original, current, role) {
+    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+    const names = [...new Map(Object.values(agents).filter((a) => a && String(a.name || "").trim())
+      .map((a) => [normalizeKey(a.name), String(a.name).trim()])).values()].sort((a,b) => a.localeCompare(b));
+    const works = ["NEW", "BIO", "NAME", "DOB", "GEN", "MOB"];
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay";
+    overlay.id = "agentEntryEditModal";
+    overlay.innerHTML = '<div class="modal-card"><div class="modal-header"><h3>Edit Associate Entry</h3></div>' +
+      '<form id="agentEntryEditForm" class="admin-form-box">' +
+      '<div class="form-group"><label for="editAgentCustomer">Customer Name *</label><input id="editAgentCustomer" type="text" required maxlength="120"></div>' +
+      '<div class="form-group"><label for="editAgentWork">Work *</label><select id="editAgentWork" required>' + works.map((w) => '<option value="' + w + '">' + w + '</option>').join("") + '</select></div>' +
+      '<div class="form-group"><label for="editAgentAssociate">Associate Name *</label><select id="editAgentAssociate" required>' + names.map((n) => '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>').join("") + '</select></div>' +
+      '<div class="form-group"><label for="editAgentStatus">Status *</label><select id="editAgentStatus" required><option value="Executed">Executed</option><option value="Rejected">Rejected</option></select></div>' +
+      '<p class="hint">Entry date will remain unchanged: ' + escapeHtml(original.dateKey || "") + '</p>' +
+      '<div class="form-actions-row"><button type="submit" class="btn btn-primary">Submit</button><button type="button" id="cancelAgentEntryEdit" class="btn btn-outline">Cancel</button></div>' +
+      '</form></div>';
+    document.body.appendChild(overlay);
+    const form = overlay.querySelector("#agentEntryEditForm");
+    form.querySelector("#editAgentCustomer").value = original.customerName || "";
+    form.querySelector("#editAgentWork").value = (original.workDetails || [])[0] || "NEW";
+    form.querySelector("#editAgentAssociate").value = getRegisteredAgentName(original.agentName) || names[0] || "";
+    form.querySelector("#editAgentStatus").value = original.status === "Rejected" ? "Rejected" : "Executed";
+    const close = () => overlay.remove();
+    overlay.querySelector("#cancelAgentEntryEdit").addEventListener("click", close);
+    overlay.addEventListener("click", (event) => { if (event.target === overlay) close(); });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const customerName = form.querySelector("#editAgentCustomer").value.trim();
+      const work = form.querySelector("#editAgentWork").value;
+      const associateName = form.querySelector("#editAgentAssociate").value;
+      const status = form.querySelector("#editAgentStatus").value;
+      const registered = getRegisteredAgentName(associateName);
+      if (!customerName || !registered || !works.includes(work) || !["Executed", "Rejected"].includes(status)) {
+        showToast("Please check all edit fields.", "error");
+        return;
+      }
+      const updated = { ...original, customerName, workDetails: [work], agentName: registered, status };
+      if (saveEditedEntryRecord(original, updated, current, role)) close();
+    });
+  }
+
   function editEntryRecord(entryId) {
     const current = getCurrentStaff();
     const role = String(current && current.role || "").toUpperCase();
@@ -1335,32 +1408,8 @@ function handleAgentEntrySubmit(e) {
     };
 
     if (original.type === "agent") {
-      const customer = ask("Customer Name", original.customerName);
-      if (cancelled(customer)) return;
-      const associate = ask("Associate Name (must match Admin's associate list)", original.agentName);
-      if (cancelled(associate)) return;
-      const registered = getRegisteredAgentName(associate.trim());
-      if (!registered) {
-        showToast("Please enter a registered Associate name.", "error");
-        return;
-      }
-      const work = ask("Work Detail", (original.workDetails || []).join(", "));
-      if (cancelled(work)) return;
-      const status = ask("Status: Executed or Rejected", original.status);
-      if (cancelled(status)) return;
-      const normalizedStatus = status.trim().toLowerCase();
-      if (!["executed", "rejected"].includes(normalizedStatus)) {
-        showToast("Status must be Executed or Rejected.", "error");
-        return;
-      }
-      if (!customer.trim() || !work.trim()) {
-        showToast("Customer Name and Work Detail are required.", "error");
-        return;
-      }
-      updated.customerName = customer.trim();
-      updated.agentName = registered;
-      updated.workDetails = [work.trim()];
-      updated.status = normalizedStatus === "rejected" ? "Rejected" : "Executed";
+      openAgentEntryEditModal(original, current, role);
+      return;
     } else if (original.type === "bank") {
       const customer = ask("Customer Name", original.customerName);
       if (cancelled(customer)) return;
@@ -1410,37 +1459,9 @@ function handleAgentEntrySubmit(e) {
       return;
     }
 
-    const dateKey = ask("Entry Date (YYYY-MM-DD)", original.dateKey || "");
-    if (cancelled(dateKey)) return;
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey.trim()) || Number.isNaN(new Date(dateKey + "T12:00:00").getTime())) {
-      showToast("Please enter the date in YYYY-MM-DD format.", "error");
-      return;
-    }
-    updated.dateKey = dateKey.trim();
-    if (original.timestamp) {
-      const oldTime = new Date(original.timestamp);
-      const date = new Date(dateKey.trim() + "T12:00:00");
-      if (!Number.isNaN(oldTime.getTime())) date.setHours(oldTime.getHours(), oldTime.getMinutes(), oldTime.getSeconds(), oldTime.getMilliseconds());
-      updated.timestamp = date.toISOString();
-    }
-    const previousData = getEntryHistorySnapshot(original);
-    const newData = getEntryHistorySnapshot(updated);
-    if (JSON.stringify(previousData) !== JSON.stringify(newData)) {
-      const historyItem = {
-        editedAt: new Date().toISOString(),
-        editedById: current.id || current.mobileNumber || "",
-        editedByName: current.name || "Unknown",
-        editedByRole: role,
-        previousData,
-        newData
-      };
-      updated.editHistory = [...(Array.isArray(original.editHistory) ? original.editHistory : []), historyItem];
-    }
-    entries[index] = updated;
-    writeJSON(STORAGE_KEYS.ENTRIES, entries);
-    updateCounters();
-    refreshAllViews();
-    showToast("Entry updated successfully. Cloud sync queued.");
+    // Entry date is preserved; editing never changes the original work date.
+    saveEditedEntryRecord(original, updated, current, role);
+
   }
 
   function deleteEntryRecord(entryId) {
