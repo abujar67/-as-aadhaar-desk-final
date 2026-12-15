@@ -139,7 +139,8 @@ function dataForRole_(data, user) {
 
 function recordBelongsTo_(record, user) {
   const staffId = String(record && record.staffId || "");
-  const staffMobile = normalizeMobile_(record && record.staffMobileNumber);\n  return staffId === String(user.id || "") || staffId === user.mobileNumber || staffMobile === user.mobileNumber;
+  const staffMobile = normalizeMobile_(record && record.staffMobileNumber);
+  return staffId === String(user.id || "") || staffId === user.mobileNumber || staffMobile === user.mobileNumber;
 }
 
 function syncForRole_(payload, existing, user) {
@@ -157,7 +158,7 @@ function syncForRole_(payload, existing, user) {
       const id = String(item && item.id || "");
       if (!id || !existingById.has(id)) return;
       const prior = existingById.get(id);
-      if (true) {
+      {
         existingById.set(id, Object.assign({}, prior, item, {
           id: prior.id, staffId: prior.staffId, staffName: prior.staffName,
           staffMobileNumber: prior.staffMobileNumber
