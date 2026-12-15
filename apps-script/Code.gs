@@ -83,7 +83,7 @@ function login_(request) {
   const sessionToken = Utilities.getUuid() + Utilities.getUuid();
   cache.put("desk_session_" + sessionToken, JSON.stringify({ mobileNumber: user.mobileNumber, role: user.role }), SESSION_TTL_SECONDS);
   const latestData = loadData_();
-  return { success: true, sessionToken: sessionToken, role: user.role, data: dataForRole_(latestData, user) };
+  return { success: true, sessionToken: sessionToken, role: user.role, profile: { id: user.id, name: user.name, mobileNumber: user.mobileNumber, role: user.role }, data: dataForRole_(latestData, user) };
 }
 
 function getSessionUser_(sessionToken, data) {
@@ -138,7 +138,7 @@ function dataForRole_(data, user) {
 }
 
 function recordBelongsTo_(record, user) {
-  return normalizeMobile_(record && (record.staffMobileNumber || record.staffId)) === user.mobileNumber;
+  const staffId = String(record && record.staffId || "");\n  const staffMobile = normalizeMobile_(record && record.staffMobileNumber);\n  return staffId === String(user.id || "") || staffId === user.mobileNumber || staffMobile === user.mobileNumber;
 }
 
 function syncForRole_(payload, existing, user) {
