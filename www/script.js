@@ -1941,13 +1941,10 @@ function handleAgentEntrySubmit(e) {
     ].join("");
 
     const search = document.getElementById("dueAgentSearch").value.trim().toLowerCase();
-    const status = document.getElementById("dueStatusFilter").value;
-    const filtered = agents.filter((agent) => {
-      if (!agent.name.toLowerCase().includes(search)) return false;
-      if (status === "unpaid" && agent.dueAmount <= 0) return false;
-      if (status === "paid" && agent.dueAmount > 0) return false;
-      return true;
-    });
+    // Due Summary shows only associates with a positive outstanding balance.
+    const filtered = agents.filter((agent) =>
+      agent.name.toLowerCase().includes(search) && Number(agent.dueAmount) > 0
+    );
     const container = document.getElementById("dueAgentList");
     container.innerHTML = filtered.length ? filtered.map((agent) => `
       <article class="entry-item due-agent-item ${agent.dueAmount > 0 ? "has-due" : "is-paid"}">
