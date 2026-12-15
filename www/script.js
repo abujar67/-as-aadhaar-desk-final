@@ -1231,8 +1231,15 @@ function handleAgentEntrySubmit(e) {
     const prevSelected = filterEl.value || "ALL";
 
     const sortedAgents = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
+    const today = todayDateKey();
     filterEl.innerHTML = `<option value="ALL">All Agents</option>` +
-      sortedAgents.map((a) => `<option value="${escapeHtml(a.key)}">${escapeHtml(a.name)}</option>`).join("");
+      sortedAgents.map((a) => {
+        const todayCount = a.entries.filter((entry) => entry.dateKey === today).length;
+        const label = todayCount > 0
+          ? `● ${a.name} · Today: ${todayCount}`
+          : a.name;
+        return `<option value="${escapeHtml(a.key)}" ${todayCount > 0 ? 'class="agent-work-today" style="color:#16834a;font-weight:700;background:#e8f7ee"' : ''}>${escapeHtml(label)}</option>`;
+      }).join("");
     if (prevSelected === "ALL" || statsMap[prevSelected]) {
       filterEl.value = prevSelected;
     }
@@ -3162,6 +3169,12 @@ function renderAdminAgentRatesTab() {
     document.getElementById("viewAgentFilter").addEventListener("change", renderAgentWiseView);
     document.getElementById("viewAgentFromDate").addEventListener("change", renderAgentWiseView);
     document.getElementById("viewAgentToDate").addEventListener("change", renderAgentWiseView);
+    document.getElementById("viewAgentTodayBtn").addEventListener("click", () => {
+      const today = todayDateKey();
+      document.getElementById("viewAgentFromDate").value = today;
+      document.getElementById("viewAgentToDate").value = today;
+      renderAgentWiseView();
+    });
     document.getElementById("downloadTotalJpgBtn").addEventListener("click", () => exportTotalEntryJpg("jpg"));
     document.getElementById("downloadTotalPdfBtn").addEventListener("click", () => exportTotalEntryJpg("pdf"));
     document.getElementById("downloadAgentJpgBtn").addEventListener("click", exportAgentWiseJpg);
