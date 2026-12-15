@@ -1455,8 +1455,9 @@ function handleAgentEntrySubmit(e) {
     const height = 232 + maxRows * 34 + 60;
 
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    const mobileScale = 0.75;
+    canvas.width = Math.round(width * mobileScale);
+    canvas.height = Math.round(height * mobileScale);
     const ctx = canvas.getContext("2d");
 
     ctx.fillStyle = "#ffffff";
@@ -1622,6 +1623,7 @@ function handleAgentEntrySubmit(e) {
       showToast("Could not prepare the JPG report.", "error");
       return;
     }
+    ctx.scale(mobileScale, mobileScale);
 
     ctx.fillStyle = "#f1f5f9";
     ctx.fillRect(0, 0, width, height);
@@ -1664,7 +1666,7 @@ function handleAgentEntrySubmit(e) {
     const staffLines = [];
     const staffList = staffSummary.length ? staffSummary : [{ name: "—", mobile: "—" }];
     for (let i = 0; i < staffList.length; i += 5) {
-      staffLines.push("STAFF  " + staffList.slice(i, i + 5).map((staff) => staff.name + "  " + staff.mobile).join("     |     "));
+      staffLines.push(staffList.slice(i, i + 5).map((staff) => staff.name + "  " + staff.mobile).join("     |     "));
     }
     staffLines.forEach((line, index) => ctx.fillText(line, width / 2, 222 + index * 22, maxStaffWidth));
 
@@ -1729,20 +1731,30 @@ function handleAgentEntrySubmit(e) {
     ctx.lineTo(width - 54, footerY - 12);
     ctx.stroke();
     ctx.textAlign = "center";
-    ctx.fillStyle = "#16a34a";
+    ctx.fillStyle = "#15803d";
+    ctx.beginPath();
+    ctx.arc(width / 2 - 112, footerY + 15, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
     ctx.font = "bold 19px sans-serif";
-    ctx.fillText("☘  WHATSAPP  HELPDESK", width / 2, footerY + 20);
+    ctx.fillText("☎", width / 2 - 112, footerY + 22);
+    ctx.fillStyle = "#15803d";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText("HELPDESK", width / 2 - 12, footerY + 22);
     ctx.fillStyle = "#123b70";
     ctx.font = "bold 25px sans-serif";
     ctx.fillText("9144607467", width / 2, footerY + 56);
-    ctx.fillStyle = "#64748b";
+    ctx.fillStyle = "#475569";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText("Thank you for working with us.", width / 2, footerY + 84);
     ctx.font = "14px sans-serif";
-    ctx.fillText("Thank you", width / 2, footerY + 82);
+    ctx.fillText("We value your trust and are committed to serving your customers", width / 2, footerY + 106);
+    ctx.fillText("with friendly, reliable and professional support.", width / 2, footerY + 126);
     ctx.textAlign = "left";
 
     const safeAgent = headingAgent.replace(/[^a-z0-9_-]+/gi, "_");
     const safeDate = (fromDate || toDate || todayDateKey()).replace(/[^0-9-]/g, "");
-    await exportCanvas(canvas, "AS_Agent_Entry_" + safeAgent + "_" + safeDate + ".jpg", "jpg");
+    await exportCanvas(canvas, "AS_Associate_Entry_" + safeAgent + "_" + safeDate + ".jpg", "jpg");
   }
 
   // ---------- Payment Tab Logic ----------
@@ -3172,6 +3184,11 @@ function renderAdminAgentRatesTab() {
       document.getElementById("filterEntrySearch").value = "";
       renderTotalView();
     });
+    const reportToday = todayDateKey();
+    const reportFromDate = document.getElementById("viewAgentFromDate");
+    const reportToDate = document.getElementById("viewAgentToDate");
+    if (!reportFromDate.value) reportFromDate.value = reportToday;
+    if (!reportToDate.value) reportToDate.value = reportToday;
     document.getElementById("viewAgentFilter").addEventListener("change", renderAgentWiseView);
     document.getElementById("viewAgentFromDate").addEventListener("change", renderAgentWiseView);
     document.getElementById("viewAgentToDate").addEventListener("change", renderAgentWiseView);
