@@ -1539,14 +1539,14 @@ function handleAgentEntrySubmit(e) {
     const filtered = getFilteredTotalEntries();
     const statsMap = getAgentStatsMap();
     const staff = getCurrentStaff();
-    const maxRows = Math.min(filtered.length, 35);
+    const maxRows = filtered.length;
     const width = 920;
     const height = 232 + maxRows * 34 + 60;
 
     const canvas = document.createElement("canvas");
-    const mobileScale = 0.75;
-    canvas.width = Math.round(width * mobileScale);
-    canvas.height = Math.round(height * mobileScale);
+    // Keep canvas pixels aligned with report drawing coordinates and size for every row.
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
 
     ctx.fillStyle = "#ffffff";
