@@ -4482,7 +4482,9 @@ body * {
 }
 
 
-/* Keep the login screen clean: hide the duplicate top app heading while signed out. */
-body:has(#loginSection:not(.hidden)) .app-container > .app-header {
-  display: none !important;
+/* Mobile only: hide the duplicate top app heading on the login screen. */
+@media (max-width: 520px) {
+  body:has(#loginSection:not(.hidden)) .app-container > .app-header {
+    display: none !important;
+  }
 }
