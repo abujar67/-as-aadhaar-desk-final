@@ -4063,7 +4063,9 @@ function renderAdminAgentRatesTab() {
     window.addEventListener("resize", updateKeyboardLayout);
 
     document.querySelectorAll("[data-login-role]").forEach((card) => {
-      card.addEventListener("click", () => {
+      const openRoleLogin = (event) => {
+        event.preventDefault();
+        event.stopPropagation();
         const role = card.dataset.loginRole;
         const radio = document.querySelector(`input[name="loginRole"][value="${role}"]`);
         if (radio) radio.checked = true;
@@ -4080,7 +4082,9 @@ function renderAdminAgentRatesTab() {
         document.getElementById("loginFormPanel").classList.remove("hidden");
         document.getElementById("loginError").classList.add("hidden");
         document.getElementById("loginMobileNumber").focus();
-      });
+      };
+      card.onclick = openRoleLogin;
+      card.addEventListener("click", openRoleLogin, true);
     });
     document.getElementById("loginBackToRoles").addEventListener("click", () => {
       document.getElementById("loginFormPanel").classList.add("hidden");
