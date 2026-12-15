@@ -1751,12 +1751,13 @@ function handleAgentEntrySubmit(e) {
   async function exportCanvas(canvas, filename, format) {
     try {
       const pdf = format === "pdf";
+      const png = format === "png";
       const blob = pdf
         ? createPdfBlob(canvas)
-        : await canvasToBlob(canvas, "image/jpeg", 0.95);
-      const baseName = filename.replace(/\.jpg$/i, "");
-      const exportName = `${baseName}.${pdf ? "pdf" : "jpg"}`;
-      await saveOrShareExport(blob, exportName, `${pdf ? "PDF" : "JPG"} report`);
+        : await canvasToBlob(canvas, png ? "image/png" : "image/jpeg", png ? undefined : 0.95);
+      const baseName = filename.replace(/\.(jpg|png)$/i, "");
+      const exportName = `${baseName}.${pdf ? "pdf" : png ? "png" : "jpg"}`;
+      await saveOrShareExport(blob, exportName, `${pdf ? "PDF" : png ? "PNG" : "JPG"} report`);
     } catch (error) {
       const detail = error && error.message ? ` ${error.message}` : "";
       showToast(`Export failed.${detail}`, "error");
@@ -1944,7 +1945,7 @@ function handleAgentEntrySubmit(e) {
     if(!measure){showToast("Could not prepare the Associate JPG.","error");return;}
     const wrap=(value,max)=>{const words=String(value||"—").split(/\s+/),lines=[];let line="";words.forEach(word=>{const test=line?line+" "+word:word;if(line&&measure.measureText(test).width>max){lines.push(line);line=word;}else line=test;});if(line)lines.push(line);return lines.length?lines:["—"];};
     measure.font="14px Arial, sans-serif";
-    const heights=all.map(e=>Math.max(56,Math.max(wrap(e.customerName||"—",specs[1].width-18).length,wrap((e.workDetails||[]).join(", ")||"—",specs[2].width-18).length)*23+22));
+    const heights=all.map(e=>Math.max(56,Math.max(wrap(e.customerName||"—",specs[1].width-18).length,wrap((e.workDetails||[]).join(", ")||"—",specs[1].width-18).length)*23+22));
     const left=all.filter((_,i)=>i%2===0),right=all.filter((_,i)=>i%2===1),lh=heights.filter((_,i)=>i%2===0),rh=heights.filter((_,i)=>i%2===1);
     const tableH=Math.max(lh.reduce((a,b)=>a+b+rowGap,0),rh.reduce((a,b)=>a+b+rowGap,0)),tableTop=286,footerH=230;
     const height=Math.max(1280,tableTop+headH+tableH+footerH+30),canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
