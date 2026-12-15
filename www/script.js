@@ -1824,8 +1824,11 @@ function handleAgentEntrySubmit(e) {
       <div><strong>${escapeHtml(s.name)}</strong> &bull; Rate: ${formatMoney(s.rate)}/work</div>
       <div>Total: ${s.totalEntries} | Rejected: ${s.rejectedCount} | Valid: ${s.validCount}</div>
       <div>Total Amount: <strong>${formatMoney(s.totalAmount)}</strong> | Paid: <strong>${formatMoney(s.paidAmount)}</strong></div>
-      <div>Remaining Due: <strong class="due-highlight">${formatMoney(s.dueAmount)}</strong></div>
+      <div>Remaining Due: <strong class="due-highlight">${formatMoney(Math.max(0, s.dueAmount))}</strong></div>
     `;
+    // Prefill the current outstanding due; staff may edit it or enter zero.
+    const amountInput = document.getElementById("payAmount");
+    if (amountInput) amountInput.value = String(Math.max(0, Number(s.dueAmount) || 0));
   }
 
   function renderPaymentTab() {
@@ -2391,8 +2394,8 @@ function handleAgentEntrySubmit(e) {
       showToast("Please select an Associate.", "error");
       return;
     }
-    if (amountRaw === "" || Number.isNaN(amount) || amount <= 0) {
-      showToast("Please enter a valid payment amount (> 0).", "error");
+    if (amountRaw === "" || !Number.isFinite(amount) || amount < 0) {
+      showToast("Enter a payment amount of 0 or more.", "error");
       return;
     }
 
