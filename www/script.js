@@ -3129,33 +3129,56 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
-    // Wire login before any other startup code. If another initializer fails,
-    // the form must not fall back to a native page reload to role selection.
+    // Login and role-picker controls are wired first, before any other app startup.
     const loginForm = document.getElementById("loginForm");
     const loginButton = document.getElementById("loginBtn");
     let loginInProgress = false;
-    if (loginForm && loginButton) {
-      loginForm.addEventListener("submit", (event) => {
+    if (loginForm) {
+      loginForm.addEventListener("submit", async (event) => {
         event.preventDefault();
+        event.stopPropagation();
         if (loginInProgress) return;
         loginInProgress = true;
-        Promise.resolve(window.__AS_AADHAAR_LOGIN__ ? window.__AS_AADHAAR_LOGIN__(event) : handleLogin(event)).catch((error) => {
+        if (loginButton) { loginButton.disabled = true; loginButton.textContent = "Logging in…"; }
+        try { await handleLogin(event); }
+        catch (error) {
           const errEl = document.getElementById("loginError");
           if (errEl) { errEl.textContent = error.message || String(error); errEl.classList.remove("hidden"); }
+        } finally {
           loginInProgress = false;
-        }).finally(() => { loginInProgress = false; });
-      });
-      loginButton.addEventListener("click", (event) => {
-        event.preventDefault();
-        if (loginInProgress) return;
-        loginInProgress = true;
-        Promise.resolve(handleLogin(event)).catch((error) => {
-          const errEl = document.getElementById("loginError");
-          if (errEl) { errEl.textContent = error.message || String(error); errEl.classList.remove("hidden"); }
-          loginInProgress = false;
-        }).finally(() => { loginInProgress = false; });
+          if (loginButton) { loginButton.disabled = false; loginButton.textContent = "LOGIN TO PORTAL →"; }
+        }
       });
     }
+    document.querySelectorAll("[data-login-role]").forEach((card) => {
+      card.addEventListener("click", (event) => {
+        event.preventDefault();
+        const role = card.dataset.loginRole;
+        const radio = document.querySelector('input[name="loginRole"][value="' + role + '"]');
+        if (radio) radio.checked = true;
+        const labels = { OPERATOR: "Operator", SUPERVISOR: "Supervisor", ADMIN: "Admin" };
+        const heading = document.getElementById("loginHeading");
+        const badge = document.getElementById("loginRoleBadge");
+        const picker = document.getElementById("loginRolePicker");
+        const panel = document.getElementById("loginFormPanel");
+        const error = document.getElementById("loginError");
+        if (heading) heading.textContent = (labels[role] || role) + " Login";
+        if (badge) badge.textContent = role + " LOGIN";
+        if (picker) picker.classList.add("hidden");
+        if (panel) panel.classList.remove("hidden");
+        if (error) error.classList.add("hidden");
+        const mobile = document.getElementById("loginMobileNumber");
+        if (mobile) mobile.focus();
+      });
+    });
+    const backButton = document.getElementById("loginBackToRoles");
+    if (backButton) backButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      document.getElementById("loginFormPanel")?.classList.add("hidden");
+      document.getElementById("loginRolePicker")?.classList.remove("hidden");
+      document.getElementById("loginForm")?.reset();
+      document.getElementById("loginError")?.classList.add("hidden");
+    });
     // Attach receipt download first so later initialization errors cannot disable it.
     const associateReceiptButton = document.getElementById("downloadAgentJpgBtn");
     if (associateReceiptButton) {
@@ -3234,26 +3257,6 @@ function renderAdminAgentRatesTab() {
     window.visualViewport?.addEventListener("resize", updateKeyboardLayout);
     window.addEventListener("resize", updateKeyboardLayout);
 
-    document.querySelectorAll("[data-login-role]").forEach((card) => {
-      card.addEventListener("click", () => {
-        const role = card.dataset.loginRole;
-        const radio = document.querySelector(`input[name="loginRole"][value="${role}"]`);
-        if (radio) radio.checked = true;
-        const labels = { OPERATOR: "Operator", SUPERVISOR: "Supervisor", ADMIN: "Admin" };
-        document.getElementById("loginHeading").textContent = labels[role] + " Login";
-        document.getElementById("loginRoleBadge").textContent = role + " LOGIN";
-        document.getElementById("loginRolePicker").classList.add("hidden");
-        document.getElementById("loginFormPanel").classList.remove("hidden");
-        document.getElementById("loginError").classList.add("hidden");
-        document.getElementById("loginMobileNumber").focus();
-      });
-    });
-    document.getElementById("loginBackToRoles").addEventListener("click", () => {
-      document.getElementById("loginFormPanel").classList.add("hidden");
-      document.getElementById("loginRolePicker").classList.remove("hidden");
-      document.getElementById("loginForm").reset();
-      document.getElementById("loginError").classList.add("hidden");
-    });
     document.getElementById("brandAction").addEventListener("click", () => {
       const current = getCurrentStaff();
       if (current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
