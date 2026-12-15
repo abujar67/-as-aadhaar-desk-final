@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aadhaar-desk-v7';
+const CACHE_NAME = 'aadhaar-desk-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -40,9 +40,31 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(event.request));
     return;
   }
+
+  // Always check latest app shell/code online first; use cache only offline.
+  const isAppFile = url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/script.js') ||
+    url.pathname.endsWith('/style.css') ||
+    url.pathname.endsWith('/sw.js') ||
+    url.pathname.endsWith('/manifest.json') ||
+    event.request.mode === 'navigate';
+
+  if (isAppFile) {
+    event.respondWith(
+      fetch(event.request).then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).catch(() => caches.match('./index.html'));
-    })
+    caches.match(event.request).then((cached) =>
+      cached || fetch(event.request).catch(() => caches.match('./index.html'))
+    )
   );
 });
