@@ -4214,7 +4214,7 @@ function renderAdminAgentRatesTab() {
     });
 
 
-    document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
+    document.getElementById("payAgentSelect").addEventListener("change", () => { renderPaymentSnapshot(); const amount = document.getElementById("payAmount"); if (amount) amount.focus({ preventScroll: true }); });
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
