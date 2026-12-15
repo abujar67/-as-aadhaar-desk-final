@@ -5617,21 +5617,3 @@ html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behav
 body{touch-action:pan-y!important;}
 .app-container{width:100%;max-width:100%;overflow-x:clip;}
 img,svg,canvas,video{max-width:100%;}
-
-/* Clean, mobile-first View records layout */
-#tabView .view-filter-card{padding:16px;border:1px solid #dbe5f2;border-radius:16px;background:linear-gradient(145deg,#fff,#f5f8fc);box-shadow:0 5px 18px rgba(19,48,86,.07);margin-bottom:16px}
-#tabView .view-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-#tabView .view-filter-heading h3{margin:0;color:#102d55;font-size:1.05rem;font-weight:850}
-#tabView .view-today-badge{background:#e3f5e9;color:#14733d;border:1px solid #bde4ca;border-radius:20px;padding:6px 10px;font-size:.66rem;font-weight:900;letter-spacing:.04em;white-space:nowrap}
-#tabView .view-filter-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#tabView .view-filter-grid .form-group{margin:0;min-width:0}
-#tabView .view-filter-grid label{display:block;font-size:.76rem;color:#5c6d84;font-weight:750;margin-bottom:6px}
-#tabView .view-filter-grid input,#tabView .view-filter-grid select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #cbd7e6;border-radius:10px;background:#fff;padding:11px 9px;color:#183453;font-weight:650}
-#tabView .view-search-row{display:flex;gap:9px;margin-top:13px;align-items:center}
-#tabView .view-search-input-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:0;background:#fff;border:1px solid #cbd7e6;border-radius:11px;padding:0 11px;color:#536b89}
-#tabView .view-search-input-wrap>span{font-size:1.45rem;line-height:1}
-#tabView .view-search-input-wrap input{border:0;outline:0;box-shadow:none;width:100%;min-width:0;padding:12px 0;background:transparent;font-size:.86rem}
-#tabView .view-search-row .btn{min-height:42px;padding:0 13px;font-weight:800}
-#tabView .view-filter-hint{font-size:.73rem;color:#708098;margin:11px 2px 0;line-height:1.45}
-#tabView .view-entry-list .entry-card{border-radius:14px;border:1px solid #dbe5f1;box-shadow:0 3px 12px rgba(20,48,83,.055);margin-bottom:11px}
-@media(max-width:390px){#tabView .view-filter-card{padding:12px}#tabView .view-filter-grid{gap:8px}#tabView .view-today-badge{font-size:.59rem;padding:5px 7px}#tabView .view-filter-grid input,#tabView .view-filter-grid select{font-size:.78rem;padding:10px 6px}}
