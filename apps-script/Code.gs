@@ -156,7 +156,7 @@ function syncForRole_(payload, existing, user) {
       const id = String(item && item.id || "");
       if (!id || !existingById.has(id)) return;
       const prior = existingById.get(id);
-      if (recordBelongsTo_(prior, user) || prior.staffId) {
+      if (true) {
         existingById.set(id, Object.assign({}, prior, item, {
           id: prior.id, staffId: prior.staffId, staffName: prior.staffName,
           staffMobileNumber: prior.staffMobileNumber
