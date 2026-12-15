@@ -386,7 +386,8 @@ function ensureAgentRegistered(agentName) {
       const s = stats[key];
       s.validCount = Math.max(0, s.totalEntries - s.rejectedCount);
       s.totalAmount = s.validCount * s.rate;
-      s.clearedAmount = Number(s.clearedAmount) || 0;\n      s.dueAmount = Math.max(0, s.totalAmount - s.paidAmount - s.clearedAmount);
+      s.clearedAmount = Number(s.clearedAmount) || 0;
+      s.dueAmount = Math.max(0, s.totalAmount - s.paidAmount - s.clearedAmount);
     });
 
     return stats;
@@ -2202,7 +2203,8 @@ function handleAgentEntrySubmit(e) {
   function downloadCsv(filename, rows) {
     const csv = rows.map((row) => row.map((value) =>
       `"${String(value ?? "").replace(/"/g, '""')}"`
-    ).join(",")).join("\r\n");
+    ).join(",")).join("\r
+");
     const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -3289,7 +3291,20 @@ function renderAdminAgentRatesTab() {
     });
     document.getElementById("downloadTotalPdfBtn").addEventListener("click", () => exportTotalEntryJpg("pdf"));
 
-    document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);\n    document.getElementById("paymentAgentsSummary").addEventListener("click", (event) => {\n      const button = event.target.closest("[data-clear-agent-due]");\n      if (!button || getCurrentStaff()?.role !== "ADMIN") return;\n      const key = button.dataset.clearAgentDue;\n      const stats = getAgentStatsMap()[key];\n      if (!stats || stats.dueAmount <= 0) return;\n      if (!confirm(`Admin only: clear remaining due ${formatMoney(stats.dueAmount)} for ${stats.name}?`)) return;\n      const clearances = readJSON(STORAGE_KEYS.DUE_CLEARANCES, []);\n      clearances.unshift({ id: uid(), agentKey: key, agentName: stats.name, amount: stats.dueAmount, timestamp: new Date().toISOString(), staffId: getCurrentStaff().id, staffName: getCurrentStaff().name, note: "Admin due clearance" });\n      writeJSON(STORAGE_KEYS.DUE_CLEARANCES, clearances);\n      refreshAllViews();\n      showToast("Remaining due cleared by Admin.");\n    });
+    document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
+    document.getElementById("paymentAgentsSummary").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-clear-agent-due]");
+      if (!button || getCurrentStaff()?.role !== "ADMIN") return;
+      const key = button.dataset.clearAgentDue;
+      const stats = getAgentStatsMap()[key];
+      if (!stats || stats.dueAmount <= 0) return;
+      if (!confirm(`Admin only: clear remaining due ${formatMoney(stats.dueAmount)} for ${stats.name}?`)) return;
+      const clearances = readJSON(STORAGE_KEYS.DUE_CLEARANCES, []);
+      clearances.unshift({ id: uid(), agentKey: key, agentName: stats.name, amount: stats.dueAmount, timestamp: new Date().toISOString(), staffId: getCurrentStaff().id, staffName: getCurrentStaff().name, note: "Admin due clearance" });
+      writeJSON(STORAGE_KEYS.DUE_CLEARANCES, clearances);
+      refreshAllViews();
+      showToast("Remaining due cleared by Admin.");
+    });
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
     document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
     document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
