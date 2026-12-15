@@ -592,6 +592,22 @@ function ensureAgentRegistered(agentName) {
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
       (member) => normalizeKey(member.mobileNumber || member.id) === normalizeKey(session.mobileNumber || session.id)
     );
+    // A successful cloud login is authoritative. Keep its profile visible even if
+    // the local staff cache is stale or incomplete; the server still validates
+    // every protected request using the cloud session and current staff role.
+    if ((!staff || staff.status !== "Active" || String(staff.role || "OPERATOR").toUpperCase() !== String(session.role || "OPERATOR").toUpperCase()) && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      return {
+        id: session.id,
+        name: session.name || "Staff",
+        mobileNumber: session.mobileNumber || session.id,
+        bankName: session.bankName || session.bank || "",
+        branchName: session.branchName || session.branch || "",
+        bank: session.bankName || session.bank || "",
+        branch: session.branchName || session.branch || "",
+        photo: session.photo || "",
+        role: String(session.role || "OPERATOR").toUpperCase()
+      };
+    }
     if (!staff || staff.status !== "Active" || String(staff.role || "OPERATOR").toUpperCase() !== String(session.role || "OPERATOR").toUpperCase()) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       return null;
