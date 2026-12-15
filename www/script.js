@@ -3645,6 +3645,87 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
+    // Bind Staff Management controls before the rest of the page setup.
+    // If another optional page widget fails to initialize, staff actions still work.
+    const staffForm = document.getElementById("adminStaffForm");
+    if (staffForm) {
+      staffForm.addEventListener("submit", handleAdminStaffSubmit);
+    }
+    const staffListContainer = document.getElementById("adminStaffList");
+    if (staffListContainer) {
+      document.getElementById("adminStaffList").addEventListener("click", (e) => {
+        const target = e.target.closest("[data-edit-staff], [data-toggle-staff], [data-del-staff], [data-restore-staff]");
+        if (!target) return;
+        const editId = target.getAttribute("data-edit-staff");
+        const toggleId = target.getAttribute("data-toggle-staff");
+        const delId = target.getAttribute("data-del-staff");
+        const restoreId = target.getAttribute("data-restore-staff");
+  
+        if (editId) {
+          const staffList = readJSON(STORAGE_KEYS.STAFF, []);
+          const s = staffList.find((x) => normalizeKey(x.id) === normalizeKey(editId));
+          if (!s) return;
+          document.getElementById("editStaffOriginalId").value = s.id;
+          document.getElementById("staffCustomIdInput").value = s.customId || (String(s.name || "").replace(/[^a-zA-Z0-9]/g, "") + "67");
+          document.getElementById("staffNameInput").value = s.name;
+          document.getElementById("staffMobileNumberInput").value = s.mobileNumber || s.id;
+          document.getElementById("staffBankNameInput").value = s.bankName || s.bank || "";
+          document.getElementById("staffBranchNameInput").value = s.branchName || s.branch || "";
+          document.getElementById("staffSalaryRateInput").value = s.salaryDailyRate ?? ((Number(s.salaryMonthly) || 0) / 30);
+          document.getElementById("staffStatusSelect").value = s.status || "Active";
+          document.getElementById("staffRoleSelect").value = "STAFF";
+          document.getElementById("staffPhotoInput").value = "";
+          document.getElementById("staffPhotoData").value = s.photo || "";
+          const preview = document.getElementById("staffPhotoPreview");
+          preview.src = s.photo || "";
+          preview.classList.toggle("hidden", !s.photo);
+          document.getElementById("staffPhotoHint").textContent = s.photo
+            ? "Current photo is saved. Choose another image to replace it."
+            : "A compressed photo is saved with the staff profile.";
+          document.getElementById("staffFormHeading").textContent = `Edit Staff (${s.mobileNumber || s.id})`;
+          document.getElementById("saveStaffBtn").textContent = "Update Staff";
+          document.getElementById("cancelEditStaffBtn").classList.remove("hidden");
+        } else if (toggleId) {
+          const staffList = readJSON(STORAGE_KEYS.STAFF, []);
+          const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(toggleId));
+          if (idx === -1) return;
+          const newStatus = (staffList[idx].status === "Blocked" || staffList[idx].status === "Inactive") ? "Active" : "Inactive";
+          staffList[idx].status = newStatus;
+          writeJSON(STORAGE_KEYS.STAFF, staffList);
+          updateAuthUI();
+          renderAdminStaffList();
+          showToast(`Staff ${staffList[idx].name} is now ${newStatus}.`);
+        } else if (delId) {
+          const staffToArchive = readJSON(STORAGE_KEYS.STAFF, []).find((x) => normalizeKey(x.id) === normalizeKey(delId));
+          if (!staffToArchive) return;
+          openConfirm(`Archive staff "${staffToArchive.name}"? Their login will be disabled, but all past entries, salary records and payment history will be preserved.`, () => {
+            const staffList = readJSON(STORAGE_KEYS.STAFF, []);
+            const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(delId));
+            if (idx === -1) return;
+            staffList[idx].status = "Deleted";
+            staffList[idx].archivedAt = new Date().toISOString();
+            writeJSON(STORAGE_KEYS.STAFF, staffList);
+            if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(delId)) resetStaffForm();
+            updateAuthUI();
+            renderAdminStaffList();
+            refreshAllViews();
+            queueCloudAutoSync(700);
+            showToast(`Staff "${staffToArchive.name}" deleted from active staff. Past entries and salary history are preserved.`);
+          });
+        } else if (restoreId) {
+          const staffList = readJSON(STORAGE_KEYS.STAFF, []);
+          const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(restoreId));
+          if (idx === -1) return;
+          staffList[idx].status = "Active";
+          delete staffList[idx].archivedAt;
+          writeJSON(STORAGE_KEYS.STAFF, staffList);
+          renderAdminStaffList();
+          refreshAllViews();
+          queueCloudAutoSync(700);
+          showToast(`Staff "${staffList[idx].name}" restored.`);
+        }
+      });
+    }
     // Custom report download filters.
     const reportDateMode = document.getElementById("customReportDateMode");
     const reportTodayBtn = document.getElementById("customReportTodayBtn");
@@ -3935,7 +4016,6 @@ function renderAdminAgentRatesTab() {
     document.getElementById("adminSyncDashboardBtn").addEventListener("click", async () => { const button=document.getElementById("adminSyncDashboardBtn"); const status=document.getElementById("adminSyncDashboardStatus"); button.disabled=true; button.textContent="Syncing…"; status.textContent=""; try { await syncAppData(); status.textContent="All pending data synced successfully."; } catch(error) { status.textContent=error.message||"Sync failed. It will retry automatically."; } finally { button.disabled=false; button.textContent="Sync Now"; renderAdminCloudSyncStatus(); } });
 
     document.getElementById("staffNameInput").addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
-    document.getElementById("adminStaffForm").addEventListener("submit", handleAdminStaffSubmit);
     document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
     document.getElementById("saveStaffSalaryBtn").addEventListener("click", handleStaffSalarySave);
     document.getElementById("salaryPaymentForm").addEventListener("submit", handleStaffSalaryPaymentSubmit);
@@ -3960,80 +4040,7 @@ function renderAdminAgentRatesTab() {
     document.getElementById("downloadSalaryPdfBtn").addEventListener("click", () => exportStaffSalary("pdf"));
     document.getElementById("cancelEditStaffBtn").addEventListener("click", resetStaffForm);
     document.getElementById("adminStaffList").addEventListener("click", (e) => {
-      const target = e.target.closest("[data-edit-staff], [data-toggle-staff], [data-del-staff], [data-restore-staff]");
-      if (!target) return;
-      const editId = target.getAttribute("data-edit-staff");
-      const toggleId = target.getAttribute("data-toggle-staff");
-      const delId = target.getAttribute("data-del-staff");
-      const restoreId = target.getAttribute("data-restore-staff");
-
-      if (editId) {
-        const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-        const s = staffList.find((x) => normalizeKey(x.id) === normalizeKey(editId));
-        if (!s) return;
-        document.getElementById("editStaffOriginalId").value = s.id;
-        document.getElementById("staffCustomIdInput").value = s.customId || (String(s.name || "").replace(/[^a-zA-Z0-9]/g, "") + "67");
-        document.getElementById("staffNameInput").value = s.name;
-        document.getElementById("staffMobileNumberInput").value = s.mobileNumber || s.id;
-        document.getElementById("staffBankNameInput").value = s.bankName || s.bank || "";
-        document.getElementById("staffBranchNameInput").value = s.branchName || s.branch || "";
-        document.getElementById("staffSalaryRateInput").value = s.salaryDailyRate ?? ((Number(s.salaryMonthly) || 0) / 30);
-        document.getElementById("staffStatusSelect").value = s.status || "Active";
-        document.getElementById("staffRoleSelect").value = "STAFF";
-        document.getElementById("staffPhotoInput").value = "";
-        document.getElementById("staffPhotoData").value = s.photo || "";
-        const preview = document.getElementById("staffPhotoPreview");
-        preview.src = s.photo || "";
-        preview.classList.toggle("hidden", !s.photo);
-        document.getElementById("staffPhotoHint").textContent = s.photo
-          ? "Current photo is saved. Choose another image to replace it."
-          : "A compressed photo is saved with the staff profile.";
-        document.getElementById("staffFormHeading").textContent = `Edit Staff (${s.mobileNumber || s.id})`;
-        document.getElementById("saveStaffBtn").textContent = "Update Staff";
-        document.getElementById("cancelEditStaffBtn").classList.remove("hidden");
-      } else if (toggleId) {
-        const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-        const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(toggleId));
-        if (idx === -1) return;
-        const newStatus = (staffList[idx].status === "Blocked" || staffList[idx].status === "Inactive") ? "Active" : "Inactive";
-        staffList[idx].status = newStatus;
-        writeJSON(STORAGE_KEYS.STAFF, staffList);
-        updateAuthUI();
-        renderAdminStaffList();
-        showToast(`Staff ${staffList[idx].name} is now ${newStatus}.`);
-      } else if (delId) {
-        const staffToArchive = readJSON(STORAGE_KEYS.STAFF, []).find((x) => normalizeKey(x.id) === normalizeKey(delId));
-        if (!staffToArchive) return;
-        openConfirm(`Archive staff "${staffToArchive.name}"? Their login will be disabled, but all past entries, salary records and payment history will be preserved.`, () => {
-          const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-          const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(delId));
-          if (idx === -1) return;
-          staffList[idx].status = "Deleted";
-          staffList[idx].archivedAt = new Date().toISOString();
-          writeJSON(STORAGE_KEYS.STAFF, staffList);
-          if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(delId)) resetStaffForm();
-          updateAuthUI();
-          renderAdminStaffList();
-          refreshAllViews();
-          queueCloudAutoSync(700);
-          showToast(`Staff "${staffToArchive.name}" deleted from active staff. Past entries and salary history are preserved.`);
-        });
-      } else if (restoreId) {
-        const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-        const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(restoreId));
-        if (idx === -1) return;
-        staffList[idx].status = "Active";
-        delete staffList[idx].archivedAt;
-        writeJSON(STORAGE_KEYS.STAFF, staffList);
-        renderAdminStaffList();
-        refreshAllViews();
-        queueCloudAutoSync(700);
-        showToast(`Staff "${staffList[idx].name}" restored.`);
-      }
-    });
-
-    document.getElementById("adminAgentRatesList").addEventListener("click", (e) => {
-      const addButton = e.target.closest("[data-add-agent]");
+      const target addButton = e.target.closest("[data-add-agent]");
       if (addButton) {
         if (!adminUnlocked) {
           showToast("Unlock Admin before adding an associate.", "error");
