@@ -1607,27 +1607,23 @@ function handleAgentEntrySubmit(e) {
       : toDate ? "Up to " + new Date(toDate + "T00:00:00").toLocaleDateString("en-IN")
       : "All Dates";
 
-    const width = 1440;
-    const margin = 34;
-    const gap = 24;
-    const tableWidth = (width - margin * 2 - gap) / 2;
-    const rowHeight = 42;
-    const rowsPerSide = Math.ceil(allEntries.length / 2);
-    const staffLineCount = Math.max(1, Math.ceil(staffSummary.length / 5));
-    const tableTop = 252 + staffLineCount * 22;
-    const footerHeight = 112;
-    const height = tableTop + 58 + rowsPerSide * rowHeight + footerHeight;
+    // Portrait receipt sized for comfortable viewing on a mobile screen.
+    const width = 900;
+    const margin = 28;
+    const tableWidth = width - margin * 2;
+    const rowHeight = 58;
+    const staffLineCount = Math.max(1, Math.ceil(staffSummary.length / 2));
+    const tableTop = 258 + staffLineCount * 30;
+    const footerHeight = 170;
+    const height = tableTop + 48 + allEntries.length * rowHeight + footerHeight;
     const canvas = document.createElement("canvas");
-    const mobileScale = 0.75;
-    canvas.width = Math.round(width * mobileScale);
-    canvas.height = Math.round(height * mobileScale);
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       showToast("Could not prepare the JPG report.", "error");
       return;
     }
-    ctx.scale(mobileScale, mobileScale);
-
     ctx.fillStyle = "#f1f5f9";
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = "#ffffff";
@@ -1644,7 +1640,7 @@ function handleAgentEntrySubmit(e) {
         logo.onload = resolve;
         logo.onerror = reject;
       });
-      const maxLogoW = 118, maxLogoH = 92;
+      const maxLogoW = 150, maxLogoH = 100;
       const ratio = Math.min(maxLogoW / logo.width, maxLogoH / logo.height);
       const logoW = logo.width * ratio, logoH = logo.height * ratio;
       ctx.drawImage(logo, (width - logoW) / 2, 32, logoW, logoH);
@@ -1659,33 +1655,33 @@ function handleAgentEntrySubmit(e) {
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#123b70";
-    ctx.font = "bold 38px sans-serif";
+    ctx.font = "bold 30px sans-serif";
     const headingText = headingAgent + " - " + dateLabel + " - " + allEntries.length + " Entries";
-    ctx.fillText(headingText, width / 2, 184, width - 100);
+    ctx.fillText(headingText, width / 2, 178, width - 64);
 
     ctx.fillStyle = "#64748b";
-    ctx.font = "16px sans-serif";
-    const maxStaffWidth = width - 112;
+    ctx.font = "bold 19px sans-serif";
+    const maxStaffWidth = width - 72;
     const staffLines = [];
     const staffList = staffSummary.length ? staffSummary : [{ name: "—", mobile: "—" }];
-    for (let i = 0; i < staffList.length; i += 5) {
-      staffLines.push(staffList.slice(i, i + 5).map((staff) => staff.name + "  " + staff.mobile).join("     |     "));
+    for (let i = 0; i < staffList.length; i += 2) {
+      staffLines.push(staffList.slice(i, i + 2).map((staff) => staff.name + "  " + staff.mobile).join("     |     "));
     }
-    staffLines.forEach((line, index) => ctx.fillText(line, width / 2, 222 + index * 22, maxStaffWidth));
+    staffLines.forEach((line, index) => ctx.fillText(line, width / 2, 218 + index * 30, maxStaffWidth));
 
     ctx.strokeStyle = "#cbd5e1";
     ctx.beginPath();
-    ctx.moveTo(54, 270);
-    ctx.lineTo(width - 54, 270);
+    ctx.moveTo(36, tableTop - 14);
+    ctx.lineTo(width - 36, tableTop - 14);
     ctx.stroke();
 
     const drawTable = (x, firstIndex, count) => {
-      const colWidths = [76, 226, 214, tableWidth - 516];
+      const colWidths = [62, 230, 280, 272];
       const headers = ["Sl. No.", "Customer Name", "Work Details", "Work Status"];
       let colX = x;
       ctx.fillStyle = "#123b70";
       ctx.fillRect(x, tableTop, tableWidth, 48);
-      ctx.font = "bold 15px sans-serif";
+      ctx.font = "bold 18px sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "left";
       headers.forEach((header, index) => {
@@ -1703,7 +1699,7 @@ function handleAgentEntrySubmit(e) {
         ctx.strokeStyle = "#dbe3ee";
         ctx.strokeRect(x, y, tableWidth, rowHeight);
         ctx.fillStyle = rowColor;
-        ctx.font = "bold 15px sans-serif";
+        ctx.font = "bold 18px sans-serif";
         ctx.textAlign = "left";
         const values = [
           String(firstIndex + row + 1),
@@ -1722,12 +1718,9 @@ function handleAgentEntrySubmit(e) {
       }
     };
 
-    const leftCount = Math.ceil(allEntries.length / 2);
-    const rightCount = Math.floor(allEntries.length / 2);
-    drawTable(margin, 0, leftCount);
-    drawTable(margin + tableWidth + gap, leftCount, rightCount);
+    drawTable(margin, 0, allEntries.length);
 
-    const footerY = tableTop + 48 + rowsPerSide * rowHeight + 28;
+    const footerY = tableTop + 48 + allEntries.length * rowHeight + 28;
     ctx.strokeStyle = "#cbd5e1";
     ctx.beginPath();
     ctx.moveTo(54, footerY - 12);
@@ -1736,21 +1729,21 @@ function handleAgentEntrySubmit(e) {
     ctx.textAlign = "center";
     ctx.fillStyle = "#15803d";
     ctx.beginPath();
-    ctx.arc(width / 2 - 112, footerY + 15, 15, 0, Math.PI * 2);
+    ctx.arc(width / 2 - 118, footerY + 16, 17, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 19px sans-serif";
-    ctx.fillText("☎", width / 2 - 112, footerY + 22);
+    ctx.font = "bold 21px sans-serif";
+    ctx.fillText("☎", width / 2 - 118, footerY + 23);
     ctx.fillStyle = "#15803d";
-    ctx.font = "bold 20px sans-serif";
-    ctx.fillText("HELPDESK", width / 2 - 12, footerY + 22);
+    ctx.font = "bold 23px sans-serif";
+    ctx.fillText("HELPDESK", width / 2 + 2, footerY + 24);
     ctx.fillStyle = "#123b70";
-    ctx.font = "bold 25px sans-serif";
+    ctx.font = "bold 29px sans-serif";
     ctx.fillText("9144607467", width / 2, footerY + 56);
     ctx.fillStyle = "#475569";
-    ctx.font = "bold 16px sans-serif";
+    ctx.font = "bold 19px sans-serif";
     ctx.fillText("Thank you for working with us.", width / 2, footerY + 84);
-    ctx.font = "14px sans-serif";
+    ctx.font = "17px sans-serif";
     ctx.fillText("We value your trust and are committed to serving your customers", width / 2, footerY + 106);
     ctx.fillText("with friendly, reliable and professional support.", width / 2, footerY + 126);
     ctx.textAlign = "left";
