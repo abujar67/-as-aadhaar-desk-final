@@ -1230,15 +1230,17 @@ function handleAgentEntrySubmit(e) {
     const filterEl = document.getElementById("viewAgentFilter");
     const prevSelected = filterEl.value || "ALL";
 
-    const sortedAgents = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
     const today = todayDateKey();
+    const sortedAgents = Object.values(statsMap).sort((a, b) => {
+      const aWorkedToday = a.entries.some((entry) => entry.dateKey === today);
+      const bWorkedToday = b.entries.some((entry) => entry.dateKey === today);
+      return Number(bWorkedToday) - Number(aWorkedToday) || a.name.localeCompare(b.name);
+    });
     filterEl.innerHTML = `<option value="ALL">All Associates</option>` +
       sortedAgents.map((a) => {
-        const todayCount = a.entries.filter((entry) => entry.dateKey === today).length;
-        const label = todayCount > 0
-          ? `● ${a.name} · Today: ${todayCount}`
-          : a.name;
-        return `<option value="${escapeHtml(a.key)}" ${todayCount > 0 ? 'class="agent-work-today" style="color:#16834a;font-weight:700;background:#e8f7ee"' : ''}>${escapeHtml(label)}</option>`;
+        const workedToday = a.entries.some((entry) => entry.dateKey === today);
+        const label = workedToday ? `● ${a.name}` : a.name;
+        return `<option value="${escapeHtml(a.key)}" ${workedToday ? 'class="agent-work-today" style="color:#16834a;font-weight:700;background:#e8f7ee"' : ''}>${escapeHtml(label)}</option>`;
       }).join("");
     if (prevSelected === "ALL" || statsMap[prevSelected]) {
       filterEl.value = prevSelected;
