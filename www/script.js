@@ -633,7 +633,8 @@ function ensureAgentRegistered(agentName) {
     const pts = days.map((day,i) => ({x:45+i*90,y:142-Math.max(0,day.amount-day.paid)/maxDue*105}));
     const poly = pts.map(p=>p.x+","+p.y).join(" ");
     const dots = pts.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#ef4444" stroke="white" stroke-width="2"/>').join("");
-    document.getElementById("weeklyPerformanceChart").innerHTML = '<div class="weekly-chart-bars">'+bars+'</div><svg class="weekly-due-line" viewBox="0 0 636 165" preserveAspectRatio="none"><polyline points="'+poly+'" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'</svg>';
+    const legacyWeeklyChart = document.getElementById("weeklyPerformanceChart");
+    if (legacyWeeklyChart) legacyWeeklyChart.innerHTML = '<div class="weekly-chart-bars">'+bars+'</div><svg class="weekly-due-line" viewBox="0 0 636 165" preserveAspectRatio="none"><polyline points="'+poly+'" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'</svg>';
     // Reference-style weekly entry trend and associate-wise performance.
     const weeklyTrendMax = Math.max(1, ...days.map(d => accountingRecords(d.key,d.key).entries.filter(e=>e.type==="agent" && e.status!=="Rejected").length), ...days.map(d => accountingRecords(d.key,d.key).entries.filter(e=>e.type==="bank").length));
     document.getElementById("weeklyEntryTrend").innerHTML = days.map(day => {
