@@ -630,7 +630,7 @@ function ensureAgentRegistered(agentName) {
       bottomNav.classList.remove("hidden");
       brandAction.setAttribute("aria-label", current.role === "ADMIN" ? "Open Admin Panel" : "AS Aadhaar Desk");
       brandAction.disabled = current.role !== "ADMIN";
-      document.querySelectorAll(".nav-item[data-tab=\"payment\"]").forEach((item) => item.classList.toggle("hidden", current.role === "SUPERVISOR"));
+      document.querySelectorAll(".nav-item[data-tab=\"payment\"]").forEach((item) => item.classList.remove("hidden"));
       const salaryTab = document.getElementById("tabSalary");
       if (salaryTab) salaryTab.classList.toggle("hidden", current.role !== "ADMIN");
       staffProfile.classList.remove("hidden");
@@ -744,7 +744,6 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("deskSyncFooter").classList.toggle("hidden", tabName !== "entry" || !getCurrentStaff());
 
     const activeUser = getCurrentStaff();
-    if (activeUser && activeUser.role === "SUPERVISOR" && tabName === "payment") tabName = "view";
     if (activeUser && activeUser.role !== "ADMIN" && tabName === "salary") tabName = "view";
     if (tabName === "dashboard") {
       renderDashboard();
