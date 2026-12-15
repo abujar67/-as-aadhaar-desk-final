@@ -4202,13 +4202,19 @@ function renderAdminAgentRatesTab() {
     });
 
 
-    document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
-    document.getElementById("submitPaymentBtn").addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      handlePaymentSubmit(event);
-    });
+    const paymentForm = document.getElementById("paymentForm");
+    const paymentAssociateSelect = document.getElementById("payAgentSelect");
+    const paymentAmountInput = document.getElementById("payAmount");
+    if (paymentAssociateSelect) {
+      paymentAssociateSelect.addEventListener("change", () => {
+        renderPaymentSnapshot();
+        const selectedKey = normalizeKey(paymentAssociateSelect.value);
+        const stats = getAgentStatsMap();
+        const selected = stats[selectedKey] || Object.values(stats).find((item) => normalizeKey(item.name) === selectedKey);
+        if (paymentAmountInput && selected) paymentAmountInput.value = String(Math.max(0, Number(selected.dueAmount) || 0));
+      });
+    }
+    if (paymentForm) paymentForm.addEventListener("submit", handlePaymentSubmit);
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
       if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
