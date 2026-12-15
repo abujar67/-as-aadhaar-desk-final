@@ -106,11 +106,14 @@ function getSessionUser_(sessionToken, data) {
   const staff = data.staff.find(function (member) {
     return normalizeMobile_(member.mobileNumber || member.id) === mobileNumber;
   });
-  if (!staff || staff.status !== "Active" || String(staff.role || "OPERATOR").toUpperCase() !== role) {
+  const storedRole = ["OPERATOR", "SUPERVISOR"].includes(String(staff && staff.role || "OPERATOR").toUpperCase())
+    ? "STAFF"
+    : String(staff && staff.role || "STAFF").toUpperCase();
+  if (!staff || staff.status !== "Active" || storedRole !== role) {
     CacheService.getScriptCache().remove("desk_session_" + sessionToken);
     throw new Error("This staff account is inactive or its role changed. Log in again.");
   }
-  return { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: role, status: staff.status };
+  return { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: storedRole, status: staff.status };
 }
 
 function requireRole_(user, requiredRole) {
