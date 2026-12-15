@@ -2615,21 +2615,13 @@ function renderAdminAgentRatesTab() {
 }
 
   function switchAdminTab(tabName) {
-    document.querySelectorAll(".admin-tab-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.admintab === tabName);
-    });
-    document.getElementById("adminTabStaff").classList.toggle("hidden", tabName !== "staff");
-    document.getElementById("adminTabSalary").classList.toggle("hidden", tabName !== "salary");
-    document.getElementById("adminTabRates").classList.toggle("hidden", tabName !== "rates");
-
-    if (tabName === "staff") {
-      renderAdminStaffList();
-    } else if (tabName === "salary") {
-      renderStaffSalaryTab();
-    } else if (tabName === "rates") {
-      renderAdminAgentRatesTab();
-    }
+    const titles = { staff:"Staff Management", salary:"Staff Salary", rates:"Agent Management", reports:"Reports", settings:"Settings", sync:"Cloud Sync" };
+    document.querySelectorAll(".admin-tab-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.admintab===tabName));
+    ["staff","salary","rates","reports","settings","sync"].forEach(name=>{const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.classList.toggle("hidden",name!==tabName);});
+    document.getElementById("adminControlHome").classList.add("hidden");document.getElementById("adminSectionTop").classList.remove("hidden");document.getElementById("adminSectionTitle").textContent=titles[tabName]||"Admin";
+    if(tabName==="staff")renderAdminStaffList();else if(tabName==="salary")renderStaffSalaryTab();else if(tabName==="rates")renderAdminAgentRatesTab();
   }
+  function showAdminHome(){document.getElementById("adminControlHome").classList.remove("hidden");document.getElementById("adminSectionTop").classList.add("hidden");["staff","salary","rates","reports","settings","sync"].forEach(name=>{const panel=document.getElementById("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.classList.add("hidden");});}
 
   function openAdminPinModal() {
     document.getElementById("adminPinError").classList.add("hidden");
@@ -2948,9 +2940,9 @@ function renderAdminAgentRatesTab() {
       refreshAllViews();
     });
 
-    document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => switchAdminTab(btn.dataset.admintab));
-    });
+    document.querySelectorAll(".admin-tab-btn").forEach((btn) => { btn.addEventListener("click", () => switchAdminTab(btn.dataset.admintab)); });
+    document.getElementById("adminBackHome").addEventListener("click", showAdminHome);
+    document.getElementById("adminSyncDashboardBtn").addEventListener("click", async () => { const status=document.getElementById("adminSyncDashboardStatus"); status.textContent="Syncing…"; try { await syncAppData(); status.textContent="Sync completed."; } catch(error) { status.textContent=error.message||"Sync failed. Try again."; } });
 
     document.getElementById("adminStaffForm").addEventListener("submit", handleAdminStaffSubmit);
     document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
