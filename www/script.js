@@ -52,7 +52,7 @@
   }
 
   function queueCloudAutoSync(delay = 1400) {
-    if (!localStorage.getItem(CLOUD_SESSION_KEY)) return;
+    if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
     localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
     renderAdminCloudSyncStatus();
     if (!navigator.onLine) return;
@@ -65,7 +65,7 @@
 
   async function runCloudAutoSync() {
     if (cloudAutoSyncInFlight || !localStorage.getItem(CLOUD_SYNC_PENDING_KEY)) return;
-    if (!navigator.onLine || !localStorage.getItem(CLOUD_SESSION_KEY)) return;
+    if (!navigator.onLine || !sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
     cloudAutoSyncInFlight = true;
     try {
       await syncAppData({ silent: true });
@@ -81,7 +81,7 @@
   }
 
   async function callCloudApi(action, data, credentials = {}) {
-    const sessionToken = localStorage.getItem(CLOUD_SESSION_KEY);
+    const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
     if (action !== "login" && action !== "adminSync" && action !== "adminLoad" && !sessionToken) {
       throw new Error("Please log in again to sync shared data.");
     }
@@ -394,51 +394,66 @@ function ensureAgentRegistered(agentName) {
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+
     const stats = {};
-    const associateKeyFor = (value) => {
-      const raw = String(value || "").trim();
-      if (!raw) return "";
-      const registered = agents[raw] || Object.values(agents).find((a) => a && normalizeKey(a.name) === normalizeKey(raw));
-      return normalizeKey(registered ? registered.name : raw);
-    };
-    Object.entries(agents).forEach(([id, agent]) => {
-      if (!agent || !String(agent.name || "").trim()) return;
-      const key = normalizeKey(agent.name);
-      if (!stats[key]) stats[key] = {
-        key, id, name: String(agent.name).trim(), testOnly: agent.testOnly !== false,
-        rate: Number(agent.rate) || 0, totalEntries: 0, rejectedCount: 0,
-        validCount: 0, totalAmount: 0, paidAmount: 0, waivedAmount: 0,
-        dueAmount: 0, entries: []
+    Object.keys(agents).forEach((key) => {
+      stats[key] = {
+        key,
+        name: agents[key].name,
+        testOnly: agents[key].testOnly !== false,
+        rate: Number(agents[key].rate) || 0,
+        totalEntries: 0,
+        rejectedCount: 0,
+        validCount: 0,
+        totalAmount: 0,
+        paidAmount: 0,
+        waivedAmount: 0,
+        dueAmount: 0,
+        entries: []
       };
-      else {
-        stats[key].id = stats[key].id || id;
-        stats[key].rate = Number(agent.rate) || stats[key].rate;
-      }
     });
+
     entries.forEach((entry) => {
       if (entry.type !== "agent") return;
-      const key = associateKeyFor(entry.agentName);
+      const key = normalizeKey(entry.agentName);
       if (!key) return;
-      if (!stats[key]) stats[key] = {
-        key, id: key, name: String(entry.agentName || "").trim(), testOnly: false,
-        rate: 0, totalEntries: 0, rejectedCount: 0, validCount: 0,
-        totalAmount: 0, paidAmount: 0, waivedAmount: 0, dueAmount: 0, entries: []
-      };
-      stats[key].totalEntries++;
-      if (entry.status === "Rejected") stats[key].rejectedCount++;
+      if (!stats[key]) {
+        stats[key] = {
+          key,
+          name: entry.agentName,
+          testOnly: false,
+          rate: 0,
+          totalEntries: 0,
+          rejectedCount: 0,
+          validCount: 0,
+          totalAmount: 0,
+          paidAmount: 0,
+          waivedAmount: 0,
+          dueAmount: 0,
+          entries: []
+        };
+      }
+      stats[key].totalEntries += 1;
+      if (entry.status === "Rejected") {
+        stats[key].rejectedCount += 1;
+      }
       stats[key].entries.push(entry);
     });
+
     payments.forEach((p) => {
-      const key = associateKeyFor(p.agentKey || p.agentName);
-      if (!key || !stats[key]) return;
+      const key = p.agentKey || normalizeKey(p.agentName);
+      if (!stats[key]) return;
       if (p.type === "waiver") stats[key].waivedAmount += Number(p.waivedAmount) || 0;
       else stats[key].paidAmount += Number(p.amount) || 0;
     });
-    Object.values(stats).forEach((item) => {
-      item.validCount = Math.max(0, item.totalEntries - item.rejectedCount);
-      item.totalAmount = item.validCount * item.rate;
-      item.dueAmount = item.totalAmount - item.paidAmount - item.waivedAmount;
+
+    Object.keys(stats).forEach((key) => {
+      const s = stats[key];
+      s.validCount = Math.max(0, s.totalEntries - s.rejectedCount);
+      s.totalAmount = s.validCount * s.rate;
+      s.dueAmount = s.totalAmount - s.paidAmount - s.waivedAmount;
     });
+
     return stats;
   }
 
@@ -696,7 +711,7 @@ function ensureAgentRegistered(agentName) {
   function getCurrentStaff() {
     const session = readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
     if (!session) return null;
-    if (session.role === "ADMIN" && localStorage.getItem(CLOUD_SESSION_KEY)) return session;
+    if (session.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) return session;
 
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
       (member) => normalizeKey(member.mobileNumber || member.id) === normalizeKey(session.mobileNumber || session.id)
@@ -746,23 +761,10 @@ function ensureAgentRegistered(agentName) {
       const salaryTab = document.getElementById("tabSalary");
       if (salaryTab) salaryTab.classList.toggle("hidden", current.role !== "ADMIN");
       staffProfile.classList.remove("hidden");
-      avatarInitials.textContent = staffInitials(current.name);
-      avatarInitials.classList.remove("hidden");
-      operatorPhoto.onerror = () => {
-        operatorPhoto.classList.add("hidden");
-        avatarInitials.classList.remove("hidden");
-      };
-      operatorPhoto.onload = () => {
-        operatorPhoto.classList.remove("hidden");
-        avatarInitials.classList.add("hidden");
-      };
       operatorPhoto.src = current.photo || "";
-      if (!current.photo) {
-        operatorPhoto.classList.add("hidden");
-      } else if (operatorPhoto.complete && operatorPhoto.naturalWidth > 0) {
-        operatorPhoto.classList.remove("hidden");
-        avatarInitials.classList.add("hidden");
-      }
+      operatorPhoto.classList.toggle("hidden", !current.photo);
+      avatarInitials.textContent = staffInitials(current.name);
+      avatarInitials.classList.toggle("hidden", Boolean(current.photo));
       operatorName.textContent = current.name;
       document.getElementById("operatorRole").textContent = current.role;
       document.getElementById("accountMenuName").textContent = current.name;
@@ -812,7 +814,7 @@ function ensureAgentRegistered(agentName) {
     button.textContent = "Logging in…";
     try {
       const result = await callCloudApi("login", null, { mobileNumber, staffId, pin, role });
-      localStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
+      sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
       const profile = result.profile || {};
       if (String(profile.role || "").toUpperCase() !== role) throw new Error("The server did not confirm the selected role.");
       const merged = applyCloudData(result.data || {}, profile);
@@ -843,7 +845,7 @@ function ensureAgentRegistered(agentName) {
         showAdminHome();
       }
     } catch (error) {
-      localStorage.removeItem(CLOUD_SESSION_KEY);
+      sessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       errEl.textContent = error.message || String(error);
       errEl.classList.remove("hidden");
@@ -854,7 +856,7 @@ function ensureAgentRegistered(agentName) {
   }
 
   function handleLogout() {
-    localStorage.removeItem(CLOUD_SESSION_KEY);
+    sessionStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     adminUnlocked = false;
     adminSessionPin = "";
@@ -2318,11 +2320,9 @@ function handleAgentEntrySubmit(e) {
       return;
     }
     const statsMap = getAgentStatsMap();
-    const s = statsMap[key] || statsMap[normalizeKey(key)] || Object.values(statsMap).find((item) => normalizeKey(item.name) === normalizeKey(key));
+    const s = statsMap[key];
     if (!s) {
       box.classList.add("hidden");
-      const amountInput = document.getElementById("payAmount");
-      if (amountInput) amountInput.value = "";
       return;
     }
     box.classList.remove("hidden");
@@ -2334,7 +2334,7 @@ function handleAgentEntrySubmit(e) {
       <div>Remaining Due: <strong class="due-highlight">${formatMoney(Math.max(0, s.dueAmount))}</strong></div>
       ${getCurrentStaff()?.role === "ADMIN" && s.dueAmount > 0 ? `<div class="report-actions"><button type="button" class="btn btn-outline btn-sm" data-waive-agent-due="${escapeHtml(s.key)}">Waive Remaining Due (Admin Only)</button></div>` : ""}
     `;
-    // Always fill the payment field from the selected associate's latest due.
+    // Prefill the current outstanding due; staff may edit it or enter zero.
     const amountInput = document.getElementById("payAmount");
     if (amountInput) amountInput.value = String(Math.max(0, Number(s.dueAmount) || 0));
   }
@@ -2956,7 +2956,6 @@ function handleAgentEntrySubmit(e) {
 
   function handlePaymentSubmit(e) {
     e.preventDefault();
-    e.stopPropagation();
     const staff = getCurrentStaff();
     if (!staff) return;
 
@@ -2975,7 +2974,7 @@ function handleAgentEntrySubmit(e) {
     }
 
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-    const selectedStats = getAgentStatsMap()[agentKey];\n    const agentName = selectedStats ? selectedStats.name : (agents[agentKey] ? agents[agentKey].name : agentKey);
+    const agentName = agents[agentKey] ? agents[agentKey].name : agentKey;
 
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
     payments.unshift({
@@ -3000,7 +2999,7 @@ function handleAgentEntrySubmit(e) {
 
   function handleAgentDueWaiver(agentKey) {
     const staff = getCurrentStaff();
-    if (!staff || staff.role !== "ADMIN" || !localStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (!staff || staff.role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) {
       showToast("Only the signed-in ADMIN can waive an associate due.", "error"); return;
     }
     const stats = getAgentStatsMap()[agentKey];
@@ -3008,7 +3007,7 @@ function handleAgentEntrySubmit(e) {
     if (!stats || due <= 0) { showToast("There is no outstanding due to waive.", "error"); return; }
     openConfirm("ADMIN ONLY: Waive the remaining " + formatMoney(due) + " due for " + stats.name + "? This will be permanently recorded in the ledger.", () => {
       const current = getCurrentStaff();
-      if (!current || current.role !== "ADMIN" || !localStorage.getItem(CLOUD_SESSION_KEY)) { showToast("Admin authorization is required.", "error"); return; }
+      if (!current || current.role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) { showToast("Admin authorization is required.", "error"); return; }
       const latestStats = getAgentStatsMap()[agentKey];
       const latestDue = latestStats ? Math.max(0, Number(latestStats.dueAmount) || 0) : 0;
       if (latestDue <= 0) { showToast("The due has already been cleared.", "error"); return; }
@@ -3770,7 +3769,7 @@ function renderAdminAgentRatesTab() {
       if (!silent) showToast("Data synced with Google Apps Script.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
-        localStorage.removeItem(CLOUD_SESSION_KEY);
+        sessionStorage.removeItem(CLOUD_SESSION_KEY);
         localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
         updateAuthUI();
       }
@@ -3999,7 +3998,7 @@ function renderAdminAgentRatesTab() {
     populateCustomReportAssociateSelect();
     initDefaults();
     populateAccountingPeriodSelectors();
-    if (!localStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     }
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
@@ -4013,7 +4012,7 @@ function renderAdminAgentRatesTab() {
     }, 20000);
 
     // Automatic Cloud Associate Refresh
-    if (localStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (sessionStorage.getItem(CLOUD_SESSION_KEY)) {
       window.setTimeout(() => refreshCloudAgents(true), 500);
     }
 
@@ -4064,9 +4063,7 @@ function renderAdminAgentRatesTab() {
     window.addEventListener("resize", updateKeyboardLayout);
 
     document.querySelectorAll("[data-login-role]").forEach((card) => {
-      card.onclick = (event) => {
-        event.preventDefault();
-        event.stopPropagation();
+      card.addEventListener("click", () => {
         const role = card.dataset.loginRole;
         const radio = document.querySelector(`input[name="loginRole"][value="${role}"]`);
         if (radio) radio.checked = true;
@@ -4083,7 +4080,7 @@ function renderAdminAgentRatesTab() {
         document.getElementById("loginFormPanel").classList.remove("hidden");
         document.getElementById("loginError").classList.add("hidden");
         document.getElementById("loginMobileNumber").focus();
-      };
+      });
     });
     document.getElementById("loginBackToRoles").addEventListener("click", () => {
       document.getElementById("loginFormPanel").classList.add("hidden");
@@ -4094,7 +4091,7 @@ function renderAdminAgentRatesTab() {
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
     document.getElementById("brandAction").addEventListener("click", () => {
       const current = getCurrentStaff();
-      if (current && current.role === "ADMIN" && localStorage.getItem(CLOUD_SESSION_KEY)) {
+      if (current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
         adminUnlocked = true;
         adminSessionPin = "SESSION";
         document.getElementById("adminPanelModal").classList.remove("hidden");
@@ -4204,19 +4201,8 @@ function renderAdminAgentRatesTab() {
     });
 
 
-    const paymentForm = document.getElementById("paymentForm");
-    const paymentAssociateSelect = document.getElementById("payAgentSelect");
-    const paymentAmountInput = document.getElementById("payAmount");
-    if (paymentAssociateSelect) {
-      paymentAssociateSelect.addEventListener("change", () => {
-        renderPaymentSnapshot();
-        const selectedKey = normalizeKey(paymentAssociateSelect.value);
-        const stats = getAgentStatsMap();
-        const selected = stats[selectedKey] || Object.values(stats).find((item) => normalizeKey(item.name) === selectedKey);
-        if (paymentAmountInput && selected) paymentAmountInput.value = String(Math.max(0, Number(selected.dueAmount) || 0));
-      });
-    }
-    if (paymentForm) paymentForm.addEventListener("submit", handlePaymentSubmit);
+    document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
+    document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
       if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
