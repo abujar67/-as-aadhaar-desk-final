@@ -742,29 +742,8 @@
     </div>
   </div>
 
-  <script>
-document.addEventListener("click", function(event) {
-  var card = event.target.closest("[data-login-role]");
-  if (!card) return;
-  var role = card.getAttribute("data-login-role");
-  var labels = { OPERATOR: "Operator", SUPERVISOR: "Supervisor", ADMIN: "Admin" };
-  var radio = document.querySelector('input[name="loginRole"][value="' + role + '"]');
-  if (radio) radio.checked = true;
-  var heading = document.getElementById("loginHeading");
-  var badge = document.getElementById("loginRoleBadge");
-  var picker = document.getElementById("loginRolePicker");
-  var panel = document.getElementById("loginFormPanel");
-  var error = document.getElementById("loginError");
-  if (heading) heading.textContent = (labels[role] || role) + " Login";
-  if (badge) badge.textContent = role + " LOGIN";
-  if (picker) picker.classList.add("hidden");
-  if (panel) panel.classList.remove("hidden");
-  if (error) error.classList.add("hidden");
-  var mobile = document.getElementById("loginMobileNumber");
-  if (mobile) mobile.focus();
-});
-</script>
-<script src="script.js?v=20261215-loginfix12"></script>
+
+<script src="script.js?v=20261215-loginfix13"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
