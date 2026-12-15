@@ -924,11 +924,11 @@ function handleAgentEntrySubmit(e) {
       id: uid(),
       type: "agent",
       customerName,
-      workDetails,
+      workDetails: [workDetails[0]],
       agentName: registeredAgentName,
       status,
-      timestamp: expenseDate.toISOString(),
-      dateKey: selectedDate,
+      timestamp: now.toISOString(),
+      dateKey: todayDateKey(),
       staffId: staff.id,
       staffName: staff.name,
       bankName: staff.bank,
@@ -1152,8 +1152,8 @@ function handleAgentEntrySubmit(e) {
       fuel,
       stationery,
       total,
-      timestamp: now.toISOString(),
-      dateKey: todayDateKey(),
+      timestamp: expenseDate.toISOString(),
+      dateKey: selectedDate,
       staffId: staff.id,
       staffName: staff.name,
       bankName: staff.bank,
@@ -3261,8 +3261,13 @@ function renderAdminAgentRatesTab() {
       document.getElementById(id).addEventListener("input", updateExpenseTotal);
     });
 
-    document.querySelectorAll(".chips-group .chip-btn").forEach((chip) => {
-      chip.addEventListener("click", () => chip.classList.toggle("selected"));
+    document.querySelectorAll(".chips-group").forEach((group) => {
+      group.querySelectorAll(".chip-btn").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          group.querySelectorAll(".chip-btn").forEach((item) => item.classList.remove("selected"));
+          chip.classList.add("selected");
+        });
+      });
     });
 
     document.querySelectorAll("#agentStatusGroup .status-btn").forEach((btn) => {
