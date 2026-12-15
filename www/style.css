@@ -5408,17 +5408,27 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 }
 
 
-/* View page: single All Entry tab spans the row and stays centered */
+/* View page: All Entry is a full-width centered button */
 #tabView .subtab-switcher {
-  display: flex;
-  justify-content: center;
-  width: 100%;
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: stretch !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  max-width: none !important;
+  grid-template-columns: none !important;
 }
-#tabView .subtab-switcher .subtab-btn {
-  flex: 1 1 100%;
-  width: 100%;
-  min-height: 50px;
-  text-align: center;
-  font-size: 1rem;
-  font-weight: 800;
+#tabView .subtab-switcher > .subtab-btn {
+  display: flex !important;
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  min-height: 54px !important;
+  margin: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center !important;
+  font-size: 1rem !important;
+  font-weight: 800 !important;
 }
