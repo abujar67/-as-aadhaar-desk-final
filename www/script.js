@@ -3611,11 +3611,20 @@ function renderAdminAgentRatesTab() {
         if (!name || !key || remoteAgents[key] || currentAgents[key]) return;
         recoveredFromEntries[key] = { name, rate: 0 };
       });
-      const mergedAgents = {
-        ...(currentAgents && typeof currentAgents === "object" && !Array.isArray(currentAgents) ? currentAgents : {}),
-        ...recoveredFromEntries,
-        ...remoteAgents
-      };
+      // While local edits are waiting to sync, never let an older cloud snapshot
+      // overwrite them (for example, an Associate rename just saved by Admin).
+      const hasPendingLocalChanges = localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1";
+      const mergedAgents = hasPendingLocalChanges
+        ? {
+            ...(remoteAgents && typeof remoteAgents === "object" && !Array.isArray(remoteAgents) ? remoteAgents : {}),
+            ...recoveredFromEntries,
+            ...(currentAgents && typeof currentAgents === "object" && !Array.isArray(currentAgents) ? currentAgents : {})
+          }
+        : {
+            ...(currentAgents && typeof currentAgents === "object" && !Array.isArray(currentAgents) ? currentAgents : {}),
+            ...recoveredFromEntries,
+            ...remoteAgents
+          };
 
       if (JSON.stringify(currentAgents) !== JSON.stringify(mergedAgents) || mergedEntries.length !== localEntries.length || mergedPayments.length !== localPayments.length) {
         writeJSON(STORAGE_KEYS.AGENTS, mergedAgents);
@@ -4182,8 +4191,10 @@ function renderAdminAgentRatesTab() {
 
         agents[key] = { name, rate };
         writeJSON(STORAGE_KEYS.AGENTS, agents);
+        queueCloudAutoSync(300);
 
         showToast(`Associate added: ${name}`);
+        renderAdminAgentRatesTab();
         refreshAllViews();
         return;
       }
@@ -4225,33 +4236,33 @@ function renderAdminAgentRatesTab() {
           return;
         }
 
-        if (newKey !== oldKey) {
-          // Keep historical entries and payments linked when an associate is renamed.
-          const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-          entries.forEach((entry) => {
-            if (entry.type === "agent" && normalizeKey(entry.agentName) === oldKey) {
-              entry.agentName = newName;
-            }
-          });
-          writeJSON(STORAGE_KEYS.ENTRIES, entries);
+        // Update the display name in every historical record, even when only
+        // capitalization/spelling changes and the normalized key stays the same.
+        const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+        entries.forEach((entry) => {
+          if (entry.type === "agent" && normalizeKey(entry.agentName) === oldKey) {
+            entry.agentName = newName;
+          }
+        });
+        writeJSON(STORAGE_KEYS.ENTRIES, entries);
 
-          const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-          payments.forEach((payment) => {
-            if (normalizeKey(payment.agentKey || payment.agentName) === oldKey) {
-              payment.agentKey = newKey;
-              payment.agentName = newName;
-            }
-          });
-          writeJSON(STORAGE_KEYS.PAYMENTS, payments);
+        const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+        payments.forEach((payment) => {
+          if (normalizeKey(payment.agentKey || payment.agentName) === oldKey) {
+            payment.agentKey = newKey;
+            payment.agentName = newName;
+          }
+        });
+        writeJSON(STORAGE_KEYS.PAYMENTS, payments);
 
-          agents[newKey] = { ...oldAgent, name: newName };
-          delete agents[oldKey];
-        } else {
-          oldAgent.name = newName;
-        }
+        agents[newKey] = { ...oldAgent, name: newName };
+        if (newKey !== oldKey) delete agents[oldKey];
 
         writeJSON(STORAGE_KEYS.AGENTS, agents);
-        showToast("Associate name updated. History and payments retained.");
+        populateAgentDatalist();
+        queueCloudAutoSync(300);
+        renderAdminAgentRatesTab();
+        showToast("Associate name updated. History and payments retained; cloud sync queued.");
         refreshAllViews();
         return;
       }
@@ -4274,6 +4285,7 @@ function renderAdminAgentRatesTab() {
       if (agents[key]) {
         agents[key].rate = rate;
         writeJSON(STORAGE_KEYS.AGENTS, agents);
+        queueCloudAutoSync(300);
         showToast(`Rate updated for ${agents[key].name}: ${formatMoney(rate)}`);
         refreshAllViews();
       }
