@@ -3266,7 +3266,8 @@ function handleAgentEntrySubmit(e) {
             <div class="entry-meta">Daily salary rate: ${formatMoney(s.salaryDailyRate ?? ((Number(s.salaryMonthly) || 0) / 30))}/day</div>
             <div class="admin-item-actions">
               ${isDeleted
-                ? `<button type="button" class="btn btn-success btn-xs" data-restore-staff="${escapeHtml(s.id)}">Restore</button>`
+                ? `<button type="button" class="btn btn-success btn-xs" data-restore-staff="${escapeHtml(s.id)}">Restore</button>
+                   <button type="button" class="btn btn-danger btn-xs" data-permanent-delete-staff="${escapeHtml(s.id)}">Permanent Delete</button>`
                 : `<button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(s.id)}">Edit</button>
                    <button type="button" class="btn ${isBlocked ? "btn-success" : "btn-warning"} btn-xs" data-toggle-staff="${escapeHtml(s.id)}">${isBlocked ? "Unblock" : "Block"}</button>
                    <button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(s.id)}">Delete</button>`}
@@ -3443,6 +3444,17 @@ function renderAdminAgentRatesTab() {
       }
     `;
 }
+
+  function switchStaffManagementView(view) {
+    const add = view !== "manage";
+    document.getElementById("staffAddPanel").classList.toggle("hidden", !add);
+    document.getElementById("staffManagePanel").classList.toggle("hidden", add);
+    document.getElementById("staffAddTabBtn").classList.toggle("active", add);
+    document.getElementById("staffManageTabBtn").classList.toggle("active", !add);
+    document.getElementById("staffAddTabBtn").setAttribute("aria-selected", String(add));
+    document.getElementById("staffManageTabBtn").setAttribute("aria-selected", String(!add));
+    if (!add) renderAdminStaffList();
+  }
 
   function switchAdminTab(tabName) {
     const titles = { staff:"Staff Management", salary:"Staff Salary", rates:"Associate Management", reports:"Reports", settings:"Settings", sync:"Cloud Sync" };
@@ -3648,15 +3660,18 @@ function renderAdminAgentRatesTab() {
     // Staff actions are bound first so an unrelated widget error cannot disable them.
     const staffForm = document.getElementById("adminStaffForm");
     if (staffForm) staffForm.addEventListener("submit", handleAdminStaffSubmit);
+    document.getElementById("staffAddTabBtn")?.addEventListener("click", () => switchStaffManagementView("add"));
+    document.getElementById("staffManageTabBtn")?.addEventListener("click", () => switchStaffManagementView("manage"));
     const staffListContainer = document.getElementById("adminStaffList");
     if (staffListContainer) {
       document.getElementById("adminStaffList").addEventListener("click", (e) => {
-        const target = e.target.closest("[data-edit-staff], [data-toggle-staff], [data-del-staff], [data-restore-staff]");
+        const target = e.target.closest("[data-edit-staff], [data-toggle-staff], [data-del-staff], [data-restore-staff], [data-permanent-delete-staff]");
         if (!target) return;
         const editId = target.getAttribute("data-edit-staff");
         const toggleId = target.getAttribute("data-toggle-staff");
         const delId = target.getAttribute("data-del-staff");
         const restoreId = target.getAttribute("data-restore-staff");
+        const permanentDeleteId = target.getAttribute("data-permanent-delete-staff");
   
         if (editId) {
           const staffList = readJSON(STORAGE_KEYS.STAFF, []);
@@ -3682,6 +3697,7 @@ function renderAdminAgentRatesTab() {
           document.getElementById("staffFormHeading").textContent = `Edit Staff (${s.mobileNumber || s.id})`;
           document.getElementById("saveStaffBtn").textContent = "Update Staff";
           document.getElementById("cancelEditStaffBtn").classList.remove("hidden");
+          switchStaffManagementView("add");
         } else if (toggleId) {
           const staffList = readJSON(STORAGE_KEYS.STAFF, []);
           const idx = staffList.findIndex((x) => normalizeKey(x.id) === normalizeKey(toggleId));
@@ -3720,6 +3736,21 @@ function renderAdminAgentRatesTab() {
           refreshAllViews();
           queueCloudAutoSync(700);
           showToast(`Staff "${staffList[idx].name}" restored.`);
+        } else if (permanentDeleteId) {
+          const archivedStaff = readJSON(STORAGE_KEYS.STAFF, []).find((x) => normalizeKey(x.id) === normalizeKey(permanentDeleteId));
+          if (!archivedStaff || archivedStaff.status !== "Deleted") { showToast("Only archived staff can be permanently deleted.", "error"); return; }
+          openConfirm(`Permanently delete "${archivedStaff.name}"? This removes only the staff profile. Past entries, attendance and salary history will remain saved, but cannot be restored to a staff profile.`, () => {
+            const staffList = readJSON(STORAGE_KEYS.STAFF, []);
+            const nextStaffList = staffList.filter((x) => normalizeKey(x.id) !== normalizeKey(permanentDeleteId));
+            if (nextStaffList.length === staffList.length) return;
+            writeJSON(STORAGE_KEYS.STAFF, nextStaffList);
+            if (normalizeKey(document.getElementById("editStaffOriginalId").value) === normalizeKey(permanentDeleteId)) resetStaffForm();
+            renderAdminStaffList();
+            renderStaffSalaryTab();
+            refreshAllViews();
+            queueCloudAutoSync(700);
+            showToast(`"${archivedStaff.name}" permanently deleted. Historical records were kept.`);
+          });
         }
       });
     }
@@ -4035,7 +4066,7 @@ function renderAdminAgentRatesTab() {
     });
     document.getElementById("downloadSalaryJpgBtn").addEventListener("click", () => exportStaffSalary("jpg"));
     document.getElementById("downloadSalaryPdfBtn").addEventListener("click", () => exportStaffSalary("pdf"));
-    document.getElementById("cancelEditStaffBtn").addEventListener("click", resetStaffForm);
+    document.getElementById("cancelEditStaffBtn").addEventListener("click", () => { resetStaffForm(); switchStaffManagementView("add"); });
     document.getElementById("adminAgentRatesList").addEventListener("click", (e) => {
       const addButton = e.target.closest("[data-add-agent]");
       if (addButton) {
