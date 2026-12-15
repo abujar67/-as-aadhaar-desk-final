@@ -891,7 +891,7 @@ function handleAgentEntrySubmit(e) {
     const agentName = agentInput.value.trim();
 
     const activeStatusBtn = document.querySelector("#agentStatusGroup .status-btn.active");
-    const status = activeStatusBtn ? activeStatusBtn.dataset.status : "Executed";
+    const status = activeStatusBtn ? activeStatusBtn.dataset.status : "";
 
     if (!customerName) {
       showToast("Please enter Customer Name.", "error");
@@ -900,6 +900,11 @@ function handleAgentEntrySubmit(e) {
 
     if (workDetails.length === 0) {
       showToast("Please select at least one Work Detail.", "error");
+      return;
+    }
+
+    if (!status) {
+      showToast("Please select Entry Status.", "error");
       return;
     }
 
@@ -944,7 +949,7 @@ function handleAgentEntrySubmit(e) {
     clearWorkChips("agentWorkChips");
 
     document.querySelectorAll("#agentStatusGroup .status-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.status === "Executed");
+      b.classList.remove("active");
     });
 
     updateCounters();
