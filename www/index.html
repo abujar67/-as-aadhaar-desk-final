@@ -386,8 +386,8 @@
             <div id="payAgentSnapshot" class="snapshot-box hidden"></div>
             <div class="form-group">
               <label for="payAmount">Payment Amount (&#8377;) *</label>
-              <input type="number" id="payAmount" min="1" step="0.01" placeholder="Enter payment amount" required />
-              <span class="hint">Record a payment toward this associate's balance; the remaining due updates immediately.</span>
+              <input type="number" id="payAmount" min="0" step="0.01" placeholder="Enter payment amount" required />
+              <span class="hint">Auto-fills the remaining due. You can change it for a partial payment or enter 0 if no payment was made.</span>
             </div>
             <div class="form-group">
               <label for="payNote">Note (Optional)</label>
@@ -742,7 +742,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261215-allentrypdf3"></script>
+  <script src="script.js?v=20261215-paymentauto1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
