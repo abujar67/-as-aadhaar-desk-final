@@ -1974,7 +1974,7 @@ function handleAgentEntrySubmit(e) {
     ctx.fillText("We are committed to serving your customers with care, accuracy and professionalism.",width/2,foot+105);
     ctx.fillText("Together, we deliver a smooth and reliable Aadhaar service experience.",width/2,foot+134);
     ctx.fillStyle="#16a34a";ctx.beginPath();ctx.arc(width/2-170,foot+177,19,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#fff";ctx.font="bold 20px Arial, sans-serif";ctx.fillText("W",width/2-170,foot+184);
+    ctx.fillStyle="#fff";ctx.font="bold 20px Arial, sans-serif";ctx.fillText("☎",width/2-170,foot+184);
     ctx.fillStyle="#14532d";ctx.font="bold 21px Arial, sans-serif";ctx.fillText("WhatsApp Helpline: 9144607467",width/2+85,foot+184);
     ctx.textAlign="left";
     await exportCanvas(canvas,"AS_"+selectedName.replace(/[^a-z0-9]+/gi,"_")+"_Today_"+today+".jpg","jpg");
