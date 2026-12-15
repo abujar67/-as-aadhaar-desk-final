@@ -4025,7 +4025,6 @@ function renderAdminAgentRatesTab() {
     document.getElementById("customReportDownloadBtn").addEventListener("click", () => exportCustomAssociateStyleJpg());
     document.getElementById("customReportClearBtn").addEventListener("click", () => {
       document.getElementById("customReportAssociateSelect").value = "ALL";
-      document.getElementById("customReportTypeSelect").value = "ALL";
       setReportDateMode("today");
     });
     populateCustomReportAssociateSelect();
