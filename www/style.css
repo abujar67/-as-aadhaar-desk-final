@@ -5617,3 +5617,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behav
 body{touch-action:pan-y!important;}
 .app-container{width:100%;max-width:100%;overflow-x:clip;}
 img,svg,canvas,video{max-width:100%;}
+
+/* Desk dashboard weekly/monthly totals in a clean horizontal row */
+.dashboard-total-list{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;}
+.dashboard-total-list .accounting-card{min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:12px 6px!important;border:1px solid #dbe3ef!important;border-radius:10px!important;background:#f7faff!important;}
+.dashboard-total-list .accounting-label{font-size:11px!important;line-height:1.25!important;white-space:normal!important;}
+.dashboard-total-list .accounting-card strong{font-size:16px!important;margin-top:5px!important;}
+@media(max-width:360px){.dashboard-total-list{gap:4px!important}.dashboard-total-list .accounting-card{padding:10px 3px!important}.dashboard-total-list .accounting-label{font-size:10px!important}.dashboard-total-list .accounting-card strong{font-size:14px!important}}
