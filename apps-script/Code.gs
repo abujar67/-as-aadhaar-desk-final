@@ -47,8 +47,9 @@ function doPost(event) {
 function login_(request) {
   const mobileNumber = normalizeMobile_(request.mobileNumber);
   const pin = String(request.pin || "").trim();
+  const staffId = String(request.staffId || "").trim().toLowerCase();
   const requestedRole = String(request.role || "").toUpperCase();
-  if (!mobileNumber || !pin) throw new Error("Enter your mobile number and PIN.");
+  if (!mobileNumber || (requestedRole === "ADMIN" && !pin) || (requestedRole !== "ADMIN" && !staffId)) throw new Error(requestedRole === "ADMIN" ? "Enter admin mobile number and PIN." : "Enter Staff ID and mobile number.");
   if (["OPERATOR", "SUPERVISOR", "ADMIN"].indexOf(requestedRole) === -1) throw new Error("Select a valid login role.");
 
   const cache = CacheService.getScriptCache();
@@ -69,12 +70,12 @@ function login_(request) {
     user = { id: adminMobile, mobileNumber: adminMobile, name: "ADMIN", role: "ADMIN", status: "Active" };
   } else {
     const staff = loadData_().staff.find(function (member) {
-      return normalizeMobile_(member.mobileNumber || member.id) === mobileNumber;
+      return String(member.customId || "").trim().toLowerCase() === staffId && normalizeMobile_(member.mobileNumber || member.id) === mobileNumber;
     });
     const storedRole = String(staff && staff.role || "OPERATOR").toUpperCase();
-    if (!staff || staff.status !== "Active" || String(staff.pin || "") !== pin || storedRole !== requestedRole) {
+    if (!staff || staff.status !== "Active" || storedRole !== requestedRole) {
       cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
-      throw new Error("Mobile number, PIN or selected role is incorrect, or the account is inactive.");
+      throw new Error("Staff ID, mobile number or selected role is incorrect, or the account is inactive.");
     }
     user = { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: storedRole, status: staff.status };
   }
