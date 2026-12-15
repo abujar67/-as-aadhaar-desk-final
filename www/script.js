@@ -731,17 +731,18 @@ function ensureAgentRegistered(agentName) {
 
   async function handleLogin(e) {
     e.preventDefault();
-    const loginIdentity = document.getElementById("loginMobileNumber").value.trim();
-    const mobileNumber = normalizeMobileNumber(loginIdentity);
-    const staffId = loginIdentity.toLowerCase();
-    const pin = document.getElementById("loginPin").value.trim();
     const role = document.querySelector('input[name="loginRole"]:checked')?.value || "OPERATOR";
+    const loginIdentity = document.getElementById("loginMobileNumber").value.trim();
+    const staffId = role === "ADMIN" ? "" : loginIdentity.toLowerCase();
+    const mobileNumber = normalizeMobileNumber(role === "ADMIN" ? loginIdentity : document.getElementById("loginStaffMobile").value);
+    
+    const pin = document.getElementById("loginPin").value.trim();
     const errEl = document.getElementById("loginError");
     const button = document.getElementById("loginBtn");
     errEl.classList.add("hidden");
 
-    if (!loginIdentity || (role === "ADMIN" && !pin)) {
-      errEl.textContent = role === "ADMIN" ? "Please enter admin mobile number and PIN." : "Please enter your Staff ID and mobile number.";
+    if (!loginIdentity || (role !== "ADMIN" && !mobileNumber) || (role === "ADMIN" && !pin)) {
+      errEl.textContent = role === "ADMIN" ? "Please enter admin mobile number and PIN." : "Please enter Staff ID and mobile number.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -3733,6 +3734,8 @@ function renderAdminAgentRatesTab() {
         const labels = { OPERATOR: "Operator", SUPERVISOR: "Supervisor", ADMIN: "Admin" };
         const isAdminLogin = role === "ADMIN";
         document.getElementById("loginPinRow").classList.toggle("hidden", !isAdminLogin);
+        document.getElementById("loginStaffMobileRow").classList.toggle("hidden", isAdminLogin);
+        document.getElementById("loginStaffMobile").required = !isAdminLogin;
         document.getElementById("loginMobileNumber").placeholder = isAdminLogin ? "Enter Admin mobile number" : "Enter Staff ID";
         document.getElementById("loginPin").required = isAdminLogin;
         document.getElementById("loginHeading").textContent = labels[role] + " Login";
