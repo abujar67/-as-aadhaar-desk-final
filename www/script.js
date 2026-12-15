@@ -867,6 +867,8 @@ function ensureAgentRegistered(agentName) {
 
   // ---------- Navigation ----------
   function switchMainTab(tabName) {
+    const brandHeading = document.getElementById("brandHeading");
+    if (brandHeading) brandHeading.textContent = tabName === "dashboard" ? "AS Aadhaar Desk" : "AS INFOTECH";
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === tabName);
     });
