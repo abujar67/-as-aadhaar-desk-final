@@ -2975,17 +2975,23 @@ function renderAdminAgentRatesTab() {
 
   // Keep Admin navigation responsive even if another optional initializer fails.
   document.addEventListener("click", (event) => {
-    const tabButton = event.target.closest(".admin-tab-btn");
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const modal = document.getElementById("adminPanelModal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    const tabButton = target.closest("#adminPanelModal .admin-tab-btn");
     if (tabButton) {
       event.preventDefault();
+      event.stopImmediatePropagation();
       switchAdminTab(tabButton.dataset.admintab);
       return;
     }
-    if (event.target.closest("#adminBackHome")) {
+    if (target.closest("#adminPanelModal #adminBackHome")) {
       event.preventDefault();
+      event.stopImmediatePropagation();
       showAdminHome();
     }
-  });
+  }, true);
 
   // ---------- Automatic Cloud Associate Refresh ----------
   let cloudAgentRefreshInFlight = false;
