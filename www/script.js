@@ -386,8 +386,7 @@ function ensureAgentRegistered(agentName) {
       const s = stats[key];
       s.validCount = Math.max(0, s.totalEntries - s.rejectedCount);
       s.totalAmount = s.validCount * s.rate;
-      s.clearedAmount = Number(s.clearedAmount) || 0;
-      s.dueAmount = Math.max(0, s.totalAmount - s.paidAmount - s.clearedAmount);
+      s.clearedAmount = Number(s.clearedAmount) || 0;\n      s.dueAmount = Math.max(0, s.totalAmount - s.paidAmount - s.clearedAmount);
     });
 
     return stats;
@@ -592,22 +591,6 @@ function ensureAgentRegistered(agentName) {
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
       (member) => normalizeKey(member.mobileNumber || member.id) === normalizeKey(session.mobileNumber || session.id)
     );
-    // A successful cloud login is authoritative. Keep its profile visible even if
-    // the local staff cache is stale or incomplete; the server still validates
-    // every protected request using the cloud session and current staff role.
-    if ((!staff || staff.status !== "Active" || String(staff.role || "OPERATOR").toUpperCase() !== String(session.role || "OPERATOR").toUpperCase()) && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
-      return {
-        id: session.id,
-        name: session.name || "Staff",
-        mobileNumber: session.mobileNumber || session.id,
-        bankName: session.bankName || session.bank || "",
-        branchName: session.branchName || session.branch || "",
-        bank: session.bankName || session.bank || "",
-        branch: session.branchName || session.branch || "",
-        photo: session.photo || "",
-        role: String(session.role || "OPERATOR").toUpperCase()
-      };
-    }
     if (!staff || staff.status !== "Active" || String(staff.role || "OPERATOR").toUpperCase() !== String(session.role || "OPERATOR").toUpperCase()) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       return null;
@@ -679,66 +662,64 @@ function ensureAgentRegistered(agentName) {
   }
 
   async function handleLogin(e) {
-    if (e && typeof e.preventDefault === "function") e.preventDefault();
-    const mobileInput = document.getElementById("loginMobileNumber");
-    const pinInput = document.getElementById("loginPin");
+    e.preventDefault();
+    const mobileNumber = normalizeMobileNumber(document.getElementById("loginMobileNumber").value);
+    const pin = document.getElementById("loginPin").value.trim();
+    const role = document.querySelector('input[name="loginRole"]:checked')?.value || "OPERATOR";
     const errEl = document.getElementById("loginError");
     const button = document.getElementById("loginBtn");
-    const mobileNumber = normalizeMobileNumber(mobileInput ? mobileInput.value : "");
-    const pin = pinInput ? pinInput.value.trim() : "";
-    const role = document.querySelector('input[name="loginRole"]:checked')?.value || "OPERATOR";
-    if (errEl) { errEl.classList.add("hidden"); errEl.textContent = ""; }
+    errEl.classList.add("hidden");
+
     if (!mobileNumber || !pin) {
-      if (errEl) { errEl.textContent = "Please enter both mobile number and PIN."; errEl.classList.remove("hidden"); }
+      errEl.textContent = "Please enter both mobile number and PIN.";
+      errEl.classList.remove("hidden");
       return;
     }
-    if (button) { button.disabled = true; button.textContent = "Logging in…"; }
+
+    button.disabled = true;
+    button.textContent = "Logging in…";
     try {
       const result = await callCloudApi("login", null, { mobileNumber, pin, role });
-      if (!result || !result.sessionToken || !result.profile) throw new Error("Login service returned an incomplete session. Please contact Admin.");
-      const profile = result.profile;
-      if (String(profile.role || result.role || "").toUpperCase() !== role) throw new Error("The account role does not match the selected login type.");
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
-      const current = {
-        id: profile.id || mobileNumber, name: profile.name || (role === "ADMIN" ? "ADMIN" : "Staff"),
-        mobileNumber: normalizeMobileNumber(profile.mobileNumber || mobileNumber),
-        bankName: profile.bankName || profile.bank || "", branchName: profile.branchName || profile.branch || "",
-        bank: profile.bankName || profile.bank || "", branch: profile.branchName || profile.branch || "",
-        photo: profile.photo || "", role
-      };
-      localStorage.setItem(STORAGE_KEYS.CURRENT_STAFF, JSON.stringify(current));
+      const profile = result.profile || {};
+      if (String(profile.role || "").toUpperCase() !== role) throw new Error("The server did not confirm the selected role.");
+      const merged = applyCloudData(result.data || {}, profile);
+      const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
+        normalizeMobileNumber(staff.mobileNumber || staff.id) === mobileNumber
+      );
+      if (!matched) throw new Error("Staff login succeeded but the staff profile was not returned.");
+      writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
+        id: matched.id,
+        name: matched.name,
+        mobileNumber: matched.mobileNumber || matched.id,
+        bankName: matched.bankName || matched.bank || "",
+        branchName: matched.branchName || matched.branch || "",
+        bank: matched.bankName || matched.bank || "",
+        branch: matched.branchName || matched.branch || "",
+        photo: matched.photo || "",
+        role
+      });
       adminUnlocked = role === "ADMIN";
       adminSessionPin = role === "ADMIN" ? "SESSION" : "";
-      ["loginSection", "loginRolePicker", "loginFormPanel"].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); });
-      ["mainApp", "bottomNav"].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.remove("hidden"); });
-      try { switchMainTab("entry"); } catch (error) { console.error("Login navigation render failed:", error); }
-      try { updateAuthUI(); } catch (error) { console.error("Login profile render failed:", error); }
+      document.getElementById("loginForm").reset();
+      queueCloudAutoSync(1800);
+      showToast(`Welcome, ${matched.name}! Shared data is loaded.`);
+      switchMainTab("entry");
+      updateAuthUI();
       if (role === "ADMIN") {
-        try { document.getElementById("adminPanelModal").classList.remove("hidden"); showAdminHome(); }
-        catch (error) { console.error("Admin home render failed:", error); }
+        document.getElementById("adminPanelModal").classList.remove("hidden");
+        showAdminHome();
       }
-      try { if (mobileInput) mobileInput.value = ""; if (pinInput) pinInput.value = ""; } catch (_) {}
-      try { queueCloudAutoSync(1800); } catch (error) { console.warn("Login sync queue:", error); }
-      try { showToast("Welcome, " + current.name + "!"); } catch (_) {}
-      try { applyCloudData(result.data || {}, profile); } catch (error) { console.warn("Post-login data hydration deferred:", error); }
     } catch (error) {
       sessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
-      if (errEl) { errEl.textContent = error.message || String(error); errEl.classList.remove("hidden"); }
-      ["mainApp", "bottomNav"].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); });
-      ["loginSection", "loginRolePicker"].forEach((id) => { const el = document.getElementById(id); if (el) el.classList.remove("hidden"); });
-      const panel = document.getElementById("loginFormPanel"); if (panel) panel.classList.remove("hidden");
+      errEl.textContent = error.message || String(error);
+      errEl.classList.remove("hidden");
     } finally {
-      if (button) { button.disabled = false; button.textContent = "LOGIN TO PORTAL →"; }
+      button.disabled = false;
+      button.textContent = "Login";
     }
   }
-
-  // Direct fallback entry point for the HTML form if startup listeners fail.
-  window.__AS_AADHAAR_LOGIN__ = (event) => {
-    if (window.__AS_AADHAAR_LOGIN_BUSY__) return;
-    window.__AS_AADHAAR_LOGIN_BUSY__ = true;
-    return Promise.resolve(handleLogin(event)).finally(() => { window.__AS_AADHAAR_LOGIN_BUSY__ = false; });
-  };
 
   function handleLogout() {
     sessionStorage.removeItem(CLOUD_SESSION_KEY);
@@ -2221,8 +2202,7 @@ function handleAgentEntrySubmit(e) {
   function downloadCsv(filename, rows) {
     const csv = rows.map((row) => row.map((value) =>
       `"${String(value ?? "").replace(/"/g, '""')}"`
-    ).join(",")).join("\r
-");
+    ).join(",")).join("\r\n");
     const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -3129,56 +3109,6 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
-    // Login and role-picker controls are wired first, before any other app startup.
-    const loginForm = document.getElementById("loginForm");
-    const loginButton = document.getElementById("loginBtn");
-    let loginInProgress = false;
-    if (loginForm) {
-      loginForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (loginInProgress) return;
-        loginInProgress = true;
-        if (loginButton) { loginButton.disabled = true; loginButton.textContent = "Logging in…"; }
-        try { await handleLogin(event); }
-        catch (error) {
-          const errEl = document.getElementById("loginError");
-          if (errEl) { errEl.textContent = error.message || String(error); errEl.classList.remove("hidden"); }
-        } finally {
-          loginInProgress = false;
-          if (loginButton) { loginButton.disabled = false; loginButton.textContent = "LOGIN TO PORTAL →"; }
-        }
-      });
-    }
-    document.querySelectorAll("[data-login-role]").forEach((card) => {
-      card.addEventListener("click", (event) => {
-        event.preventDefault();
-        const role = card.dataset.loginRole;
-        const radio = document.querySelector('input[name="loginRole"][value="' + role + '"]');
-        if (radio) radio.checked = true;
-        const labels = { OPERATOR: "Operator", SUPERVISOR: "Supervisor", ADMIN: "Admin" };
-        const heading = document.getElementById("loginHeading");
-        const badge = document.getElementById("loginRoleBadge");
-        const picker = document.getElementById("loginRolePicker");
-        const panel = document.getElementById("loginFormPanel");
-        const error = document.getElementById("loginError");
-        if (heading) heading.textContent = (labels[role] || role) + " Login";
-        if (badge) badge.textContent = role + " LOGIN";
-        if (picker) picker.classList.add("hidden");
-        if (panel) panel.classList.remove("hidden");
-        if (error) error.classList.add("hidden");
-        const mobile = document.getElementById("loginMobileNumber");
-        if (mobile) mobile.focus();
-      });
-    });
-    const backButton = document.getElementById("loginBackToRoles");
-    if (backButton) backButton.addEventListener("click", (event) => {
-      event.preventDefault();
-      document.getElementById("loginFormPanel")?.classList.add("hidden");
-      document.getElementById("loginRolePicker")?.classList.remove("hidden");
-      document.getElementById("loginForm")?.reset();
-      document.getElementById("loginError")?.classList.add("hidden");
-    });
     // Attach receipt download first so later initialization errors cannot disable it.
     const associateReceiptButton = document.getElementById("downloadAgentJpgBtn");
     if (associateReceiptButton) {
@@ -3257,6 +3187,27 @@ function renderAdminAgentRatesTab() {
     window.visualViewport?.addEventListener("resize", updateKeyboardLayout);
     window.addEventListener("resize", updateKeyboardLayout);
 
+    document.querySelectorAll("[data-login-role]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const role = card.dataset.loginRole;
+        const radio = document.querySelector(`input[name="loginRole"][value="${role}"]`);
+        if (radio) radio.checked = true;
+        const labels = { OPERATOR: "Operator", SUPERVISOR: "Supervisor", ADMIN: "Admin" };
+        document.getElementById("loginHeading").textContent = labels[role] + " Login";
+        document.getElementById("loginRoleBadge").textContent = role + " LOGIN";
+        document.getElementById("loginRolePicker").classList.add("hidden");
+        document.getElementById("loginFormPanel").classList.remove("hidden");
+        document.getElementById("loginError").classList.add("hidden");
+        document.getElementById("loginMobileNumber").focus();
+      });
+    });
+    document.getElementById("loginBackToRoles").addEventListener("click", () => {
+      document.getElementById("loginFormPanel").classList.add("hidden");
+      document.getElementById("loginRolePicker").classList.remove("hidden");
+      document.getElementById("loginForm").reset();
+      document.getElementById("loginError").classList.add("hidden");
+    });
+    document.getElementById("loginForm").addEventListener("submit", handleLogin);
     document.getElementById("brandAction").addEventListener("click", () => {
       const current = getCurrentStaff();
       if (current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
@@ -3338,20 +3289,7 @@ function renderAdminAgentRatesTab() {
     });
     document.getElementById("downloadTotalPdfBtn").addEventListener("click", () => exportTotalEntryJpg("pdf"));
 
-    document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
-    document.getElementById("paymentAgentsSummary").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-clear-agent-due]");
-      if (!button || getCurrentStaff()?.role !== "ADMIN") return;
-      const key = button.dataset.clearAgentDue;
-      const stats = getAgentStatsMap()[key];
-      if (!stats || stats.dueAmount <= 0) return;
-      if (!confirm(`Admin only: clear remaining due ${formatMoney(stats.dueAmount)} for ${stats.name}?`)) return;
-      const clearances = readJSON(STORAGE_KEYS.DUE_CLEARANCES, []);
-      clearances.unshift({ id: uid(), agentKey: key, agentName: stats.name, amount: stats.dueAmount, timestamp: new Date().toISOString(), staffId: getCurrentStaff().id, staffName: getCurrentStaff().name, note: "Admin due clearance" });
-      writeJSON(STORAGE_KEYS.DUE_CLEARANCES, clearances);
-      refreshAllViews();
-      showToast("Remaining due cleared by Admin.");
-    });
+    document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);\n    document.getElementById("paymentAgentsSummary").addEventListener("click", (event) => {\n      const button = event.target.closest("[data-clear-agent-due]");\n      if (!button || getCurrentStaff()?.role !== "ADMIN") return;\n      const key = button.dataset.clearAgentDue;\n      const stats = getAgentStatsMap()[key];\n      if (!stats || stats.dueAmount <= 0) return;\n      if (!confirm(`Admin only: clear remaining due ${formatMoney(stats.dueAmount)} for ${stats.name}?`)) return;\n      const clearances = readJSON(STORAGE_KEYS.DUE_CLEARANCES, []);\n      clearances.unshift({ id: uid(), agentKey: key, agentName: stats.name, amount: stats.dueAmount, timestamp: new Date().toISOString(), staffId: getCurrentStaff().id, staffName: getCurrentStaff().name, note: "Admin due clearance" });\n      writeJSON(STORAGE_KEYS.DUE_CLEARANCES, clearances);\n      refreshAllViews();\n      showToast("Remaining due cleared by Admin.");\n    });
     document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
     document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
     document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
