@@ -1222,6 +1222,32 @@ function handleAgentEntrySubmit(e) {
     });
   }
 
+  function getEntryHistorySnapshot(entry) {
+    const common = { dateKey: entry.dateKey || "" };
+    if (entry.type === "agent") return { ...common, customerName: entry.customerName || "", agentName: entry.agentName || "", workDetails: Array.isArray(entry.workDetails) ? entry.workDetails.slice() : [], status: entry.status || "" };
+    if (entry.type === "bank") return { ...common, customerName: entry.customerName || "", workDetails: Array.isArray(entry.workDetails) ? entry.workDetails.slice() : [], amount: Number(entry.amount) || 0 };
+    if (entry.type === "bgl") return { ...common, bglAmount: Number(entry.bglAmount) || 0, bglDeposit: Number(entry.bglDeposit) || 0 };
+    if (entry.type === "expense") return { ...common, welfare: Number(entry.welfare) || 0, fuel: Number(entry.fuel) || 0, stationery: Number(entry.stationery) || 0, total: Number(entry.total) || 0 };
+    return common;
+  }
+
+  function renderEntryHistoryHTML(entry) {
+    const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
+    if (!history.length) return "";
+    const labels = { dateKey: "Entry Date", customerName: "Customer", agentName: "Associate", workDetails: "Work Details", status: "Status", amount: "Amount", bglAmount: "BGL Amount", bglDeposit: "BGL Deposit", welfare: "Welfare", fuel: "Fuel", stationery: "Stationery", total: "Total" };
+    const records = history.slice().reverse().map((item) => {
+      const before = item.previousData || {};
+      const after = item.newData || {};
+      const changes = Object.keys(after).filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+      const rows = changes.map((key) => {
+        const valueText = (value) => Array.isArray(value) ? value.join(", ") : String(value ?? "—");
+        return '<div class="entry-history-change"><strong>' + escapeHtml(labels[key] || key) + ':</strong> <span>' + escapeHtml(valueText(before[key])) + '</span> <span aria-hidden="true">→</span> <strong>' + escapeHtml(valueText(after[key])) + '</strong></div>';
+      }).join("");
+      return '<div class="entry-history-record"><div class="entry-meta">' + escapeHtml(formatDateTime(item.editedAt)) + ' · ' + escapeHtml(item.editedByName || "Unknown") + ' (' + escapeHtml(item.editedByRole || "Staff") + ')</div>' + (rows || '<div class="entry-meta">No field changes recorded.</div>') + '</div>';
+    }).join("");
+    return '<details class="entry-history"><summary>View Edit History (' + history.length + ')</summary>' + records + '</details>';
+  }
+
   function renderEntryCardHTML(e) {
     const badgeClass =
       e.type === "agent" ? "badge-agent" : e.type === "bank" ? "badge-bank" : e.type === "expense" ? "badge-expense" : "badge-bgl";
@@ -1274,6 +1300,7 @@ function handleAgentEntrySubmit(e) {
         <div class="entry-body">
           ${bodyHtml}
           <div class="entry-meta">By: ${escapeHtml(e.staffName)} (${escapeHtml(e.staffId)}) &bull; ${escapeHtml(e.bankName)} - ${escapeHtml(e.branchName)}</div>
+          ${renderEntryHistoryHTML(e)}
           ${actionHtml}
         </div>
       </div>
@@ -1395,6 +1422,19 @@ function handleAgentEntrySubmit(e) {
       const date = new Date(dateKey.trim() + "T12:00:00");
       if (!Number.isNaN(oldTime.getTime())) date.setHours(oldTime.getHours(), oldTime.getMinutes(), oldTime.getSeconds(), oldTime.getMilliseconds());
       updated.timestamp = date.toISOString();
+    }
+    const previousData = getEntryHistorySnapshot(original);
+    const newData = getEntryHistorySnapshot(updated);
+    if (JSON.stringify(previousData) !== JSON.stringify(newData)) {
+      const historyItem = {
+        editedAt: new Date().toISOString(),
+        editedById: current.id || current.mobileNumber || "",
+        editedByName: current.name || "Unknown",
+        editedByRole: role,
+        previousData,
+        newData
+      };
+      updated.editHistory = [...(Array.isArray(original.editHistory) ? original.editHistory : []), historyItem];
     }
     entries[index] = updated;
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
