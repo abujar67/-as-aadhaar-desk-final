@@ -4646,3 +4646,24 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
     padding-bottom: calc(130px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Compact account dropdown anchored to the staff avatar */
+.staff-profile { position: relative; }
+#operatorLogoutAction { cursor: pointer; }
+.account-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 120;
+  width: 190px;
+  padding: 9px;
+  border: 1px solid #dce7f5;
+  border-radius: 14px;
+  background: rgba(255,255,255,.98);
+  box-shadow: 0 12px 30px rgba(18,53,95,.2);
+}
+.account-menu-user { display:flex; flex-direction:column; gap:3px; padding:8px 9px 10px; border-bottom:1px solid #e9eff7; }
+.account-menu-user strong { color:#17385f; font-size:.82rem; }
+.account-menu-user small { color:#71839a; font-size:.67rem; font-weight:700; letter-spacing:.06em; }
+.account-menu button { width:100%; margin-top:7px; padding:10px 9px; border:0; border-radius:9px; background:#fff1f1; color:#bd3434; text-align:left; font-size:.78rem; font-weight:800; cursor:pointer; }
