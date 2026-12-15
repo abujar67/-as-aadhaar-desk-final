@@ -2388,10 +2388,13 @@ function handleAgentEntrySubmit(e) {
 
     const select = document.getElementById("payAgentSelect");
     const prev = select.value;
-    select.innerHTML = `<option value="">-- Select Associate --</option>` +
-      sorted.map((a) => `<option value="${escapeHtml(a.key)}">${escapeHtml(a.name)}</option>`).join("");
-    if (prev && statsMap[prev]) {
+    const dueAssociates = sorted.filter((a) => Number(a.dueAmount) > 0);
+    select.innerHTML = `<option value="">-- Select Associate with Due --</option>` +
+      dueAssociates.map((a) => `<option value="${escapeHtml(a.key)}">${escapeHtml(a.name)} — Due: ${formatMoney(a.dueAmount)}</option>`).join("");
+    if (prev && dueAssociates.some((a) => a.key === prev)) {
       select.value = prev;
+    } else {
+      select.value = "";
     }
     renderPaymentSnapshot();
 
