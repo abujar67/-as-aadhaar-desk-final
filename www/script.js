@@ -2402,8 +2402,9 @@ function handleAgentEntrySubmit(e) {
     if (sorted.length === 0) {
       summaryEl.innerHTML = `<div class="empty-state">No agents registered yet.</div>`;
     } else {
-      summaryEl.innerHTML = sorted
-        .map((a) => `
+      const associatesWithDue = sorted.filter((a) => Number(a.dueAmount) > 0);
+      summaryEl.innerHTML = associatesWithDue.length
+        ? associatesWithDue.map((a) => `
           <div class="entry-item">
             <div class="entry-top">
               <strong>${escapeHtml(a.name)}</strong>
@@ -2413,8 +2414,8 @@ function handleAgentEntrySubmit(e) {
               Valid: ${a.validCount} &times; ${formatMoney(a.rate)} = ${formatMoney(a.totalAmount)} &nbsp;|&nbsp; Paid: ${formatMoney(a.paidAmount)}
             </div>
           </div>
-        `)
-        .join("");
+        `).join("")
+        : `<div class="empty-state">No associates have outstanding due.</div>`;
     }
 
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
