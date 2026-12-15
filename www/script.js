@@ -1704,10 +1704,10 @@ function handleAgentEntrySubmit(e) {
       }
     };
 
-    const leftCount = Math.min(15, allEntries.length);
-    const rightCount = Math.max(0, allEntries.length - 15);
+    const leftCount = Math.ceil(allEntries.length / 2);
+    const rightCount = Math.floor(allEntries.length / 2);
     drawTable(margin, 0, leftCount);
-    drawTable(margin + tableWidth + gap, 15, rightCount);
+    drawTable(margin + tableWidth + gap, leftCount, rightCount);
 
     const footerY = tableTop + 48 + rowsPerSide * rowHeight + 28;
     ctx.strokeStyle = "#cbd5e1";
