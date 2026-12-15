@@ -1940,12 +1940,12 @@ function handleAgentEntrySubmit(e) {
     const staffMobile = staff.mobileNumber || staffId || "—";
     const dateText = new Date(today + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"});
     const width=720,margin=24,gap=14,colWidth=(width-margin*2-gap)/2,pad=8,headH=40,rowGap=6;
-    const specs=[{title:"NAME",width:125},{title:"DETAILS",width:colWidth-28-125}];
+    const specs=[{title:"NAME",width:145},{title:"DETAILS",width:colWidth-28-145}];
     const measure=document.createElement("canvas").getContext("2d");
     if(!measure){showToast("Could not prepare the Associate JPG.","error");return;}
     const wrap=(value,max)=>{const words=String(value||"—").split(/\s+/),lines=[];let line="";words.forEach(word=>{const test=line?line+" "+word:word;if(line&&measure.measureText(test).width>max){lines.push(line);line=word;}else line=test;});if(line)lines.push(line);return lines.length?lines:["—"];};
     measure.font="14px Arial, sans-serif";
-    const heights=all.map(e=>Math.max(56,Math.max(wrap(e.customerName||"—",specs[1].width-18).length,wrap((e.workDetails||[]).join(", ")||"—",specs[1].width-18).length)*23+22));
+    const heights=all.map(e=>Math.max(56,Math.max(wrap((e.customerName||"—"),specs[0].width-32).length,wrap((e.workDetails||[]).join(", ")||"—",specs[1].width-18).length)*23+22));
     const left=all.filter((_,i)=>i%2===0),right=all.filter((_,i)=>i%2===1),lh=heights.filter((_,i)=>i%2===0),rh=heights.filter((_,i)=>i%2===1);
     const tableH=Math.max(lh.reduce((a,b)=>a+b+rowGap,0),rh.reduce((a,b)=>a+b+rowGap,0)),tableTop=286,footerH=230;
     const height=Math.max(1280,tableTop+headH+tableH+footerH+30),canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
@@ -1966,10 +1966,12 @@ function handleAgentEntrySubmit(e) {
       items.forEach((entry,i)=>{const h=rows[i],bad=String(entry.status||"Executed").toLowerCase()==="rejected";
         ctx.fillStyle=bad?"#fee2e2":"#dcfce7";ctx.fillRect(x,y,colWidth,h);ctx.strokeStyle=bad?"#fca5a5":"#86efac";ctx.strokeRect(x,y,colWidth,h);
         ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="bold 15px Arial, sans-serif";cx=x+pad;
-        measure.font="14px Arial, sans-serif";const a=wrap(entry.customerName||"—",specs[0].width-12),b=wrap((entry.workDetails||[]).join(", ")||"—",specs[1].width-12);
-        ctx.font="14px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));cx+=specs[0].width;b.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));y+=h+rowGap;});
+        ctx.fillStyle="#475569";ctx.font="bold 13px Arial, sans-serif";ctx.fillText(String(first+i+1),cx+2,y+23);cx+=22;
+        measure.font="14px Arial, sans-serif";const a=wrap(entry.customerName||"—",specs[0].width-32),b=wrap((entry.workDetails||[]).join(", ")||"—",specs[1].width-12);
+        ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="14px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));cx+=specs[0].width;b.forEach((v,n)=>ctx.fillText(v,cx+4,y+23+n*19));
+        ctx.fillStyle=bad?"#991b1b":"#166534";ctx.font="bold 12px Arial, sans-serif";ctx.textAlign="right";ctx.fillText(bad?"REJ":"EXE",x+colWidth-8,y+h-8);ctx.textAlign="left";y+=h+rowGap;});
     };
-    drawCol(left,lh,margin,1);drawCol(right,rh,margin+colWidth+gap,2);
+    drawCol(left,lh,margin,0);drawCol(right,rh,margin+colWidth+gap,1);
     const foot=height-footerH+8;ctx.fillStyle="#eff6ff";ctx.fillRect(margin,foot,width-margin*2,footerH-28);
     ctx.textAlign="center";ctx.fillStyle="#123b70";ctx.font="bold 22px Arial, sans-serif";ctx.fillText("THANK YOU FOR WORKING WITH US!",width/2,foot+42);
     ctx.fillStyle="#334155";ctx.font="17px Arial, sans-serif";ctx.fillText("We truly appreciate your support and cooperation.",width/2,foot+76);
