@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261215-admincloud1" />
+  <link rel="stylesheet" href="style.css?v=20261215-entry4" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -123,15 +123,36 @@
 
       <!-- 1. ENTRY TAB -->
       <section id="tabEntry" class="tab-panel">
-        <!-- Entry Mode Switcher -->
-        <div class="mode-switcher" role="tablist">
-          <button type="button" class="mode-btn active" data-mode="agent">Agent Entry</button>
-          <button type="button" class="mode-btn" data-mode="bank">Bank Entry</button>
-          <button type="button" class="mode-btn" data-mode="bgl">BGL Entry</button>
+        <!-- Entry type selection -->
+        <div id="entryTypePicker" class="entry-type-picker">
+          <div class="entry-picker-heading">
+            <span class="entry-picker-eyebrow">QUICK ENTRY</span>
+            <h3>Select Entry Type</h3>
+            <p>Choose a section to continue</p>
+          </div>
+          <div class="entry-type-grid">
+            <button type="button" class="entry-type-card" data-entry-type="agent">
+              <span class="entry-type-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m3-3h-6"/></svg></span>
+              <span class="entry-type-name">Agent Entry</span><span class="entry-type-note">Record agent work</span><span class="entry-type-arrow">›</span>
+            </button>
+            <button type="button" class="entry-type-card" data-entry-type="bank">
+              <span class="entry-type-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18M2 10h20"/></svg></span>
+              <span class="entry-type-name">Bank Entry</span><span class="entry-type-note">Record bank work</span><span class="entry-type-arrow">›</span>
+            </button>
+            <button type="button" class="entry-type-card" data-entry-type="bgl">
+              <span class="entry-type-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5M8 16h3"/></svg></span>
+              <span class="entry-type-name">BGL Entry</span><span class="entry-type-note">Record BGL amount & deposit</span><span class="entry-type-arrow">›</span>
+            </button>
+            <button type="button" class="entry-type-card" data-entry-type="expense">
+              <span class="entry-type-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+              <span class="entry-type-name">Expenses</span><span class="entry-type-note">Record daily expenses</span><span class="entry-type-arrow">›</span>
+            </button>
+          </div>
         </div>
 
         <!-- Mode 1: Agent Entry -->
         <form id="formAgentEntry" class="card entry-form">
+          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
           <h3 class="form-title">Agent Work Entry</h3>
           <div class="form-group">
             <label for="agentCustomerName">Customer Name *</label>
@@ -171,6 +192,7 @@
 
         <!-- Mode 2: Bank Entry -->
         <form id="formBankEntry" class="card entry-form hidden">
+          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
           <h3 class="form-title">Bank Work Entry</h3>
           <div class="form-group">
             <label for="bankCustomerName">Customer Name *</label>
@@ -196,6 +218,7 @@
 
         <!-- Mode 3: BGL Entry -->
         <form id="formBglEntry" class="card entry-form hidden">
+          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
           <h3 class="form-title">BGL Entry</h3>
           <div class="form-group">
             <label for="bglAmount">BGL Amount (&#8377;) *</label>
@@ -210,11 +233,30 @@
             <input type="file" id="bglSlipFile" accept="image/*,.pdf" />
             <div id="bglSlipPreview" class="file-preview hidden"></div>
           </div>
-          <div class="form-group">
-            <label for="bglExpenses">Expenses (&#8377;) *</label>
-            <input type="number" id="bglExpenses" min="0" step="0.01" placeholder="Enter expenses (0 if none)" required />
-          </div>
           <button type="submit" id="submitBglEntryBtn" class="btn btn-primary btn-block">Submit BGL Entry</button>
+        </form>
+
+        <form id="formExpenseEntry" class="card entry-form hidden">
+          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
+          <h3 class="form-title">Daily Expenses</h3>
+          <p class="expense-form-hint">Enter the amount for each category. Leave unused categories at zero.</p>
+          <div class="expense-amount-row">
+            <label for="expenseWelfare">Welfare</label>
+            <span class="expense-category-icon">♡</span>
+            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseWelfare" min="0" max="9999" step="1" value="0" inputmode="numeric" required /></div>
+          </div>
+          <div class="expense-amount-row">
+            <label for="expenseFuel">Fuel</label>
+            <span class="expense-category-icon">⛽</span>
+            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseFuel" min="0" max="9999" step="1" value="0" inputmode="numeric" required /></div>
+          </div>
+          <div class="expense-amount-row">
+            <label for="expenseStationery">Stationery</label>
+            <span class="expense-category-icon">▤</span>
+            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseStationery" min="0" max="9999" step="1" value="0" inputmode="numeric" required /></div>
+          </div>
+          <div class="expense-total-row"><span>Total Expenses</span><strong id="expenseTotalAmount">₹0</strong></div>
+          <button type="submit" id="submitExpenseEntryBtn" class="btn btn-primary btn-block">Save Expenses</button>
         </form>
       </section>
 
@@ -244,6 +286,7 @@
                 <option value="agent">Agent Entry</option>
                 <option value="bank">Bank Entry</option>
                 <option value="bgl">BGL Entry</option>
+                <option value="expense">Expenses</option>
               </select>
               <input type="date" id="filterEntryDate" />
             </div>
@@ -674,7 +717,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261215-premium2"></script>
+  <script src="script.js?v=20261215-entry4"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
