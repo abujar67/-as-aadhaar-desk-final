@@ -575,19 +575,26 @@ function ensureAgentRegistered(agentName) {
     const stationery = expenseEntries.reduce((sum,e) => sum + (Number(e.stationery)||0),0);
     const expenseTotal = expenseEntries.reduce((sum,e) => sum + (Number(e.total)||0),0);
     document.getElementById("dailyAccountingCards").innerHTML = [
-      '<section class="daily-info-box daily-entry-box"><h4>ENTRY</h4><div class="daily-metric-grid"><div><span>👥<br>Agent</span><strong>'+executedAgentEntries.length+'</strong></div><div><span>🏦<br>Bank</span><strong>'+bankEntries.length+'</strong></div><div><span>∑<br>Total</span><strong>'+(agentEntries.length+bankEntries.length)+'</strong></div></div></section>',
-      '<section class="daily-info-box daily-amount-box"><h4>AMOUNT</h4><div class="daily-metric-grid"><div><span>👤<br>Agent Amount</span><strong>'+formatMoney(agentAmount)+'</strong></div><div><span>✔<br>Agent Paid</span><strong class="amount-green">'+formatMoney(agentPaid)+'</strong></div><div><span>!<br>Agent Due</span><strong class="amount-red">'+formatMoney(agentDue)+'</strong></div><div><span>🏦<br>Bank Amount</span><strong>'+formatMoney(bankAmount)+'</strong></div></div></section>',
-      '<section class="daily-info-box daily-bgl-box"><h4>BGL</h4><div class="daily-metric-grid"><div><span>▰<br>BGL Amount</span><strong>'+formatMoney(bglAmount)+'</strong></div><div><span>✔<br>BGL Deposit</span><strong class="amount-green">'+formatMoney(bglDeposit)+'</strong></div><div><span>!<br>BGL Due</span><strong class="amount-red">'+formatMoney(bglDue)+'</strong></div></div></section>'
+      '<section class="daily-info-box daily-entry-box"><h4>ENTRY</h4><div class="daily-metric-grid"><div><span>👥<br>Assoc.</span><strong>'+executedAgentEntries.length+'</strong></div><div><span>🏦<br>Bank</span><strong>'+bankEntries.length+'</strong></div><div><span>❌<br>Reject</span><strong>'+rejectedAgentEntries.length+'</strong></div><div><span>∑<br>Total</span><strong>'+(agentEntries.length+bankEntries.length)+'</strong></div></div></section>',
+      '<section class="daily-info-box daily-amount-box"><h4>AMOUNT</h4><div class="daily-metric-grid"><div><span>👤<br>Assoc. Amt</span><strong>'+formatMoney(agentAmount)+'</strong></div><div><span>✔<br>Assoc. Paid</span><strong class="amount-green">'+formatMoney(agentPaid)+'</strong></div><div><span>!<br>Assoc. Due</span><strong class="amount-red">'+formatMoney(agentDue)+'</strong></div><div><span>🏦<br>Bank Amt</span><strong>'+formatMoney(bankAmount)+'</strong></div></div></section>',
+      '<section class="daily-info-box daily-bgl-box"><h4>BGL / EXP.</h4><div class="daily-metric-grid"><div><span>▰<br>BGL Amt</span><strong>'+formatMoney(bglAmount)+'</strong></div><div><span>✔<br>BGL Dep</span><strong class="amount-green">'+formatMoney(bglDeposit)+'</strong></div><div><span>!<br>BGL Due</span><strong class="amount-red">'+formatMoney(bglDue)+'</strong></div><div><span>🧾<br>Total Exp.</span><strong>'+formatMoney(expenseTotal)+'</strong></div></div></section>'
     ].join("");
 
     const monday = new Date();
     monday.setHours(0,0,0,0);
     monday.setDate(monday.getDate() - ((monday.getDay()+6)%7));
     const weekStart = dateKeyForDate(monday);
-    const sunday = new Date(monday);
-    sunday.setDate(sunday.getDate()+6);
-    const weekEnd = dateKeyForDate(sunday);
-    const week = accountingRecords(weekStart, weekEnd);
+    const saturday = new Date(monday);
+    saturday.setDate(saturday.getDate()+5);
+    const weekEnd = dateKeyForDate(saturday);
+    const isSecondOrFourthSaturday = (date) => date.getDay() === 6 && [2,4].includes(Math.ceil(date.getDate()/7));
+    const isWorkingWeekDate = (date) => date.getDay() !== 0 && !isSecondOrFourthSaturday(date);
+    const filterWorkingRecords = (records) => ({
+      ...records,
+      entries: records.entries.filter(item => { const d=new Date(String(item.dateKey||"")+"T12:00:00"); return !Number.isNaN(d.getTime()) && isWorkingWeekDate(d); }),
+      payments: records.payments.filter(item => { const d=new Date(String(item.dateKey||"")+"T12:00:00"); return !Number.isNaN(d.getTime()) && isWorkingWeekDate(d); })
+    });
+    const week = filterWorkingRecords(accountingRecords(weekStart, weekEnd));
     const weeklyAgentAmount = week.entries.filter(e => e.type === "agent" && e.status !== "Rejected").reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
     const weeklyCollected = week.paid;
     const agentRows = new Map();
@@ -614,7 +621,7 @@ function ensureAgentRegistered(agentName) {
     const weeklyBankAmount = week.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
     document.getElementById("weeklyAccountingSummary").innerHTML = [
       renderAccountingCard("Entries",week.entries.filter(e=>e.type==="agent"||e.type==="bank").length),
-      renderAccountingCard("Agent Amount",formatMoney(weeklyAgentAmount)),
+      renderAccountingCard("Assoc. Amt",formatMoney(weeklyAgentAmount)),
       renderAccountingCard("Bank Amount",formatMoney(weeklyBankAmount))
     ].join("");
     document.getElementById("weeklyDueCount").textContent = String(dues.length);
@@ -622,10 +629,10 @@ function ensureAgentRegistered(agentName) {
       ? '<div class="weekly-due-head"><span>Associate</span><span>Amount</span><span>Paid</span><span>Due</span></div>' + dues.map(row => '<div class="weekly-due-row"><strong>'+escapeHtml(row.name)+'</strong><span>'+formatMoney(row.amount)+'</span><span class="weekly-paid-value">'+formatMoney(row.paid)+'</span><span class="weekly-due-value">'+formatMoney(row.due)+'</span></div>').join("")
       : '<div class="weekly-due-empty">No associate due this week.</div>';
 
-    const days = Array.from({length:7},(_,i) => {
+    const days = Array.from({length:6},(_,i) => {
       const date = new Date(monday); date.setDate(monday.getDate()+i);
       const key = dateKeyForDate(date);
-      const dayRecords = accountingRecords(key,key);
+      const dayRecords = isWorkingWeekDate(date) ? accountingRecords(key,key) : {entries:[],payments:[],paid:0};
       const agentAmount = dayRecords.entries.filter(e => e.type === "agent" && e.status !== "Rejected").reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
       return {key:key,label:date.toLocaleString("en-IN",{weekday:"short"}),amount:agentAmount,paid:dayRecords.paid};
     });
@@ -675,7 +682,7 @@ function ensureAgentRegistered(agentName) {
     const monthWeeks = [0,1,2,3].map(w=>{
       const start=w*7+1, end=Math.min(monthDays,start+6);
       const from=dateKeyForDate(new Date(year,month,start)), to=dateKeyForDate(new Date(year,month,end));
-      const rec=accountingRecords(from,to);
+      const rec=filterWorkingRecords(accountingRecords(from,to));
       return {label:"Week "+(w+1),agent:rec.entries.filter(e=>e.type==="agent"&&e.status!=="Rejected").length,bank:rec.entries.filter(e=>e.type==="bank").length};
     });
     const monthTrendMax=Math.max(1,...monthWeeks.map(x=>x.agent),...monthWeeks.map(x=>x.bank));
@@ -687,7 +694,7 @@ function ensureAgentRegistered(agentName) {
     const monthlyBankAmount=monthRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
     document.getElementById("monthlyAccountingCards").innerHTML = [
       renderAccountingCard("Entries",monthRecords.entries.filter(e=>e.type==="agent"||e.type==="bank").length),
-      renderAccountingCard("Agent Amount",formatMoney(monthlyAgentAmount)),
+      renderAccountingCard("Assoc. Amt",formatMoney(monthlyAgentAmount)),
       renderAccountingCard("Bank Amount",formatMoney(monthlyBankAmount))
     ].join("");
     const previousDate = new Date(year,month-1,1);
