@@ -502,11 +502,10 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("weeklyPerformanceChart").innerHTML = '<div class="weekly-chart-bars">'+bars+'</div><svg class="weekly-due-line" viewBox="0 0 636 165" preserveAspectRatio="none"><polyline points="'+poly+'" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'</svg>';
 
     document.getElementById("monthlyAccountingCards").innerHTML = [
-      renderAccountingCard(monthName+" Entries",monthRecords.entries.length,String(year)),
-      renderAccountingCard(monthName+" Total Amount",formatMoney(monthRecords.amount)),
-      renderAccountingCard(monthName+" Collected",formatMoney(monthRecords.paid)),
-      renderAccountingCard(monthName+" Net Balance",formatMoney(monthRecords.amount-monthRecords.paid)),
-      renderAccountingCard("Current Agent Due",formatMoney(getCurrentDueTotal(allStats)))
+      renderAccountingCard("Entries",monthRecords.entries.length,monthName+" "+year),
+      renderAccountingCard("Amount",formatMoney(monthRecords.amount)),
+      renderAccountingCard("Collected",formatMoney(monthRecords.paid)),
+      renderAccountingCard("Due",formatMoney(Math.max(0,monthRecords.amount-monthRecords.paid)))
     ].join("");
     const previousDate = new Date(year,month-1,1);
     const previousRange = monthRange(previousDate.getFullYear(),previousDate.getMonth());
