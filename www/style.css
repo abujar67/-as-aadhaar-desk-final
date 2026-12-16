@@ -6854,3 +6854,37 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-primary-nav{gap:5px!important;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px))!important}
  #adminPanelModal .admin-primary-item{min-height:55px!important}
 }
+
+/* Admin home: six equal-sized section tiles; no secondary bottom bar */
+#adminPanelModal .admin-primary-nav{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  padding:14px;
+  background:#fff;
+  border-bottom:1px solid #dbe4ef;
+}
+#adminPanelModal .admin-primary-item{
+  min-height:82px;
+  width:100%;
+  border:1px solid #d9e2ef;
+  border-radius:14px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:10px 6px;
+  background:#f7f9fc;
+  color:#183b68;
+  font-size:14px;
+}
+#adminPanelModal .admin-primary-item>span{font-size:23px;color:#b3243b}
+#adminPanelModal .admin-primary-item.active{
+  border-color:#174c88;
+  background:linear-gradient(135deg,#123765,#1d5791);
+  color:#fff;
+  box-shadow:0 5px 15px #173d702b;
+}
+#adminPanelModal .admin-primary-item.active>span{color:#fff}
+#adminPanelModal .admin-bottom-nav{display:none!important}
