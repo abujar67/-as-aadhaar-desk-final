@@ -962,8 +962,7 @@ function ensureAgentRegistered(agentName) {
       switchMainTab("entry");
       updateAuthUI();
       if (role === "ADMIN") {
-        document.getElementById("adminPanelModal").classList.remove("hidden");
-        showAdminHome();
+        document.getElementById("adminStartChoiceModal").classList.remove("hidden");
       }
     } catch (error) {
       sessionStorage.removeItem(CLOUD_SESSION_KEY);
@@ -4895,6 +4894,16 @@ function renderAdminAgentRatesTab() {
       document.getElementById("loginError").classList.add("hidden");
     });
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
+    document.getElementById("adminStartDashboardBtn").addEventListener("click", () => {
+      document.getElementById("adminStartChoiceModal").classList.add("hidden");
+      document.getElementById("adminPanelModal").classList.add("hidden");
+      switchMainTab("dashboard");
+    });
+    document.getElementById("adminStartPanelBtn").addEventListener("click", () => {
+      document.getElementById("adminStartChoiceModal").classList.add("hidden");
+      document.getElementById("adminPanelModal").classList.remove("hidden");
+      showAdminHome();
+    });
     document.getElementById("brandAction").addEventListener("click", () => {
       const current = getCurrentStaff();
       if (current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
