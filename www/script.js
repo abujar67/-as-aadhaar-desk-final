@@ -2965,7 +2965,7 @@ function handleAgentEntrySubmit(e) {
     ].join("");
     document.getElementById("associateLedgerBranchSummary").innerHTML = branchMap.size
       ? `<h4>Bank &amp; Branch Summary</h4>${[...branchMap.entries()].map(([branch,row]) =>
-          `<div class="associate-ledger-branch-row"><strong>${escapeHtml(branch)}</strong><span>${row.count} work · ${row.rejected} rejected · ${formatMoney(row.amount)}</span></div>`).join("")}`
+          `<div class="associate-ledger-branch-row"><strong>${escapeHtml(branch)}</strong><span><em>${row.count} Work</em><em>${row.rejected} Rejected</em><em>${formatMoney(row.amount)}</em></span></div>`).join("")}`
       : '<div class="empty-state">No branch work recorded in this period.</div>';
 
     let balance = 0;
@@ -3021,9 +3021,12 @@ function handleAgentEntrySubmit(e) {
         .accounting-card{flex:1 1 0;min-width:0;border:1px solid #d5e1ee;border-radius:4px;padding:7px 3px;margin:0;text-align:center;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;min-height:43px}
         .accounting-label{font-size:7px;line-height:1.15}.accounting-card strong{font-size:10px;line-height:1.25;margin-top:3px;white-space:nowrap}
         .entry-item{border:1px solid #d5e1ee;border-radius:5px;padding:6px;margin:4px 0;break-inside:avoid}
-        .associate-ledger-branch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:0;border:1px solid #d5e1ee;border-radius:5px;padding:4px 8px;margin:3px 0;break-inside:avoid}
-        .associate-ledger-branch-row strong{flex:1 1 auto;min-width:0;font-size:9px;line-height:1.2;overflow-wrap:anywhere}
-        .associate-ledger-branch-row span{flex:0 0 auto;text-align:right;font-size:8px;line-height:1.2;white-space:nowrap}
+        .associate-ledger-branch-row{display:flex;flex-direction:column;align-items:stretch;gap:7px;width:100%;min-height:0;border:1px solid #d5e1ee;border-radius:6px;padding:9px 12px;margin:6px 0;break-inside:avoid}
+        .associate-ledger-branch-row strong{display:block;min-width:0;font-size:10px;line-height:1.35;overflow-wrap:anywhere;padding-bottom:5px;border-bottom:1px solid #e5edf5}
+        .associate-ledger-branch-row span{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;font-size:9px;line-height:1.35;white-space:nowrap}
+        .associate-ledger-branch-row span em{flex:1 1 0;text-align:center;font-style:normal}
+        .associate-ledger-branch-row span em:first-child{text-align:left}
+        .associate-ledger-branch-row span em:last-child{text-align:right;font-weight:bold}
         .entry-top{display:flex;justify-content:space-between;font-weight:bold}.entry-meta{margin-top:4px;line-height:1.3}.ledger-running{text-align:right;font-weight:bold;margin-top:5px}
         .associate-ledger-table-wrap{width:100%;overflow:visible}.associate-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}
         .associate-ledger-table th,.associate-ledger-table td{border:1px solid #9eafc2;padding:5px 4px;text-align:left;overflow-wrap:anywhere;vertical-align:top}
