@@ -3300,46 +3300,51 @@ function handleAgentEntrySubmit(e) {
   }
   function getDailyAssociateBalances(dateKey) {
     const statsMap = getAgentStatsMap();
-    const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
-      entry.type === "agent" && entry.status !== "Rejected" &&
-      (entry.dateKey || "") <= dateKey
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
+      entry.type === "agent" && entry.status !== "Rejected" && (entry.dateKey || "") <= dateKey
     );
-    const allPayments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(payment => {
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(payment => {
       const key = payment.dateKey || (payment.timestamp ? dateKeyForDate(new Date(payment.timestamp)) : "");
       return key && key <= dateKey;
     });
     const groups = new Map();
-    allEntries.forEach(entry => {
+    const events = [];
+    entries.forEach(entry => {
       const key = normalizeKey(entry.agentName);
       if (!key) return;
       if (!groups.has(key)) groups.set(key, { key, name: entry.agentName || key, entries: [], due: 0, paidToday: 0, allocations: [] });
-      const amount = getEntryAmount(entry, statsMap);
-      if (amount > 0) groups.get(key).entries.push({ dateKey: entry.dateKey || "", customerName: entry.customerName || "Customer", amount, remaining: amount });
+      events.push({ kind: "work", key, dateKey: entry.dateKey || "", timestamp: entry.timestamp || "", entry, amount: getEntryAmount(entry, statsMap) });
     });
-    allPayments.forEach(payment => {
+    payments.forEach(payment => {
       const key = payment.agentKey || normalizeKey(payment.agentName);
+      if (!key) return;
       if (!groups.has(key)) groups.set(key, { key, name: payment.agentName || key, entries: [], due: 0, paidToday: 0, allocations: [] });
-      const group = groups.get(key);
       const paymentDate = payment.dateKey || (payment.timestamp ? dateKeyForDate(new Date(payment.timestamp)) : "");
-      const isWaiver = payment.type === "waiver";
-      let remainingPayment = isWaiver ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0);
-      if (!isWaiver && paymentDate === dateKey) group.paidToday += remainingPayment;
-      group.entries.sort((a,b) => a.dateKey.localeCompare(b.dateKey));
-      for (const entry of group.entries) {
+      events.push({ kind: payment.type === "waiver" ? "waiver" : "payment", key, dateKey: paymentDate, timestamp: payment.timestamp || "", payment, amount: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0) });
+    });
+    events.sort((a,b) => a.dateKey.localeCompare(b.dateKey) || String(a.timestamp).localeCompare(String(b.timestamp)) || (a.kind === "work" ? -1 : 1));
+    events.forEach(event => {
+      const group = groups.get(event.key);
+      if (event.kind === "work") {
+        if (event.amount > 0) group.entries.push({ dateKey: event.dateKey, customerName: event.entry.customerName || "Customer", amount: event.amount, remaining: event.amount });
+        return;
+      }
+      if (event.kind === "payment" && event.dateKey === dateKey) group.paidToday += event.amount;
+      let remainingPayment = event.amount;
+      for (const work of group.entries) {
         if (remainingPayment <= 0) break;
-        const applied = Math.min(entry.remaining, remainingPayment);
-        if (applied > 0 && paymentDate === dateKey && !isWaiver) {
-          group.allocations.push({ dateKey: entry.dateKey, customerName: entry.customerName, amount: applied });
+        const applied = Math.min(work.remaining, remainingPayment);
+        if (applied > 0 && event.kind === "payment" && event.dateKey === dateKey) {
+          group.allocations.push({ dateKey: work.dateKey, customerName: work.customerName, amount: applied });
         }
-        entry.remaining -= applied;
+        work.remaining -= applied;
         remainingPayment -= applied;
       }
     });
     return Array.from(groups.values()).map(group => {
       group.due = group.entries.reduce((sum, entry) => sum + entry.remaining, 0);
       return group;
-    }).filter(group => group.entries.length || group.paidToday > 0)
-      .sort((a,b) => a.name.localeCompare(b.name));
+    }).filter(group => group.entries.length || group.paidToday > 0).sort((a,b) => a.name.localeCompare(b.name));
   }
   function getDailyClosingSnapshot(dateKey) {
     const records = accountingRecords(dateKey, dateKey);
