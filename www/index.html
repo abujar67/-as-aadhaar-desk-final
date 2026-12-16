@@ -672,7 +672,7 @@
       <div id="adminTabSalary" class="admin-tab-content hidden">
         <div class="admin-form-box">
           <h4>Staff Salary</h4>
-          <p class="hint">Daily Salary is set when adding staff. Select a staff member and enter only the worked days; salary will be calculated automatically.</p>
+          <p class="hint">Daily rate is saved when adding staff. Select a staff member, enter working days and the amount actually paid. Due or advance is calculated automatically.</p>
           <form id="salaryPaymentForm">
             <div class="form-group">
               <label for="salaryStaffSelect">Staff Member *</label>
@@ -680,9 +680,14 @@
             </div>
             <div class="form-row-2">
               <div class="form-group">
-                <label for="salaryWorkedDays">Worked Days *</label>
-                <input type="number" id="salaryWorkedDays" min="1" step="1" placeholder="Enter days worked" required />
-                <small class="hint" id="salaryCalculatedAmount">Salary amount: ₹0</small>
+                <label for="salaryWorkedDays">Working Days *</label>
+                <input type="number" id="salaryWorkedDays" min="1" step="1" placeholder="Enter working days" required />
+                <small class="hint" id="salaryCalculatedAmount">Earned salary: ₹0</small>
+              </div>
+              <div class="form-group">
+                <label for="salaryPaidAmount">Amount Paid (₹) *</label>
+                <input type="number" id="salaryPaidAmount" min="0" step="0.01" placeholder="Enter amount paid" required />
+                <small class="hint" id="salaryBalancePreview">Due / Advance: ₹0</small>
               </div>
               <div class="form-group">
                 <label for="salaryPaymentDate">Payment Date *</label>
