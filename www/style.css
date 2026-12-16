@@ -6078,3 +6078,5 @@ img,svg,canvas,video{max-width:100%;}
   .payment-field-icon { left:9px; font-size:1rem; }
   .payment-box-title, .waive-box-title { font-size:1rem; }
 }
+
+.associate-ledger-brand{display:flex;align-items:center;gap:13px;padding:4px 0 16px;margin-bottom:14px;border-bottom:1px solid #dce6f2}.associate-ledger-brand img{width:54px;height:54px;object-fit:contain;border-radius:12px;background:#fff}.associate-ledger-brand strong{display:block;font-size:1.1rem;color:#174675}.associate-ledger-brand span{display:block;margin-top:3px;font-size:.7rem;letter-spacing:.09em;color:#6b7f98}.associate-ledger-branches{margin:14px 0}.associate-ledger-branches h4,.associate-ledger-section-title{color:#174675;margin:14px 0 8px}.associate-ledger-branch-row{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;margin:7px 0;border:1px solid #dce6f2;border-radius:12px;background:#f8fbff}.associate-ledger-branch-row span{font-size:.82rem;color:#536b86;text-align:right}@media(max-width:480px){.associate-ledger-branch-row{flex-direction:column}.associate-ledger-branch-row span{text-align:left}}
