@@ -2804,7 +2804,11 @@ function handleAgentEntrySubmit(e) {
       );
       const statsMap = getAgentStatsMap();
       const agents = Object.values(statsMap)
-        .filter((agent) => agent && registeredNames.has(normalizeKey(agent.name)) && !deletedKeys.has(normalizeKey(agent.name)))
+        // Test/legacy placeholder Associates must never appear in the real Ledger picker.
+        // Current Associates are explicitly saved with testOnly:false by Admin.
+        .filter((agent) => agent && agent.testOnly === false &&
+          registeredNames.has(normalizeKey(agent.name)) &&
+          !deletedKeys.has(normalizeKey(agent.name)))
         .sort((a, b) => a.name.localeCompare(b.name));
       const previous = select.value;
       select.innerHTML = '<option value="">Select Associate</option>' + agents.map((agent) =>
