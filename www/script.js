@@ -704,6 +704,23 @@ function ensureAgentRegistered(agentName) {
       '<section class="daily-info-box daily-bgl-box"><h4>BGL / EXP.</h4><div class="daily-metric-grid"><div><span>▰<br>BGL Amt</span><strong>'+formatMoney(bglAmount)+'</strong></div><div><span>✔<br>BGL Dep</span><strong class="amount-green">'+formatMoney(bglDeposit)+'</strong></div><div><span>!<br>BGL Due</span><strong class="amount-red">'+formatMoney(bglDue)+'</strong></div><div><span>🧾<br>Total Exp.</span><strong>'+formatMoney(expenseTotal)+'</strong></div></div></section>'
     ].join("");
 
+    const quickStats = [
+      {label:"TOTAL ENTRY",value:String(agentEntries.length + bankEntries.length),detail:"Associate + Bank",kind:"gold"},
+      {label:"ASSOC WORK",value:String(executedAgentEntries.length),detail:"Executed entries",kind:"green"},
+      {label:"BANK ENTRY",value:String(bankEntries.length),detail:"Today's bank work",kind:"blue"},
+      {label:"REJECTED",value:String(rejectedAgentEntries.length),detail:"Rejected associate work",kind:"red"},
+      {label:"TOTAL AMOUNT",value:formatMoney(totalAmount),detail:"Assoc. + Bank",kind:"gold"},
+      {label:"TOTAL EXPENSES",value:formatMoney(expenseTotal),detail:"Today's expenses",kind:"red"}
+    ];
+    document.getElementById("advancedDashboardCards").innerHTML = quickStats.map(item =>
+      '<article class="advanced-kpi-card kpi-'+item.kind+'"><span>'+item.label+'</span><strong>'+item.value+'</strong><small>'+item.detail+'</small></article>'
+    ).join("");
+    document.getElementById("dashboardOutstandingCards").innerHTML = [
+      '<div class="dashboard-outstanding-item"><span>ASSOCIATE DUE</span><strong>'+formatMoney(agentDue)+'</strong></div>',
+      '<div class="dashboard-outstanding-item"><span>BGL DUE</span><strong>'+formatMoney(bglDue)+'</strong></div>',
+      '<div class="dashboard-outstanding-item"><span>BGL DEPOSIT</span><strong>'+formatMoney(bglDeposit)+'</strong></div>'
+    ].join("");
+
     const monday = new Date();
     monday.setHours(0,0,0,0);
     monday.setDate(monday.getDate() - ((monday.getDay()+6)%7));
