@@ -1996,19 +1996,29 @@ function handleAgentEntrySubmit(e) {
   async function exportCustomAssociateStyleJpg() {
     const today = todayDateKey();
     const selectedKey = document.getElementById("customReportAssociateSelect")?.value || "ALL";
-    const dateMode = document.getElementById("customReportDateMode")?.value || "today";
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
-      entry.type === "agent" &&
-      (dateMode !== "today" || entry.dateKey === today) &&
-      (selectedKey === "ALL" || normalizeKey(entry.agentName) === selectedKey)
-    ).sort((a,b) => String(a.dateKey || "").localeCompare(String(b.dateKey || "")) || new Date(a.timestamp || 0)-new Date(b.timestamp || 0));
+    const period = document.getElementById("customReportPeriod")?.value || "today";
+    const todayDate = new Date(today + "T12:00:00");
+    const weekStart = new Date(todayDate);
+    weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+    const monthStart = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+    const toKey = (date) => date.getFullYear() + "-" + String(date.getMonth()+1).padStart(2,"0") + "-" + String(date.getDate()).padStart(2,"0");
+    const startKey = period === "weekly" ? toKey(weekStart) : period === "monthly" ? toKey(monthStart) : today;
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry => {
+      if (entry.type !== "agent") return false;
+      const dateKey = String(entry.dateKey || "");
+      if (period === "today" && dateKey !== today) return false;
+      if (period === "weekly" && (dateKey < startKey || dateKey > today)) return false;
+      if (period === "monthly" && (dateKey < startKey || dateKey > today)) return false;
+      if (selectedKey !== "ALL" && normalizeKey(entry.agentName) !== selectedKey) return false;
+      return true;
+    }).sort((a,b) => String(a.dateKey || "").localeCompare(String(b.dateKey || "")) || new Date(a.timestamp || 0)-new Date(b.timestamp || 0));
     if (!entries.length) { showToast("No associate entries found for this report.", "error"); return; }
     const selectedName = selectedKey === "ALL" ? "All Associates" : (entries[0].agentName || "Associate");
     const staffId = entries[0].staffId || "";
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(item => normalizeKey(item.id) === normalizeKey(staffId) || normalizeKey(item.mobileNumber) === normalizeKey(staffId)) || {};
     const staffName = entries[0].staffName || staff.name || "—";
     const staffMobile = staff.mobileNumber || entries[0].staffMobileNumber || "—";
-    const dateText = dateMode === "today" ? new Date(today+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : "ALL ENTRIES · ALL DATES";
+    const dateText = period === "today" ? new Date(today+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : period === "weekly" ? "THIS WEEK" : period === "monthly" ? "THIS MONTH" : "ALL ENTRIES · ALL DATES";
     const width=720,margin=24,gap=14,colWidth=(width-margin*2-gap)/2,headH=40,rowGap=6,tableTop=286,footerH=230;
     const measure=document.createElement("canvas").getContext("2d"); if(!measure){showToast("Could not prepare the Associate JPG.","error");return;}
     const wrap=(value,max)=>{const words=String(value||"—").split(/\\s+/),lines=[];let line="";words.forEach(word=>{const test=line?line+" "+word:word;if(line&&measure.measureText(test).width>max){lines.push(line);line=word;}else line=test;});if(line)lines.push(line);return lines.length?lines:["—"];};
@@ -2027,7 +2037,7 @@ function handleAgentEntrySubmit(e) {
       items.forEach((entry,i)=>{const h=rows[i],bad=String(entry.status||"Executed").toLowerCase()==="rejected";ctx.fillStyle="#ffffff";ctx.fillRect(x,y,colWidth,h);ctx.strokeStyle="#dbe3ee";ctx.strokeRect(x,y,colWidth,h);ctx.fillStyle="#475569";ctx.font="bold 13px Arial, sans-serif";ctx.fillText(String(first+i+1),x+10,y+23);measure.font="14px Arial, sans-serif";const a=wrap(entry.customerName||"—",117),b=wrap((entry.workDetails||[]).join(", ")||"—",colWidth-180);ctx.fillStyle=bad?"#dc2626":"#15803d";ctx.font="bold 14px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,x+35,y+23+n*19));b.forEach((v,n)=>ctx.fillText(v,x+185,y+23+n*19));ctx.font="bold 12px Arial, sans-serif";ctx.textAlign="right";ctx.fillText(bad?"REJ":"EXE",x+colWidth-8,y+h-8);ctx.textAlign="left";y+=h+rowGap;});};
     drawCol(left,lh,margin,0);drawCol(right,rh,margin+colWidth+gap,1);
     const logoImg=document.getElementById("brandLogo");if(logoImg&&logoImg.complete&&logoImg.naturalWidth>0){ctx.save();ctx.globalAlpha=0.035;const wmSize=150,wmRatio=Math.min(wmSize/logoImg.naturalWidth,wmSize/logoImg.naturalHeight),wmW=logoImg.naturalWidth*wmRatio,wmH=logoImg.naturalHeight*wmRatio,stepX=220,stepY=250;for(let wy=70;wy<height;wy+=stepY){for(let wx=35;wx<width;wx+=stepX){ctx.drawImage(logoImg,wx,wy,wmW,wmH);}}ctx.restore();}const foot=height-footerH+8;ctx.fillStyle="#eff6ff";ctx.fillRect(margin,foot,width-margin*2,footerH-28);ctx.textAlign="center";ctx.fillStyle="#123b70";ctx.font="bold 22px Arial, sans-serif";ctx.fillText("THANK YOU FOR WORKING WITH US!",width/2,foot+42);ctx.fillStyle="#334155";ctx.font="17px Arial, sans-serif";ctx.fillText("We truly appreciate your support and cooperation.",width/2,foot+76);ctx.fillText("We are committed to serving your customers with care, accuracy and professionalism.",width/2,foot+105);ctx.fillText("Together, we deliver a smooth and reliable Aadhaar service experience.",width/2,foot+134);ctx.fillStyle="#16a34a";ctx.beginPath();ctx.arc(width/2-170,foot+177,19,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px Arial, sans-serif";ctx.fillText("☎",width/2-170,foot+184);ctx.fillStyle="#14532d";ctx.font="bold 21px Arial, sans-serif";ctx.fillText("WhatsApp Helpline: 9144607467",width/2+85,foot+184);ctx.textAlign="left";
-    await exportCanvas(canvas,"AS_"+selectedName.replace(/[^a-z0-9]+/gi,"_")+"_"+(dateMode==="today"?"Today":"AllEntries")+"_"+today+".png","png");
+    await exportCanvas(canvas,"AS_"+selectedName.replace(/[^a-z0-9]+/gi,"_")+"_"+period+"_"+today+".png","png");
   }
 
   function exportTotalEntryJpg(scope = "all") {
@@ -4489,18 +4499,14 @@ function renderAdminAgentRatesTab() {
         }
       });
     }
-    // Custom report download filters.
+    // Custom report period dropdown and download.
+    const reportPeriod = document.getElementById("customReportPeriod");
     const reportDateMode = document.getElementById("customReportDateMode");
-    const reportTodayBtn = document.getElementById("customReportTodayBtn");
-    const reportAllBtn = document.getElementById("customReportAllBtn");
-    const setReportDateMode = (mode) => {
-      reportDateMode.value = mode;
-      reportTodayBtn.classList.toggle("active", mode === "today");
-      reportAllBtn.classList.toggle("active", mode === "all");
-    };
+    reportPeriod.value = "today";
     reportDateMode.value = "today";
-    reportTodayBtn.addEventListener("click", () => setReportDateMode("today"));
-    reportAllBtn.addEventListener("click", () => setReportDateMode("all"));
+    reportPeriod.addEventListener("change", () => {
+      reportDateMode.value = reportPeriod.value;
+    });
     document.getElementById("customReportDownloadBtn").addEventListener("click", () => exportCustomAssociateStyleJpg());
     populateCustomReportAssociateSelect();
     initDefaults();
