@@ -2425,10 +2425,60 @@ function handleAgentEntrySubmit(e) {
     const selected = select ? select.value : "";
     if (!selected) { showToast("Please select an Associate or All Associates.", "error"); return; }
 
+    const periodSelect = document.getElementById("associateSlipPeriod");
+    const period = periodSelect ? periodSelect.value : "all";
+    const today = new Date();
+    let start = "", end = "", periodLabel = "All Time";
+    if (period === "daily") {
+      start = end = dateKeyForDate(today);
+      periodLabel = "Daily · " + start;
+    } else if (period === "weekly") {
+      const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const day = monday.getDay();
+      monday.setDate(monday.getDate() - (day === 0 ? 6 : day - 1));
+      const saturday = new Date(monday);
+      saturday.setDate(monday.getDate() + 5);
+      start = dateKeyForDate(monday);
+      end = dateKeyForDate(saturday);
+      periodLabel = "Weekly · " + start + " to " + end;
+    } else if (period === "monthly") {
+      const range = monthRange(today.getFullYear(), today.getMonth());
+      start = range.start;
+      end = range.end;
+      periodLabel = "Monthly · " + today.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    }
+
     const statsMap = getAgentStatsMap();
     const all = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
-    const associates = selected === "__ALL__" ? all : all.filter((item) => item.key === selected);
-    if (!associates.length) { showToast("No Associate data found for this slip.", "error"); return; }
+    const periodEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
+      entry.type === "agent" && dateInRange(entry.dateKey || "", start, end)
+    );
+    const periodPayments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter((payment) =>
+      dateInRange(payment.dateKey || "", start, end)
+    );
+    const associatesForPeriod = all.map((agent) => {
+      const entries = periodEntries.filter((entry) => normalizeKey(entry.agentName) === agent.key);
+      const payments = periodPayments.filter((payment) =>
+        (payment.agentKey || normalizeKey(payment.agentName)) === agent.key
+      );
+      const paidAmount = payments.filter((payment) => payment.type !== "waiver")
+        .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+      const waivedAmount = payments.filter((payment) => payment.type === "waiver")
+        .reduce((sum, payment) => sum + (Number(payment.waivedAmount) || 0), 0);
+      const validEntries = entries.filter((entry) => entry.status !== "Rejected");
+      const totalAmount = validEntries.reduce((sum, entry) => sum + getEntryAmount(entry, statsMap), 0);
+      return {
+        ...agent,
+        totalEntries: entries.length,
+        totalAmount,
+        paidAmount,
+        waivedAmount,
+        dueAmount: Math.max(0, totalAmount - paidAmount - waivedAmount)
+      };
+    });
+    const associates = (selected === "__ALL__" ? associatesForPeriod : associatesForPeriod.filter((item) => item.key === selected))
+      .filter((item) => period === "all" || item.totalEntries > 0 || item.paidAmount > 0 || item.waivedAmount > 0);
+    if (!associates.length) { showToast("No Associate records found for the selected period.", "error"); return; }
 
     const navy = "#123b70", ink = "#17324f", muted = "#64748b", line = "#dce5f0";
     const money = (value) => formatMoney(Math.max(0, Number(value) || 0));
@@ -2464,7 +2514,7 @@ function handleAgentEntrySubmit(e) {
     ctx.fillText("AS AADHAAR DESK", 700, 132);
     ctx.fillStyle = "#dceaff";
     ctx.font = "bold 34px sans-serif";
-    ctx.fillText(isAll ? "ALL ASSOCIATES SUMMARY SLIP" : "ASSOCIATE PAYMENT SLIP", 700, 202);
+    ctx.fillText((isAll ? "ALL ASSOCIATES" : "ASSOCIATE") + " " + (period === "all" ? "SUMMARY SLIP" : period.toUpperCase() + " SLIP"), 700, 202);
 
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = line;
@@ -2480,6 +2530,8 @@ function handleAgentEntrySubmit(e) {
       ctx.strokeStyle = line; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(95, y); ctx.lineTo(1305, y); ctx.stroke();
     };
+
+    drawText(periodLabel, 700, 330, "bold 20px sans-serif", muted, "center");
 
     if (!isAll) {
       const a = associates[0];
@@ -2544,7 +2596,7 @@ function handleAgentEntrySubmit(e) {
     drawText("A.S INFOTECH  •  INTERNAL ACCOUNT STATEMENT", 700, canvas.height - 72, "bold 21px sans-serif", navy, "center");
     drawText("This is an internal statement, not a bank-issued receipt.", 700, canvas.height - 38, "18px sans-serif", muted, "center");
     const safeName = isAll ? "All_Associates" : String(associates[0].name || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
-    await exportCanvas(canvas, "Associate_Summary_" + safeName + ".png", "png");
+    await exportCanvas(canvas, "Associate_Summary_" + safeName + "_" + period + ".png", "png");
   }
   // ---------- Payment Tab Logic ----------
   function renderPaymentSnapshot() {
