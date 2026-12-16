@@ -3312,13 +3312,13 @@ function handleAgentEntrySubmit(e) {
     entries.forEach(entry => {
       const key = normalizeKey(entry.agentName);
       if (!key) return;
-      if (!groups.has(key)) groups.set(key, { key, name: entry.agentName || key, entries: [], due: 0, paidToday: 0, allocations: [] });
+      if (!groups.has(key)) groups.set(key, { key, name: entry.agentName || key, entries: [], due: 0, paidToday: 0, allocations: [], advance: 0 });
       events.push({ kind: "work", key, dateKey: entry.dateKey || "", timestamp: entry.timestamp || "", entry, amount: getEntryAmount(entry, statsMap) });
     });
     payments.forEach(payment => {
       const key = payment.agentKey || normalizeKey(payment.agentName);
       if (!key) return;
-      if (!groups.has(key)) groups.set(key, { key, name: payment.agentName || key, entries: [], due: 0, paidToday: 0, allocations: [] });
+      if (!groups.has(key)) groups.set(key, { key, name: payment.agentName || key, entries: [], due: 0, paidToday: 0, allocations: [], advance: 0 });
       const paymentDate = payment.dateKey || (payment.timestamp ? dateKeyForDate(new Date(payment.timestamp)) : "");
       events.push({ kind: payment.type === "waiver" ? "waiver" : "payment", key, dateKey: paymentDate, timestamp: payment.timestamp || "", payment, amount: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0) });
     });
@@ -3326,7 +3326,11 @@ function handleAgentEntrySubmit(e) {
     events.forEach(event => {
       const group = groups.get(event.key);
       if (event.kind === "work") {
-        if (event.amount > 0) group.entries.push({ dateKey: event.dateKey, customerName: event.entry.customerName || "Customer", amount: event.amount, remaining: event.amount });
+        let workDue = event.amount;
+        const prepaid = Math.min(workDue, group.advance);
+        group.advance -= prepaid;
+        workDue -= prepaid;
+        if (workDue > 0) group.entries.push({ dateKey: event.dateKey, customerName: event.entry.customerName || "Customer", amount: workDue, remaining: workDue });
         return;
       }
       if (event.kind === "payment" && event.dateKey === dateKey) group.paidToday += event.amount;
@@ -3340,11 +3344,12 @@ function handleAgentEntrySubmit(e) {
         work.remaining -= applied;
         remainingPayment -= applied;
       }
+      if (event.kind === "payment" && remainingPayment > 0) group.advance += remainingPayment;
     });
     return Array.from(groups.values()).map(group => {
       group.due = group.entries.reduce((sum, entry) => sum + entry.remaining, 0);
       return group;
-    }).filter(group => group.entries.length || group.paidToday > 0).sort((a,b) => a.name.localeCompare(b.name));
+    }).filter(group => group.entries.length || group.paidToday > 0 || group.advance > 0).sort((a,b) => a.name.localeCompare(b.name));
   }
   function getDailyClosingSnapshot(dateKey) {
     const records = accountingRecords(dateKey, dateKey);
@@ -3372,7 +3377,7 @@ function handleAgentEntrySubmit(e) {
           ? row.allocations.map(item => escapeHtml(item.dateKey + " · " + item.customerName + " · " + formatMoney(item.amount))).join("<br>")
           : "No older due adjusted today";
         return '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml(row.name) + '</strong><span class="due-highlight">Due: ' + formatMoney(row.due) + '</span></div>' +
-          '<div class="entry-meta">Payment received today: <strong>' + formatMoney(row.paidToday) + '</strong></div>' +
+          '<div class="entry-meta">Payment received today: <strong>' + formatMoney(row.paidToday) + '</strong> · Advance: <strong>' + formatMoney(row.advance) + '</strong></div>' +
           '<div class="entry-meta">Today payment adjusted against oldest dues:<br>' + allocation + '</div></div>';
       }).join("") : '<div class="empty-state">No Associate dues or payments found up to this date.</div>';
   }
