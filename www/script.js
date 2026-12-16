@@ -4394,6 +4394,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const panel = document.getElementById("adminTab" + name.charAt(0).toUpperCase() + name.slice(1));
       if (panel) panel.classList.toggle("hidden", name !== tabName);
     });
+    const reportsContent = document.getElementById("tabLogs");
+    if (reportsContent) reportsContent.classList.toggle("hidden", tabName !== "reports");
     const sectionTitle = document.getElementById("adminSectionTitle");
     if (sectionTitle) sectionTitle.textContent = titles[tabName];
     if (tabName === "staff") renderAdminStaffList();
