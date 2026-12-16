@@ -3298,6 +3298,49 @@ function handleAgentEntrySubmit(e) {
     const rows = (adminReportLogsCache.auditHistory || []).filter(x => !q || normalizeKey([x.action,x.recordType,x.recordId,x.customerName,x.associateName,x.staffName,x.summary].join(" ")).includes(q));
     host.innerHTML = rows.length ? rows.slice().reverse().map(x => '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml((x.action || "CHANGE") + " · " + (x.recordType || "Entry")) + '</strong><span class="entry-meta">' + escapeHtml(x.timestamp || "—") + '</span></div><div class="entry-meta">By: ' + escapeHtml(x.staffName || "Unknown") + ' (' + escapeHtml(x.role || "—") + ')</div><div class="entry-meta">Record: ' + escapeHtml(x.recordId || "—") + ' · Customer: ' + escapeHtml(x.customerName || "—") + ' · Associate: ' + escapeHtml(x.associateName || "—") + '</div><div class="entry-meta">' + escapeHtml(x.summary || "") + '</div></div>').join("") : '<div class="empty-state">No edit or delete history found.</div>';
   }
+  function getDailyAssociateBalances(dateKey) {
+    const statsMap = getAgentStatsMap();
+    const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
+      entry.type === "agent" && entry.status !== "Rejected" &&
+      (entry.dateKey || "") <= dateKey
+    );
+    const allPayments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(payment => {
+      const key = payment.dateKey || (payment.timestamp ? dateKeyForDate(new Date(payment.timestamp)) : "");
+      return key && key <= dateKey;
+    });
+    const groups = new Map();
+    allEntries.forEach(entry => {
+      const key = normalizeKey(entry.agentName);
+      if (!key) return;
+      if (!groups.has(key)) groups.set(key, { key, name: entry.agentName || key, entries: [], due: 0, paidToday: 0, allocations: [] });
+      const amount = getEntryAmount(entry, statsMap);
+      if (amount > 0) groups.get(key).entries.push({ dateKey: entry.dateKey || "", customerName: entry.customerName || "Customer", amount, remaining: amount });
+    });
+    allPayments.forEach(payment => {
+      const key = payment.agentKey || normalizeKey(payment.agentName);
+      if (!groups.has(key)) groups.set(key, { key, name: payment.agentName || key, entries: [], due: 0, paidToday: 0, allocations: [] });
+      const group = groups.get(key);
+      const paymentDate = payment.dateKey || (payment.timestamp ? dateKeyForDate(new Date(payment.timestamp)) : "");
+      const isWaiver = payment.type === "waiver";
+      let remainingPayment = isWaiver ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0);
+      if (!isWaiver && paymentDate === dateKey) group.paidToday += remainingPayment;
+      group.entries.sort((a,b) => a.dateKey.localeCompare(b.dateKey));
+      for (const entry of group.entries) {
+        if (remainingPayment <= 0) break;
+        const applied = Math.min(entry.remaining, remainingPayment);
+        if (applied > 0 && paymentDate === dateKey && !isWaiver) {
+          group.allocations.push({ dateKey: entry.dateKey, customerName: entry.customerName, amount: applied });
+        }
+        entry.remaining -= applied;
+        remainingPayment -= applied;
+      }
+    });
+    return Array.from(groups.values()).map(group => {
+      group.due = group.entries.reduce((sum, entry) => sum + entry.remaining, 0);
+      return group;
+    }).filter(group => group.entries.length || group.paidToday > 0)
+      .sort((a,b) => a.name.localeCompare(b.name));
+  }
   function getDailyClosingSnapshot(dateKey) {
     const records = accountingRecords(dateKey, dateKey);
     const entries = records.entries;
@@ -3305,13 +3348,28 @@ function handleAgentEntrySubmit(e) {
     const banks = entries.filter(x => x.type === "bank");
     const bgl = entries.filter(x => x.type === "bgl");
     const expenses = entries.filter(x => x.type === "expense");
-    const payments = records.payments.reduce((s,x) => s + (Number(x.amount) || 0), 0);
+    const payments = records.payments.filter(x => x.type !== "waiver").reduce((s,x) => s + (Number(x.amount) || 0), 0);
+    const associateBalances = getDailyAssociateBalances(dateKey);
+    const pendingAssociateDue = associateBalances.reduce((s,x) => s + x.due, 0);
     const associateAmount = agents.reduce((s,x) => s + getEntryAmount(x, records.statsMap), 0);
     const bankAmount = banks.reduce((s,x) => s + getEntryAmount(x, records.statsMap), 0);
     const bglAmount = bgl.reduce((s,x) => s + (Number(x.bglAmount) || 0), 0);
     const bglDeposit = bgl.reduce((s,x) => s + (Number(x.bglDeposit) || 0), 0);
     const expenseTotal = expenses.reduce((s,x) => s + (Number(x.total) || 0), 0);
-    return { dateKey, totalEntries: entries.length, associateEntries: agents.length, bankEntries: banks.length, rejectedEntries: agents.filter(x => x.status === "Rejected").length, associateAmount, bankAmount, associatePayments: payments, bglAmount, bglDeposit, bglDue: Math.max(0,bglAmount-bglDeposit), expenses: expenseTotal };
+    return { dateKey, totalEntries: entries.length, associateEntries: agents.length, bankEntries: banks.length, rejectedEntries: agents.filter(x => x.status === "Rejected").length, associateAmount, bankAmount, associatePayments: payments, pendingAssociateDue, associateBalances, bglAmount, bglDeposit, bglDue: Math.max(0,bglAmount-bglDeposit), expenses: expenseTotal };
+  }
+  function renderDailyAssociateBalances(rows) {
+    const host = document.getElementById("dailyAssociateDueList");
+    if (!host) return;
+    host.innerHTML = rows.length ? '<h4 class="section-subtitle">Associate-wise Due &amp; Today's Payment</h4>' +
+      rows.map(row => {
+        const allocation = row.allocations.length
+          ? row.allocations.map(item => escapeHtml(item.dateKey + " · " + item.customerName + " · " + formatMoney(item.amount))).join("<br>")
+          : "No older due adjusted today";
+        return '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml(row.name) + '</strong><span class="due-highlight">Due: ' + formatMoney(row.due) + '</span></div>' +
+          '<div class="entry-meta">Payment received today: <strong>' + formatMoney(row.paidToday) + '</strong></div>' +
+          '<div class="entry-meta">Today payment adjusted against oldest dues:<br>' + allocation + '</div></div>';
+      }).join("") : '<div class="empty-state">No Associate dues or payments found up to this date.</div>';
   }
   function renderDailyClosingTab() {
     const dateInput = document.getElementById("dailyClosingDate");
@@ -3336,11 +3394,13 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("Associate / Bank", snap.associateEntries + " / " + snap.bankEntries),
       renderAccountingCard("Associate amount", formatMoney(snap.associateAmount)),
       renderAccountingCard("Bank amount", formatMoney(snap.bankAmount)),
-      renderAccountingCard("Assoc. payments", formatMoney(snap.associatePayments)),
+      renderAccountingCard("Today's collection", formatMoney(snap.associatePayments), "Only payments actually received today"),
+      renderAccountingCard("Associate pending due", formatMoney(snap.pendingAssociateDue), "Outstanding up to selected date"),
       renderAccountingCard("BGL deposit", formatMoney(snap.bglDeposit)),
       renderAccountingCard("Expenses", formatMoney(snap.expenses)),
       renderAccountingCard("Expected cash", formatMoney(expected), "Opening + payments − BGL deposit − expenses")
     ].join("");
+    renderDailyAssociateBalances(snap.associateBalances || []);
     document.getElementById("dailyClosingVariance").value = variance === null ? "—" : (variance >= 0 ? "+" : "−") + formatMoney(Math.abs(variance));
     renderDailyClosingHistory();
   }
