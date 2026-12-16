@@ -3013,23 +3013,32 @@ function handleAgentEntrySubmit(e) {
       doc.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${document.baseURI}">
       <style>
         *{box-sizing:border-box;line-height:1.5}html,body{margin:0;padding:0;background:#fff}
-        body{width:794px;padding:30px;font-family:Arial,sans-serif;color:#17375f;font-size:15px;line-height:1.5}
-        .hidden{display:none!important}.associate-ledger-brand{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;border-bottom:2px solid #174675;padding:0 0 12px;margin-bottom:15px}
-         .associate-ledger-brand img{width:60px;height:60px;object-fit:contain}.associate-ledger-brand strong{font-size:25px;line-height:1.4}.associate-ledger-brand span{display:block;margin-top:5px;font-size:12px;line-height:1.5}
-         .page-heading{text-align:center;margin:16px 0 20px;line-height:1.5}.page-heading .eyebrow{font-size:12px;line-height:1.5}.page-heading h3{font-size:25px;line-height:1.4;margin:8px 0}.page-heading p{font-size:14px;line-height:1.5;margin:7px 0}
-         .accounting-cards{display:flex;flex-wrap:nowrap;gap:8px;width:100%;margin:14px 0 18px}
-         .accounting-card{flex:1 1 0;min-width:0;border:1px solid #d5e1ee;border-radius:6px;padding:12px 5px;margin:0;text-align:center;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;min-height:68px}
-         .accounting-label{font-size:11px;line-height:1.5}.accounting-card strong{font-size:14px;line-height:1.5;margin-top:6px;white-space:nowrap}
+        body{width:794px;padding:28px;font-family:Arial,sans-serif;color:#17375f;font-size:15px;line-height:1.5}
+        .hidden{display:none!important}
+        .associate-ledger-brand{display:flex;align-items:center;justify-content:center;gap:14px;text-align:center;border-bottom:2px solid #174675;padding:0 0 15px;margin-bottom:20px}
+        .associate-ledger-brand img{width:72px;height:72px;object-fit:contain}
+        .associate-ledger-brand strong{display:block;font-size:29px;line-height:1.25;letter-spacing:.3px}
+        .associate-ledger-brand span{display:block;margin-top:6px;font-size:13px;line-height:1.4;letter-spacing:.5px}
+        .page-heading{text-align:center;margin:20px 0 24px;line-height:1.5}
+        .page-heading .eyebrow{display:block;font-size:13px;line-height:1.5;letter-spacing:.7px;margin-bottom:5px}
+        .page-heading h3{font-size:27px;line-height:1.25;margin:8px 0 10px}
+        .page-heading p{font-size:15px;line-height:1.55;margin:9px 0 0;letter-spacing:.15px}
+        .accounting-cards{display:flex;flex-wrap:nowrap;gap:8px;width:100%;margin:18px 0 22px}
+        .accounting-card{flex:1 1 0;min-width:0;border:1px solid #d5e1ee;border-radius:7px;padding:15px 5px;margin:0;text-align:center;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;min-height:78px}
+        .accounting-label{font-size:11px;line-height:1.45;letter-spacing:.15px}
+        .accounting-card strong{font-size:15px;line-height:1.4;margin-top:7px;white-space:nowrap}
         .entry-item{border:1px solid #d5e1ee;border-radius:5px;padding:8px;margin:6px 0;break-inside:avoid}
-         .associate-ledger-branch-row{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));align-items:center;gap:10px;width:100%;min-height:0;border:1px solid #d5e1ee;border-radius:8px;padding:14px 14px;margin:12px 0;break-inside:avoid}
-         .associate-ledger-branch-row>strong{display:block;min-width:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+        .associate-ledger-branches>h4{margin:0 0 10px;font-size:17px;line-height:1.4;letter-spacing:.2px}
+        .associate-ledger-branch-row{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));align-items:center;gap:10px;width:100%;min-height:0;border:1px solid #d5e1ee;border-radius:8px;padding:14px;margin:12px 0;break-inside:avoid}
+        .associate-ledger-branch-row>strong{display:block;min-width:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
         .associate-ledger-branch-metrics{display:contents}
-         .associate-ledger-branch-metrics em{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:10px 4px;border-radius:6px;background:#f5f8fc;font-style:normal;text-align:center;white-space:nowrap}
-         .associate-ledger-branch-metrics small{font-size:11px;line-height:1.5;color:#64748b;font-weight:bold}
-         .associate-ledger-branch-metrics b{font-size:12px;line-height:1.5;color:#173b70;overflow-wrap:normal}
+        .associate-ledger-branch-metrics em{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:10px 4px;border-radius:6px;background:#f5f8fc;font-style:normal;text-align:center;white-space:nowrap}
+        .associate-ledger-branch-metrics small{font-size:11px;line-height:1.5;color:#64748b;font-weight:bold}
+        .associate-ledger-branch-metrics b{font-size:12px;line-height:1.5;color:#173b70;overflow-wrap:normal}
         .entry-top{display:flex;justify-content:space-between;font-weight:bold}.entry-meta{margin-top:6px;line-height:1.45}.ledger-running{text-align:right;font-weight:bold;margin-top:7px}
-        .associate-ledger-table-wrap{width:100%;overflow:visible} .associate-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
-         .associate-ledger-table th,.associate-ledger-table td{border:1px solid #9eafc2;padding:9px 6px;text-align:left;overflow-wrap:anywhere;vertical-align:top;line-height:1.5}
+        .associate-ledger-section-title{margin:20px 0 10px;font-size:17px;line-height:1.4;letter-spacing:.2px}
+        .associate-ledger-table-wrap{width:100%;overflow:visible}.associate-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+        .associate-ledger-table th,.associate-ledger-table td{border:1px solid #9eafc2;padding:5px 5px;text-align:left;overflow-wrap:anywhere;vertical-align:top;line-height:1.35}
         .associate-ledger-table th:nth-child(1),.associate-ledger-table td:nth-child(1){width:3%;text-align:center;padding-left:1px;padding-right:1px}
         .associate-ledger-table th:nth-child(2),.associate-ledger-table td:nth-child(2){width:12%}
         .associate-ledger-table th:nth-child(3),.associate-ledger-table td:nth-child(3){width:22%}
