@@ -2797,14 +2797,14 @@ function handleAgentEntrySubmit(e) {
     try {
       const registered = readJSON(STORAGE_KEYS.AGENTS, {});
       const deletedKeys = new Set(readJSON("as_deleted_associate_keys", []).map(normalizeKey));
-      const namesByKey = new Map();
-      Object.values(registered && typeof registered === "object" ? registered : {}).forEach((associate) => {
-        const name = String(associate && associate.name || "").trim();
-        const key = normalizeKey(name);
-        if (name && key && !deletedKeys.has(key)) namesByKey.set(key, name);
-      });
-      const agents = [...namesByKey.entries()]
-        .map(([key, name]) => ({ key, name }))
+      const registeredNames = new Set(
+        Object.values(registered && typeof registered === "object" ? registered : {})
+          .map((associate) => normalizeKey(associate && associate.name))
+          .filter((key) => key && !deletedKeys.has(key))
+      );
+      const statsMap = getAgentStatsMap();
+      const agents = Object.values(statsMap)
+        .filter((agent) => agent && registeredNames.has(normalizeKey(agent.name)) && !deletedKeys.has(normalizeKey(agent.name)))
         .sort((a, b) => a.name.localeCompare(b.name));
       const previous = select.value;
       select.innerHTML = '<option value="">Select Associate</option>' + agents.map((agent) =>
@@ -2812,7 +2812,7 @@ function handleAgentEntrySubmit(e) {
       ).join("");
       if (agents.some((agent) => agent.key === previous)) select.value = previous;
       if (branchContainer) {
-        const branchGroups = getAgentBranchBreakdown(getAgentStatsMap());
+        const branchGroups = getAgentBranchBreakdown(statsMap);
         branchContainer.innerHTML = branchGroups.length ? branchGroups.map(group => `
           <div class="entry-item"><div class="entry-top"><strong>${escapeHtml(group.bank)} · ${escapeHtml(group.branch)}</strong><span>${group.entries} entries</span></div>
           <div class="agent-metrics"><div class="metric-pill"><span>Work amount</span><strong>${formatMoney(group.amount)}</strong></div>
@@ -4736,15 +4736,17 @@ function renderAdminAgentRatesTab() {
     document.getElementById("openAssociateLedgerBtn").addEventListener("click", () => {
       const selected = document.getElementById("associateLedgerSelect").value;
       if (!selected) { showToast("Please select an Associate first.", "error"); return; }
-      if (!getAgentStatsMap()[selected]) {
-        showToast("This Associate is no longer active. Refresh the Associate list and select an active Associate.", "error");
+      const selectedStats = getAgentStatsMap()[selected];
+      if (!selectedStats) {
+        showToast("Associate ledger data could not be matched. Please refresh and select again.", "error");
         renderDueTab();
         return;
       }
-      activeAssociateLedgerKey = selected;
-      document.getElementById("associateLedgerPanel").classList.remove("hidden");
+      activeAssociateLedgerKey = selectedStats.key;
+      const panel = document.getElementById("associateLedgerPanel");
+      panel.classList.remove("hidden");
       renderAssociateLedger();
-      document.getElementById("associateLedgerPanel").scrollIntoView({behavior:"smooth",block:"start"});
+      panel.scrollIntoView({behavior:"smooth",block:"start"});
     });
     document.getElementById("ledgerAgentSearch").addEventListener("input", () => {
       renderLedgerAgentOptions();
