@@ -5829,7 +5829,7 @@ img,svg,canvas,video{max-width:100%;}
 }
 .associate-slip-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) auto;
   gap: 12px;
   align-items: center;
 }
@@ -5852,7 +5852,7 @@ img,svg,canvas,video{max-width:100%;}
   font-weight: 800;
 }
 @media (max-width: 420px) {
-  .associate-slip-controls { grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
-  .associate-slip-controls select { padding: 0 8px; font-size: .82rem; }
+  .associate-slip-controls { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) auto; gap: 7px; }
+  .associate-slip-controls select { padding: 0 8px; font-size: .78rem; }
   .associate-slip-controls .btn { padding: 0 11px; font-size: .82rem; }
 }
