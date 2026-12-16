@@ -4059,38 +4059,14 @@ function handleAgentEntrySubmit(e) {
   }
 
   function renderAdminStaffList() {
-    const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-    const container = document.getElementById("adminStaffList");
-    if (staffList.length === 0) {
-      container.innerHTML = `<div class="empty-state">No staff members added yet.</div>`;
-      return;
-    }
-
-    container.innerHTML = staffList
-      .map((s) => {
-        const isBlocked = s.status === "Blocked" || s.status === "Inactive";
-        const isDeleted = s.status === "Deleted";
-        const badgeClass = isDeleted ? "badge-blocked" : (isBlocked ? "badge-blocked" : "badge-active");
-        return `
-          <div class="admin-item">
-            <div class="entry-top">
-              <strong>${escapeHtml(s.customId || s.name)} · ${escapeHtml(s.name)} (${escapeHtml(s.mobileNumber || s.id)})</strong>
-              <span class="badge ${badgeClass}">${isDeleted ? "Archived" : escapeHtml(s.status || "Active")}</span>
-            </div>
-            <div class="entry-meta">Bank: ${escapeHtml(s.bankName || s.bank)} &bull; Branch: ${escapeHtml(s.branchName || s.branch)}</div>
-            <div class="entry-meta">Daily salary rate: ${formatMoney(s.salaryDailyRate ?? ((Number(s.salaryMonthly) || 0) / 30))}/day</div>
-            <div class="admin-item-actions">
-              ${isDeleted
-                ? `<button type="button" class="btn btn-success btn-xs" data-restore-staff="${escapeHtml(s.id)}">Restore</button>
-                   <button type="button" class="btn btn-danger btn-xs" data-permanent-delete-staff="${escapeHtml(s.id)}">Permanent Delete</button>`
-                : `<button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(s.id)}">Edit</button>
-                   <button type="button" class="btn ${isBlocked ? "btn-success" : "btn-warning"} btn-xs" data-toggle-staff="${escapeHtml(s.id)}">${isBlocked ? "Unblock" : "Block"}</button>
-                   <button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(s.id)}">Delete</button>`}
-            </div>
-          </div>
-        `;
-      })
-      .join("");
+    const staffList=readJSON(STORAGE_KEYS.STAFF,[]), container=document.getElementById("adminStaffList");
+    const prior=container.querySelector("[data-staff-select]")?.value||"";
+    const list=staffList.filter(s=>s.status!=="Deleted").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+    const chosen=list.find(s=>normalizeKey(s.id)===normalizeKey(prior))||list[0];
+    container.innerHTML=`<div class="admin-item admin-master-select"><label for="adminStaffSelect">Select Staff</label><select id="adminStaffSelect" data-staff-select><option value="">-- Select Staff --</option>${list.map(s=>`<option value="${escapeHtml(s.id)}" ${chosen&&chosen.id===s.id?"selected":""}>${escapeHtml(s.name)} · ${escapeHtml(s.mobileNumber||s.id)}</option>`).join("")}</select></div>
+    ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top"><strong>${escapeHtml(chosen.name)}</strong><span class="badge ${chosen.status==="Active"?"badge-active":"badge-blocked"}">${escapeHtml(chosen.status||"Active")}</span></div><div class="entry-meta">Mobile: ${escapeHtml(chosen.mobileNumber||chosen.id)}</div><div class="entry-meta">Bank: ${escapeHtml(chosen.bankName||chosen.bank||"")} · Branch: ${escapeHtml(chosen.branchName||chosen.branch||"")}</div><div class="entry-meta">Daily salary rate: ${formatMoney(chosen.salaryDailyRate??((Number(chosen.salaryMonthly)||0)/30))}/day</div><div class="admin-item-actions"><button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(chosen.id)}">Edit Staff</button><button type="button" class="btn btn-warning btn-xs" data-toggle-staff="${escapeHtml(chosen.id)}">${["Inactive","Blocked"].includes(chosen.status)?"Activate":"Inactive"}</button><button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(chosen.id)}">Delete Staff</button></div></div>`:`<div class="empty-state">No staff added yet.</div>`}<button type="button" class="btn btn-primary btn-block admin-add-master-btn" id="adminAddStaffFromManage">＋ Add Staff</button>`;
+    container.querySelector("[data-staff-select]")?.addEventListener("change",renderAdminStaffList);
+    container.querySelector("#adminAddStaffFromManage")?.addEventListener("click",()=>switchStaffManagementView("add"));
   }
 
   function handleAdminStaffSubmit(e) {
@@ -4223,39 +4199,38 @@ function handleAgentEntrySubmit(e) {
   }
 
   
-function renderAdminAgentRatesTab() {
-    const statsMap = getAgentStatsMap();
-    const sorted = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
-    const container = document.getElementById("adminAgentRatesList");
-
-    container.innerHTML = `
-      <div class="admin-item">
-        <strong>Add New Associate</strong>
-        <div class="rate-row">
-          <input type="text" placeholder="Enter Associate Name" data-new-agent-name />
-          <input type="number" min="0" step="0.01" placeholder="Rate (₹)" data-new-agent-rate />
-          <button type="button" class="btn btn-primary btn-xs" data-add-agent>Add Associate</button>
-        </div>
-      </div>
-      ${sorted.length === 0
-        ? `<div class="empty-state">No agents added yet. Add an associate above.</div>`
-        : sorted.map((a) => `
-          <div class="admin-item">
-            <div class="entry-top">
-              <strong>${escapeHtml(a.name)}</strong>
-              <span class="entry-meta">Total: ${a.totalEntries} | Rej: ${a.rejectedCount} | Valid: ${a.validCount}</span>
-            </div>
-            <div class="rate-row">
-              <label>Rate (&#8377;):</label>
-              <input type="number" min="0" step="0.01" value="${a.rate}" data-rate-input="${escapeHtml(a.key)}" />
-              <button type="button" class="btn btn-primary btn-xs" data-save-rate="${escapeHtml(a.key)}">Update Rate</button>
-              ${a.testOnly !== false ? '<button type="button" class="btn btn-danger btn-xs" data-delete-test-associate="' + escapeHtml(a.key) + '">Delete Test Associate</button>' : ''}
-            </div>
-          </div>
-        `).join("")
-      }
-    `;
-}
+function associateDiscountPercent(rate){const n=Number(rate);return Number.isFinite(n)&&n>=0?Math.max(0,(300-n)/300*100):0;}
+  function renderAdminAgentRatesTab(){
+    const agents=readJSON(STORAGE_KEYS.AGENTS,{}), deleted=new Set(readJSON("as_deleted_associate_keys",[]).map(normalizeKey));
+    const sorted=Object.entries(agents).filter(([k,v])=>v&&!deleted.has(normalizeKey(k))).sort((a,b)=>String(a[1].name||a[0]).localeCompare(String(b[1].name||b[0])));
+    const box=document.getElementById("adminAgentRatesList"), prior=box.querySelector("[data-associate-select]")?.value||"", chosen=sorted.find(([k])=>k===prior)||sorted[0], editing=box.dataset.editingAssociate==="1"&&!!chosen, item=editing?chosen[1]:{};
+    box.innerHTML=`<div class="admin-item admin-master-select"><label for="adminAssociateSelect">Select Associate</label><select id="adminAssociateSelect" data-associate-select><option value="">-- Select Associate --</option>${sorted.map(([k,v])=>`<option value="${escapeHtml(k)}" ${chosen&&chosen[0]===k?"selected":""}>${escapeHtml(v.name||k)}</option>`).join("")}</select></div>
+    ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top"><strong>${escapeHtml(chosen[1].name||chosen[0])}</strong><span class="badge badge-agent">Rate: ${formatMoney(chosen[1].rate||0)}</span></div><div class="entry-meta">Mobile: ${escapeHtml(chosen[1].mobileNumber||"Not added")}</div><div class="entry-meta">Address: ${escapeHtml(chosen[1].address||"Not added")}</div><div class="entry-meta">Discount: ${associateDiscountPercent(chosen[1].rate||0).toFixed(2)}%</div><button type="button" class="btn btn-outline btn-block" data-edit-associate="${escapeHtml(chosen[0])}">Edit Associate Details</button></div>`:"<div class='empty-state'>No associates added yet. Add your first Associate below.</div>"}
+    <form class="admin-form-box admin-associate-form" id="adminAssociateForm"><h4>${editing?"Edit Associate":"Add Associate"}</h4><input type="hidden" id="associateOriginalKey" value="${editing?escapeHtml(chosen[0]):""}">
+    <div class="form-group"><label for="associateNameInput">Associate Name *</label><input id="associateNameInput" required value="${escapeHtml(item.name||"")}" placeholder="Enter Associate Name"></div>
+    <div class="form-row-2"><div class="form-group"><label for="associateMobileInput">Mobile Number</label><input id="associateMobileInput" type="tel" value="${escapeHtml(item.mobileNumber||"")}" placeholder="Mobile Number"></div><div class="form-group"><label for="associateRateInput">Rate (₹) *</label><input id="associateRateInput" type="number" min="0" step="0.01" required value="${editing?Number(item.rate||0):300}"></div></div>
+    <div class="form-group"><label for="associateAddressInput">Address</label><textarea id="associateAddressInput" rows="2" placeholder="Associate Address">${escapeHtml(item.address||"")}</textarea></div>
+    <div class="associate-discount-preview">Automatic Discount: <strong id="associateDiscountPreview">${associateDiscountPercent(editing?item.rate||0:300).toFixed(2)}%</strong> <small>(Base ₹300)</small></div>
+    <div class="form-row-2"><button type="submit" class="btn btn-primary">${editing?"Update Associate":"Add Associate"}</button>${editing?'<button type="button" class="btn btn-outline" id="cancelAssociateEdit">Cancel</button>':""}</div></form>`;
+    box.dataset.editingAssociate=editing?"1":"0";
+    box.querySelector("[data-associate-select]")?.addEventListener("change",()=>{box.dataset.editingAssociate="0";renderAdminAgentRatesTab();});
+    box.querySelector("[data-edit-associate]")?.addEventListener("click",()=>{box.dataset.editingAssociate="1";renderAdminAgentRatesTab();});
+    box.querySelector("#cancelAssociateEdit")?.addEventListener("click",()=>{box.dataset.editingAssociate="0";renderAdminAgentRatesTab();});
+    const rate=box.querySelector("#associateRateInput");rate?.addEventListener("input",()=>{box.querySelector("#associateDiscountPreview").textContent=associateDiscountPercent(rate.value).toFixed(2)+"%";});
+    box.querySelector("#adminAssociateForm")?.addEventListener("submit",e=>{
+      e.preventDefault();if(!adminUnlocked){showToast("Unlock Admin before saving Associate details.","error");return;}
+      const name=document.getElementById("associateNameInput").value.trim(),mobile=normalizeMobileNumber(document.getElementById("associateMobileInput").value),address=document.getElementById("associateAddressInput").value.trim(),newRate=Number(rate.value),oldKey=document.getElementById("associateOriginalKey").value,key=normalizeKey(name);
+      if(!name||!Number.isFinite(newRate)||newRate<0){showToast("Enter Associate Name and a valid Rate.","error");return;}
+      if(mobile&&!/^\+?\d{7,15}$/.test(mobile)){showToast("Enter a valid mobile number.","error");return;}
+      const data=readJSON(STORAGE_KEYS.AGENTS,{});if(Object.entries(data).some(([k,v])=>k!==oldKey&&v&&normalizeKey(v.name)===key)){showToast("This Associate name already exists.","error");return;}
+      if(oldKey&&oldKey!==key){const old=data[oldKey];if(!old){showToast("Associate not found.","error");return;}delete data[oldKey];data[key]={...old,name,mobileNumber:mobile,address,rate:newRate,discountPercent:associateDiscountPercent(newRate)};
+        writeJSON(STORAGE_KEYS.ENTRIES,readJSON(STORAGE_KEYS.ENTRIES,[]).map(x=>x&&x.type==="agent"&&normalizeKey(x.agentName)===normalizeKey(old.name)?{...x,agentName:name}:x));
+        writeJSON(STORAGE_KEYS.PAYMENTS,readJSON(STORAGE_KEYS.PAYMENTS,[]).map(x=>x&&normalizeKey(x.agentKey||x.agentName)===normalizeKey(oldKey)?{...x,agentKey:key,agentName:name}:x));
+      }else data[key]={...(data[key]||{}),name,mobileNumber:mobile,address,rate:newRate,discountPercent:associateDiscountPercent(newRate),testOnly:false};
+      writeJSON("as_deleted_associate_keys",readJSON("as_deleted_associate_keys",[]).filter(k=>normalizeKey(k)!==key&&normalizeKey(k)!==normalizeKey(oldKey)));
+      writeJSON(STORAGE_KEYS.AGENTS,data);box.dataset.editingAssociate="0";queueCloudAutoSync(300);populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();showToast(oldKey?"Associate updated successfully.":"Associate added successfully.");
+    });
+  }
 
   function switchStaffManagementView(view) {
     const chooser = view === "home";
