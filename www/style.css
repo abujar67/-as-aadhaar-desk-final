@@ -5785,3 +5785,15 @@ img,svg,canvas,video{max-width:100%;}
 .btn-waive-due:active {
   transform: translateY(1px);
 }
+
+
+/* Clear, prominent Admin-only Associate due waiver action */
+.payment-waive-action { display:flex; justify-content:flex-start; margin-top:12px; }
+.btn-waive-due {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:40px; padding:9px 18px; border:0; border-radius:11px;
+  background:linear-gradient(135deg,#1557a6,#0b3978); color:#fff;
+  font-weight:800; font-size:.84rem; letter-spacing:.01em;
+  box-shadow:0 5px 13px rgba(15,65,130,.2); cursor:pointer;
+}
+.btn-waive-due:hover { filter:brightness(1.08); }
