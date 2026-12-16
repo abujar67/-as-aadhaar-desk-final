@@ -124,9 +124,8 @@ function dataForRole_(data, user) {
   const safe = publicData_(data);
   if (user.role === "ADMIN") return safe;
   if (user.role === "STAFF" || user.role === "SUPERVISOR" || user.role === "OPERATOR") {
-    safe.staff = safe.staff.filter(function (member) {
-      return normalizeMobile_(member.mobileNumber || member.id) === user.mobileNumber;
-    });
+    // Staff may see the shared staff directory, but never receive PINs.
+    // Their own private financial/attendance datasets remain restricted.
     safe.payments = [];
     safe.salaryPayments = [];
     safe.attendance = [];
