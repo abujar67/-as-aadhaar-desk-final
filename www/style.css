@@ -6577,3 +6577,14 @@ img,svg,canvas,video{max-width:100%;}
 #adminPanelModal .admin-associate-form{margin-top:14px}
 #adminPanelModal .associate-discount-preview{padding:12px;border-radius:12px;background:#edf4fc;color:#234b78;font-weight:700;margin:8px 0 14px}
 #adminPanelModal .associate-discount-preview strong{color:#0c754b;font-size:1.05rem}
+
+/* Centered Staff / Associate chooser; no option preselected */
+#adminPanelModal #managementChoiceScreen.management-choice-screen{min-height:48vh;display:flex;align-items:center;justify-content:center;gap:18px;padding:28px 16px;box-sizing:border-box}
+#adminPanelModal #managementChoiceScreen.management-choice-screen.hidden{display:none!important}
+#adminPanelModal .management-choice-btn{width:min(42%,230px);min-height:150px;border:1px solid #d7e2ef;border-radius:20px;background:linear-gradient(155deg,#fff,#f0f5fb);color:#173b63;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;box-shadow:0 8px 22px #173b6312}
+#adminPanelModal .management-choice-btn .management-choice-icon{width:54px;height:54px;border-radius:16px;background:#e3edf9;display:grid;place-items:center;font-size:28px;color:#174b83}
+#adminPanelModal .management-choice-btn strong{font-size:17px}
+#adminPanelModal .management-choice-btn small{font-size:11px;color:#66788c}
+#adminPanelModal .management-choice-btn.active{border:2px solid #174b83;background:#eaf2fc;box-shadow:0 8px 22px #174b8325}
+#adminPanelModal #adminBottomNav [data-admintab="staff"],#adminPanelModal #adminBottomNav [data-admintab="rates"]{display:none!important}
+@media(max-width:480px){#adminPanelModal #managementChoiceScreen.management-choice-screen{gap:12px;padding:20px 10px}#adminPanelModal .management-choice-btn{width:46%;min-height:132px}}
