@@ -671,23 +671,13 @@
       </div>
       <div id="adminTabSalary" class="admin-tab-content hidden">
         <div class="admin-form-box">
-          <h4>Daily Salary Rate &amp; Payments</h4>
-          <p class="hint">Only Admin can set daily rates or record salary payments and advances.</p>
-          <div class="form-group"><label for="salaryStaffSelect">Staff Member *</label><select id="salaryStaffSelect" required></select></div>
-          <div class="form-row-2 salary-rate-row">
-            <div class="form-group">
-              <label for="staffDailySalary">Daily Salary Rate (&#8377;/day) *</label>
-              <input type="number" id="staffDailySalary" min="0" step="0.01" placeholder="Enter daily rate" required />
-            </div>
-            <div class="form-group salary-save-action">
-              <button type="button" id="saveStaffSalaryBtn" class="btn btn-primary">Save Salary Rate</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="admin-form-box">
-          <h4>Record Salary Payment / Advance</h4>
+          <h4>Staff Salary</h4>
+          <p class="hint">Daily Salary is set when adding staff. Select a staff member and enter only the worked days; salary will be calculated automatically.</p>
           <form id="salaryPaymentForm">
+            <div class="form-group">
+              <label for="salaryStaffSelect">Staff Member *</label>
+              <select id="salaryStaffSelect" required></select>
+            </div>
             <div class="form-row-2">
               <div class="form-group">
                 <label for="salaryWorkedDays">Worked Days *</label>
