@@ -445,7 +445,7 @@ function sendTelegramSlip_(dataUrl, fileName, caption) {
     const token = PropertiesService.getScriptProperties().getProperty(TELEGRAM_BOT_TOKEN_PROPERTY);
     const chatId = PropertiesService.getScriptProperties().getProperty(TELEGRAM_ADMIN_CHAT_ID_PROPERTY);
     if (!token || !chatId) throw new Error("Telegram settings missing");
-    const match = String(dataUrl || "").match(/^data:([^;]+);base64,([\\s\\S]+)$/);
+    const match = String(dataUrl || "").match(/^data:([^;]+);base64,([\s\S]+)$/);
     if (!match) throw new Error("Invalid BGL slip data");
     const mimeType = match[1];
     const bytes = Utilities.base64Decode(match[2]);
