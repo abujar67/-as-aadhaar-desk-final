@@ -123,7 +123,7 @@ function login_(request) {
     const storedRole = ["OPERATOR", "SUPERVISOR"].includes(rawStoredRole) ? "STAFF" : rawStoredRole;
     if (!staff || staff.status !== "Active" || storedRole !== requestedRole) {
       cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
-      logLoginActivity_({ status:"FAILED", staffId:staffId, mobileNumber:mobileNumber, role:requestedRole, device:request.userAgent, reason:"Invalid ID/mobile, role mismatch or inactive account" });
+      logLoginActivity_({ status:"FAILED", staffId:staffId, staffName:staff ? staff.name : "", mobileNumber:staff ? normalizeMobile_(staff.mobileNumber || staff.id) : mobileNumber, role:requestedRole, device:request.userAgent, reason:"Invalid ID/mobile, role mismatch or inactive account" });
       sendTelegramSafely_("🚫 FAILED STAFF LOGIN\nStaff ID: " + staffId + "\nMobile: " + mobileNumber + "\nSelected role: " + requestedRole + "\nTime: " + telegramNow_() + "\nDevice: " + safeTelegramText_(request.userAgent || "Not available", 180));
       throw new Error("Staff ID, mobile number or selected role is incorrect, or the account is inactive.");
     }
