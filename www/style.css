@@ -5797,3 +5797,25 @@ img,svg,canvas,video{max-width:100%;}
   box-shadow:0 5px 13px rgba(15,65,130,.2); cursor:pointer;
 }
 .btn-waive-due:hover { filter:brightness(1.08); }
+
+
+/* Individual payment and waiver PNG slip actions */
+.payment-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.payment-history-actions .btn {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-weight: 750;
+}
+@media (max-width: 420px) {
+  .payment-history-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
