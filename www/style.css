@@ -7641,3 +7641,34 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
 #dailyClosingSummary { margin:12px 0; }
 #dailyClosingHistory { margin-top:16px; }
 #loginActivityResults, #auditHistoryResults { margin-top:12px; }
+
+
+/* Round header logout control — replaces the staff photo/avatar */
+.app-header #operatorLogoutAction {
+  width: 42px !important;
+  height: 42px !important;
+  flex: 0 0 42px !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 1px solid rgba(224, 190, 116, .78) !important;
+  border-radius: 50% !important;
+  color: #f5d995 !important;
+  background: linear-gradient(145deg, #302719, #111216 72%) !important;
+  box-shadow: 0 0 0 3px rgba(208, 169, 91, .10), 0 4px 13px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,238,190,.14) !important;
+}
+.app-header #operatorLogoutAction .header-logout-icon {
+  display: block;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.app-header #operatorLogoutAction .operator-photo,
+.app-header #operatorLogoutAction .staff-avatar-initials { display: none !important; }
+.app-header #operatorLogoutAction:active { transform: scale(.96); }
+@media (max-width: 520px) {
+  .app-header #operatorLogoutAction { width: 38px !important; height: 38px !important; flex-basis: 38px !important; }
+}
