@@ -16,29 +16,41 @@ function doPost(event) {
   try {
     const request = JSON.parse(event.postData.contents || "{}");
     const action = String(request.action || "");
-    const lock = LockService.getScriptLock();
-    lock.waitLock(20000);
-    try {
-      if (action === "login") return jsonOutput_(login_(request));
+
+    // Login and read-only requests do not write shared data, so they must not
+    // wait behind a long-running sync operation.
+    if (action === "login") return jsonOutput_(login_(request));
+
+    if (action === "load" || action === "adminLoad") {
       const data = loadData_();
       const user = getSessionUser_(request.sessionToken, data);
-      if (action === "load") return jsonOutput_({ success: true, data: dataForRole_(data, user) });
-      if (action === "sync") return jsonOutput_(syncForRole_(request.data, data, user));
-      if (action === "adminLoad") {
-        requireRole_(user, "ADMIN");
-        return jsonOutput_({ success: true, data: publicData_(data) });
+      if (action === "load") {
+        return jsonOutput_({ success: true, data: dataForRole_(data, user) });
       }
-      if (action === "adminSync") {
+      requireRole_(user, "ADMIN");
+      return jsonOutput_({ success: true, data: publicData_(data) });
+    }
+
+    // Only write operations need the script-wide lock. This protects the
+    // read-modify-write sequence while allowing logins and data reads to run.
+    if (action === "sync" || action === "adminSync") {
+      const lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      try {
+        const data = loadData_();
+        const user = getSessionUser_(request.sessionToken, data);
+        if (action === "sync") return jsonOutput_(syncForRole_(request.data, data, user));
         requireRole_(user, "ADMIN");
         const incoming = normalizeData_(request.data);
         incoming.staff = preserveStoredPins_(incoming.staff, data.staff);
         saveData_(incoming);
         return jsonOutput_({ success: true, syncedAt: new Date().toISOString() });
+      } finally {
+        lock.releaseLock();
       }
-      return jsonOutput_({ success: false, message: "Unsupported action." });
-    } finally {
-      lock.releaseLock();
     }
+
+    return jsonOutput_({ success: false, message: "Unsupported action." });
   } catch (error) {
     return jsonOutput_({ success: false, message: error && error.message ? error.message : "Request failed." });
   }
