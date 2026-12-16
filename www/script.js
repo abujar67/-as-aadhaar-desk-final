@@ -4064,8 +4064,7 @@ function handleAgentEntrySubmit(e) {
     const list=staffList.filter(s=>s.status!=="Deleted").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
     const chosen=list.find(s=>normalizeKey(s.id)===normalizeKey(prior));
     container.innerHTML=`<div class="admin-item admin-master-select"><label for="adminStaffSelect">Select Staff</label><select id="adminStaffSelect" data-staff-select><option value="">-- Select Staff --</option>${list.map(s=>`<option value="${escapeHtml(s.id)}" ${chosen&&chosen.id===s.id?"selected":""}>${escapeHtml(s.name)} · ${escapeHtml(s.mobileNumber||s.id)}</option>`).join("")}</select></div>
-    <button type="button" class="btn btn-outline btn-block admin-edit-master-btn" id="adminEditStaffFromManage" data-edit-staff="${chosen?escapeHtml(chosen.id):""}" ${chosen?"":"disabled"}>Edit Staff</button>
-    ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top"><strong>${escapeHtml(chosen.name)}</strong><span class="badge ${chosen.status==="Active"?"badge-active":"badge-blocked"}">${escapeHtml(chosen.status||"Active")}</span></div><div class="entry-meta">Mobile: ${escapeHtml(chosen.mobileNumber||chosen.id)}</div><div class="entry-meta">Bank: ${escapeHtml(chosen.bankName||chosen.bank||"")} · Branch: ${escapeHtml(chosen.branchName||chosen.branch||"")}</div><div class="entry-meta">Daily salary rate: ${formatMoney(chosen.salaryDailyRate??((Number(chosen.salaryMonthly)||0)/30))}/day</div><div class="admin-item-actions"><button type="button" class="btn btn-warning btn-xs" data-toggle-staff="${escapeHtml(chosen.id)}">${["Inactive","Blocked"].includes(chosen.status)?"Activate":"Inactive"}</button><button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(chosen.id)}">Delete Staff</button></div></div>`:`<div class="empty-state">No staff added yet.</div>`}<button type="button" class="btn btn-primary btn-block admin-add-master-btn" id="adminAddStaffFromManage">＋ Add Staff</button>`;
+    ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top admin-staff-selected-heading"><strong>${escapeHtml(chosen.name)}</strong><div class="admin-item-actions"><button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(chosen.id)}">Edit</button><button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(chosen.id)}">Delete</button><button type="button" class="btn btn-warning btn-xs" data-toggle-staff="${escapeHtml(chosen.id)}">${["Inactive","Blocked"].includes(chosen.status)?"Activate":"Inactive"}</button></div></div><div class="entry-meta">Status: ${escapeHtml(chosen.status||"Active")}</div><div class="entry-meta">Mobile: ${escapeHtml(chosen.mobileNumber||chosen.id)}</div><div class="entry-meta">Bank: ${escapeHtml(chosen.bankName||chosen.bank||"")} · Branch: ${escapeHtml(chosen.branchName||chosen.branch||"")}</div><div class="entry-meta">Daily salary rate: ${formatMoney(chosen.salaryDailyRate??((Number(chosen.salaryMonthly)||0)/30))}/day</div></div>`:`<div class="empty-state">Select a staff member to manage.</div>`}<button type="button" class="btn btn-primary btn-block admin-add-master-btn" id="adminAddStaffFromManage">＋ Add Staff</button>`;
     container.querySelector("[data-staff-select]")?.addEventListener("change",renderAdminStaffList);
     container.querySelector("#adminAddStaffFromManage")?.addEventListener("click",()=>switchStaffManagementView("add"));
   }
@@ -4239,12 +4238,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   }
 
   function switchStaffManagementView(view) {
-    const chooser = view === "home";
     const add = view === "add";
-    document.querySelector(".staff-management-switch").classList.toggle("hidden", !chooser);
+    document.querySelector(".staff-management-switch")?.classList.add("hidden");
     document.getElementById("staffAddPanel").classList.toggle("hidden", !add);
-    document.getElementById("staffManagePanel").classList.toggle("hidden", chooser || add);
-    if (!chooser && !add) renderAdminStaffList();
+    document.getElementById("staffManagePanel").classList.toggle("hidden", add);
+    if (!add) renderAdminStaffList();
   }
 
   function switchAdminGroup(groupName) {
