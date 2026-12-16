@@ -226,9 +226,15 @@ function notifyEntryChanges_(before, after, user, includeDeletes) {
     if (!id) return;
     const prior = oldMap.get(id);
     const who = safeTelegramText_(item.staffName || user.name || "Unknown", 80);
-    const type = safeTelegramText_(item.type || "Entry", 40);
-    if (!prior) sendTelegramSafely_("🆕 NEW CUSTOMER ENTRY\nCustomer: " + safeTelegramText_(item.customerName || "Not specified", 100) + "\nAssociate: " + safeTelegramText_(item.agentName || item.associateName || "Not specified", 100) + "\nType: " + type + "\nStaff: " + who + "\nEntry ID: " + id + "\nTime: " + telegramNow_());
-    else if (JSON.stringify(prior) !== JSON.stringify(item)) sendTelegramSafely_("✏️ ENTRY EDITED\nType: " + type + "\nStaff: " + who + "\nEntry ID: " + id + "\nTime: " + telegramNow_());
+    const isAssociateEntry = item.type === "agent";
+    const type = isAssociateEntry ? "Associate Entry" : (item.type === "bank" ? "Bank Entry" : safeTelegramText_(item.type || "Entry", 40));
+    const customer = safeTelegramText_(item.customerName || "Not specified", 100);
+    const associate = safeTelegramText_(item.agentName || item.associateName || "—", 100);
+    const details = Array.isArray(item.workDetails) ? item.workDetails.map(function (x) { return typeof x === "string" ? x : (x && (x.label || x.name || x.value)) || ""; }).filter(Boolean).join(", ") : safeTelegramText_(item.workDetails || "Not specified", 180);
+    const status = safeTelegramText_(item.status || "Not specified", 40);
+    const entryInfo = "\\nCustomer: " + customer + (isAssociateEntry ? "\\nAssociate: " + associate + "\\nStatus: " + status : "") + "\\nType: " + type + "\\nWork: " + safeTelegramText_(details || "Not specified", 180) + "\\nStaff: " + who;
+    if (!prior) sendTelegramSafely_("🆕 NEW CUSTOMER ENTRY" + entryInfo + "\\nEntry ID: " + id + "\\nTime: " + telegramNow_());
+    else if (JSON.stringify(prior) !== JSON.stringify(item)) sendTelegramSafely_("✏️ ENTRY EDITED" + entryInfo + "\\nEntry ID: " + id + "\\nTime: " + telegramNow_());
   });
   if (includeDeletes) oldMap.forEach(function (item, id) {
     if (id && !newMap.has(id)) sendTelegramSafely_("🗑 ENTRY DELETED\nType: " + safeTelegramText_(item.type || "Entry", 40) + "\nEntry ID: " + id + "\nTime: " + telegramNow_());
