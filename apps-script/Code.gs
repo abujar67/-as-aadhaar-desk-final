@@ -227,7 +227,7 @@ function notifyEntryChanges_(before, after, user, includeDeletes) {
     const prior = oldMap.get(id);
     const who = safeTelegramText_(item.staffName || user.name || "Unknown", 80);
     const type = safeTelegramText_(item.type || "Entry", 40);
-    if (!prior) sendTelegramSafely_("🆕 NEW CUSTOMER ENTRY\nType: " + type + "\nStaff: " + who + "\nEntry ID: " + id + "\nTime: " + telegramNow_());
+    if (!prior) sendTelegramSafely_("🆕 NEW CUSTOMER ENTRY\nCustomer: " + safeTelegramText_(item.customerName || "Not specified", 100) + "\nAssociate: " + safeTelegramText_(item.agentName || item.associateName || "Not specified", 100) + "\nType: " + type + "\nStaff: " + who + "\nEntry ID: " + id + "\nTime: " + telegramNow_());
     else if (JSON.stringify(prior) !== JSON.stringify(item)) sendTelegramSafely_("✏️ ENTRY EDITED\nType: " + type + "\nStaff: " + who + "\nEntry ID: " + id + "\nTime: " + telegramNow_());
   });
   if (includeDeletes) oldMap.forEach(function (item, id) {
