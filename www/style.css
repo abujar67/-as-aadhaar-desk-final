@@ -5634,6 +5634,10 @@ img,svg,canvas,video{max-width:100%;}
   margin: 0 0 12px;
 }
 .view-count-card {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   min-width: 0;
   display: flex;
   align-items: center;
