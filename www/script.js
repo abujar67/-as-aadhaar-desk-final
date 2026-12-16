@@ -2413,11 +2413,14 @@ function handleAgentEntrySubmit(e) {
       <div>Total Amount: <strong>${formatMoney(s.totalAmount)}</strong> | Paid: <strong>${formatMoney(s.paidAmount)}</strong></div>
       <div>Already Waived: <strong>${formatMoney(s.waivedAmount)}</strong></div>
       <div>Remaining Due: <strong class="due-highlight">${formatMoney(Math.max(0, s.dueAmount))}</strong></div>
-      ${getCurrentStaff()?.role === "ADMIN" && s.dueAmount > 0 ? `<div class="report-actions"><button type="button" class="btn btn-outline btn-sm" data-waive-agent-due="${escapeHtml(s.key)}">Waive Remaining Due (Admin Only)</button></div>` : ""}
+      ${isAdminPaymentManager() && Number(s.dueAmount) > 0 ? `<div class="payment-waive-action"><button type="button" class="btn btn-waive-due" data-waive-agent-due="${escapeHtml(s.key)}">Waive Due</button></div>` : ""}
     `;
-    // Prefill the current outstanding due; staff may edit it or enter zero.
+    // Always prefill the selected Associate's current due amount.
     const amountInput = document.getElementById("payAmount");
-    if (amountInput) amountInput.value = String(Math.max(0, Number(s.dueAmount) || 0));
+    if (amountInput) {
+      const dueValue = Math.max(0, Number(s.dueAmount) || 0);
+      amountInput.value = dueValue.toFixed(2).replace(/\.00$/, "");
+    }
   }
 
   function renderPaymentTab() {
@@ -2451,7 +2454,7 @@ function handleAgentEntrySubmit(e) {
             <div class="entry-meta">
               Valid: ${a.validCount} &times; ${formatMoney(a.rate)} = ${formatMoney(a.totalAmount)} &nbsp;|&nbsp; Paid: ${formatMoney(a.paidAmount)}
             </div>
-            ${getCurrentStaff()?.role === "ADMIN" ? `<div class="payment-waive-action"><button type="button" class="btn btn-waive-due" data-waive-agent-due="${escapeHtml(a.key)}">Waive Due</button></div>` : ""}
+            ${isAdminPaymentManager() && Number(a.dueAmount) > 0 ? `<div class="payment-waive-action"><button type="button" class="btn btn-waive-due" data-waive-agent-due="${escapeHtml(a.key)}">Waive Due</button></div>` : ""}
           </div>
         `).join("")
         : `<div class="empty-state">No associates have outstanding due.</div>`;
@@ -3154,7 +3157,7 @@ function handleAgentEntrySubmit(e) {
 
   function handleAgentDueWaiver(agentKey) {
     const staff = getCurrentStaff();
-    if (!staff || staff.role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+    if (!isAdminPaymentManager()) {
       showToast("Only the signed-in ADMIN can waive an associate due.", "error"); return;
     }
     const stats = getAgentStatsMap()[agentKey];
@@ -3176,7 +3179,7 @@ function handleAgentEntrySubmit(e) {
 
     openConfirm("ADMIN ONLY: Waive " + formatMoney(waiveAmount) + " for " + stats.name + "? Remaining due after waiver: " + formatMoney(Math.max(0, due - waiveAmount)) + ". This will be permanently recorded in the ledger.", () => {
       const current = getCurrentStaff();
-      if (!current || current.role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) { showToast("Admin authorization is required.", "error"); return; }
+      if (!isAdminPaymentManager()) { showToast("Admin authorization is required.", "error"); return; }
       const latestStats = getAgentStatsMap()[agentKey];
       const latestDue = latestStats ? Math.max(0, Number(latestStats.dueAmount) || 0) : 0;
       if (latestDue <= 0) { showToast("The due has already been cleared.", "error"); return; }
@@ -4478,7 +4481,7 @@ function renderAdminAgentRatesTab() {
     });
     document.getElementById("paymentAgentsSummary").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
-      if (button && getCurrentStaff()?.role === "ADMIN") handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
+      if (button && isAdminPaymentManager()) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
     });
     document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
     document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
