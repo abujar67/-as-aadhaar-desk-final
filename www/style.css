@@ -7757,7 +7757,7 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
     padding-bottom: 16px !important;
   }
   .main-app {
-    padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
