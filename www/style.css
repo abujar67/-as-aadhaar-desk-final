@@ -6888,3 +6888,34 @@ img,svg,canvas,video{max-width:100%;}
 }
 #adminPanelModal .admin-primary-item.active>span{color:#fff}
 #adminPanelModal .admin-bottom-nav{display:none!important}
+
+
+/* Admin home: keep all six section buttons together; no bottom navigation */
+#adminPanelModal #adminPrimaryNav{display:none!important}
+#adminPanelModal #managementChoiceScreen.management-choice-screen{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+  padding:14px!important;
+  min-height:0!important;
+  margin:0!important;
+}
+#adminPanelModal #managementChoiceScreen.management-choice-screen.hidden{display:none!important}
+#adminPanelModal .management-choice-btn{
+  width:100%!important;
+  min-height:88px!important;
+  padding:12px 8px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:5px!important;
+  box-sizing:border-box!important;
+}
+#adminPanelModal .management-choice-btn .management-choice-icon{
+  width:30px!important;height:30px!important;border-radius:9px!important;
+  font-size:19px!important;
+}
+#adminPanelModal .management-choice-btn strong{font-size:13px!important}
+#adminPanelModal .management-choice-btn small{font-size:9px!important}
+#adminPanelModal .admin-bottom-nav{display:none!important}
