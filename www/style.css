@@ -7751,9 +7751,12 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
 }
 
 
-/* Keep every main page's final content above the fixed bottom navigation */
+/* Tight, consistent clearance: about one text line above bottom navigation */
 @media (max-width: 700px) {
   .app-container {
-    padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: 16px !important;
+  }
+  .main-app {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
