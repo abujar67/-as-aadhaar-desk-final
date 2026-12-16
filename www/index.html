@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-admin-fullscreen-v2" />
+  <link rel="stylesheet" href="style.css?v=20261216-admin-premium-v1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -556,7 +556,20 @@
         <h3>Admin Panel</h3>
         <button type="button" id="closeAdminPanelBtn" class="btn-close">&times;</button>
       </div>
-      <div class="admin-section-top" id="adminSectionTop"><span id="adminSectionTitle">Staff Management</span></div><!-- Admin Tab 1: Staff Management -->
+      <div class="admin-section-top" id="adminSectionTop"><span id="adminSectionTitle">Staff Management</span></div>
+      <div class="admin-primary-nav" id="adminPrimaryNav" aria-label="Admin sections">
+        <button type="button" class="admin-primary-item active" data-admingroup="staff"><span>♙</span><strong>Staff &amp; Associate</strong></button>
+        <button type="button" class="admin-primary-item" data-admingroup="investment"><span>₹</span><strong>Investment &amp; Salary</strong></button>
+        <button type="button" class="admin-primary-item" data-admingroup="settings"><span>⚙</span><strong>Settings</strong></button>
+      </div>
+      <nav class="admin-bottom-nav" id="adminBottomNav" aria-label="Admin section options">
+        <button type="button" class="admin-nav-item admin-tab-btn active" data-admintab="staff">Staff</button>
+        <button type="button" class="admin-nav-item admin-tab-btn" data-admintab="rates">Associate</button>
+        <button type="button" class="admin-nav-item admin-tab-btn hidden" data-admintab="salary">Staff Salary</button>
+        <button type="button" class="admin-nav-item admin-tab-btn hidden" data-admintab="reports">Reports</button>
+        <button type="button" class="admin-nav-item admin-tab-btn hidden" data-admintab="settings">Cloud Sync</button>
+      </nav>
+<!-- Admin Tab 1: Staff Management -->
       <div id="adminTabStaff" class="admin-tab-content">
         <div class="staff-management-switch" role="tablist" aria-label="Staff options">
           <button type="button" id="staffAddTabBtn" class="staff-management-tab active" aria-selected="true">＋ Add Staff</button>
@@ -760,18 +773,7 @@
         </div>
         <div id="adminAgentRatesList" class="admin-list"></div>
       </div>
-      <div class="admin-primary-nav" id="adminPrimaryNav" aria-label="Admin sections">
-        <button type="button" class="admin-primary-item active" data-admingroup="staff"><span>♙</span><strong>Staff &amp; Associate</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="investment"><span>₹</span><strong>Investment &amp; Salary</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="settings"><span>⚙</span><strong>Settings</strong></button>
-      </div>
-      <nav class="admin-bottom-nav" id="adminBottomNav" aria-label="Admin section options">
-        <button type="button" class="admin-nav-item admin-tab-btn active" data-admintab="staff">Staff</button>
-        <button type="button" class="admin-nav-item admin-tab-btn" data-admintab="rates">Associate</button>
-        <button type="button" class="admin-nav-item admin-tab-btn hidden" data-admintab="salary">Staff Salary</button>
-        <button type="button" class="admin-nav-item admin-tab-btn hidden" data-admintab="reports">Reports</button>
-        <button type="button" class="admin-nav-item admin-tab-btn hidden" data-admintab="settings">Cloud Sync</button>
-      </nav>
+
     </div>
   </div>
 
@@ -789,11 +791,11 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-admin-fullscreen-v2"></script>
+  <script src="script.js?v=20261216-admin-premium-v1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js?v=20261216-admin-fullscreen-v2', { updateViaCache: 'none' })
+navigator.serviceWorker.register('./sw.js?v=20261216-admin-premium-v1', { updateViaCache: 'none' })
   .then((registration) => registration.update().catch(() => {}))
   .catch(() => {});
 let asRefreshingForWorker = false;
