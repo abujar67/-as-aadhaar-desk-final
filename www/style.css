@@ -5993,9 +5993,15 @@ img,svg,canvas,video{max-width:100%;}
 /* Admin waiver amount form */
 .admin-waive-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   align-items: center;
+}
+.admin-waive-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
 }
 .admin-waive-controls select,
 .admin-waive-controls input {
@@ -6010,7 +6016,6 @@ img,svg,canvas,video{max-width:100%;}
   font-weight: 600;
 }
 .admin-waive-controls .btn {
-  grid-column: 2;
   justify-self: end;
   width: min(100%, 180px);
   min-height: 46px;
@@ -6018,8 +6023,9 @@ img,svg,canvas,video{max-width:100%;}
   font-weight: 800;
 }
 @media (max-width: 420px) {
-  .admin-waive-controls { gap: 8px; }
+  .admin-waive-controls,
+  .admin-waive-fields { gap: 8px; }
   .admin-waive-controls select,
   .admin-waive-controls input { min-height: 45px; padding: 0 8px; font-size: .8rem; }
-  .admin-waive-controls .btn { width: 100%; min-height: 44px; font-size: .82rem; }
+  .admin-waive-controls .btn { width: min(100%, 180px); min-height: 44px; font-size: .82rem; }
 }
