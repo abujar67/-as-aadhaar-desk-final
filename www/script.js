@@ -1007,7 +1007,7 @@ function ensureAgentRegistered(agentName) {
       list.appendChild(option);
     });
 
-    list.classList.toggle("hidden", matches.length === 0);
+    list.classList.toggle("hidden", matches.length + placeholderMatches.length === 0);
   };
 
   if (!input.dataset.searchReady) {
