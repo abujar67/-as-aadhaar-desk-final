@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-staff-welcome-v1" />
+  <link rel="stylesheet" href="style.css?v=20261216-admin-staff-welcome-v2" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -575,7 +575,8 @@
         <div class="admin-welcome-content">
           <img src="A.S.jpg" alt="AS Aadhaar Desk Logo" class="admin-welcome-logo" />
           <div class="admin-welcome-kicker">AS INFOTECH PRESENTS</div>
-          <h2>Welcome to Admin Panel</h2>
+          <div class="staff-welcome-word">WELCOME</div>
+          <h2 id="adminWelcomeName" class="staff-welcome-name">Dulcis Puer Rex</h2>
           <p class="admin-welcome-subtitle">AS AADHAAR DESK</p>
           <p class="admin-welcome-description">Manage your workspace from one place. Control staff, associate records, salary, investment, reports and application settings with ease.</p>
           <div class="admin-welcome-points"><span>Secure Administration</span><span>Centralized Management</span><span>Easy Access &amp; Control</span></div>
@@ -819,7 +820,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-staff-welcome-v2"></script>
+  <script src="script.js?v=20261216-admin-staff-welcome-v2"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
