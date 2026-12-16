@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-slip-period-filter" />
+  <link rel="stylesheet" href="style.css?v=20261216-slip-two-dropdowns" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -372,6 +372,16 @@
         <div class="card associate-slip-card">
           <h3 class="form-title">Download Associate Slip</h3>
           <div class="associate-slip-controls">
+            <select id="associateSlipSelect" aria-label="Select Associate">
+              <option value="">-- Select Associate --</option>
+              <option value="__ALL__">All Associates</option>
+            </select>
+            <select id="associateSlipPeriod" aria-label="Select Time Period">
+              <option value="all">All Time</option>
+              <option value="daily">Today</option>
+              <option value="weekly">This Week</option>
+              <option value="monthly">This Month</option>
+            </select>
             <button type="button" id="downloadAssociateSlipBtn" class="btn btn-primary">Download Slip</button>
           </div>
         </div>
