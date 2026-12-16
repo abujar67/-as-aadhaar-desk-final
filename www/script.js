@@ -1307,6 +1307,7 @@ function handleAgentEntrySubmit(e) {
     };
 
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    if (confirmDuplicateEntryBeforeSave(entry, entries, "formAgentEntry")) return;
     entries.unshift(entry);
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
 
@@ -1362,6 +1363,7 @@ function handleAgentEntrySubmit(e) {
     };
 
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    if (confirmDuplicateEntryBeforeSave(entry, entries, "formBankEntry")) return;
     entries.unshift(entry);
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
 
@@ -1464,6 +1466,7 @@ function handleAgentEntrySubmit(e) {
     };
 
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    if (confirmDuplicateEntryBeforeSave(entry, entries, "formBglEntry")) return;
     entries.unshift(entry);
     try {
       writeJSON(STORAGE_KEYS.ENTRIES, entries);
@@ -1531,6 +1534,7 @@ function handleAgentEntrySubmit(e) {
       branchName: staff.branch
     };
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    if (confirmDuplicateEntryBeforeSave(entry, entries, "formExpenseEntry")) return;
     entries.unshift(entry);
     try {
       writeJSON(STORAGE_KEYS.ENTRIES, entries);
