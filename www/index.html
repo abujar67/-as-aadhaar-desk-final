@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-payment-waiver-layout-final" />
+  <link rel="stylesheet" href="style.css?v=20261216-associate-ledger-details" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -512,7 +512,8 @@
         </div>
       </div>
       <div id="dueAgentList" class="entries-list"></div>
-      <section id="associateLedgerPanel" class="card hidden" style="margin-top:16px">
+      <section id="associateLedgerPanel" class="card hidden associate-ledger-panel" style="margin-top:16px">
+        <div class="associate-ledger-brand"><img src="A.S.jpg" alt="AS INFOTECH"><div><strong>AS INFOTECH</strong><span>ASSOCIATE ACCOUNT LEDGER</span></div></div>
         <div class="page-heading">
           <div><span class="eyebrow">ASSOCIATE ACCOUNT</span><h3 id="associateLedgerTitle">Associate Ledger</h3><p>Work entries, payments and running due balance.</p></div>
           <button type="button" id="closeAssociateLedgerBtn" class="btn btn-outline btn-sm">Close</button>
@@ -524,6 +525,8 @@
           <button type="button" id="associateLedgerClearBtn" class="btn btn-outline btn-sm">Clear</button>
         </div>
         <div id="associateLedgerSummary" class="accounting-cards ledger-summary"></div>
+        <div id="associateLedgerBranchSummary" class="associate-ledger-branches"></div>
+        <h4 class="associate-ledger-section-title">Complete Work &amp; Payment History</h4>
         <div class="report-actions" style="margin:12px 0">
           <button type="button" id="associateLedgerPrintBtn" class="btn btn-outline btn-sm">Print / Save PDF</button>
           <button type="button" id="associateLedgerCsvBtn" class="btn btn-primary btn-sm">Export CSV</button>
@@ -775,7 +778,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-payment-waiver-layout-final"></script>
+  <script src="script.js?v=20261216-associate-ledger-details"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
