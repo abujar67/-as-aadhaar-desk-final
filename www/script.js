@@ -2764,7 +2764,7 @@ function handleAgentEntrySubmit(e) {
     const slipSelect = document.getElementById("associateSlipSelect");
     if (slipSelect) {
       const previousSlipSelection = slipSelect.value;
-      slipSelect.innerHTML = '<option value="">-- Select Associate --</option><option value="__ALL__">All Associates</option>' +
+      slipSelect.innerHTML = '<option value="">Select Associate</option><option value="__ALL__">All Associates</option>' +
         sorted.map((a) => '<option value="' + escapeHtml(a.key) + '">' + escapeHtml(a.name) + '</option>').join("");
       if ([...slipSelect.options].some((option) => option.value === previousSlipSelection)) {
         slipSelect.value = previousSlipSelection;
@@ -3899,7 +3899,7 @@ function handleAgentEntrySubmit(e) {
     const staffList = readJSON(STORAGE_KEYS.STAFF, []);
     const staffSelect = document.getElementById("salaryStaffSelect");
     const selectedId = staffSelect.value;
-    staffSelect.innerHTML = `<option value="">-- Select Staff --</option>` +
+    staffSelect.innerHTML = `<option value="">Select Staff</option>` +
       staffList.map((staff) => `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)} (${escapeHtml(staff.mobileNumber || staff.id)})</option>`).join("");
     if (staffList.some((staff) => normalizeKey(staff.id) === normalizeKey(selectedId))) staffSelect.value = selectedId;
     else if (staffList.length) staffSelect.value = staffList[0].id;
@@ -4062,7 +4062,7 @@ function handleAgentEntrySubmit(e) {
     const staffList=readJSON(STORAGE_KEYS.STAFF,[]), container=document.getElementById("adminStaffList");
     const prior=container.querySelector("[data-staff-select]")?.value||"";
     const list=staffList.filter(s=>s.status!=="Deleted").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
-    const chosen=list.find(s=>normalizeKey(s.id)===normalizeKey(prior))||list[0];
+    const chosen=list.find(s=>normalizeKey(s.id)===normalizeKey(prior));
     container.innerHTML=`<div class="admin-item admin-master-select"><label for="adminStaffSelect">Select Staff</label><select id="adminStaffSelect" data-staff-select><option value="">-- Select Staff --</option>${list.map(s=>`<option value="${escapeHtml(s.id)}" ${chosen&&chosen.id===s.id?"selected":""}>${escapeHtml(s.name)} · ${escapeHtml(s.mobileNumber||s.id)}</option>`).join("")}</select></div>
     ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top"><strong>${escapeHtml(chosen.name)}</strong><span class="badge ${chosen.status==="Active"?"badge-active":"badge-blocked"}">${escapeHtml(chosen.status||"Active")}</span></div><div class="entry-meta">Mobile: ${escapeHtml(chosen.mobileNumber||chosen.id)}</div><div class="entry-meta">Bank: ${escapeHtml(chosen.bankName||chosen.bank||"")} · Branch: ${escapeHtml(chosen.branchName||chosen.branch||"")}</div><div class="entry-meta">Daily salary rate: ${formatMoney(chosen.salaryDailyRate??((Number(chosen.salaryMonthly)||0)/30))}/day</div><div class="admin-item-actions"><button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(chosen.id)}">Edit Staff</button><button type="button" class="btn btn-warning btn-xs" data-toggle-staff="${escapeHtml(chosen.id)}">${["Inactive","Blocked"].includes(chosen.status)?"Activate":"Inactive"}</button><button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(chosen.id)}">Delete Staff</button></div></div>`:`<div class="empty-state">No staff added yet.</div>`}<button type="button" class="btn btn-primary btn-block admin-add-master-btn" id="adminAddStaffFromManage">＋ Add Staff</button>`;
     container.querySelector("[data-staff-select]")?.addEventListener("change",renderAdminStaffList);
@@ -4203,7 +4203,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   function renderAdminAgentRatesTab(){
     const agents=readJSON(STORAGE_KEYS.AGENTS,{}), deleted=new Set(readJSON("as_deleted_associate_keys",[]).map(normalizeKey));
     const sorted=Object.entries(agents).filter(([k,v])=>v&&!deleted.has(normalizeKey(k))).sort((a,b)=>String(a[1].name||a[0]).localeCompare(String(b[1].name||b[0])));
-    const box=document.getElementById("adminAgentRatesList"), prior=box.querySelector("[data-associate-select]")?.value||"", chosen=sorted.find(([k])=>k===prior)||sorted[0], editing=box.dataset.editingAssociate==="1"&&!!chosen, item=editing?chosen[1]:{};
+    const box=document.getElementById("adminAgentRatesList"), prior=box.querySelector("[data-associate-select]")?.value||"", chosen=sorted.find(([k])=>k===prior), editing=box.dataset.editingAssociate==="1"&&!!chosen, item=editing?chosen[1]:{};
     box.innerHTML=`<div class="admin-item admin-master-select"><label for="adminAssociateSelect">Select Associate</label><select id="adminAssociateSelect" data-associate-select><option value="">-- Select Associate --</option>${sorted.map(([k,v])=>`<option value="${escapeHtml(k)}" ${chosen&&chosen[0]===k?"selected":""}>${escapeHtml(v.name||k)}</option>`).join("")}</select></div>
     ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top"><strong>${escapeHtml(chosen[1].name||chosen[0])}</strong><span class="badge badge-agent">Rate: ${formatMoney(chosen[1].rate||0)}</span></div><div class="entry-meta">Mobile: ${escapeHtml(chosen[1].mobileNumber||"Not added")}</div><div class="entry-meta">Address: ${escapeHtml(chosen[1].address||"Not added")}</div><div class="entry-meta">Discount: ${associateDiscountPercent(chosen[1].rate||0).toFixed(2)}%</div><button type="button" class="btn btn-outline btn-block" data-edit-associate="${escapeHtml(chosen[0])}">Edit Associate Details</button></div>`:"<div class='empty-state'>No associates added yet. Add your first Associate below.</div>"}
     <button type="button" class="btn btn-primary btn-block admin-add-master-btn ${editing||box.dataset.addAssociateOpen==="1"?"hidden":""}" id="adminAddAssociateBtn">＋ Add Associate</button>
