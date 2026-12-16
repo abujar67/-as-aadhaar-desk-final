@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-admin-waive-amount-field" />
+  <link rel="stylesheet" href="style.css?v=20261216-waive-two-row-save" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -372,11 +372,13 @@
         <div class="card admin-waive-card" id="adminWaiveCard">
           <h3 class="form-title">Waive Associate Due</h3>
           <div class="admin-waive-controls">
-            <select id="adminWaiveAssociateSelect" aria-label="Select Associate to waive due">
-              <option value="">-- Select Associate --</option>
-            </select>
-            <input type="number" id="adminWaiveAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter waiver amount (₹)" aria-label="Waiver amount in rupees" />
-            <button type="button" id="adminWaiveSelectedBtn" class="btn btn-primary" disabled>Waive</button>
+            <div class="admin-waive-fields">
+              <select id="adminWaiveAssociateSelect" aria-label="Select Associate to waive due">
+                <option value="">-- Select Associate --</option>
+              </select>
+              <input type="number" id="adminWaiveAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="Waive Amount (₹)" aria-label="Waiver amount in rupees" />
+            </div>
+            <button type="button" id="adminWaiveSelectedBtn" class="btn btn-primary" disabled>Save Waiver</button>
           </div>
         </div>
 
