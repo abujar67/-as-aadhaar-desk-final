@@ -3816,6 +3816,13 @@ function renderAdminAgentRatesTab() {
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
+    // Bind Payment submit first, before any optional page setup can interrupt initialization.
+    const paymentForm = document.getElementById("paymentForm");
+    if (paymentForm && paymentForm.dataset.submitBound !== "1") {
+      paymentForm.dataset.submitBound = "1";
+      paymentForm.addEventListener("submit", handlePaymentSubmit);
+    }
+
     // Capture Associate actions at document level so nested modal layers cannot swallow taps.
     document.addEventListener("click", (e) => {
       const clicked = e.target instanceof Element ? e.target : null;
@@ -4235,7 +4242,6 @@ function renderAdminAgentRatesTab() {
 
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
-    document.getElementById("paymentForm").addEventListener("submit", handlePaymentSubmit);
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
       if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
