@@ -577,10 +577,7 @@
       </nav>
 <!-- Admin Tab 1: Staff Management -->
       <div id="adminTabStaff" class="admin-tab-content">
-        <div class="staff-management-switch" role="tablist" aria-label="Staff options">
-          <button type="button" id="staffAddTabBtn" class="staff-management-tab active" aria-selected="true">＋ Add Staff</button>
-          <button type="button" id="staffManageTabBtn" class="staff-management-tab" aria-selected="false">♙ Manage Staff</button>
-        </div>
+        <div class="staff-management-switch hidden" aria-hidden="true"></div>
         <div id="staffAddPanel" class="staff-management-panel hidden">
           <button type="button" class="staff-view-back" id="staffAddBackBtn">‹ Back to Staff Options</button>
         <form id="adminStaffForm" class="admin-form-box">
@@ -636,8 +633,8 @@
         </form>
 
         </div>
-        <div id="staffManagePanel" class="staff-management-panel hidden">
-          <button type="button" class="staff-view-back" id="staffManageBackBtn">‹ Back to Staff Options</button>
+        <div id="staffManagePanel" class="staff-management-panel">
+          
           <h4 class="section-subtitle">Manage Staff Members</h4>
           <div id="adminStaffList" class="admin-list"></div>
         </div>
@@ -794,7 +791,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-admin-edit-under-select-v2"></script>
+  <script src="script.js?v=20261216-staff-single-dropdown-v1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
