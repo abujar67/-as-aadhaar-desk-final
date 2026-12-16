@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aadhaar-desk-v25-black-gold-full';
+const CACHE_NAME = 'aadhaar-desk-v26-mobile-view-lock';
 const ASSETS = [
   './',
   './index.html',
