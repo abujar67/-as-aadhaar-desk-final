@@ -797,7 +797,7 @@
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js?v=20261216-admin-premium-v1', { updateViaCache: 'none' })
+navigator.serviceWorker.register('./sw.js?v=20261216-admin-six-buttons-v1', { updateViaCache: 'none' })
   .then((registration) => registration.update().catch(() => {}))
   .catch(() => {});
 let asRefreshingForWorker = false;
