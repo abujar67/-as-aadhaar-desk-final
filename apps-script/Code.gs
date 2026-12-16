@@ -232,8 +232,16 @@ function notifyEntryChanges_(before, after, user, includeDeletes) {
     const associate = safeTelegramText_(item.agentName || item.associateName || "—", 100);
     const details = Array.isArray(item.workDetails) ? item.workDetails.map(function (x) { return typeof x === "string" ? x : (x && (x.label || x.name || x.value)) || ""; }).filter(Boolean).join(", ") : safeTelegramText_(item.workDetails || "Not specified", 180);
     const status = safeTelegramText_(item.status || "Not specified", 40);
-    const entryInfo = "\\nCustomer: " + customer + (isAssociateEntry ? "\\nAssociate: " + associate + "\\nStatus: " + status : "") + "\\nType: " + type + "\\nWork: " + safeTelegramText_(details || "Not specified", 180) + "\\nStaff: " + who;
-    if (!prior) sendTelegramSafely_("🆕 NEW CUSTOMER ENTRY" + entryInfo + "\\nEntry ID: " + id + "\\nTime: " + telegramNow_());
+    let entryInfo = "";
+    if (item.type === "bgl") {
+      entryInfo = "\\nBGL Amount: ₹" + (Number(item.bglAmount) || 0).toFixed(2) + "\\nBGL Deposit: ₹" + (Number(item.bglDeposit) || 0).toFixed(2) + "\\nBGL Slip: " + safeTelegramText_(item.slipName || (item.slipData ? "Attached" : "No Slip Attached"), 120);
+    } else if (item.type === "expense") {
+      entryInfo = "\\nWelfare: ₹" + (Number(item.welfare) || 0).toFixed(2) + "\\nFuel: ₹" + (Number(item.fuel) || 0).toFixed(2) + "\\nStationery: ₹" + (Number(item.stationery) || 0).toFixed(2) + "\\nTotal: ₹" + (Number(item.total) || 0).toFixed(2);
+    } else {
+      entryInfo = "\\nCustomer: " + customer + (isAssociateEntry ? "\\nAssociate: " + associate + "\\nStatus: " + status : "") + "\\nType: " + type + "\\nWork: " + safeTelegramText_(details || "Not specified", 180);
+    }
+    entryInfo += "\\nStaff: " + who;
+    if (!prior) sendTelegramSafely_("🆕 NEW " + (item.type === "bgl" ? "BGL ENTRY" : item.type === "expense" ? "EXPENSE ENTRY" : "CUSTOMER ENTRY") + entryInfo + "\\nEntry ID: " + id + "\\nTime: " + telegramNow_());
     else if (JSON.stringify(prior) !== JSON.stringify(item)) sendTelegramSafely_("✏️ ENTRY EDITED" + entryInfo + "\\nEntry ID: " + id + "\\nTime: " + telegramNow_());
   });
   if (includeDeletes) oldMap.forEach(function (item, id) {
