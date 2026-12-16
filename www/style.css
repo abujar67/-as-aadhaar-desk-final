@@ -6405,3 +6405,11 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-bottom-nav{top:54px;gap:5px;padding:7px 5px}
  #adminPanelModal .admin-nav-item{min-width:0;flex:1;padding:7px 8px}
 }
+
+/* Admin destination chooser: enforce a true full-screen page */
+#adminStartChoiceModal.modal-overlay.hidden{display:none!important}
+#adminStartChoiceModal.modal-overlay:not(.hidden){display:flex!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;align-items:stretch!important;justify-content:stretch!important;overflow:auto!important;border-radius:0!important}
+#adminStartChoiceModal .admin-start-choice-card{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;width:100%!important;max-width:none!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;min-height:100dvh!important;max-height:none!important;margin:0!important;padding:clamp(24px,7vw,56px)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#adminStartChoiceModal .admin-start-choice-heading{text-align:center!important;width:100%!important;margin:0 auto 32px!important}
+#adminStartChoiceModal .admin-start-choice-actions{display:flex!important;flex-direction:column!important;width:min(100%,680px)!important;margin:0 auto!important;gap:18px!important}
+#adminStartChoiceModal .admin-start-choice-actions .btn{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:82px!important;font-size:clamp(18px,4vw,22px)!important;border-radius:18px!important}
