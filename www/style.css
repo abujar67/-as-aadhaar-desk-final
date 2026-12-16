@@ -5763,3 +5763,25 @@ img,svg,canvas,video{max-width:100%;}
   .view-search-panel { padding: 8px; }
   #searchViewEntriesBtn { padding: 0 12px; }
 }
+
+
+/* Clear Admin-only due waiver action in the Payment summary */
+.payment-waive-action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.btn-waive-due {
+  min-width: 112px;
+  min-height: 40px;
+  padding: 9px 18px;
+  border: 1px solid #173d70;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #173d70, #2f6fca);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(23, 61, 112, 0.18);
+}
+.btn-waive-due:active {
+  transform: translateY(1px);
+}
