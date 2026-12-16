@@ -825,11 +825,11 @@
     </div>
   </div>
 
-  <script src="script.js?v=weekly-closing-v1"></script>
+  <script src="script.js?v=20261216-round-logout-v1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js?v=20261216-weekly-closing-v1', { updateViaCache: 'none' })
+navigator.serviceWorker.register('./sw.js?v=20261216-round-logout-v1', { updateViaCache: 'none' })
   .then((registration) => registration.update().catch(() => {}))
   .catch(() => {});
 let asRefreshingForWorker = false;
