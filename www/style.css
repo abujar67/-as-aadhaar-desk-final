@@ -6036,3 +6036,45 @@ img,svg,canvas,video{max-width:100%;}
 .payment-box-title, .waive-box-title { display:flex; align-items:center; gap:10px; }
 .payment-heading-icon, .waive-heading-icon { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:9px; background:#e8f2ff; color:#1769c2; font-size:1.15rem; font-weight:900; flex:0 0 30px; }
 .visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+
+/* Unified payment and waiver card layout */
+.payment-box-title, .waive-box-title {
+  display:flex; align-items:center; gap:11px;
+  margin:0 0 18px; padding:0 0 14px;
+  border-bottom:1px solid #dce6f2;
+  color:#174675; font-size:1.12rem; line-height:1.3;
+}
+.payment-heading-icon, .waive-heading-icon {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:36px; height:36px; border-radius:11px;
+  background:#e8f2ff; color:#1769c2; font-size:1.2rem; flex:0 0 36px;
+}
+.payment-inline-form, .admin-waive-fields {
+  display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,.85fr);
+  gap:10px; align-items:center;
+}
+.payment-inline-form .form-group { min-width:0; margin:0; }
+.payment-field-wrap { position:relative; min-width:0; }
+.payment-field-icon {
+  position:absolute; z-index:2; left:12px; top:50%; transform:translateY(-50%);
+  width:22px; text-align:center; color:#1769c2; font-size:1.12rem;
+  pointer-events:none;
+}
+.payment-field-icon.rupee { font-weight:800; font-size:1.25rem; }
+.payment-inline-form select, .payment-inline-form input,
+.admin-waive-controls select, .admin-waive-controls input {
+  width:100%; min-width:0; min-height:50px; padding:0 10px 0 42px;
+  border:1px solid #cbdced; border-radius:13px; background:#fff;
+  color:#17375f; box-shadow:inset 0 1px 2px rgba(20,65,110,.04);
+}
+.payment-inline-save { grid-column:1/-1; width:100%; min-height:50px; }
+.admin-waive-controls { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.admin-waive-fields { min-width:0; }
+.admin-waive-controls .btn { width:100%; min-height:50px; justify-self:stretch; }
+@media (max-width:420px) {
+  .payment-inline-form, .admin-waive-fields { grid-template-columns:minmax(0,1.4fr) minmax(0,.85fr); gap:8px; }
+  .payment-inline-form select, .payment-inline-form input,
+  .admin-waive-controls select, .admin-waive-controls input { min-height:48px; padding:0 7px 0 36px; font-size:.8rem; }
+  .payment-field-icon { left:9px; font-size:1rem; }
+  .payment-box-title, .waive-box-title { font-size:1rem; }
+}
