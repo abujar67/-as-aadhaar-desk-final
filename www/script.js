@@ -3446,7 +3446,7 @@ function handleAgentEntrySubmit(e) {
     if (!dateKey || actualText === "" || !Number.isFinite(Number(actualText)) || Number(actualText) < 0) {
       showToast("Select a date and enter the actual cash counted.", "error"); return;
     }
-    const snap = getDailyClosingSnapshot(dateKey);
+    const snap = getDailyClosingSnapshot(dateKey, getWeekStartDate(dateKey));
     const openingCash = Number(document.getElementById("dailyOpeningCash").value) || 0;
     if (openingCash < 0) { showToast("Opening cash cannot be negative.", "error"); return; }
     const expectedCash = openingCash + snap.associatePayments - snap.bglDeposit - snap.expenses;
