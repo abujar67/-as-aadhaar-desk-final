@@ -445,10 +445,18 @@ function sendTelegramSlip_(dataUrl, fileName, caption) {
     const token = PropertiesService.getScriptProperties().getProperty(TELEGRAM_BOT_TOKEN_PROPERTY);
     const chatId = PropertiesService.getScriptProperties().getProperty(TELEGRAM_ADMIN_CHAT_ID_PROPERTY);
     if (!token || !chatId) throw new Error("Telegram settings missing");
-    const match = String(dataUrl || "").match(/^data:([^;]+);base64,([\s\S]+)$/);
-    if (!match) throw new Error("Invalid BGL slip data");
-    const mimeType = match[1];
-    const bytes = Utilities.base64Decode(match[2]);
+    const raw = String(dataUrl || "").trim().replace(/^["']|["']$/g, "");
+    const comma = raw.indexOf(",");
+    if (comma < 0 || raw.slice(0, 5).toLowerCase() !== "data:" || !/;base64$/i.test(raw.slice(0, comma))) {
+      throw new Error("Invalid BGL slip data (missing Base64 data URL)");
+    }
+    const header = raw.slice(5, comma);
+    const mimeType = header.split(";")[0].trim().toLowerCase();
+    const base64 = raw.slice(comma + 1).replace(/\s/g, "");
+    if (!mimeType || !/^[A-Za-z0-9+/]*={0,2}$/.test(base64) || !base64.length) {
+      throw new Error("Invalid BGL slip data (bad MIME type or Base64 content)");
+    }
+    const bytes = Utilities.base64Decode(base64);
     const blob = Utilities.newBlob(bytes, mimeType, fileName || "BGL-Slip");
     const isImage = mimeType.indexOf("image/") === 0;
     const method = isImage ? "sendPhoto" : "sendDocument";
