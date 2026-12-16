@@ -505,24 +505,20 @@
             <button type="button" id="customReportDownloadBtn" class="btn btn-primary">Download Report</button>
           </div>
         </div>
-      <div id="dueTotals" class="accounting-cards"></div>
-      <div class="card filter-card">
-        <div class="filter-row">
-          <input id="dueAgentSearch" type="text" placeholder="Search associate name..." />
+      <div class="card associate-ledger-picker">
+        <div class="associate-tool-heading"><span class="associate-tool-icon" aria-hidden="true">📒</span><h3 class="form-title">Associate Ledger</h3></div>
+        <div class="associate-ledger-picker-row">
+          <select id="associateLedgerSelect" aria-label="All Associates">
+            <option value="">All Associates — Select one</option>
+          </select>
+          <button type="button" id="openAssociateLedgerBtn" class="btn btn-primary">Open Ledger</button>
         </div>
       </div>
-      <div id="dueAgentList" class="entries-list"></div>
       <section id="associateLedgerPanel" class="card hidden associate-ledger-panel" style="margin-top:16px">
         <div class="associate-ledger-brand"><img src="A.S.jpg" alt="AS INFOTECH"><div><strong>AS INFOTECH</strong><span>ASSOCIATE ACCOUNT LEDGER</span></div></div>
         <div class="page-heading">
           <div><span class="eyebrow">ASSOCIATE ACCOUNT</span><h3 id="associateLedgerTitle">Associate Ledger</h3><p>Work entries, payments and running due balance.</p></div>
           <button type="button" id="closeAssociateLedgerBtn" class="btn btn-outline btn-sm">Close</button>
-        </div>
-        <div class="filter-row">
-          <label class="sr-only" for="associateLedgerStart">From date</label><input type="date" id="associateLedgerStart" aria-label="From date">
-          <label class="sr-only" for="associateLedgerEnd">To date</label><input type="date" id="associateLedgerEnd" aria-label="To date">
-          <button type="button" id="associateLedgerFilterBtn" class="btn btn-outline btn-sm">Apply</button>
-          <button type="button" id="associateLedgerClearBtn" class="btn btn-outline btn-sm">Clear</button>
         </div>
         <div id="associateLedgerSummary" class="accounting-cards ledger-summary"></div>
         <div id="associateLedgerBranchSummary" class="associate-ledger-branches"></div>
@@ -778,7 +774,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-associate-ledger-png"></script>
+  <script src="script.js?v=20261216-ledger-dropdown"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
