@@ -45,10 +45,11 @@
   ]);
   let cloudAutoSyncTimer = null;
   let cloudAutoSyncInFlight = false;
+  let applyingCloudData = false;
 
   function writeJSON(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
-    if (CLOUD_SYNC_DATA_KEYS.has(key)) queueCloudAutoSync();
+    if (CLOUD_SYNC_DATA_KEYS.has(key) && !applyingCloudData) queueCloudAutoSync();
   }
 
   function queueCloudAutoSync(delay = 1400) {
@@ -123,22 +124,25 @@
   }
 
   function applyCloudData(remoteData, profile) {
-    const localStaff = readJSON(STORAGE_KEYS.STAFF, []);
     const localEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const localPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
     const localSalaryPayments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
     const localAttendance = readJSON(STORAGE_KEYS.ATTENDANCE, []);
     const localAgents = readJSON(STORAGE_KEYS.AGENTS, {});
-    const staff = mergeCloudRecords(remoteData.staff, localStaff, (item) =>
-      normalizeMobileNumber(item.mobileNumber || item.id)
-    ).map(({ pin, ...member }) => member);
-    // Merge cloud and local entries; prefer the local edited record when IDs match.
+
+    // The cloud is authoritative for shared master lists. This makes Admin
+    // additions, edits and removals appear on every logged-in device.
+    const staffSource = Array.isArray(remoteData.staff) ? remoteData.staff : readJSON(STORAGE_KEYS.STAFF, []);
+    const staff = staffSource.map(({ pin, ...member }) => member);
     let entries = mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
     let payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
     let salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
     let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
+
     if (profile && profile.role !== "ADMIN") {
-      const belongsToProfile = (item) => String(item.staffId || "") === String(profile.id || "") || normalizeMobileNumber(item.staffMobileNumber || "") === normalizeMobileNumber(profile.mobileNumber || "");
+      const belongsToProfile = (item) =>
+        String(item.staffId || "") === String(profile.id || "") ||
+        normalizeMobileNumber(item.staffMobileNumber || "") === normalizeMobileNumber(profile.mobileNumber || "");
       if (profile.role === "STAFF" || profile.role === "OPERATOR" || profile.role === "SUPERVISOR") {
         entries = entries.filter(belongsToProfile);
         payments = payments.filter(belongsToProfile);
@@ -150,22 +154,24 @@
         payments = [];
       }
     }
-    const scopedStaff = profile && profile.role !== "ADMIN"
-      ? staff.filter((member) => normalizeMobileNumber(member.mobileNumber || member.id) === normalizeMobileNumber(profile.mobileNumber))
-      : staff;
-    const agents = {
-      ...(localAgents && typeof localAgents === "object" && !Array.isArray(localAgents) ? localAgents : {}),
-      ...(remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents) ? remoteData.agents : {})
-    };
 
-    writeJSON(STORAGE_KEYS.STAFF, scopedStaff);
-    writeJSON(STORAGE_KEYS.ENTRIES, entries);
-    writeJSON(STORAGE_KEYS.AGENTS, agents);
-    writeJSON(STORAGE_KEYS.PAYMENTS, payments);
-    writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, salaryPayments);
-    writeJSON(STORAGE_KEYS.ATTENDANCE, attendance);
-    writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.map((entry) => entry.id));
-    return { staff: scopedStaff, entries, agents, payments, salaryPayments, attendance };
+    const agents = remoteData.agents && typeof remoteData.agents === "object" && !Array.isArray(remoteData.agents)
+      ? remoteData.agents
+      : localAgents;
+
+    applyingCloudData = true;
+    try {
+      writeJSON(STORAGE_KEYS.STAFF, staff);
+      writeJSON(STORAGE_KEYS.ENTRIES, entries);
+      writeJSON(STORAGE_KEYS.AGENTS, agents);
+      writeJSON(STORAGE_KEYS.PAYMENTS, payments);
+      writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, salaryPayments);
+      writeJSON(STORAGE_KEYS.ATTENDANCE, attendance);
+      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.map((entry) => entry.id));
+    } finally {
+      applyingCloudData = false;
+    }
+    return { staff, entries, agents, payments, salaryPayments, attendance };
   }
 
   function downloadBglSlip(entryId) {
@@ -3693,6 +3699,67 @@ function renderAdminAgentRatesTab() {
     }
   }, true);
 
+  // ---------- Automatic Shared Cloud Refresh (all devices / roles) ----------
+  let cloudSharedRefreshInFlight = false;
+  let cloudSharedLastRefreshAt = 0;
+
+  async function refreshCloudSharedData(force = false) {
+    const profile = getCurrentStaff();
+    if (!profile || !sessionStorage.getItem(CLOUD_SESSION_KEY) || cloudSharedRefreshInFlight) return;
+    if (profile.role === "ADMIN" && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") return;
+
+    const now = Date.now();
+    if (!force && now - cloudSharedLastRefreshAt < 12000) return;
+    cloudSharedRefreshInFlight = true;
+    cloudSharedLastRefreshAt = now;
+    try {
+      const result = await callCloudApi("load");
+      const before = [
+        STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
+        STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE
+      ].map((key) => localStorage.getItem(key) || "");
+      const merged = applyCloudData(result.data || {}, profile);
+      const after = [
+        STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
+        STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE
+      ].map((key) => localStorage.getItem(key) || "");
+      const changed = before.some((value, index) => value !== after[index]);
+
+      const latestProfile = merged.staff.find((member) =>
+        normalizeMobileNumber(member.mobileNumber || member.id) === normalizeMobileNumber(profile.mobileNumber || profile.id)
+      );
+      if (latestProfile) {
+        const current = readJSON(STORAGE_KEYS.CURRENT_STAFF, {});
+        const updated = {
+          ...current,
+          name: latestProfile.name || current.name,
+          bankName: latestProfile.bankName || latestProfile.bank || current.bankName || "",
+          branchName: latestProfile.branchName || latestProfile.branch || current.branchName || "",
+          bank: latestProfile.bankName || latestProfile.bank || current.bank || "",
+          branch: latestProfile.branchName || latestProfile.branch || current.branch || "",
+          photo: latestProfile.photo || current.photo || ""
+        };
+        if (JSON.stringify(current) !== JSON.stringify(updated)) {
+          localStorage.setItem(STORAGE_KEYS.CURRENT_STAFF, JSON.stringify(updated));
+          updateAuthUI();
+        }
+      }
+      if (changed) {
+        populateAgentDatalist();
+        refreshAllViews();
+        renderAdminStaffList();
+        const ratesTab = document.getElementById("adminTabRates");
+        if (ratesTab && !ratesTab.classList.contains("hidden")) renderAdminAgentRatesTab();
+        const salaryTab = document.getElementById("adminTabSalary");
+        if (salaryTab && !salaryTab.classList.contains("hidden")) renderStaffSalaryTab();
+      }
+    } catch (error) {
+      console.warn("Automatic shared cloud refresh failed:", error);
+    } finally {
+      cloudSharedRefreshInFlight = false;
+    }
+  }
+
   // ---------- Automatic Cloud Associate Refresh ----------
   let cloudAgentRefreshInFlight = false;
   let cloudAgentLastRefreshAt = 0;
@@ -4108,20 +4175,32 @@ function renderAdminAgentRatesTab() {
       if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) && navigator.onLine) queueCloudAutoSync(300);
     }, 20000);
 
-    // Automatic Cloud Associate Refresh
+    // Automatic two-way shared-data refresh for Admin and every Staff device.
     if (sessionStorage.getItem(CLOUD_SESSION_KEY)) {
-      window.setTimeout(() => refreshCloudAgents(true), 500);
+      window.setTimeout(() => {
+        refreshCloudSharedData(true);
+        refreshCloudAgents(true);
+      }, 500);
     }
 
     window.setInterval(() => {
-      if (!document.hidden) refreshCloudAgents();
-    }, 60000);
+      if (!document.hidden && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+        refreshCloudSharedData();
+        refreshCloudAgents();
+      }
+    }, 15000);
 
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) refreshCloudAgents(true);
+      if (!document.hidden) {
+        refreshCloudSharedData(true);
+        refreshCloudAgents(true);
+      }
     });
 
-    window.addEventListener("focus", () => refreshCloudAgents(true));
+    window.addEventListener("focus", () => {
+      refreshCloudSharedData(true);
+      refreshCloudAgents(true);
+    });
 
     const agentNameInput = document.getElementById("agentNameInput");
     if (agentNameInput) {
