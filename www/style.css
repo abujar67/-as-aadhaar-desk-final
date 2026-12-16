@@ -6326,3 +6326,47 @@ img,svg,canvas,video{max-width:100%;}
   #associateLedgerPanel .associate-ledger-branch-metrics small{font-size:.52rem!important}
   #associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.64rem!important}
 }
+
+
+/* Admin post-login destination chooser */
+.admin-start-choice-card {
+  max-width: 390px;
+  padding: 24px 20px 20px;
+  border: 1px solid #dbe5f2;
+}
+.admin-start-choice-heading {
+  text-align: center;
+  padding: 8px 4px 18px;
+}
+.admin-start-choice-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: #eaf1fb;
+  color: #173b70;
+  font-size: 28px;
+  font-weight: 800;
+}
+.admin-start-choice-heading h3 {
+  margin: 0 0 6px;
+  color: var(--primary);
+  font-size: 1.2rem;
+}
+.admin-start-choice-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.admin-start-choice-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.admin-start-choice-actions .btn {
+  width: 100%;
+  min-height: 46px;
+  font-weight: 700;
+}
