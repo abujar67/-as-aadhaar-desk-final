@@ -371,11 +371,12 @@
 
         <div class="card admin-waive-card" id="adminWaiveCard">
           <h3 class="form-title">Waive Associate Due</h3>
-          <div class="associate-slip-controls">
+          <div class="admin-waive-controls">
             <select id="adminWaiveAssociateSelect" aria-label="Select Associate to waive due">
               <option value="">-- Select Associate --</option>
             </select>
-            <button type="button" id="adminWaiveSelectedBtn" class="btn btn-primary" disabled>Waive Due</button>
+            <input type="number" id="adminWaiveAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter waiver amount (₹)" aria-label="Waiver amount in rupees" />
+            <button type="button" id="adminWaiveSelectedBtn" class="btn btn-primary" disabled>Waive</button>
           </div>
         </div>
 
@@ -773,7 +774,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-associate-slip-waive-control"></script>
+  <script src="script.js?v=20261216-admin-waive-amount-field"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
