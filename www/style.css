@@ -7672,3 +7672,80 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
 @media (max-width: 520px) {
   .app-header #operatorLogoutAction { width: 38px !important; height: 38px !important; flex-basis: 38px !important; }
 }
+
+
+/* Compact Associate page layout for mobile screens */
+@media (max-width: 520px) {
+  #tabDue { padding-top: 8px !important; }
+  #tabDue > .page-heading { margin: 2px 0 9px !important; padding: 0 2px !important; }
+  #tabDue > .page-heading .eyebrow { font-size: .58rem !important; letter-spacing: .09em !important; }
+  #tabDue > .page-heading h2 { font-size: 1.08rem !important; line-height: 1.2 !important; margin: 2px 0 3px !important; }
+  #tabDue > .page-heading p { font-size: .69rem !important; line-height: 1.3 !important; margin: 0 !important; }
+  #tabDue > .associate-slip-card,
+  #tabDue > .associate-ledger-picker {
+    padding: 10px 11px !important;
+    margin: 0 0 9px !important;
+    border-radius: 12px !important;
+  }
+  #tabDue .associate-tool-heading {
+    gap: 8px !important;
+    margin: 0 0 8px !important;
+    padding: 0 0 7px !important;
+  }
+  #tabDue .associate-tool-icon {
+    width: 29px !important;
+    height: 29px !important;
+    flex-basis: 29px !important;
+    font-size: 15px !important;
+    border-radius: 9px !important;
+  }
+  #tabDue .associate-tool-heading .form-title {
+    font-size: .82rem !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+  }
+  #tabDue .associate-slip-controls,
+  #tabDue .custom-report-card .associate-slip-controls {
+    gap: 6px !important;
+  }
+  #tabDue .associate-slip-controls select,
+  #tabDue .custom-report-card .associate-slip-controls select {
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0 7px !important;
+    font-size: .70rem !important;
+    border-radius: 9px !important;
+  }
+  #tabDue .associate-slip-controls .btn,
+  #tabDue .custom-report-card .associate-slip-controls .btn {
+    min-height: 39px !important;
+    height: 39px !important;
+    padding: 0 9px !important;
+    font-size: .73rem !important;
+    border-radius: 9px !important;
+  }
+  #tabDue .associate-ledger-picker-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 6px !important;
+  }
+  #tabDue .associate-ledger-picker-row select {
+    min-height: 39px !important;
+    height: 39px !important;
+    padding: 0 7px !important;
+    font-size: .70rem !important;
+    border-radius: 9px !important;
+  }
+  #tabDue .associate-ledger-picker-row .btn {
+    min-height: 39px !important;
+    height: 39px !important;
+    padding: 0 9px !important;
+    font-size: .72rem !important;
+    border-radius: 9px !important;
+  }
+}
+@media (max-width: 360px) {
+  #tabDue .associate-slip-controls select,
+  #tabDue .associate-ledger-picker-row select { font-size: .65rem !important; }
+  #tabDue .associate-slip-controls .btn,
+  #tabDue .associate-ledger-picker-row .btn { font-size: .68rem !important; }
+}
