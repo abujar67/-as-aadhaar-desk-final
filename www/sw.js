@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aadhaar-desk-v15-ledger-pdf';
+const CACHE_NAME = 'aadhaar-desk-v14-associate-restore';
 const ASSETS = [
   './',
   './index.html',
