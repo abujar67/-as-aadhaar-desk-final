@@ -1002,12 +1002,15 @@ function ensureAgentRegistered(agentName) {
         input.value = name;
         input.dataset.selectedAgent = normalizeKey(name);
         list.classList.add("hidden");
+        list.style.setProperty("display", "none", "important");
         input.blur();
       });
       list.appendChild(option);
     });
 
-    list.classList.toggle("hidden", matches.length + placeholderMatches.length === 0);
+    const hasOptions = matches.length + placeholderMatches.length > 0;
+    list.classList.toggle("hidden", !hasOptions);
+    list.style.setProperty("display", hasOptions ? "block" : "none", "important");
   };
 
   if (!input.dataset.searchReady) {
@@ -1025,8 +1028,13 @@ function ensureAgentRegistered(agentName) {
     });
   }
 
-  if (document.activeElement === input) showMatches();
-  else list.classList.add("hidden");
+  if (document.activeElement === input) {
+    showMatches();
+  } else {
+    list.innerHTML = "";
+    list.classList.add("hidden");
+    list.style.setProperty("display", "none", "important");
+  }
 }
 
   function getSelectedWorkChips(containerId) {
