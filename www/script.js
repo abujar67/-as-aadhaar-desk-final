@@ -4898,6 +4898,11 @@ function renderAdminAgentRatesTab() {
       document.getElementById("loginError").classList.add("hidden");
     });
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
+    const adminPrimaryNav = document.getElementById("adminPrimaryNav");
+    const adminPanelOverlay = document.getElementById("adminPanelModal");
+    if (adminPrimaryNav && adminPanelOverlay && adminPrimaryNav.parentElement !== adminPanelOverlay) {
+      adminPanelOverlay.appendChild(adminPrimaryNav);
+    }
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach((button) => {
       button.addEventListener("click", () => switchAdminGroup(button.dataset.admingroup));
     });
