@@ -329,7 +329,7 @@
     if (selectedKey) handleAgentDueWaiver(selectedKey);
   }, true);
 
-  document.addEventListener("change", (event) => {
+  const updateWaiveButtonState = (event) => {
     const target = event.target;
     if (target && (target.id === "adminWaiveAssociateSelect" || target.id === "adminWaiveAmount")) {
       const button = document.getElementById("adminWaiveSelectedBtn");
@@ -337,7 +337,9 @@
       const amountField = document.getElementById("adminWaiveAmount");
       if (button) button.disabled = !(associateSelect && associateSelect.value && amountField && Number(amountField.value) > 0);
     }
-  });
+  };
+  document.addEventListener("change", updateWaiveButtonState);
+  document.addEventListener("input", updateWaiveButtonState);
 
   // Download the selected Associate summary or one combined all-Associates PNG.
   document.addEventListener("click", (event) => {
@@ -2700,7 +2702,8 @@ function handleAgentEntrySubmit(e) {
       waiveSelect.innerHTML = '<option value="">-- Select Associate --</option>' +
         dueForWaiver.map((a) => '<option value="' + escapeHtml(a.key) + '">' + escapeHtml(a.name) + ' — Due: ' + formatMoney(a.dueAmount) + '</option>').join("");
       if (dueForWaiver.some((a) => a.key === previousWaiveSelection)) waiveSelect.value = previousWaiveSelection;
-      if (waiveButton) waiveButton.disabled = !waiveSelect.value;
+      const waiveAmountField = document.getElementById("adminWaiveAmount");
+      if (waiveButton) waiveButton.disabled = !(waiveSelect.value && waiveAmountField && Number(waiveAmountField.value) > 0);
     }
 
     const summaryEl = document.getElementById("paymentAgentsSummary");
