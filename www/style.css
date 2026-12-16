@@ -7751,19 +7751,9 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
 }
 
 
-/* Keep the last scrollable content clear of the floating bottom navigation */
+/* Keep every main page's final content above the fixed bottom navigation */
 @media (max-width: 700px) {
   .app-container {
-    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
-  }
-  #mainApp.main-app,
-  .main-app,
-  .screen-section,
-  .tab-panel {
-    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
-    scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
-  }
-  #adminPanelModal .admin-tab-content {
-    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
