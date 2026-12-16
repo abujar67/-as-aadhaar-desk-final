@@ -3298,7 +3298,7 @@ function handleAgentEntrySubmit(e) {
     const rows = (adminReportLogsCache.auditHistory || []).filter(x => !q || normalizeKey([x.action,x.recordType,x.recordId,x.customerName,x.associateName,x.staffName,x.summary].join(" ")).includes(q));
     host.innerHTML = rows.length ? rows.slice().reverse().map(x => '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml((x.action || "CHANGE") + " · " + (x.recordType || "Entry")) + '</strong><span class="entry-meta">' + escapeHtml(x.timestamp || "—") + '</span></div><div class="entry-meta">By: ' + escapeHtml(x.staffName || "Unknown") + ' (' + escapeHtml(x.role || "—") + ')</div><div class="entry-meta">Record: ' + escapeHtml(x.recordId || "—") + ' · Customer: ' + escapeHtml(x.customerName || "—") + ' · Associate: ' + escapeHtml(x.associateName || "—") + '</div><div class="entry-meta">' + escapeHtml(x.summary || "") + '</div></div>').join("") : '<div class="empty-state">No edit or delete history found.</div>';
   }
-  function getDailyAssociateBalances(dateKey) {
+  function getDailyAssociateBalances(dateKey, periodStart = dateKey) {
     const statsMap = getAgentStatsMap();
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
       entry.type === "agent" && entry.status !== "Rejected" && (entry.dateKey || "") <= dateKey
@@ -3333,12 +3333,12 @@ function handleAgentEntrySubmit(e) {
         if (workDue > 0) group.entries.push({ dateKey: event.dateKey, customerName: event.entry.customerName || "Customer", amount: workDue, remaining: workDue });
         return;
       }
-      if (event.kind === "payment" && event.dateKey === dateKey) group.paidToday += event.amount;
+      if (event.kind === "payment" && event.dateKey >= periodStart && event.dateKey <= dateKey) group.paidToday += event.amount;
       let remainingPayment = event.amount;
       for (const work of group.entries) {
         if (remainingPayment <= 0) break;
         const applied = Math.min(work.remaining, remainingPayment);
-        if (applied > 0 && event.kind === "payment" && event.dateKey === dateKey) {
+        if (applied > 0 && event.kind === "payment" && event.dateKey >= periodStart && event.dateKey <= dateKey) {
           group.allocations.push({ dateKey: work.dateKey, customerName: work.customerName, amount: applied });
         }
         work.remaining -= applied;
@@ -3351,50 +3351,68 @@ function handleAgentEntrySubmit(e) {
       return group;
     }).filter(group => group.entries.length || group.paidToday > 0 || group.advance > 0).sort((a,b) => a.name.localeCompare(b.name));
   }
-  function getDailyClosingSnapshot(dateKey) {
-    const records = accountingRecords(dateKey, dateKey);
+  function getDailyClosingSnapshot(dateKey, periodStart = dateKey) {
+    const records = accountingRecords(periodStart, dateKey);
     const entries = records.entries;
     const agents = entries.filter(x => x.type === "agent");
     const banks = entries.filter(x => x.type === "bank");
     const bgl = entries.filter(x => x.type === "bgl");
     const expenses = entries.filter(x => x.type === "expense");
     const payments = records.payments.filter(x => x.type !== "waiver").reduce((s,x) => s + (Number(x.amount) || 0), 0);
-    const associateBalances = getDailyAssociateBalances(dateKey);
+    const associateBalances = getDailyAssociateBalances(dateKey, periodStart);
     const pendingAssociateDue = associateBalances.reduce((s,x) => s + x.due, 0);
     const associateAmount = agents.reduce((s,x) => s + getEntryAmount(x, records.statsMap), 0);
     const bankAmount = banks.reduce((s,x) => s + getEntryAmount(x, records.statsMap), 0);
     const bglAmount = bgl.reduce((s,x) => s + (Number(x.bglAmount) || 0), 0);
     const bglDeposit = bgl.reduce((s,x) => s + (Number(x.bglDeposit) || 0), 0);
     const expenseTotal = expenses.reduce((s,x) => s + (Number(x.total) || 0), 0);
-    return { dateKey, totalEntries: entries.length, associateEntries: agents.length, bankEntries: banks.length, rejectedEntries: agents.filter(x => x.status === "Rejected").length, associateAmount, bankAmount, associatePayments: payments, pendingAssociateDue, associateBalances, bglAmount, bglDeposit, bglDue: Math.max(0,bglAmount-bglDeposit), expenses: expenseTotal };
+    return { dateKey, weekStartDate: periodStart, weekEndDate: dateKey, totalEntries: entries.length, associateEntries: agents.length, bankEntries: banks.length, rejectedEntries: agents.filter(x => x.status === "Rejected").length, associateAmount, bankAmount, associatePayments: payments, pendingAssociateDue, associateBalances, bglAmount, bglDeposit, bglDue: Math.max(0,bglAmount-bglDeposit), expenses: expenseTotal };
   }
   function renderDailyAssociateBalances(rows) {
     const host = document.getElementById("dailyAssociateDueList");
     if (!host) return;
-    host.innerHTML = rows.length ? '<h4 class="section-subtitle">Associate-wise Due &amp; Today&#39;s Payment</h4>' +
+    host.innerHTML = rows.length ? '<h4 class="section-subtitle">Associate-wise Due &amp; This Week&#39;s Payment</h4>' +
       rows.map(row => {
         const allocation = row.allocations.length
           ? row.allocations.map(item => escapeHtml(item.dateKey + " · " + item.customerName + " · " + formatMoney(item.amount))).join("<br>")
           : "No older due adjusted today";
         return '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml(row.name) + '</strong><span class="due-highlight">Due: ' + formatMoney(row.due) + '</span></div>' +
-          '<div class="entry-meta">Payment received today: <strong>' + formatMoney(row.paidToday) + '</strong> · Advance: <strong>' + formatMoney(row.advance) + '</strong></div>' +
-          '<div class="entry-meta">Today payment adjusted against oldest dues:<br>' + allocation + '</div></div>';
+          '<div class="entry-meta">Payment received this week: <strong>' + formatMoney(row.paidToday) + '</strong> · Advance: <strong>' + formatMoney(row.advance) + '</strong></div>' +
+          '<div class="entry-meta">This week payment adjusted against oldest dues:<br>' + allocation + '</div></div>';
       }).join("") : '<div class="empty-state">No Associate dues or payments found up to this date.</div>';
+  }
+  function getWeekStartDate(dateKey) {
+    const date = new Date(dateKey + "T12:00:00");
+    const day = date.getDay();
+    date.setDate(date.getDate() - (day === 0 ? 6 : day - 1));
+    return date.getFullYear() + "-" + String(date.getMonth()+1).padStart(2,"0") + "-" + String(date.getDate()).padStart(2,"0");
+  }
+  function isSecondOrFourthSaturday(dateKey) {
+    const date = new Date(dateKey + "T12:00:00");
+    return date.getDay() === 6 && Math.ceil(date.getDate() / 7) % 2 === 0;
+  }
+  function getCurrentWeekClosingDate() {
+    const today = todayDateKey(), date = new Date(today + "T12:00:00"), day = date.getDay();
+    const keyOf = value => value.getFullYear() + "-" + String(value.getMonth()+1).padStart(2,"0") + "-" + String(value.getDate()).padStart(2,"0");
+    if (day === 0) { const d = new Date(date); d.setDate(d.getDate()-1); if (isSecondOrFourthSaturday(keyOf(d))) d.setDate(d.getDate()-1); return keyOf(d); }
+    if (day === 6) { if (isSecondOrFourthSaturday(today)) date.setDate(date.getDate()-1); return keyOf(date); }
+    const d = new Date(date); d.setDate(d.getDate()+(6-day)); if (isSecondOrFourthSaturday(keyOf(d))) d.setDate(d.getDate()-1); return keyOf(d);
   }
   function renderDailyClosingTab() {
     const dateInput = document.getElementById("dailyClosingDate");
     if (!dateInput) return;
-    if (!dateInput.value) dateInput.value = todayDateKey();
+    if (!dateInput.value) dateInput.value = getCurrentWeekClosingDate();
     const dateKey = dateInput.value;
+    const weekStart = getWeekStartDate(dateKey);
     const saved = (adminReportLogsCache.dailyClosings || []).find(x => x.dateKey === dateKey);
     if (dateInput.dataset.loadedDate !== dateKey) {
-      const priorClosing = (adminReportLogsCache.dailyClosings || []).filter(x => x.dateKey < dateKey).sort((a,b) => b.dateKey.localeCompare(a.dateKey))[0];
+      const priorClosing = (adminReportLogsCache.dailyClosings || []).filter(x => x.dateKey < weekStart && (new Date(x.dateKey + "T12:00:00").getDay() === 5 || (new Date(x.dateKey + "T12:00:00").getDay() === 6 && !isSecondOrFourthSaturday(x.dateKey)))).sort((a,b) => b.dateKey.localeCompare(a.dateKey))[0];
       document.getElementById("dailyOpeningCash").value = saved ? String(saved.openingCash || 0) : String(priorClosing ? (Number(priorClosing.actualCash) || 0) : 0);
       document.getElementById("dailyActualCash").value = saved ? String(saved.actualCash || 0) : "";
       document.getElementById("dailyClosingNotes").value = saved ? (saved.notes || "") : "";
       dateInput.dataset.loadedDate = dateKey;
     }
-    const snap = getDailyClosingSnapshot(dateKey);
+    const snap = getDailyClosingSnapshot(dateKey, weekStart);
     const opening = Number(document.getElementById("dailyOpeningCash").value) || 0;
     const expected = opening + snap.associatePayments - snap.bglDeposit - snap.expenses;
     const actualText = document.getElementById("dailyActualCash").value;
@@ -3405,11 +3423,11 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("Associate / Bank", snap.associateEntries + " / " + snap.bankEntries),
       renderAccountingCard("Associate amount", formatMoney(snap.associateAmount)),
       renderAccountingCard("Bank amount", formatMoney(snap.bankAmount)),
-      renderAccountingCard("Today&#39;s collection", formatMoney(snap.associatePayments), "Only payments actually received today"),
-      renderAccountingCard("Associate pending due", formatMoney(snap.pendingAssociateDue), "Outstanding up to selected date"),
+      renderAccountingCard("Week collection", formatMoney(snap.associatePayments), "Payments actually received during this week"),
+      renderAccountingCard("Associate pending due", formatMoney(snap.pendingAssociateDue), "Outstanding carried forward up to week end"),
       renderAccountingCard("BGL deposit", formatMoney(snap.bglDeposit)),
       renderAccountingCard("Expenses", formatMoney(snap.expenses)),
-      renderAccountingCard("Expected cash", formatMoney(expected), "Opening + payments − BGL deposit − expenses")
+      renderAccountingCard("Expected cash", formatMoney(expected), "Week opening + collections − BGL deposit − expenses")
     ].join("");
     renderDailyAssociateBalances(snap.associateBalances || []);
     document.getElementById("dailyClosingVariance").value = variance === null ? "—" : (variance >= 0 ? "+" : "−") + formatMoney(Math.abs(variance));
@@ -3419,7 +3437,7 @@ function handleAgentEntrySubmit(e) {
     const host = document.getElementById("dailyClosingHistory");
     if (!host) return;
     const rows = adminReportLogsCache.dailyClosings || [];
-    host.innerHTML = rows.length ? '<h4 class="section-subtitle">Saved Daily Closings</h4>' + rows.slice().reverse().slice(0,30).map(x => '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml(x.dateKey || "—") + '</strong><span>' + escapeHtml("Closed") + '</span></div><div class="entry-meta">Expected: ' + formatMoney(Number(x.expectedCash)||0) + ' · Counted: ' + formatMoney(Number(x.actualCash)||0) + ' · Difference: ' + formatMoney(Number(x.variance)||0) + '</div><div class="entry-meta">Closed by ' + escapeHtml(x.closedBy || "Admin") + ' · ' + escapeHtml(x.timestamp || "") + '</div></div>').join("") : '<div class="empty-state">No daily closing has been saved yet.</div>';
+    host.innerHTML = rows.length ? '<h4 class="section-subtitle">Saved Weekly Closings</h4>' + rows.slice().reverse().slice(0,30).map(x => '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml(x.dateKey || "—") + '</strong><span>' + escapeHtml("Closed") + '</span></div><div class="entry-meta">Expected: ' + formatMoney(Number(x.expectedCash)||0) + ' · Counted: ' + formatMoney(Number(x.actualCash)||0) + ' · Difference: ' + formatMoney(Number(x.variance)||0) + '</div><div class="entry-meta">Closed by ' + escapeHtml(x.closedBy || "Admin") + ' · ' + escapeHtml(x.timestamp || "") + '</div></div>').join("") : '<div class="empty-state">No weekly closing has been saved yet.</div>';
   }
   async function saveDailyClosingRecord() {
     const button = document.getElementById("saveDailyClosingBtn");
@@ -3437,9 +3455,9 @@ function handleAgentEntrySubmit(e) {
     try {
       await callCloudApi("saveDailyClosing", payload);
       await loadAdminReportLogs("daily");
-      showToast("Daily closing saved successfully.");
-    } catch (error) { showToast(error.message || "Could not save daily closing.", "error"); }
-    finally { button.disabled = false; button.textContent = "Save Daily Closing"; }
+      showToast("Weekly closing saved successfully.");
+    } catch (error) { showToast(error.message || "Could not save weekly closing.", "error"); }
+    finally { button.disabled = false; button.textContent = "Save Weekly Closing"; }
   }
 
   function renderLedgerTab() {
@@ -5280,7 +5298,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.querySelectorAll(".logs-tab-btn").forEach((button) => {
       button.addEventListener("click", () => switchLogsView(button.dataset.logs));
     });
-    document.getElementById("dailyClosingDate")?.addEventListener("change", renderDailyClosingTab);
+    document.getElementById("dailyClosingDate")?.addEventListener("change", () => { delete document.getElementById("dailyClosingDate").dataset.loadedDate; renderDailyClosingTab(); });
     document.getElementById("dailyOpeningCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("dailyActualCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("refreshDailyClosingBtn")?.addEventListener("click", () => loadAdminReportLogs("daily"));
