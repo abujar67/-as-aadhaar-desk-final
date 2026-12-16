@@ -3159,19 +3159,34 @@ function handleAgentEntrySubmit(e) {
     const stats = getAgentStatsMap()[agentKey];
     const due = stats ? Math.max(0, Number(stats.dueAmount) || 0) : 0;
     if (!stats || due <= 0) { showToast("There is no outstanding due to waive.", "error"); return; }
-    openConfirm("ADMIN ONLY: Waive the remaining " + formatMoney(due) + " due for " + stats.name + "? This will be permanently recorded in the ledger.", () => {
+
+    const amountRaw = window.prompt(
+      "Enter the amount to waive for " + stats.name + ".\nOutstanding due: " + formatMoney(due),
+      String(Math.min(50, due))
+    );
+    if (amountRaw === null) return;
+    const waiveAmount = Number(amountRaw);
+    if (String(amountRaw).trim() === "" || !Number.isFinite(waiveAmount) || waiveAmount <= 0) {
+      showToast("Enter a valid waiver amount greater than ₹0.", "error"); return;
+    }
+    if (waiveAmount > due) {
+      showToast("Waiver cannot be greater than the outstanding due of " + formatMoney(due) + ".", "error"); return;
+    }
+
+    openConfirm("ADMIN ONLY: Waive " + formatMoney(waiveAmount) + " for " + stats.name + "? Remaining due after waiver: " + formatMoney(Math.max(0, due - waiveAmount)) + ". This will be permanently recorded in the ledger.", () => {
       const current = getCurrentStaff();
       if (!current || current.role !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) { showToast("Admin authorization is required.", "error"); return; }
       const latestStats = getAgentStatsMap()[agentKey];
       const latestDue = latestStats ? Math.max(0, Number(latestStats.dueAmount) || 0) : 0;
       if (latestDue <= 0) { showToast("The due has already been cleared.", "error"); return; }
+      if (waiveAmount > latestDue) { showToast("The outstanding due changed. Please try again.", "error"); return; }
       const agents = readJSON(STORAGE_KEYS.AGENTS, {});
       const agentName = agents[agentKey] ? agents[agentKey].name : latestStats.name;
       const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-      payments.unshift({ id: uid(), type: "waiver", agentKey, agentName, amount: 0, waivedAmount: latestDue, note: "Remaining due waived by Admin", timestamp: new Date().toISOString(), dateKey: todayDateKey(), staffId: current.id, staffName: current.name, bankName: current.bankName || current.bank || "", branchName: current.branchName || current.branch || "" });
+      payments.unshift({ id: uid(), type: "waiver", agentKey, agentName, amount: 0, waivedAmount: waiveAmount, note: "Due waived by Admin", timestamp: new Date().toISOString(), dateKey: todayDateKey(), staffId: current.id, staffName: current.name, bankName: current.bankName || current.bank || "", branchName: current.branchName || current.branch || "" });
       writeJSON(STORAGE_KEYS.PAYMENTS, payments);
       refreshAllViews();
-      showToast("Admin waived " + formatMoney(latestDue) + " for " + agentName + ".");
+      showToast("Admin waived " + formatMoney(waiveAmount) + " for " + agentName + ".");
     });
   }
 
