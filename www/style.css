@@ -6282,3 +6282,19 @@ img,svg,canvas,video{max-width:100%;}
 #associateLedgerPanel .associate-ledger-branch-metrics small{font-size:.62rem!important;line-height:1.2;color:#718096;font-weight:700;letter-spacing:.035em}
 #associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.88rem;line-height:1.25;color:#173b70;overflow-wrap:anywhere;font-weight:800}
 @media(max-width:380px){#associateLedgerPanel .associate-ledger-branch-row{padding:9px!important}#associateLedgerPanel .associate-ledger-branch-metrics{gap:5px!important}#associateLedgerPanel .associate-ledger-branch-metrics em{padding:7px 2px!important}#associateLedgerPanel .associate-ledger-branch-metrics small{font-size:.56rem!important}#associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.78rem!important}}
+
+
+/* Associate Ledger branch summary: keep every detail on one horizontal line. */
+#associateLedgerPanel .associate-ledger-branch-row{display:grid!important;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))!important;align-items:center!important;gap:8px!important;padding:10px 12px!important;margin:7px 0!important;border:1px solid #dce6f2!important;border-radius:9px!important;background:#fff!important}
+#associateLedgerPanel .associate-ledger-branch-row>strong{display:block!important;min-width:0;font-size:.76rem!important;line-height:1.3!important;color:#244d7b!important;overflow-wrap:anywhere;padding:0!important;margin:0!important;border:0!important}
+#associateLedgerPanel .associate-ledger-branch-metrics{display:contents!important}
+#associateLedgerPanel .associate-ledger-branch-metrics em{display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-width:0;padding:5px 3px!important;border-radius:6px;background:#f5f8fc;font-style:normal!important;text-align:center!important;white-space:nowrap!important}
+#associateLedgerPanel .associate-ledger-branch-metrics small{font-size:.62rem!important;line-height:1.2;color:#718096;font-weight:700}
+#associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.72rem!important;line-height:1.2;color:#173b70;overflow-wrap:normal;font-weight:800}
+@media(max-width:380px){
+ #associateLedgerPanel .associate-ledger-branch-row{grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,1fr))!important;gap:3px!important;padding:8px 5px!important}
+ #associateLedgerPanel .associate-ledger-branch-row>strong{font-size:.61rem!important}
+ #associateLedgerPanel .associate-ledger-branch-metrics em{gap:2px!important;padding:5px 1px!important}
+ #associateLedgerPanel .associate-ledger-branch-metrics small{font-size:.48rem!important}
+ #associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.58rem!important}
+}
