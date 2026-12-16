@@ -2942,6 +2942,7 @@ function handleAgentEntrySubmit(e) {
     const items = getAssociateLedgerItems(key);
     const work = items.reduce((sum,item) => sum + item.debit, 0);
     const paid = items.reduce((sum,item) => sum + item.credit, 0);
+    const due = Math.max(0, work - paid);
     document.getElementById("associateLedgerTitle").textContent = stats.name + " · Ledger";
     const workEntries = items.filter(item => item.debit > 0);
     const rejectedEntries = stats.entries.filter(entry => entry.status === "Rejected");
@@ -2949,7 +2950,8 @@ function handleAgentEntrySubmit(e) {
     stats.entries.forEach(entry => {
       const branch = (entry.bankName || "Unknown bank") + " / " + (entry.branchName || "Unknown branch");
       const row = branchMap.get(branch) || { count: 0, amount: 0, rejected: 0 };
-      if (entry.status === "Rejected") row.rejected++; else { row.count++; row.amount += getEntryAmount(entry); }
+      if (entry.status === "Rejected") row.rejected++;
+      else { row.count++; row.amount += getEntryAmount(entry); }
       branchMap.set(branch, row);
     });
     document.getElementById("associateLedgerSummary").innerHTML = [
@@ -2957,19 +2959,37 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("Rejected", rejectedEntries.length),
       renderAccountingCard("Work amount", formatMoney(work)),
       renderAccountingCard("Total paid", formatMoney(paid)),
-      renderAccountingCard("Current due", formatMoney(Math.max(0, work-paid)))
+      renderAccountingCard("Current due", formatMoney(due))
     ].join("");
-    document.getElementById("associateLedgerBranchSummary").innerHTML = branchMap.size ? "<h4>Bank &amp; Branch Summary</h4>" + [...branchMap.entries()].map(([branch,row]) => "<div class=\"associate-ledger-branch-row\"><strong>" + escapeHtml(branch) + "</strong><span>" + row.count + " work · " + row.rejected + " rejected · " + formatMoney(row.amount) + "</span></div>").join("") : "<div class=\"empty-state\">No branch work recorded in this period.</div>";
+    document.getElementById("associateLedgerBranchSummary").innerHTML = branchMap.size
+      ? "<h4>Bank &amp; Branch Summary</h4>" + [...branchMap.entries()].map(([branch,row]) =>
+          "<div class=\\"associate-ledger-branch-row\\"><strong>" + escapeHtml(branch) +
+          "</strong><span>" + row.count + " work · " + row.rejected + " rejected · " +
+          formatMoney(row.amount) + "</span></div>").join("")
+      : '<div class="empty-state">No branch work recorded in this period.</div>';
+
     let balance = 0;
-    document.getElementById("associateLedgerTransactions").innerHTML = items.length ? items.map(item => {
+    const rows = items.map((item, index) => {
       balance += item.debit - item.credit;
-      return `<article class="entry-item ledger-transaction">
-        <div class="entry-top"><strong>${escapeHtml(item.label)}</strong><span class="${item.credit ? "ledger-credit" : "ledger-debit"}">${item.credit ? "−" : "+"}${formatMoney(item.credit || item.debit)}</span></div>
-        <div class="entry-meta">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}${item.timestamp ? " · " + escapeHtml(formatDateTime(item.timestamp)) : ""}</div>
-        <div class="entry-meta">${escapeHtml(item.detail || "—")}</div>
-        <div class="ledger-running">Running balance: ${formatMoney(balance)}</div>
-      </article>`;
-    }).join("") : '<div class="empty-state">No transactions recorded for this Associate.</div>';
+      return `<tr>
+        <td class="ledger-col-no">${index + 1}</td>
+        <td class="ledger-col-date">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}</td>
+        <td class="ledger-col-type">${escapeHtml(item.label)}</td>
+        <td class="ledger-col-details">${escapeHtml(item.detail || "—")}</td>
+        <td class="ledger-col-money">${item.debit ? formatMoney(item.debit) : "—"}</td>
+        <td class="ledger-col-money">${item.credit ? formatMoney(item.credit) : "—"}</td>
+        <td class="ledger-col-money ledger-balance">${formatMoney(balance)}</td>
+      </tr>`;
+    }).join("");
+    document.getElementById("associateLedgerTransactions").innerHTML = items.length
+      ? `<div class="associate-ledger-table-wrap">
+          <table class="associate-ledger-table">
+            <thead><tr><th>No.</th><th>Date</th><th>Particulars</th><th>Details / Staff</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead>
+            <tbody>${rows}</tbody>
+            <tfoot><tr><th colspan="4">TOTAL</th><th>${formatMoney(work)}</th><th>${formatMoney(paid)}</th><th>${formatMoney(due)}</th></tr></tfoot>
+          </table>
+        </div>`
+      : '<div class="empty-state">No transactions recorded for this Associate.</div>';
   }
 
   function printAssociateLedgerPdf() {
