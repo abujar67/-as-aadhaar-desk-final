@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-payment-two-row-layout" />
+  <link rel="stylesheet" href="style.css?v=20261216-slip-associate-waive-payment" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -369,20 +369,13 @@
           <div id="payAgentWaiveAction"></div>
         </div>
 
-        <div class="card associate-slip-card">
-          <h3 class="form-title">Download Associate Slip</h3>
+        <div class="card admin-waive-card" id="adminWaiveCard">
+          <h3 class="form-title">Waive Associate Due</h3>
           <div class="associate-slip-controls">
-            <select id="associateSlipSelect" aria-label="Select Associate">
+            <select id="adminWaiveAssociateSelect" aria-label="Select Associate to waive due">
               <option value="">-- Select Associate --</option>
-              <option value="__ALL__">All Associates</option>
             </select>
-            <select id="associateSlipPeriod" aria-label="Select Time Period">
-              <option value="all">All Time</option>
-              <option value="daily">Today</option>
-              <option value="weekly">This Week</option>
-              <option value="monthly">This Month</option>
-            </select>
-            <button type="button" id="downloadAssociateSlipBtn" class="btn btn-primary">Download Slip</button>
+            <button type="button" id="adminWaiveSelectedBtn" class="btn btn-primary" disabled>Waive Due</button>
           </div>
         </div>
 
@@ -478,6 +471,22 @@
           <p>Only associates with an outstanding due are shown here.</p>
         </div>
       </div>
+        <div class="card associate-slip-card">
+          <h3 class="form-title">Download Associate Slip</h3>
+          <div class="associate-slip-controls">
+            <select id="associateSlipSelect" aria-label="Select Associate">
+              <option value="">-- Select Associate --</option>
+              <option value="__ALL__">All Associates</option>
+            </select>
+            <select id="associateSlipPeriod" aria-label="Select Time Period">
+              <option value="all">All Time</option>
+              <option value="daily">Today</option>
+              <option value="weekly">This Week</option>
+              <option value="monthly">This Month</option>
+            </select>
+            <button type="button" id="downloadAssociateSlipBtn" class="btn btn-primary">Download Slip</button>
+          </div>
+        </div>
         <div class="card filter-card view-export-card custom-report-card">
           <div class="custom-report-heading"><span class="custom-report-icon">⇩</span><div><h3 class="form-title">Download Reports</h3><p>Custom Entry Report</p></div></div>
           <div class="custom-report-fields">
