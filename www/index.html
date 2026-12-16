@@ -554,9 +554,11 @@
     <div class="modal-card modal-lg">
       <div class="modal-header">
         <h3>Admin Panel</h3>
-        <button type="button" id="closeAdminPanelBtn" class="btn-close">&times;</button>
       </div>
-      <div class="admin-section-top" id="adminSectionTop"><span id="adminSectionTitle">Staff Management</span></div>
+      <div class="admin-section-top" id="adminSectionTop">
+        <span id="adminSectionTitle">Staff Management</span>
+        <button type="button" id="closeAdminPanelBtn" class="admin-section-close" aria-label="Close Admin Panel" title="Close">&times;</button>
+      </div>
       <div id="managementChoiceScreen" class="management-choice-screen hidden" aria-label="Management options">
         <button type="button" class="management-choice-btn" data-management-choice="staff"><span class="management-choice-icon">♙</span><strong>Staff</strong><small>Manage staff members</small></button>
         <button type="button" class="management-choice-btn" data-management-choice="rates"><span class="management-choice-icon">♧</span><strong>Associate</strong><small>Manage associates and rates</small></button>
@@ -792,7 +794,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-management-center-v2"></script>
+  <script src="script.js?v=20261216-admin-slim-heading-v1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
