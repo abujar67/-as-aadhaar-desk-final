@@ -154,19 +154,13 @@ function syncForRole_(payload, existing, user) {
 
   const merged = normalizeData_(existing);
   if (user.role === "STAFF" || user.role === "SUPERVISOR" || user.role === "OPERATOR") {
-    const existingById = new Map(merged.entries.map(function (item) { return [String(item.id || ""), item]; }));
-    incoming.entries.forEach(function (item) {
-      const id = String(item && item.id || "");
-      if (!id || !existingById.has(id)) return;
-      const prior = existingById.get(id);
-      {
-        existingById.set(id, Object.assign({}, prior, item, {
-          id: prior.id, staffId: prior.staffId, staffName: prior.staffName,
-          staffMobileNumber: prior.staffMobileNumber
-        }));
-      }
+    // Staff must be able to create new entries in the shared cloud dataset.
+    // Accept only records belonging to the authenticated staff member, and
+    // preserve the original staff ownership when updating an existing entry.
+    const ownIncoming = incoming.entries.filter(function (item) {
+      return recordBelongsTo_(item, user);
     });
-    merged.entries = Array.from(existingById.values());
+    merged.entries = upsertOwnRecords_(merged.entries, ownIncoming, user);
   } else {
     const ownIncoming = incoming.entries.filter(function (item) { return recordBelongsTo_(item, user); });
     merged.entries = upsertOwnRecords_(merged.entries, ownIncoming, user);
