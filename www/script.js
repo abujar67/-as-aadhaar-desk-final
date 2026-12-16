@@ -4819,8 +4819,44 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
 
 
+  async function refreshAdminBackupStatus() {
+    const host = document.getElementById("adminBackupStatus");
+    if (!host) return;
+    host.textContent = "Checking backup status…";
+    try {
+      const result = await callCloudApi("adminBackupStatus");
+      const info = result.data || {};
+      host.textContent = info.lastBackupAt
+        ? "Last backup: " + formatDateTime(info.lastBackupAt) + (info.fileName ? " · " + info.fileName : "")
+        : "No Drive backup has been created yet. Run Backup Now once.";
+    } catch (error) {
+      host.textContent = "Backup status unavailable: " + (error.message || String(error));
+    }
+  }
+
+  async function runAdminBackupNow() {
+    const button = document.getElementById("runBackupNowBtn");
+    const host = document.getElementById("adminBackupStatus");
+    if (button) { button.disabled = true; button.textContent = "Backing up…"; }
+    if (host) host.textContent = "Creating a secure Drive backup…";
+    try {
+      const result = await callCloudApi("adminBackupNow");
+      const info = result.data || {};
+      if (host) host.textContent = "Backup created: " + (info.fileName || "Google Drive backup") + " · " + formatDateTime(info.lastBackupAt);
+      showToast("Google Drive backup created successfully.");
+    } catch (error) {
+      if (host) host.textContent = "Backup failed: " + (error.message || String(error));
+      showToast("Backup failed: " + (error.message || String(error)), "error");
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "Backup Now"; }
+    }
+  }
+
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("refreshBackupStatusBtn")?.addEventListener("click", refreshAdminBackupStatus);
+    document.getElementById("runBackupNowBtn")?.addEventListener("click", runAdminBackupNow);
+
     // Bind Payment submit first, before any optional page setup can interrupt initialization.
     const paymentForm = document.getElementById("paymentForm");
     if (paymentForm && paymentForm.dataset.submitBound !== "1") {
