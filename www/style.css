@@ -6111,3 +6111,70 @@ img,svg,canvas,video{max-width:100%;}
 .associate-ledger-panel.ledger-exporting{width:max-content;min-width:100%;max-width:none}
 .associate-ledger-panel.ledger-exporting .associate-ledger-table-wrap{width:max-content;min-width:100%;max-width:none;overflow:visible}
 .associate-ledger-panel.ledger-exporting .associate-ledger-table{width:100%;min-width:1050px}
+
+
+/* Refined compact header and summary area for Associate Ledger only. */
+#associateLedgerPanel .associate-ledger-brand{
+  display:flex;align-items:center;justify-content:center;gap:11px;
+  padding:5px 0 13px;margin:0 0 16px;border-bottom:1px solid #e2eaf3;
+}
+#associateLedgerPanel .associate-ledger-brand img{
+  width:42px;height:42px;border-radius:10px;background:#f5f8fc;padding:3px;
+}
+#associateLedgerPanel .associate-ledger-brand strong{
+  font-size:1rem;letter-spacing:.04em;color:#173b70;
+}
+#associateLedgerPanel .associate-ledger-brand span{
+  margin-top:2px;font-size:.62rem;letter-spacing:.12em;color:#71839a;
+}
+#associateLedgerPanel .page-heading{
+  display:flex!important;align-items:center;justify-content:space-between;
+  gap:10px;margin:0 0 13px;padding:12px 14px;
+  border:1px solid #dce6f2;border-left:4px solid #245b98;border-radius:12px;
+  background:#f7faff;
+}
+#associateLedgerPanel .page-heading .eyebrow{
+  font-size:.62rem;letter-spacing:.13em;color:#6a83a2;
+}
+#associateLedgerPanel .page-heading h3{
+  margin:3px 0 0;font-size:1.08rem;line-height:1.25;color:#173b70;
+}
+#associateLedgerPanel .page-heading p{
+  margin:4px 0 0;font-size:.72rem;color:#718096;
+}
+#associateLedgerPanel #closeAssociateLedgerBtn{
+  flex:0 0 auto;padding:7px 11px;border-radius:9px;
+}
+#associateLedgerPanel .ledger-summary{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 14px;
+}
+#associateLedgerPanel .ledger-summary .accounting-card{
+  min-width:0;padding:11px 12px;border:1px solid #e0e8f1;border-radius:11px;
+  background:#fff;box-shadow:0 2px 8px rgba(24,58,99,.045);
+}
+#associateLedgerPanel .ledger-summary .accounting-label{
+  font-size:.68rem;line-height:1.3;color:#718096;
+}
+#associateLedgerPanel .ledger-summary .accounting-card strong{
+  margin:5px 0 0;font-size:1.05rem;line-height:1.2;color:#173b70;
+  font-variant-numeric:tabular-nums;
+}
+#associateLedgerPanel .associate-ledger-branches{
+  margin:0 0 14px;padding:12px;border:1px solid #e0e8f1;border-radius:11px;background:#fbfcfe;
+}
+#associateLedgerPanel .associate-ledger-branches h4{
+  margin:0 0 8px;font-size:.82rem;color:#244d7b;
+}
+#associateLedgerPanel .associate-ledger-branch-row{
+  padding:8px 0;margin:0;border:0;border-top:1px solid #e8eef5;border-radius:0;background:transparent;
+}
+#associateLedgerPanel .associate-ledger-branch-row strong{font-size:.75rem;color:#304b6b}
+#associateLedgerPanel .associate-ledger-branch-row span{font-size:.7rem;color:#718096}
+@media(max-width:380px){
+  #associateLedgerPanel .page-heading{padding:10px;gap:6px}
+  #associateLedgerPanel .page-heading h3{font-size:.98rem}
+  #associateLedgerPanel .page-heading p{font-size:.67rem}
+  #associateLedgerPanel .ledger-summary{gap:7px}
+  #associateLedgerPanel .ledger-summary .accounting-card{padding:10px}
+  #associateLedgerPanel .ledger-summary .accounting-card strong{font-size:.96rem}
+}
