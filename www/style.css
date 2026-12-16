@@ -7780,3 +7780,65 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
 #tabDashboard .dashboard-outstanding-item>span{font-size:.57rem;font-weight:800;color:#c7b58e;line-height:1.2}
 #tabDashboard .dashboard-outstanding-item>strong{font-size:.72rem;color:#f0d28b;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:380px){#tabDashboard .dashboard-quick-section{padding:8px}#tabDashboard .advanced-dashboard-grid{gap:5px}#tabDashboard .advanced-kpi-card{padding:8px 6px}#tabDashboard .advanced-kpi-card>span{font-size:.54rem}#tabDashboard .advanced-kpi-card>small{font-size:.54rem}#tabDashboard .dashboard-outstanding-item{padding:7px 6px;display:grid;gap:3px}#tabDashboard .dashboard-outstanding-item>span{font-size:.52rem}#tabDashboard .dashboard-outstanding-item>strong{font-size:.66rem}}
+
+/* Mobile-first compact dashboard: one selected period at a time */
+#tabDashboard .dashboard-period-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 9px;padding:5px;border:1px solid rgba(203,166,91,.28);border-radius:12px;background:rgba(22,21,19,.94)}
+#tabDashboard .dashboard-period-tab{min-height:34px;border:1px solid transparent;border-radius:8px;background:transparent;color:#b9aa8b;font-size:.68rem;font-weight:900;letter-spacing:.08em}
+#tabDashboard .dashboard-period-tab.is-active{background:linear-gradient(135deg,#d8b66e,#9d773b);color:#17130d;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+#tabDashboard [data-dashboard-panel]{display:none}
+#tabDashboard [data-dashboard-panel].is-active{display:block}
+#tabDashboard .dashboard-daily-section .daily-four-boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 7px}
+#tabDashboard .dashboard-daily-section .daily-info-box{padding:0 0 5px;border-radius:10px}
+#tabDashboard .dashboard-daily-section .daily-info-box h4{font-size:.68rem;padding:6px 3px;margin-bottom:4px}
+#tabDashboard .dashboard-daily-section .daily-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0 5px}
+#tabDashboard .dashboard-daily-section .daily-metric-grid>div{min-width:0;text-align:center}
+#tabDashboard .dashboard-daily-section .daily-metric-grid span{font-size:.55rem;line-height:1.15}
+#tabDashboard .dashboard-daily-section .daily-metric-grid strong{font-size:.72rem;overflow-wrap:anywhere}
+#tabDashboard .dashboard-daily-chart-card{min-height:0!important;padding:9px!important;margin-top:7px}
+#tabDashboard .dashboard-daily-chart{height:112px;display:flex;align-items:flex-end;justify-content:space-around;gap:10px;padding:5px 8px 0;border-bottom:1px solid rgba(203,166,91,.22)}
+#tabDashboard .daily-chart-column{height:100%;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+#tabDashboard .daily-chart-column strong{font-size:.65rem;color:#f0d28b}
+#tabDashboard .daily-chart-track{height:75px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+#tabDashboard .daily-chart-bar{display:block;width:min(48%,25px);border-radius:5px 5px 1px 1px}
+#tabDashboard .daily-chart-bar.bar-gold{background:linear-gradient(#e8c87e,#a77a35)}
+#tabDashboard .daily-chart-bar.bar-blue{background:linear-gradient(#9bc9fa,#3e79b5)}
+#tabDashboard .daily-chart-bar.bar-green{background:linear-gradient(#9de2b7,#398b60)}
+#tabDashboard .daily-chart-bar.bar-red{background:linear-gradient(#f2a49b,#a84c45)}
+#tabDashboard .daily-chart-column small{font-size:.58rem;color:#cbbd9f;font-weight:800}
+#tabDashboard .dashboard-analytics-section .dashboard-chart-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+#tabDashboard .dashboard-analytics-section .dashboard-chart-panel{min-height:0;padding:9px;border-color:rgba(203,166,91,.24);background:linear-gradient(145deg,#211f1a,#111316);color:#f3e5c4}
+#tabDashboard .dashboard-analytics-section .dashboard-chart-panel .section-heading{margin-bottom:6px}
+#tabDashboard .dashboard-analytics-section .dashboard-chart-panel .section-heading h3{font-size:.72rem;color:#f0d28b}
+#tabDashboard .dashboard-analytics-section .dashboard-legend{color:#c7b995;font-size:.57rem}
+#tabDashboard .dashboard-analytics-section .dashboard-trend-chart{height:126px;padding-top:4px;border-color:rgba(203,166,91,.2);background:repeating-linear-gradient(to bottom,transparent 0,transparent 30px,rgba(203,166,91,.10) 31px)}
+#tabDashboard .dashboard-analytics-section .dashboard-trend-bars{height:91px}
+#tabDashboard .dashboard-analytics-section .dashboard-trend-column small{font-size:.58rem;color:#d1c3a4}
+#tabDashboard .weekly-line-wrap{height:126px;position:relative;padding:8px 0 19px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 30px,rgba(203,166,91,.10) 31px)}
+#tabDashboard .weekly-line-wrap svg{width:100%;height:92px;overflow:visible}
+#tabDashboard .weekly-line-labels{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between}
+#tabDashboard .weekly-line-labels span{font-size:.57rem;color:#d1c3a4}
+#tabDashboard .monthly-donut-layout{min-height:126px;display:flex;align-items:center;justify-content:center;gap:22px;padding:7px}
+#tabDashboard .monthly-donut{width:112px;height:112px;flex:0 0 112px;border-radius:50%;display:grid;place-items:center;position:relative}
+#tabDashboard .monthly-donut:before{content:"";position:absolute;inset:17px;border-radius:50%;background:#171716;border:1px solid rgba(203,166,91,.15)}
+#tabDashboard .monthly-donut>div{position:relative;display:flex;flex-direction:column;align-items:center}
+#tabDashboard .monthly-donut strong{font-size:1.05rem;color:#f3d38c}
+#tabDashboard .monthly-donut small{font-size:.52rem;color:#cbbd9f}
+#tabDashboard .monthly-donut-legend{display:grid;gap:8px;min-width:90px}
+#tabDashboard .monthly-donut-legend>div{display:grid;grid-template-columns:9px 1fr auto;align-items:center;gap:6px;font-size:.61rem;color:#d4c6a8}
+#tabDashboard .monthly-donut-legend i{width:8px;height:8px;border-radius:50%}
+#tabDashboard .monthly-donut-legend b{color:#f3d38c}
+#tabDashboard .dashboard-lower-grid{grid-template-columns:minmax(0,1fr)}
+#tabDashboard .dashboard-analytics-section .dashboard-table-card,#tabDashboard .dashboard-analytics-section .dashboard-total-card{padding:9px;border-color:rgba(203,166,91,.22);background:#171716;color:#eee0c2}
+#tabDashboard .dashboard-analytics-section .dashboard-table-card h3,#tabDashboard .dashboard-analytics-section .dashboard-total-card h3{color:#e7c77f}
+@media(max-width:390px){
+ #tabDashboard{padding-top:6px}
+ #tabDashboard .dashboard-quick-section{padding:8px;margin-bottom:7px}
+ #tabDashboard .advanced-kpi-card{padding:7px 6px;gap:3px}
+ #tabDashboard .advanced-kpi-card>span{font-size:.53rem}
+ #tabDashboard .advanced-kpi-card>strong{font-size:.83rem}
+ #tabDashboard .advanced-kpi-card>small{font-size:.52rem}
+ #tabDashboard .dashboard-outstanding-grid{gap:4px;margin-top:5px}
+ #tabDashboard .dashboard-outstanding-item{padding:6px 4px}
+ #tabDashboard .dashboard-outstanding-item span{font-size:.51rem}
+ #tabDashboard .dashboard-outstanding-item strong{font-size:.68rem}
+}
