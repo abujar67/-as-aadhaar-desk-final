@@ -315,6 +315,40 @@
     document.getElementById("confirmModal").classList.add("hidden");
   }
 
+  // Early delegated PNG export handler; independent of the later page initialization.
+  document.addEventListener("click", async (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target && target.closest("#associateLedgerPrintBtn");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    if (button.dataset.exporting === "1") return;
+    button.dataset.exporting = "1";
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = "Preparing PNG...";
+    try {
+      const panel = document.getElementById("associateLedgerPanel");
+      if (!activeAssociateLedgerKey || !panel || panel.classList.contains("hidden")) {
+        throw new Error("Please open an Associate Ledger first.");
+      }
+      if (typeof window.html2canvas !== "function") {
+        throw new Error("PNG image library did not load. Reopen the app and try again.");
+      }
+      const stats = getAgentStatsMap()[activeAssociateLedgerKey];
+      const safeName = (stats && stats.name ? stats.name : "Associate").replace(/[^a-z0-9_-]+/gi, "_");
+      await exportHtmlCanvas(panel, `AS_INFOTECH_${safeName}_Ledger_${todayDateKey()}.png`, "png");
+    } catch (error) {
+      console.error("Associate Ledger PNG export error:", error);
+      showToast("PNG export failed: " + (error && error.message ? error.message : "Please try again."), "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+      delete button.dataset.exporting;
+    }
+  }, true);
+
   // Robust, early capture handler for the Associate Ledger button.
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -4777,16 +4811,7 @@ function renderAdminAgentRatesTab() {
       document.getElementById("associateLedgerPanel").classList.add("hidden");
       activeAssociateLedgerKey = "";
     });
-    document.getElementById("associateLedgerPrintBtn").addEventListener("click", async () => {
-      const panel = document.getElementById("associateLedgerPanel");
-      if (!activeAssociateLedgerKey || !panel || panel.classList.contains("hidden")) {
-        showToast("Please open an Associate Ledger first.", "error");
-        return;
-      }
-      const stats = getAgentStatsMap()[activeAssociateLedgerKey];
-      const safeName = (stats && stats.name ? stats.name : "Associate").replace(/[^a-z0-9_-]+/gi, "_");
-      await exportHtmlCanvas(panel, `AS_INFOTECH_${safeName}_Ledger_${todayDateKey()}.png`, "png");
-    });
+
     document.getElementById("ledgerAgentSearch").addEventListener("input", () => {
       renderLedgerAgentOptions();
       renderLedgerTab();
