@@ -4780,7 +4780,7 @@ function renderAdminAgentRatesTab() {
       renderAssociateLedger();
     });
     document.getElementById("associateLedgerCsvBtn").addEventListener("click", exportAssociateLedgerCsv);
-    document.getElementById("associateLedgerPrintBtn").addEventListener("click", printAssociateLedgerPdf);
+    document.getElementById("associateLedgerPrintBtn").addEventListener("click", () => exportHtmlCanvas(document.getElementById("associateLedgerPanel"), `AS_INFOTECH_Associate_Ledger_${todayDateKey()}.png`, "png"));
     document.getElementById("dueAgentSearch").addEventListener("input", renderDueTab);
     document.getElementById("dueAgentList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-ledger-agent]");
