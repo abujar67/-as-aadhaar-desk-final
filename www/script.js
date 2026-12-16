@@ -4266,17 +4266,21 @@ function renderAdminAgentRatesTab() {
     if (!chooser && !add) renderAdminStaffList();
   }
 
+  function switchAdminGroup(groupName) {
+    const groups = { staff:["staff","rates"], investment:["salary"], settings:["settings","reports"] };
+    if (!groups[groupName]) groupName = "staff";
+    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === groupName));
+    document.querySelectorAll("#adminBottomNav .admin-tab-btn").forEach(btn => btn.classList.toggle("hidden", !groups[groupName].includes(btn.dataset.admintab)));
+    switchAdminTab(groups[groupName][0]);
+  }
   function switchAdminTab(tabName) {
-    const titles = {
-      staff:"Staff Management",
-      rates:"Associate Management",
-      salary:"Staff Salary",
-      reports:"Reports & Logs",
-      settings:"Settings & Cloud Sync"
-    };
+    const titles = {staff:"Staff Management",rates:"Associate Management",salary:"Staff Salary",reports:"Reports",settings:"Cloud Sync"};
     const allowedTabs = ["staff","rates","salary","reports","settings"];
     if (!allowedTabs.includes(tabName)) tabName = "staff";
+    const group = ["staff","rates"].includes(tabName) ? "staff" : tabName === "salary" ? "investment" : "settings";
+    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === group));
     document.querySelectorAll("#adminBottomNav .admin-tab-btn").forEach(btn => {
+      btn.classList.toggle("hidden", !({staff:["staff","rates"],investment:["salary"],settings:["settings","reports"]}[group]).includes(btn.dataset.admintab));
       btn.classList.toggle("active", btn.dataset.admintab === tabName);
     });
     allowedTabs.forEach(name => {
@@ -4292,7 +4296,7 @@ function renderAdminAgentRatesTab() {
     else if (tabName === "settings") renderAdminCloudSyncStatus();
   }
   function showAdminHome() {
-    switchAdminTab("staff");
+    switchAdminGroup("staff");
   }
 
   // Bind the back button directly; keep delegated handling only for dashboard cards.
@@ -4894,6 +4898,9 @@ function renderAdminAgentRatesTab() {
       document.getElementById("loginError").classList.add("hidden");
     });
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
+    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach((button) => {
+      button.addEventListener("click", () => switchAdminGroup(button.dataset.admingroup));
+    });
     document.getElementById("adminStartDashboardBtn").addEventListener("click", () => {
       document.getElementById("adminStartChoiceModal").classList.add("hidden");
       document.getElementById("adminPanelModal").classList.add("hidden");
