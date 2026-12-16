@@ -2173,7 +2173,7 @@ function handleAgentEntrySubmit(e) {
       entry.type === "agent" && entry.dateKey === today).map((entry) => String(entry.agentName || "").trim()).filter(Boolean))]
       .sort((a,b) => a.localeCompare(b));
     const previous = String(preferredName || select.value || "").trim();
-    select.innerHTML = '<option value="">Select Associate</option>' +
+    select.innerHTML = '<option value="">Select</option>' +
       names.map((name) => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join("");
     if (names.includes(previous)) select.value = previous;
   }
@@ -2673,7 +2673,7 @@ function handleAgentEntrySubmit(e) {
     const select = document.getElementById("payAgentSelect");
     const prev = select.value;
     const dueAssociates = sorted.filter((a) => Number(a.dueAmount) > 0);
-    select.innerHTML = `<option value="">-- Select Associate with Due --</option>` +
+    select.innerHTML = `<option value="">Select</option>` +
       dueAssociates.map((a) => `<option value="${escapeHtml(a.key)}">${escapeHtml(a.name)} — Due: ${formatMoney(a.dueAmount)}</option>`).join("");
     if (prev && dueAssociates.some((a) => a.key === prev)) {
       select.value = prev;
