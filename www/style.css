@@ -6370,3 +6370,38 @@ img,svg,canvas,video{max-width:100%;}
   min-height: 46px;
   font-weight: 700;
 }
+
+
+/* Full-screen Admin workspace — red & blue banking identity */
+#adminStartChoiceModal.modal-overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:stretch;justify-content:stretch;padding:0;background:linear-gradient(145deg,#071a35 0%,#102e59 55%,#7e1728 100%)}
+#adminStartChoiceModal .admin-start-choice-card{width:100%;max-width:none;min-height:100dvh;border:0;border-radius:0;padding:clamp(24px,6vw,64px);display:flex;flex-direction:column;justify-content:center;background:linear-gradient(145deg,#f8fbff 0%,#fff 58%,#fff5f6 100%)}
+#adminStartChoiceModal .admin-start-choice-heading h3{font-size:clamp(1.6rem,5vw,2.5rem);color:#102f5b}
+#adminStartChoiceModal .admin-start-choice-icon{width:76px;height:76px;border-radius:22px;background:linear-gradient(135deg,#153d75,#bd263e);color:#fff}
+#adminStartChoiceModal .admin-start-choice-actions{width:min(100%,720px);margin:0 auto;gap:16px}
+#adminStartChoiceModal .admin-start-choice-actions .btn{min-height:76px;font-size:1.15rem;border-radius:16px}
+#adminPanelModal.modal-overlay{position:fixed;inset:0;z-index:1190;display:block;padding:0;background:#eef3f9}
+#adminPanelModal .modal-card.modal-lg{width:100%;max-width:none;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;border-radius:0;overflow-y:auto;overscroll-behavior:contain;background:#f3f6fb}
+#adminPanelModal .modal-header{position:sticky;top:0;z-index:30;margin:0;padding:15px 18px;border-radius:0;background:linear-gradient(110deg,#102f5d 0%,#174c88 62%,#a51f37 100%)}
+#adminPanelModal .admin-section-top{padding:13px 18px;margin:0;background:#fff;color:#12345f;border-bottom:1px solid #dce5f0}
+#adminPanelModal .admin-tab-content{padding:14px 16px 28px;min-height:calc(100dvh - 190px)}
+#adminPanelModal .admin-primary-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;background:#fff;border-bottom:1px solid #dbe4ef}
+#adminPanelModal .admin-primary-item{display:flex;min-height:76px;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:9px 5px;border:1px solid #d9e2ef;border-radius:13px;background:#f7f9fc;color:#183b68;font-size:clamp(10px,2.8vw,13px);cursor:pointer}
+#adminPanelModal .admin-primary-item>span{font-size:22px;color:#b3243b}
+#adminPanelModal .admin-primary-item.active{border-color:#174c88;background:linear-gradient(135deg,#123765,#1d5791);color:#fff;box-shadow:0 5px 15px #173d702b}
+#adminPanelModal .admin-primary-item.active>span{color:#fff}
+#adminPanelModal .admin-bottom-nav{position:sticky;top:58px;bottom:auto;z-index:25;display:flex;justify-content:center;gap:8px;margin:0;padding:9px 12px;background:#e8eef7;border-bottom:1px solid #d8e2ef;box-shadow:none}
+#adminPanelModal .admin-nav-item{min-height:38px;min-width:90px;padding:8px 14px;border:1px solid #d1ddec;background:#fff;color:#294a72;font-size:12px}
+#adminPanelModal .admin-nav-item.active{background:#a82039;color:#fff;border-color:#a82039}
+#adminPanelModal .admin-nav-item.hidden{display:none!important}
+#adminPanelModal .btn-close{color:#fff}
+#tabDashboard{min-height:calc(100dvh - 90px);width:100%;max-width:none;margin:0;padding:12px;background:#f2f6fc}
+#tabDashboard .dashboard-topbar{border-radius:14px;background:linear-gradient(110deg,#123765,#1e5795 68%,#a82039);color:#fff;padding:16px}
+#tabDashboard .dashboard-topbar strong,#tabDashboard .dashboard-topbar small{color:#fff}
+@media(max-width:600px){
+ #adminPanelModal .modal-header{padding:13px 14px}
+ #adminPanelModal .admin-tab-content{padding:11px 10px 24px}
+ #adminPanelModal .admin-primary-nav{gap:5px;padding:9px 6px}
+ #adminPanelModal .admin-primary-item{min-height:68px}
+ #adminPanelModal .admin-bottom-nav{top:54px;gap:5px;padding:7px 5px}
+ #adminPanelModal .admin-nav-item{min-width:0;flex:1;padding:7px 8px}
+}
