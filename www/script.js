@@ -315,8 +315,8 @@
     document.getElementById("confirmModal").classList.add("hidden");
   }
 
-  // Early delegated PNG export handler; independent of the later page initialization.
-  document.addEventListener("click", async (event) => {
+  // Early delegated PDF export handler; prints through a same-page hidden iframe.
+  document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const button = target && target.closest("#associateLedgerPrintBtn");
     if (!button) return;
@@ -325,30 +325,19 @@
     event.stopImmediatePropagation();
     if (button.dataset.exporting === "1") return;
     button.dataset.exporting = "1";
-    const originalText = button.textContent;
     button.disabled = true;
-    button.textContent = "Preparing PNG...";
+    button.textContent = "Preparing PDF...";
     try {
       const panel = document.getElementById("associateLedgerPanel");
       if (!activeAssociateLedgerKey || !panel || panel.classList.contains("hidden")) {
         throw new Error("Please open an Associate Ledger first.");
       }
-      if (typeof window.html2canvas !== "function") {
-        throw new Error("PNG image library did not load. Reopen the app and try again.");
-      }
-      const stats = getAgentStatsMap()[activeAssociateLedgerKey];
-      const safeName = (stats && stats.name ? stats.name : "Associate").replace(/[^a-z0-9_-]+/gi, "_");
-      panel.classList.add("ledger-exporting");
-      await exportHtmlCanvas(panel, `AS_INFOTECH_${safeName}_Ledger_${todayDateKey()}.png`, "png", 3);
-      panel.classList.remove("ledger-exporting");
+      printAssociateLedgerPdf();
     } catch (error) {
-      console.error("Associate Ledger PNG export error:", error);
-      showToast("PNG export failed: " + (error && error.message ? error.message : "Please try again."), "error");
-    } finally {
-      const exportPanel = document.getElementById("associateLedgerPanel");
-      if (exportPanel) exportPanel.classList.remove("ledger-exporting");
+      console.error("Associate Ledger PDF export error:", error);
+      showToast("PDF export failed: " + (error && error.message ? error.message : "Please try again."), "error");
       button.disabled = false;
-      button.textContent = originalText;
+      button.textContent = "Download A4 PDF";
       delete button.dataset.exporting;
     }
   }, true);
@@ -3001,15 +2990,58 @@ function handleAgentEntrySubmit(e) {
 
   function printAssociateLedgerPdf() {
     const stats = getAgentStatsMap()[activeAssociateLedgerKey];
-    if (!stats) return;
+    if (!stats) throw new Error("Associate Ledger details are unavailable.");
     const panel = document.getElementById("associateLedgerPanel");
-    const win = window.open("", "_blank");
-    if (!win) { showToast("Allow pop-ups to save the ledger as PDF.", "error"); return; }
-    const content = panel.innerHTML;
-    win.document.write("<!doctype html><html><head><meta charset=\"utf-8\"><title>AS INFOTECH Associate Ledger</title><style>body{font-family:Arial,sans-serif;color:#17375f;margin:22px;font-size:12px}.hidden{display:none!important}.associate-ledger-brand{display:flex;align-items:center;gap:12px;border-bottom:2px solid #174675;padding-bottom:12px}.associate-ledger-brand img{width:60px;height:60px;object-fit:contain}.associate-ledger-brand strong{font-size:22px}.associate-ledger-brand span{display:block;margin-top:4px}.accounting-cards{display:flex;flex-wrap:wrap;gap:8px}.accounting-card,.entry-item,.associate-ledger-branch-row{border:1px solid #d5e1ee;border-radius:8px;padding:9px;margin:6px 0;break-inside:avoid}.entry-top{display:flex;justify-content:space-between;font-weight:bold}.entry-meta{margin-top:5px;line-height:1.4}.ledger-running{text-align:right;font-weight:bold;margin-top:6px}.filter-row,.report-actions,button{display:none!important}.page-heading{margin:12px 0}h4{margin:16px 0 8px}@page{size:A4;margin:14mm}</style></head><body>" + content + "<script>window.onload=function(){setTimeout(function(){window.print();},300)};<\\/script></body></html>");
-    win.document.close();
-  }
+    if (!panel) throw new Error("Associate Ledger page is unavailable.");
 
+    // Print in a hidden iframe in this tab; do not create a new browsing session.
+    const frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    Object.assign(frame.style, { position: "fixed", right: "0", bottom: "0", width: "0", height: "0", border: "0" });
+    document.body.appendChild(frame);
+
+    const safeName = (stats.name || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
+    const doc = frame.contentDocument;
+    doc.open();
+    doc.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${document.baseURI}"><title>AS INFOTECH_${safeName}_Ledger</title>
+      <style>
+        *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17375f;margin:0;font-size:10px}
+        .hidden{display:none!important}.associate-ledger-brand{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;border-bottom:2px solid #174675;padding:0 0 8px;margin-bottom:10px}
+        .associate-ledger-brand img{width:48px;height:48px;object-fit:contain}.associate-ledger-brand strong{font-size:19px}.associate-ledger-brand span{display:block;margin-top:3px}
+        .page-heading{text-align:center;margin:8px 0}.page-heading h3{font-size:16px;margin:4px 0}.page-heading p{margin:3px 0}
+        .accounting-cards{display:flex;flex-wrap:wrap;gap:6px}.accounting-card,.entry-item,.associate-ledger-branch-row{border:1px solid #d5e1ee;border-radius:5px;padding:6px;margin:4px 0;break-inside:avoid}
+        .entry-top{display:flex;justify-content:space-between;font-weight:bold}.entry-meta{margin-top:4px;line-height:1.3}.ledger-running{text-align:right;font-weight:bold;margin-top:5px}
+        .associate-ledger-table-wrap{width:100%;overflow:visible}.associate-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}
+        .associate-ledger-table th,.associate-ledger-table td{border:1px solid #9eafc2;padding:4px 3px;text-align:left;overflow-wrap:anywhere;vertical-align:top}
+        .associate-ledger-table thead{display:table-header-group}.associate-ledger-table tfoot{display:table-row-group}
+        .associate-ledger-table tr{break-inside:avoid;page-break-inside:avoid}.associate-ledger-table th{background:#eaf0f7;font-weight:bold}
+        .filter-row,.report-actions,button{display:none!important}h4{margin:10px 0 5px;font-size:11px}
+        @page{size:A4 portrait;margin:10mm}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+      </style></head><body>${panel.innerHTML}</body></html>`);
+    doc.close();
+
+    const cleanup = () => {
+      if (frame.parentNode) frame.parentNode.removeChild(frame);
+      const btn = document.getElementById("associateLedgerPrintBtn");
+      if (btn) { btn.disabled = false; btn.textContent = "Download A4 PDF"; delete btn.dataset.exporting; }
+    };
+    frame.onload = () => {
+      const win = frame.contentWindow;
+      if (!win) { cleanup(); showToast("Could not open PDF print preview.", "error"); return; }
+      win.onafterprint = cleanup;
+      win.focus();
+      setTimeout(() => {
+        try { win.print(); }
+        catch (error) { cleanup(); showToast("PDF print preview failed. Please try again.", "error"); }
+      }, 350);
+    };
+    setTimeout(() => {
+      const btn = document.getElementById("associateLedgerPrintBtn");
+      if (btn && btn.dataset.exporting === "1") {
+        btn.disabled = false; btn.textContent = "Download A4 PDF"; delete btn.dataset.exporting;
+      }
+    }, 120000);
+  }
 
   function renderLedgerAgentOptions() {
     const select = document.getElementById("ledgerAgentSelect");
