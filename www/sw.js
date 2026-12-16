@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v35-duplicate-drive-backup";
+const CACHE_NAME = "as-aadhaar-desk-v36-duplicate-drive-backup-fix";
 const ASSETS = [
   './',
   './index.html',
