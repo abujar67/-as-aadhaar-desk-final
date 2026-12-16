@@ -7013,3 +7013,27 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-welcome-points{gap:4px!important}
  #adminPanelModal .admin-welcome-points span{padding:5px 7px!important;font-size:9px!important}
 }
+
+/* FIX v2: pin the welcome home screen to the actual bottom of the Admin Panel.
+   The earlier flex-only layout could not anchor it because the modal itself scrolls. */
+#adminPanelModal .modal-card.modal-lg{position:relative!important}
+#adminPanelModal .modal-card.modal-lg:has(#managementChoiceScreen:not(.hidden)){
+  height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+  padding-bottom:0!important;overflow:hidden!important;
+}
+#adminPanelModal #managementChoiceScreen.management-choice-screen:not(.hidden){
+  position:absolute!important;top:108px!important;left:0!important;right:0!important;bottom:0!important;
+  width:100%!important;height:auto!important;min-height:0!important;
+  margin:0!important;padding:10px 10px calc(12px + env(safe-area-inset-bottom,0px))!important;
+  display:flex!important;flex-direction:column!important;justify-content:stretch!important;
+  box-sizing:border-box!important;overflow:hidden!important;
+}
+#adminPanelModal #managementChoiceScreen .admin-welcome-content{
+  flex:1 1 auto!important;min-height:0!important;overflow:hidden!important;
+}
+#adminPanelModal #managementChoiceScreen .admin-welcome-actions{
+  flex:0 0 auto!important;margin-top:auto!important;
+}
+@media(max-height:650px){
+ #adminPanelModal #managementChoiceScreen.management-choice-screen:not(.hidden){top:103px!important}
+}
