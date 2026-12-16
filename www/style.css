@@ -6413,3 +6413,46 @@ img,svg,canvas,video{max-width:100%;}
 #adminStartChoiceModal .admin-start-choice-heading{text-align:center!important;width:100%!important;margin:0 auto 32px!important}
 #adminStartChoiceModal .admin-start-choice-actions{display:flex!important;flex-direction:column!important;width:min(100%,680px)!important;margin:0 auto!important;gap:18px!important}
 #adminStartChoiceModal .admin-start-choice-actions .btn{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:82px!important;font-size:clamp(18px,4vw,22px)!important;border-radius:18px!important}
+
+
+/* Premium Admin Panel layout refresh */
+#adminPanelModal{background:#edf2f8!important;color:#142d4d}
+#adminPanelModal .modal-card.modal-lg{background:#edf2f8!important}
+#adminPanelModal .modal-header{display:flex;align-items:center;justify-content:space-between;min-height:68px;padding:14px 20px!important;background:linear-gradient(112deg,#0b2344 0%,#174a80 68%,#a91f39 100%)!important;box-shadow:0 4px 16px #0b234426}
+#adminPanelModal .modal-header h3{margin:0;color:#fff;font-size:1.18rem;font-weight:850;letter-spacing:.2px}
+#adminPanelModal .modal-header h3:before{content:"A.S INFOTECH  /  ";font-size:.66rem;letter-spacing:1.2px;color:#f4cbd2;display:block;margin-bottom:3px}
+#adminPanelModal .admin-section-top{display:flex;align-items:center;min-height:46px;padding:10px 18px!important;background:#fff!important;border-bottom:1px solid #dce5f0!important;color:#173b65!important;font-size:.76rem;font-weight:850;letter-spacing:1px;text-transform:uppercase}
+#adminPanelModal .admin-primary-nav{position:sticky;top:68px;z-index:28;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:13px 16px!important;background:#f7f9fc!important;border-bottom:1px solid #dce5f0!important;box-shadow:0 5px 14px #173b700b}
+#adminPanelModal .admin-primary-item{position:relative;min-width:0;min-height:78px!important;display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:10px!important;padding:12px!important;border:1px solid #dbe4ef!important;border-radius:14px!important;background:#fff!important;color:#17385f!important;text-align:left!important;box-shadow:0 2px 7px #173b7008;transition:background .18s,border-color .18s,box-shadow .18s}
+#adminPanelModal .admin-primary-item>span{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#fcecef;color:#ad203a!important;font-size:21px!important}
+#adminPanelModal .admin-primary-item strong{display:block;min-width:0;font-size:clamp(10px,2.7vw,13px);line-height:1.25;font-weight:800}
+#adminPanelModal .admin-primary-item.active{border:1px solid #174b82!important;background:linear-gradient(115deg,#102e54,#1b568d)!important;color:#fff!important;box-shadow:0 6px 16px #123b6b2b!important}
+#adminPanelModal .admin-primary-item.active>span{background:#ffffff20;color:#fff!important}
+#adminPanelModal .admin-bottom-nav{position:sticky!important;top:160px!important;z-index:27;display:flex!important;justify-content:flex-start!important;gap:8px!important;padding:10px 16px!important;background:#edf2f8!important;border-bottom:1px solid #dce5f0!important;overflow-x:auto;scrollbar-width:none}
+#adminPanelModal .admin-bottom-nav::-webkit-scrollbar{display:none}
+#adminPanelModal .admin-nav-item{flex:0 0 auto;min-width:100px!important;min-height:40px!important;padding:8px 15px!important;border:1px solid #d5dfeb!important;border-radius:999px!important;background:#fff!important;color:#34516f!important;font-size:12px!important;font-weight:750!important;white-space:nowrap}
+#adminPanelModal .admin-nav-item.active{background:#a82039!important;border-color:#a82039!important;color:#fff!important;box-shadow:0 3px 9px #a820392b}
+#adminPanelModal .admin-tab-content{padding:18px 16px 34px!important;min-height:calc(100dvh - 250px);background:#edf2f8}
+#adminPanelModal .admin-form-box,#adminPanelModal .admin-tab-content>.card,#adminPanelModal .admin-tab-content .card{border:1px solid #dfe7f0!important;border-radius:16px!important;background:#fff!important;box-shadow:0 5px 18px #183a650c!important;padding:17px!important;margin:0 0 15px!important}
+#adminPanelModal .admin-form-box h4,#adminPanelModal .admin-tab-content>.section-subtitle{margin:0 0 12px!important;color:#16395f!important;font-size:1rem!important;font-weight:850!important}
+#adminPanelModal .admin-form-box .hint,#adminPanelModal .admin-tab-content .hint{color:#73849a!important;line-height:1.5}
+#adminPanelModal .admin-tab-content .form-group label{color:#36516f!important;font-size:.78rem!important;font-weight:750!important}
+#adminPanelModal .admin-tab-content input:not([type=file]),#adminPanelModal .admin-tab-content select,#adminPanelModal .admin-tab-content textarea{min-height:44px;border:1px solid #d7e1ec!important;border-radius:10px!important;background:#fbfcfe!important;color:#183653!important;box-shadow:none!important}
+#adminPanelModal .admin-tab-content input:focus,#adminPanelModal .admin-tab-content select:focus,#adminPanelModal .admin-tab-content textarea:focus{border-color:#3975ad!important;box-shadow:0 0 0 3px #3975ad18!important;outline:none}
+#adminPanelModal .admin-tab-content .btn{min-height:42px;border-radius:10px!important;font-weight:800!important;letter-spacing:.1px}
+#adminPanelModal .admin-list>*{border:1px solid #dfe7f0!important;border-radius:13px!important;background:#fff!important;box-shadow:0 3px 12px #183a6509!important;margin-bottom:10px}
+#adminPanelModal .staff-management-switch{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px;padding:5px;border:1px solid #dce5ef;border-radius:13px;background:#e7edf5}
+#adminPanelModal .staff-management-tab{min-height:43px;border:0;border-radius:9px;background:transparent;color:#47617d;font-weight:800}
+#adminPanelModal .staff-management-tab.active{background:#fff;color:#173f6d;box-shadow:0 2px 8px #15385d18}
+@media(max-width:600px){
+ #adminPanelModal .modal-header{min-height:64px;padding:11px 14px!important}
+ #adminPanelModal .modal-header h3{font-size:1.05rem}
+ #adminPanelModal .admin-primary-nav{top:64px;gap:6px;padding:9px 8px!important}
+ #adminPanelModal .admin-primary-item{min-height:68px!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:5px!important;padding:7px 4px!important;text-align:center!important;border-radius:12px!important}
+ #adminPanelModal .admin-primary-item>span{width:29px;height:29px;flex-basis:29px;border-radius:9px;font-size:17px!important}
+ #adminPanelModal .admin-primary-item strong{font-size:10px;line-height:1.15}
+ #adminPanelModal .admin-bottom-nav{top:142px!important;padding:8px!important;gap:6px!important}
+ #adminPanelModal .admin-nav-item{min-width:90px!important;min-height:37px!important;padding:7px 11px!important;font-size:11px!important}
+ #adminPanelModal .admin-tab-content{padding:13px 10px 26px!important}
+ #adminPanelModal .admin-form-box{padding:14px!important;border-radius:14px!important}
+}
