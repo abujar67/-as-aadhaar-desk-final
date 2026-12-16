@@ -6533,3 +6533,38 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .admin-bottom-nav{gap:6px!important;padding:9px!important}
  #adminPanelModal .admin-nav-item{min-width:0!important;padding:8px 12px!important}
 }
+
+/* Admin main section selector moved to a fixed bottom switch */
+#adminPanelModal .modal-card.modal-lg{padding-bottom:94px!important}
+#adminPanelModal .admin-primary-nav{
+ position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
+ z-index:60!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:7px!important;width:100%!important;box-sizing:border-box!important;
+ padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))!important;
+ background:rgba(255,255,255,.97)!important;border-top:1px solid #dce5ef!important;
+ box-shadow:0 -8px 24px #10274618!important;backdrop-filter:blur(14px)!important;
+}
+#adminPanelModal .admin-primary-item{
+ min-width:0!important;min-height:62px!important;display:flex!important;
+ flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:4px!important;padding:6px 3px!important;border:1px solid transparent!important;
+ border-radius:14px!important;background:transparent!important;box-shadow:none!important;
+ color:#526985!important;text-align:center!important;transform:none!important;
+}
+#adminPanelModal .admin-primary-item:before{display:none!important}
+#adminPanelModal .admin-primary-item>span{
+ width:27px!important;height:27px!important;flex:0 0 27px!important;
+ border-radius:9px!important;background:#edf2f8!important;color:#466487!important;
+ font-size:16px!important;
+}
+#adminPanelModal .admin-primary-item strong{font-size:10px!important;line-height:1.15!important;white-space:normal!important}
+#adminPanelModal .admin-primary-item.active{
+ border-color:#d9e5f3!important;background:linear-gradient(145deg,#102b4e,#24588c)!important;
+ color:#fff!important;box-shadow:0 4px 12px #102f5533!important;
+}
+#adminPanelModal .admin-primary-item.active>span{background:#d8bd80!important;color:#102746!important}
+#adminPanelModal .admin-primary-item.active:after{display:none!important}
+#adminPanelModal .admin-tab-content{padding-bottom:26px!important}
+@media(min-width:700px){
+ #adminPanelModal .admin-primary-nav{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(100%,760px)!important;border:1px solid #dce5ef!important;border-bottom:0!important;border-radius:18px 18px 0 0!important;padding-left:18px!important;padding-right:18px!important}
+}
