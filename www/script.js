@@ -4269,7 +4269,14 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     else if (tabName === "settings") renderAdminCloudSyncStatus();
   }
   function showAdminHome() {
-    switchAdminGroup("staff");
+    const chooser = document.getElementById("managementChoiceScreen");
+    if (chooser) chooser.classList.remove("hidden");
+    ["staff","rates","salary","investment","reports","settings"].forEach(name => {
+      const panel = document.getElementById("adminTab" + name.charAt(0).toUpperCase() + name.slice(1));
+      if (panel) panel.classList.add("hidden");
+    });
+    const sectionTitle = document.getElementById("adminSectionTitle");
+    if (sectionTitle) sectionTitle.textContent = "Admin Sections";
   }
 
   document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>{
