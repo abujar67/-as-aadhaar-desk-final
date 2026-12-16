@@ -338,11 +338,15 @@
       }
       const stats = getAgentStatsMap()[activeAssociateLedgerKey];
       const safeName = (stats && stats.name ? stats.name : "Associate").replace(/[^a-z0-9_-]+/gi, "_");
+      panel.classList.add("ledger-exporting");
       await exportHtmlCanvas(panel, `AS_INFOTECH_${safeName}_Ledger_${todayDateKey()}.png`, "png");
+      panel.classList.remove("ledger-exporting");
     } catch (error) {
       console.error("Associate Ledger PNG export error:", error);
       showToast("PNG export failed: " + (error && error.message ? error.message : "Please try again."), "error");
     } finally {
+      const exportPanel = document.getElementById("associateLedgerPanel");
+      if (exportPanel) exportPanel.classList.remove("ledger-exporting");
       button.disabled = false;
       button.textContent = originalText;
       delete button.dataset.exporting;
