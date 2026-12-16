@@ -23,6 +23,23 @@ function doPost(event) {
     // wait behind a long-running sync operation.
     if (action === "login") return jsonOutput_(login_(request));
 
+    if (action === "adminReportsLoad") {
+      const data = loadData_();
+      const user = getSessionUser_(request.sessionToken, data);
+      requireRole_(user, "ADMIN");
+      return jsonOutput_({ success: true, data: loadAdminReportSheets_() });
+    }
+    if (action === "saveDailyClosing") {
+      const lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      try {
+        const data = loadData_();
+        const user = getSessionUser_(request.sessionToken, data);
+        requireRole_(user, "ADMIN");
+        return jsonOutput_({ success: true, data: saveDailyClosing_(request.data || {}, user) });
+      } finally { lock.releaseLock(); }
+    }
+
     if (action === "load" || action === "adminLoad" || action === "syncError") {
       const data = loadData_();
       const user = getSessionUser_(request.sessionToken, data);
@@ -51,6 +68,8 @@ function doPost(event) {
         const incoming = normalizeData_(request.data);
         incoming.staff = preserveStoredPins_(incoming.staff, data.staff);
         notifyDataChanges_(data, incoming, user, true);
+        recordEntryAuditChanges_(data.entries, incoming.entries, user, "Entry");
+        recordEntryAuditChanges_(data.payments, incoming.payments, user, "Associate Payment");
         saveData_(incoming);
         return jsonOutput_({ success: true, syncedAt: new Date().toISOString() });
       } finally {
@@ -69,13 +88,19 @@ function login_(request) {
   const pin = String(request.pin || "").trim();
   const staffId = String(request.staffId || "").trim().toLowerCase();
   const requestedRole = String(request.role || "").toUpperCase();
-  if (!mobileNumber || (requestedRole === "ADMIN" && !pin) || (requestedRole !== "ADMIN" && !staffId)) throw new Error(requestedRole === "ADMIN" ? "Enter admin mobile number and PIN." : "Enter Staff ID and mobile number.");
+  if (!mobileNumber || (requestedRole === "ADMIN" && !pin) || (requestedRole !== "ADMIN" && !staffId)) {
+    logLoginActivity_({ status:"FAILED", staffId:staffId, mobileNumber:mobileNumber, role:requestedRole, device:request.userAgent, reason:"Required login details missing" });
+    throw new Error(requestedRole === "ADMIN" ? "Enter admin mobile number and PIN." : "Enter Staff ID and mobile number.");
+  }
   if (["STAFF", "ADMIN"].indexOf(requestedRole) === -1) throw new Error("Select a valid login role.");
 
   const cache = CacheService.getScriptCache();
   const attemptsKey = loginAttemptsKey_(mobileNumber);
   const attempts = Number(cache.get(attemptsKey) || 0);
-  if (attempts >= MAX_LOGIN_ATTEMPTS) throw new Error("Too many login attempts. Try again in 15 minutes.");
+  if (attempts >= MAX_LOGIN_ATTEMPTS) {
+    logLoginActivity_({ status:"FAILED", staffId:staffId, mobileNumber:mobileNumber, role:requestedRole, device:request.userAgent, reason:"Login temporarily blocked after repeated failures" });
+    throw new Error("Too many login attempts. Try again in 15 minutes.");
+  }
 
   const properties = PropertiesService.getScriptProperties();
   const adminMobile = normalizeMobile_(properties.getProperty("AS_AADHAAR_DESK_ADMIN_MOBILE"));
@@ -85,6 +110,7 @@ function login_(request) {
     if (!adminMobile || !adminPin) throw new Error("Admin login is not configured in Script Properties.");
     if (mobileNumber !== adminMobile || pin !== adminPin) {
       cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
+      logLoginActivity_({ status:"FAILED", staffId:"ADMIN", mobileNumber:mobileNumber, role:"ADMIN", device:request.userAgent, reason:"Incorrect admin mobile number or PIN" });
       sendTelegramSafely_("🚫 FAILED ADMIN LOGIN\nMobile: " + mobileNumber + "\nTime: " + telegramNow_() + "\nDevice: " + safeTelegramText_(request.userAgent || "Not available", 180));
       throw new Error("Admin mobile number or PIN is incorrect.");
     }
@@ -97,6 +123,7 @@ function login_(request) {
     const storedRole = ["OPERATOR", "SUPERVISOR"].includes(rawStoredRole) ? "STAFF" : rawStoredRole;
     if (!staff || staff.status !== "Active" || storedRole !== requestedRole) {
       cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
+      logLoginActivity_({ status:"FAILED", staffId:staffId, mobileNumber:mobileNumber, role:requestedRole, device:request.userAgent, reason:"Invalid ID/mobile, role mismatch or inactive account" });
       sendTelegramSafely_("🚫 FAILED STAFF LOGIN\nStaff ID: " + staffId + "\nMobile: " + mobileNumber + "\nSelected role: " + requestedRole + "\nTime: " + telegramNow_() + "\nDevice: " + safeTelegramText_(request.userAgent || "Not available", 180));
       throw new Error("Staff ID, mobile number or selected role is incorrect, or the account is inactive.");
     }
@@ -107,6 +134,7 @@ function login_(request) {
   const sessionToken = Utilities.getUuid() + Utilities.getUuid();
   cache.put("desk_session_" + sessionToken, JSON.stringify({ mobileNumber: user.mobileNumber, role: user.role }), SESSION_TTL_SECONDS);
   const latestData = loadData_();
+  logLoginActivity_({ status:"SUCCESS", staffId:user.role === "ADMIN" ? "ADMIN" : (staffId || user.id), staffName:user.name, mobileNumber:user.mobileNumber, role:user.role, device:request.userAgent, reason:"" });
   sendTelegramSafely_("✅ " + (user.role === "ADMIN" ? "ADMIN LOGIN" : "STAFF LOGIN") + "\nName: " + user.name + "\nStaff ID: " + (user.role === "ADMIN" ? "Admin" : staffId) + "\nMobile: " + user.mobileNumber + "\nTime: " + telegramNow_() + "\nDevice: " + safeTelegramText_(request.userAgent || "Not available", 180));
   return { success: true, sessionToken: sessionToken, role: user.role, profile: { id: user.id, name: user.name, mobileNumber: user.mobileNumber, role: user.role }, data: dataForRole_(latestData, user) };
 }
@@ -172,6 +200,8 @@ function syncForRole_(payload, existing, user) {
   if (user.role === "ADMIN") {
     incoming.staff = preserveStoredPins_(incoming.staff, existing.staff);
     notifyDataChanges_(existing, incoming, user, true);
+    recordEntryAuditChanges_(existing.entries, incoming.entries, user, "Entry");
+    recordEntryAuditChanges_(existing.payments, incoming.payments, user, "Associate Payment");
     saveData_(incoming);
     return { success: true, role: user.role, syncedAt: new Date().toISOString() };
   }
@@ -197,6 +227,8 @@ function syncForRole_(payload, existing, user) {
     notifyEntryChanges_(beforeEntries, merged.entries, user, false);
     notifyPaymentChanges_(beforePayments, merged.payments, user, false);
   }
+  recordEntryAuditChanges_(existing.entries, merged.entries, user, "Entry");
+  recordEntryAuditChanges_(existing.payments, merged.payments, user, "Associate Payment");
   saveData_(merged);
   return { success: true, role: user.role, syncedAt: new Date().toISOString() };
 }
@@ -314,6 +346,75 @@ function setupTelegramReportTriggers() {
   ScriptApp.newTrigger("sendWeeklyTelegramReport").timeBased().onWeekDay(ScriptApp.WeekDay.SATURDAY).atHour(20).create();
   ScriptApp.newTrigger("sendMonthlyTelegramReport").timeBased().everyDays(1).atHour(20).create();
   sendTelegramSafely_("✅ Automatic reports scheduled: Daily 8 PM, Saturday weekly, monthly on the 1st around 8 PM. Check Apps Script timezone is Asia/Kolkata.");
+}
+
+
+function getOrCreateLogSheet_(name, headers) {
+  const spreadsheetId = PropertiesService.getScriptProperties().getProperty(SPREADSHEET_PROPERTY);
+  if (!spreadsheetId) throw new Error("Shared spreadsheet is not configured.");
+  const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+  let sheet = spreadsheet.getSheetByName(name);
+  if (!sheet) { sheet = spreadsheet.insertSheet(name); sheet.appendRow(headers); }
+  else if (sheet.getLastRow() === 0) sheet.appendRow(headers);
+  return sheet;
+}
+function logLoginActivity_(event) {
+  try {
+    const sheet = getOrCreateLogSheet_("LoginActivity", ["Timestamp","Status","Staff ID","Staff Name","Mobile","Role","Device / Browser","Reason"]);
+    sheet.appendRow([new Date(), String(event.status || "FAILED"), String(event.staffId || ""), String(event.staffName || ""), String(event.mobileNumber || ""), String(event.role || ""), String(event.device || "").slice(0,500), String(event.reason || "").slice(0,300)]);
+  } catch (error) { console.error("Login activity log failed: " + error); }
+}
+function recordEntryAuditChanges_(before, after, user, recordLabel) {
+  const oldMap = new Map((before || []).map(x => [String(x.id || ""), x]));
+  const newMap = new Map((after || []).map(x => [String(x.id || ""), x]));
+  const sheet = getOrCreateLogSheet_("EditDeleteHistory", ["Timestamp","Action","Record Type","Record ID","Customer","Associate","Staff Name","Role","Summary"]);
+  const rows = [];
+  oldMap.forEach((oldItem,id) => {
+    if (!id) return;
+    if (!newMap.has(id)) rows.push([new Date(),"DELETE",recordLabel || oldItem.type || "Entry",id,oldItem.customerName || "",oldItem.agentName || oldItem.associateName || "",user.name || "",user.role || "", "Record removed from shared data"]);
+    else {
+      const next = newMap.get(id);
+      const a = Object.assign({},oldItem); const b = Object.assign({},next);
+      delete a.editHistory; delete b.editHistory;
+      if (JSON.stringify(a) !== JSON.stringify(b)) rows.push([new Date(),"EDIT",recordLabel || next.type || oldItem.type || "Entry",id,next.customerName || oldItem.customerName || "",next.agentName || next.associateName || oldItem.agentName || "",user.name || "",user.role || "", "Record details updated"]);
+    }
+  });
+  if (rows.length) sheet.getRange(sheet.getLastRow()+1,1,rows.length,rows[0].length).setValues(rows);
+}
+function readLoginActivity_() {
+  const headers=["Timestamp","Status","Staff ID","Staff Name","Mobile","Role","Device / Browser","Reason"];
+  const sheet=getOrCreateLogSheet_("LoginActivity",headers), last=sheet.getLastRow();
+  if(last<2) return [];
+  const start=Math.max(2,last-499), rows=sheet.getRange(start,1,last-start+1,8).getValues();
+  return rows.map(r=>({timestamp:r[0] instanceof Date?Utilities.formatDate(r[0],"Asia/Kolkata","dd MMM yyyy, hh:mm a"):String(r[0]||""),status:String(r[1]||""),staffId:String(r[2]||""),staffName:String(r[3]||""),mobileNumber:String(r[4]||""),role:String(r[5]||""),device:String(r[6]||""),reason:String(r[7]||"")}));
+}
+function readAuditHistory_() {
+  const headers=["Timestamp","Action","Record Type","Record ID","Customer","Associate","Staff Name","Role","Summary"];
+  const sheet=getOrCreateLogSheet_("EditDeleteHistory",headers), last=sheet.getLastRow();
+  if(last<2) return [];
+  const start=Math.max(2,last-499), rows=sheet.getRange(start,1,last-start+1,9).getValues();
+  return rows.map(r=>({timestamp:r[0] instanceof Date?Utilities.formatDate(r[0],"Asia/Kolkata","dd MMM yyyy, hh:mm a"):String(r[0]||""),action:String(r[1]||""),recordType:String(r[2]||""),recordId:String(r[3]||""),customerName:String(r[4]||""),associateName:String(r[5]||""),staffName:String(r[6]||""),role:String(r[7]||""),summary:String(r[8]||"")}));
+}
+function readDailyClosings_() {
+  const headers=["Date","Opening Cash","Expected Cash","Actual Cash","Variance","Associate Payments","BGL Deposit","Expenses","Entries","Notes","Closed By","Timestamp","Snapshot"];
+  const sheet=getOrCreateLogSheet_("DailyClosings",headers), last=sheet.getLastRow();
+  if(last<2) return [];
+  const start=Math.max(2,last-499), values=sheet.getRange(start,1,last-start+1,13).getValues();
+  return values.map(r=>({dateKey:String(r[0]||""),openingCash:Number(r[1])||0,expectedCash:Number(r[2])||0,actualCash:Number(r[3])||0,variance:Number(r[4])||0,associatePayments:Number(r[5])||0,bglDeposit:Number(r[6])||0,expenses:Number(r[7])||0,totalEntries:Number(r[8])||0,notes:String(r[9]||""),closedBy:String(r[10]||""),timestamp:r[11] instanceof Date?Utilities.formatDate(r[11],"Asia/Kolkata","dd MMM yyyy, hh:mm a"):String(r[11]||"")}));
+}
+function loadAdminReportSheets_() {
+  return { loginActivity:readLoginActivity_(), auditHistory:readAuditHistory_(), dailyClosings:readDailyClosings_() };
+}
+function saveDailyClosing_(payload,user) {
+  const dateKey=String(payload.dateKey||"");
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey)) throw new Error("Invalid closing date.");
+  const headers=["Date","Opening Cash","Expected Cash","Actual Cash","Variance","Associate Payments","BGL Deposit","Expenses","Entries","Notes","Closed By","Timestamp","Snapshot"];
+  const sheet=getOrCreateLogSheet_("DailyClosings",headers), last=sheet.getLastRow();
+  const dates=last>1?sheet.getRange(2,1,last-1,1).getDisplayValues().flat():[];
+  const index=dates.findIndex(x=>String(x)===dateKey);
+  const row=[dateKey,Number(payload.openingCash)||0,Number(payload.expectedCash)||0,Number(payload.actualCash)||0,Number(payload.variance)||0,Number(payload.associatePayments)||0,Number(payload.bglDeposit)||0,Number(payload.expenses)||0,Number(payload.totalEntries)||0,String(payload.notes||"").slice(0,1000),user.name||"Admin",new Date(),JSON.stringify(payload)];
+  if(index>=0) sheet.getRange(index+2,1,1,row.length).setValues([row]); else sheet.appendRow(row);
+  return {saved:true,dateKey:dateKey};
 }
 
 function upsertOwnRecords_(stored, incoming, user) {
