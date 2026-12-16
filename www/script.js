@@ -2793,24 +2793,42 @@ function handleAgentEntrySubmit(e) {
     const branchContainer = document.getElementById("bankBranchDueList");
     if (!select) return;
     try {
-      const statsMap = getAgentStatsMap();
-      const agents = Object.values(statsMap || {}).filter(Boolean).map(agent => ({
-        ...agent, name: String(agent.name || agent.key || "Unnamed associate")
-      })).sort((a,b) => a.name.localeCompare(b.name));
+      const registered = readJSON(STORAGE_KEYS.AGENTS, {});
+      const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+      const namesByKey = new Map();
+
+      Object.values(registered && typeof registered === "object" ? registered : {}).forEach((associate) => {
+        const name = String(associate && (associate.name || associate.agentName) || "").trim();
+        const key = normalizeKey(name);
+        if (name && key) namesByKey.set(key, name);
+      });
+
+      (Array.isArray(entries) ? entries : []).forEach((entry) => {
+        if (entry && entry.type === "agent") {
+          const name = String(entry.agentName || "").trim();
+          const key = normalizeKey(name);
+          if (name && key && !namesByKey.has(key)) namesByKey.set(key, name);
+        }
+      });
+
+      const agents = [...namesByKey.entries()]
+        .map(([key, name]) => ({ key, name }))
+        .sort((a, b) => a.name.localeCompare(b.name));
       const previous = select.value;
-      select.innerHTML = '<option value="">All Associates — Select one</option>' + agents.map(agent =>
+      select.innerHTML = '<option value="">Select Associate</option>' + agents.map((agent) =>
         '<option value="' + escapeHtml(agent.key) + '">' + escapeHtml(agent.name) + '</option>'
       ).join("");
-      if (agents.some(agent => agent.key === previous)) select.value = previous;
+      if (agents.some((agent) => agent.key === previous)) select.value = previous;
+
       if (branchContainer) {
-        const branchGroups = getAgentBranchBreakdown(statsMap);
+        const branchGroups = getAgentBranchBreakdown(getAgentStatsMap());
         branchContainer.innerHTML = branchGroups.length ? branchGroups.map(group => `
           <div class="entry-item"><div class="entry-top"><strong>${escapeHtml(group.bank)} · ${escapeHtml(group.branch)}</strong><span>${group.entries} entries</span></div>
           <div class="agent-metrics"><div class="metric-pill"><span>Work amount</span><strong>${formatMoney(group.amount)}</strong></div>
           <div class="metric-pill"><span>Associate due (oldest work first)</span><strong>${formatMoney(group.due)}</strong></div></div></div>`).join("") : '<div class="empty-state">No bank or branch entries recorded yet.</div>';
       }
-    } catch(error) {
-      console.error("Associate ledger selector failed:",error);
+    } catch (error) {
+      console.error("Associate ledger selector failed:", error);
       select.innerHTML = '<option value="">Associates could not load</option>';
     }
   }
