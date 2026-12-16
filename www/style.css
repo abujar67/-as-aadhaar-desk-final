@@ -7037,3 +7037,43 @@ img,svg,canvas,video{max-width:100%;}
 @media(max-height:650px){
  #adminPanelModal #managementChoiceScreen.management-choice-screen:not(.hidden){top:103px!important}
 }
+
+
+/* MOBILE FIX: force the six admin shortcuts into one bottom row */
+#adminPanelModal #managementChoiceScreen:not(.hidden) .admin-welcome-actions{
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  grid-auto-flow:column!important;
+  grid-auto-columns:minmax(0,1fr)!important;
+  align-items:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  flex-direction:row!important;
+  gap:4px!important;
+}
+#adminPanelModal #managementChoiceScreen:not(.hidden) .admin-welcome-actions>.management-choice-btn{
+  display:flex!important;
+  grid-column:auto!important;
+  grid-row:1!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:56px!important;
+  min-height:56px!important;
+  margin:0!important;
+  padding:4px 0!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  white-space:nowrap!important;
+}
+#adminPanelModal #managementChoiceScreen:not(.hidden) .admin-welcome-actions>.management-choice-btn strong{
+  display:block!important;
+  font-size:clamp(7px,2.4vw,10px)!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
+@media(max-width:380px){
+  #adminPanelModal #managementChoiceScreen:not(.hidden) .admin-welcome-actions{gap:3px!important}
+  #adminPanelModal #managementChoiceScreen:not(.hidden) .admin-welcome-actions>.management-choice-btn{border-radius:7px!important}
+}
