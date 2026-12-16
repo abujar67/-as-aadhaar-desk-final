@@ -1025,7 +1025,8 @@ function ensureAgentRegistered(agentName) {
     });
   }
 
-  showMatches();
+  if (document.activeElement === input) showMatches();
+  else list.classList.add("hidden");
 }
 
   function getSelectedWorkChips(containerId) {
