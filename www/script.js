@@ -315,8 +315,8 @@
     document.getElementById("confirmModal").classList.add("hidden");
   }
 
-  // Early delegated PDF export handler; prints through a same-page hidden iframe.
-  document.addEventListener("click", (event) => {
+  // Direct PDF download; async work stays in the current app tab.
+  document.addEventListener("click", async (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const button = target && target.closest("#associateLedgerPrintBtn");
     if (!button) return;
@@ -332,10 +332,11 @@
       if (!activeAssociateLedgerKey || !panel || panel.classList.contains("hidden")) {
         throw new Error("Please open an Associate Ledger first.");
       }
-      printAssociateLedgerPdf();
+      await printAssociateLedgerPdf();
     } catch (error) {
       console.error("Associate Ledger PDF export error:", error);
       showToast("PDF export failed: " + (error && error.message ? error.message : "Please try again."), "error");
+    } finally {
       button.disabled = false;
       button.textContent = "Download A4 PDF";
       delete button.dataset.exporting;
@@ -2992,28 +2993,37 @@ function handleAgentEntrySubmit(e) {
       : '<div class="empty-state">No transactions recorded for this Associate.</div>';
   }
 
-  function printAssociateLedgerPdf() {
+  async function printAssociateLedgerPdf() {
     const stats = getAgentStatsMap()[activeAssociateLedgerKey];
     if (!stats) throw new Error("Associate Ledger details are unavailable.");
     const panel = document.getElementById("associateLedgerPanel");
     if (!panel) throw new Error("Associate Ledger page is unavailable.");
+    if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+      throw new Error("PDF components did not load. Refresh the app and try again.");
+    }
 
-    // Print in a hidden iframe in this tab; do not create a new browsing session.
+    // Render a print-sized copy off-screen; do not open another tab or touch login storage.
     const frame = document.createElement("iframe");
-    frame.setAttribute("aria-hidden", "true");
-    Object.assign(frame.style, { position: "fixed", right: "0", bottom: "0", width: "0", height: "0", border: "0" });
+    Object.assign(frame.style, { position:"fixed", left:"-10000px", top:"0", width:"794px", height:"1px", border:"0" });
+    frame.setAttribute("aria-hidden","true");
     document.body.appendChild(frame);
-
-    const safeName = (stats.name || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
-    const doc = frame.contentDocument;
-    doc.open();
-    doc.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${document.baseURI}"><title>AS INFOTECH_${safeName}_Ledger</title>
+    try {
+      const doc = frame.contentDocument;
+      doc.open();
+      doc.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${document.baseURI}">
       <style>
-        *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17375f;margin:0;font-size:10px}
+        *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}
+        body{width:794px;padding:28px;font-family:Arial,sans-serif;color:#17375f;font-size:10px}
         .hidden{display:none!important}.associate-ledger-brand{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;border-bottom:2px solid #174675;padding:0 0 8px;margin-bottom:10px}
         .associate-ledger-brand img{width:48px;height:48px;object-fit:contain}.associate-ledger-brand strong{font-size:19px}.associate-ledger-brand span{display:block;margin-top:3px}
         .page-heading{text-align:center;margin:8px 0}.page-heading h3{font-size:16px;margin:4px 0}.page-heading p{margin:3px 0}
-        .accounting-cards{display:flex;flex-wrap:nowrap;gap:4px;width:100%;margin:6px 0 9px}.accounting-card{flex:1 1 0;min-width:0;border:1px solid #d5e1ee;border-radius:4px;padding:7px 3px;margin:0;text-align:center;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;min-height:43px}.accounting-label{font-size:7px;line-height:1.15}.accounting-card strong{font-size:10px;line-height:1.25;margin-top:3px;white-space:nowrap}.entry-item{border:1px solid #d5e1ee;border-radius:5px;padding:6px;margin:4px 0;break-inside:avoid}.associate-ledger-branch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:38px;border:1px solid #d5e1ee;border-radius:5px;padding:8px 12px;margin:5px 0;break-inside:avoid}.associate-ledger-branch-row strong{flex:1 1 auto;min-width:0;font-size:9px;line-height:1.3;overflow-wrap:anywhere}.associate-ledger-branch-row span{flex:0 0 auto;text-align:right;font-size:8px;line-height:1.3;white-space:nowrap}
+        .accounting-cards{display:flex;flex-wrap:nowrap;gap:4px;width:100%;margin:6px 0 9px}
+        .accounting-card{flex:1 1 0;min-width:0;border:1px solid #d5e1ee;border-radius:4px;padding:7px 3px;margin:0;text-align:center;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;min-height:43px}
+        .accounting-label{font-size:7px;line-height:1.15}.accounting-card strong{font-size:10px;line-height:1.25;margin-top:3px;white-space:nowrap}
+        .entry-item{border:1px solid #d5e1ee;border-radius:5px;padding:6px;margin:4px 0;break-inside:avoid}
+        .associate-ledger-branch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:0;border:1px solid #d5e1ee;border-radius:5px;padding:4px 8px;margin:3px 0;break-inside:avoid}
+        .associate-ledger-branch-row strong{flex:1 1 auto;min-width:0;font-size:9px;line-height:1.2;overflow-wrap:anywhere}
+        .associate-ledger-branch-row span{flex:0 0 auto;text-align:right;font-size:8px;line-height:1.2;white-space:nowrap}
         .entry-top{display:flex;justify-content:space-between;font-weight:bold}.entry-meta{margin-top:4px;line-height:1.3}.ledger-running{text-align:right;font-weight:bold;margin-top:5px}
         .associate-ledger-table-wrap{width:100%;overflow:visible}.associate-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}
         .associate-ledger-table th,.associate-ledger-table td{border:1px solid #9eafc2;padding:5px 4px;text-align:left;overflow-wrap:anywhere;vertical-align:top}
@@ -3026,31 +3036,39 @@ function handleAgentEntrySubmit(e) {
         .associate-ledger-table thead{display:table-header-group}.associate-ledger-table tfoot{display:table-row-group}
         .associate-ledger-table tr{break-inside:avoid;page-break-inside:avoid}.associate-ledger-table th{background:#eaf0f7;font-weight:bold}
         .filter-row,.report-actions,button{display:none!important}h4{margin:10px 0 5px;font-size:11px}
-        @page{size:A4 portrait;margin:10mm}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-      </style></head><body>${panel.innerHTML}</body></html>`);
-    doc.close();
-
-    const cleanup = () => {
-      if (frame.parentNode) frame.parentNode.removeChild(frame);
-      const btn = document.getElementById("associateLedgerPrintBtn");
-      if (btn) { btn.disabled = false; btn.textContent = "Download A4 PDF"; delete btn.dataset.exporting; }
-    };
-    frame.onload = () => {
-      const win = frame.contentWindow;
-      if (!win) { cleanup(); showToast("Could not open PDF print preview.", "error"); return; }
-      win.onafterprint = cleanup;
-      win.focus();
-      setTimeout(() => {
-        try { win.print(); }
-        catch (error) { cleanup(); showToast("PDF print preview failed. Please try again.", "error"); }
-      }, 350);
-    };
-    setTimeout(() => {
-      const btn = document.getElementById("associateLedgerPrintBtn");
-      if (btn && btn.dataset.exporting === "1") {
-        btn.disabled = false; btn.textContent = "Download A4 PDF"; delete btn.dataset.exporting;
+      </style></head><body></body></html>`);
+      doc.close();
+      const target = doc.querySelector("body");
+      target.innerHTML = panel.innerHTML;
+      await new Promise(resolve => setTimeout(resolve, 250));
+      if (doc.fonts && doc.fonts.ready) await doc.fonts.ready;
+      const images = Array.from(doc.images);
+      await Promise.all(images.map(img => img.complete ? Promise.resolve() : new Promise(resolve => { img.onload=resolve; img.onerror=resolve; })));
+      const canvas = await window.html2canvas(target, { scale:2, useCORS:true, backgroundColor:"#ffffff", logging:false, windowWidth:794 });
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation:"portrait", unit:"mm", format:"a4", compress:true });
+      const pageWidth = 210, pageHeight = 297, margin = 8;
+      const usableWidth = pageWidth - margin*2, usableHeight = pageHeight - margin*2;
+      const pxPerMm = canvas.width / usableWidth;
+      const pageCanvasHeight = Math.floor(usableHeight * pxPerMm);
+      let offsetY = 0, page = 0;
+      while (offsetY < canvas.height) {
+        const sliceHeight = Math.min(pageCanvasHeight, canvas.height - offsetY);
+        const slice = document.createElement("canvas");
+        slice.width = canvas.width; slice.height = sliceHeight;
+        slice.getContext("2d").drawImage(canvas, 0, offsetY, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+        if (page > 0) pdf.addPage();
+        const imageData = slice.toDataURL("image/jpeg", 0.92);
+        const imageHeightMm = sliceHeight / pxPerMm;
+        pdf.addImage(imageData, "JPEG", margin, margin, usableWidth, imageHeightMm, undefined, "FAST");
+        offsetY += sliceHeight; page++;
       }
-    }, 120000);
+      const safeName = (stats.name || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
+      pdf.save("AS_INFOTECH_" + safeName + "_Ledger.pdf");
+      showToast("Ledger PDF downloaded successfully.", "success");
+    } finally {
+      if (frame.parentNode) frame.parentNode.removeChild(frame);
+    }
   }
 
   function renderLedgerAgentOptions() {
