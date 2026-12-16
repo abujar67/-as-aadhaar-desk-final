@@ -2409,6 +2409,8 @@ function handleAgentEntrySubmit(e) {
     if (!key) {
       box.classList.add("hidden");
       box.innerHTML = "";
+      const waiveAction = document.getElementById("payAgentWaiveAction");
+      if (waiveAction) waiveAction.innerHTML = "";
       return;
     }
     const statsMap = getAgentStatsMap();
@@ -2424,8 +2426,13 @@ function handleAgentEntrySubmit(e) {
       <div>Total Amount: <strong>${formatMoney(s.totalAmount)}</strong> | Paid: <strong>${formatMoney(s.paidAmount)}</strong></div>
       <div>Already Waived: <strong>${formatMoney(s.waivedAmount)}</strong></div>
       <div>Remaining Due: <strong class="due-highlight">${formatMoney(Math.max(0, s.dueAmount))}</strong></div>
-      ${isAdminPaymentManager() && Number(s.dueAmount) > 0 ? `<div class="payment-waive-action"><button type="button" class="btn btn-waive-due" data-waive-agent-due="${escapeHtml(s.key)}">Waive Due</button></div>` : ""}
     `;
+    const waiveAction = document.getElementById("payAgentWaiveAction");
+    if (waiveAction) {
+      waiveAction.innerHTML = isAdminPaymentManager() && Number(s.dueAmount) > 0
+        ? `<div class="payment-waive-action"><button type="button" class="btn btn-waive-due" data-waive-agent-due="${escapeHtml(s.key)}">Waive Due</button></div>`
+        : "";
+    }
     // Always prefill the selected Associate's current due amount.
     const amountInput = document.getElementById("payAmount");
     if (amountInput) {
