@@ -5157,11 +5157,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", String(opening));
     });
     document.getElementById("operatorLogoutAction").addEventListener("click", (event) => {
+      event.preventDefault();
       event.stopPropagation();
-      const menu = document.getElementById("accountMenu");
-      const opening = menu.classList.contains("hidden");
-      menu.classList.toggle("hidden", !opening);
-      document.getElementById("operatorLogoutAction").setAttribute("aria-expanded", String(opening));
+      openConfirm("Are you sure you want to log out?", handleLogout);
     });
     document.getElementById("accountMenuLogout").addEventListener("click", (event) => {
       event.preventDefault();
