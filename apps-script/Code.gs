@@ -23,6 +23,19 @@ function doPost(event) {
     // wait behind a long-running sync operation.
     if (action === "login") return jsonOutput_(login_(request));
 
+    if (action === "adminBackupStatus" || action === "adminBackupNow") {
+      const data = loadData_();
+      const user = getSessionUser_(request.sessionToken, data);
+      requireRole_(user, "ADMIN");
+      if (action === "adminBackupStatus") return jsonOutput_({ success: true, data: getBackupStatus_() });
+      const lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      try {
+        const backup = createDailyDriveBackup_();
+        return jsonOutput_({ success: true, data: backup });
+      } finally { lock.releaseLock(); }
+    }
+
     if (action === "adminReportsLoad") {
       const data = loadData_();
       const user = getSessionUser_(request.sessionToken, data);
@@ -588,4 +601,64 @@ function sendTelegramNotification(message) {
   const result = JSON.parse(response.getContentText());
   if (!result.ok) throw new Error("Telegram error: " + (result.description || "Message failed"));
   return result;
+}
+
+
+const BACKUP_FOLDER_PROPERTY = "AS_AADHAAR_DESK_BACKUP_FOLDER_ID";
+const BACKUP_LAST_AT_PROPERTY = "AS_AADHAAR_DESK_BACKUP_LAST_AT";
+const BACKUP_LAST_FILE_PROPERTY = "AS_AADHAAR_DESK_BACKUP_LAST_FILE";
+const BACKUP_LAST_URL_PROPERTY = "AS_AADHAAR_DESK_BACKUP_LAST_URL";
+
+function createDailyDriveBackup_() {
+  const data = loadData_();
+  const props = PropertiesService.getScriptProperties();
+  let folderId = props.getProperty(BACKUP_FOLDER_PROPERTY);
+  let folder = folderId ? DriveApp.getFolderById(folderId) : null;
+  if (!folder) {
+    folder = DriveApp.createFolder("AS Aadhaar Desk Automatic Backups");
+    props.setProperty(BACKUP_FOLDER_PROPERTY, folder.getId());
+  }
+  const now = new Date();
+  const stamp = Utilities.formatDate(now, Session.getScriptTimeZone() || "Asia/Kolkata", "yyyy-MM-dd_HH-mm-ss");
+  const payload = {
+    format: "as-aadhaar-desk-cloud-backup",
+    version: 1,
+    createdAt: now.toISOString(),
+    source: "Google Apps Script",
+    data: data
+  };
+  const file = folder.createFile("AS_Aadhaar_Desk_Backup_" + stamp + ".json", JSON.stringify(payload, null, 2), MimeType.JSON);
+  props.setProperty(BACKUP_LAST_AT_PROPERTY, now.toISOString());
+  props.setProperty(BACKUP_LAST_FILE_PROPERTY, file.getName());
+  props.setProperty(BACKUP_LAST_URL_PROPERTY, file.getUrl());
+  return { lastBackupAt: now.toISOString(), fileName: file.getName(), fileUrl: file.getUrl() };
+}
+
+function getBackupStatus_() {
+  const props = PropertiesService.getScriptProperties();
+  return {
+    lastBackupAt: props.getProperty(BACKUP_LAST_AT_PROPERTY) || "",
+    fileName: props.getProperty(BACKUP_LAST_FILE_PROPERTY) || "",
+    fileUrl: props.getProperty(BACKUP_LAST_URL_PROPERTY) || "",
+    schedule: "Daily at approximately 2:00 AM"
+  };
+}
+
+function runScheduledDailyBackup() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    createDailyDriveBackup_();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Run this function once from the Apps Script editor to install the daily trigger.
+function installDailyBackupTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (trigger) {
+    if (trigger.getHandlerFunction() === "runScheduledDailyBackup") ScriptApp.deleteTrigger(trigger);
+  });
+  ScriptApp.newTrigger("runScheduledDailyBackup").timeBased().everyDays(1).atHour(2).create();
+  Logger.log("Daily AS Aadhaar Desk Drive backup trigger installed (around 2 AM).");
 }
