@@ -326,6 +326,17 @@
     handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
   }, true);
 
+  // Download one individual payment or waiver acknowledgement as PNG.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target && target.closest("[data-download-payment-slip]");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    downloadPaymentSlip(button.getAttribute("data-download-payment-slip"));
+  }, true);
+
   // Capture confirmation clicks at document level so other delegated handlers
   // or nested overlays cannot swallow Confirm/Cancel actions.
   document.addEventListener("click", (event) => {
@@ -2408,6 +2419,99 @@ function handleAgentEntrySubmit(e) {
     await exportCanvas(canvas, "AS_Associate_Entry_" + safeAgent + "_" + safeDate + ".jpg", "jpg");
   }
 
+  // Create a standalone PNG acknowledgement for exactly one payment record.
+  async function downloadPaymentSlip(paymentId) {
+    const payment = readJSON(STORAGE_KEYS.PAYMENTS, []).find((item) => String(item.id) === String(paymentId));
+    if (!payment) { showToast("Payment record not found. Please refresh and try again.", "error"); return; }
+
+    const waiver = payment.type === "waiver";
+    const amount = waiver ? Number(payment.waivedAmount) || 0 : Number(payment.amount) || 0;
+    const receiptId = "AS-" + (waiver ? "WVR" : "PAY") + "-" +
+      String(payment.id || "").replace(/[^a-z0-9]/gi, "").slice(-10).toUpperCase();
+    const canvas = document.createElement("canvas");
+    canvas.width = 1000;
+    canvas.height = 1380;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) { showToast("Could not prepare the PNG slip.", "error"); return; }
+
+    ctx.fillStyle = "#f2f6fc";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#123b70";
+    ctx.fillRect(0, 0, canvas.width, 250);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.font = "bold 48px sans-serif";
+    ctx.fillText("A.S INFOTECH", 500, 82);
+    ctx.font = "bold 28px sans-serif";
+    ctx.fillText("AS AADHAAR DESK", 500, 132);
+    ctx.font = "bold 31px sans-serif";
+    ctx.fillStyle = "#dceaff";
+    ctx.fillText(waiver ? "DUE WAIVER ACKNOWLEDGEMENT" : "PAYMENT ACKNOWLEDGEMENT", 500, 202);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(58, 286, 884, 900);
+    ctx.strokeStyle = "#d5e0ef";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(58, 286, 884, 900);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#64748b";
+    ctx.font = "bold 21px sans-serif";
+    ctx.fillText("RECEIPT NUMBER", 100, 350);
+    ctx.fillStyle = "#123b70";
+    ctx.font = "bold 30px sans-serif";
+    ctx.fillText(receiptId, 100, 398);
+
+    ctx.fillStyle = waiver ? "#8a5a00" : "#087443";
+    ctx.fillRect(100, 445, 800, 112);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.font = "bold 23px sans-serif";
+    ctx.fillText(waiver ? "AMOUNT WAIVED" : "PAYMENT RECEIVED", 500, 486);
+    ctx.font = "bold 54px sans-serif";
+    ctx.fillText(formatMoney(amount), 500, 535);
+
+    const rows = [
+      ["ASSOCIATE NAME", payment.agentName || "-"],
+      [waiver ? "WAIVER DATE & TIME" : "PAYMENT DATE & TIME", formatDateTime(payment.timestamp)],
+      [waiver ? "APPROVED BY" : "RECEIVED BY STAFF", payment.staffName || (waiver ? "Admin" : "-")],
+      ["BANK", payment.bankName || "-"],
+      ["BRANCH", payment.branchName || "-"],
+      ["NOTE", payment.note || (waiver ? "Due waived by Admin" : "Payment recorded")]
+    ];
+    let y = 625;
+    rows.forEach(([label, value]) => {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#64748b";
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillText(label, 105, y);
+      ctx.fillStyle = "#172f4d";
+      ctx.font = "bold 25px sans-serif";
+      let display = String(value);
+      while (display.length > 3 && ctx.measureText(display).width > 570) display = display.slice(0, -2) + "…";
+      ctx.fillText(display, 365, y);
+      ctx.strokeStyle = "#e5ebf3";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(100, y + 27);
+      ctx.lineTo(900, y + 27);
+      ctx.stroke();
+      y += 82;
+    });
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#123b70";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText("A.S INFOTECH  •  INTERNAL RECORD", 500, 1250);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "18px sans-serif";
+    ctx.fillText("This is an internal acknowledgement, not a bank-issued receipt.", 500, 1290);
+    ctx.fillText("Please keep this slip for your records.", 500, 1322);
+
+    const safeName = String(payment.agentName || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
+    await exportCanvas(canvas, receiptId + "_" + safeName + ".png", "png");
+  }
+
   // ---------- Payment Tab Logic ----------
   function renderPaymentSnapshot() {
     const key = document.getElementById("payAgentSelect").value;
@@ -2498,7 +2602,10 @@ function handleAgentEntrySubmit(e) {
             </div>
             <div class="entry-meta">${escapeHtml(formatDateTime(p.timestamp))} &bull; ${p.type === "waiver" ? "Approved by Admin" : "By: " + escapeHtml(p.staffName || "-")}</div>
             ${p.note ? `<div class="entry-meta">Note: ${escapeHtml(p.note)}</div>` : ""}
-            ${isAdminPaymentManager() && p.type !== "waiver" ? `<div class="report-actions"><button type="button" class="btn btn-outline btn-xs" data-admin-edit-payment="${escapeHtml(p.id)}">Edit Amount</button></div>` : ""}
+            <div class="report-actions payment-history-actions">
+              <button type="button" class="btn btn-primary btn-xs" data-download-payment-slip="${escapeHtml(p.id)}">Download Slip (PNG)</button>
+              ${isAdminPaymentManager() && p.type !== "waiver" ? `<button type="button" class="btn btn-outline btn-xs" data-admin-edit-payment="${escapeHtml(p.id)}">Edit Amount</button>` : ""}
+            </div>
           </div>
         `)
         .join("");
