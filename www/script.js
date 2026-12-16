@@ -624,20 +624,23 @@ function ensureAgentRegistered(agentName) {
       const key = normalizeKey(entry.agentName);
       const stat = allStats[key];
       if (!stat) return;
-      const row = agentRows.get(key) || {name:stat.name || entry.agentName, amount:0, paid:0};
+      const row = agentRows.get(key) || {name:stat.name || entry.agentName, amount:0, paid:0, waived:0};
       row.amount += stat.rate;
       agentRows.set(key,row);
     });
     week.payments.forEach(payment => {
       const key = payment.agentKey || normalizeKey(payment.agentName);
       const row = agentRows.get(key);
-      if (row) row.paid += Number(payment.amount) || 0;
+      if (row) {
+        if (payment.type === "waiver") row.waived += Number(payment.waivedAmount) || 0;
+        else row.paid += Number(payment.amount) || 0;
+      }
     });
     const dues = Array.from(agentRows.values()).map(row => ({
       name: row.name,
       amount: row.amount,
       paid: row.paid,
-      due: Math.max(0, row.amount - row.paid)
+      due: Math.max(0, row.amount - row.paid - row.waived)
     })).filter(row => row.due > 0).sort((x,y) => y.due-x.due);
     const weeklyBankAmount = week.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
     document.getElementById("weeklyAccountingSummary").innerHTML = [
@@ -679,20 +682,23 @@ function ensureAgentRegistered(agentName) {
         if(entry.type!=="agent" || entry.status==="Rejected") return;
         const key=normalizeKey(entry.agentName), stat=allStats[key];
         if(!stat) return;
-        const row=map.get(key)||{name:stat.name||entry.agentName,amount:0,paid:0,entries:0};
+        const row=map.get(key)||{name:stat.name||entry.agentName,amount:0,paid:0,waived:0,entries:0};
         row.amount+=getEntryAmount(entry,allStats); row.entries++; map.set(key,row);
       });
       records.payments.forEach(payment=>{
         const key=payment.agentKey||normalizeKey(payment.agentName), row=map.get(key);
-        if(row) row.paid+=Number(payment.amount)||0;
+        if(row) {
+          if(payment.type==="waiver") row.waived+=Number(payment.waivedAmount)||0;
+          else row.paid+=Number(payment.amount)||0;
+        }
       });
-      return Array.from(map.values()).map(row=>({...row,due:Math.max(0,row.amount-row.paid)})).sort((a,b)=>b.amount-a.amount);
+      return Array.from(map.values()).map(row=>({...row,due:Math.max(0,row.amount-row.paid-row.waived)})).sort((a,b)=>b.amount-a.amount);
     };
     const renderAgentBars = (rows) => {
       const max=Math.max(1,...rows.map(r=>r.amount),...rows.map(r=>r.paid),...rows.map(r=>r.due));
       return rows.length ? rows.map((r,i)=>'<div class="dashboard-agent-column" title="'+escapeHtml(r.name)+' · '+formatMoney(r.amount)+'"><div class="dashboard-agent-bars"><i class="agent-amount-bar" style="height:'+Math.max(r.amount?3:0,r.amount/max*100)+'%"></i><i class="agent-paid-bar" style="height:'+Math.max(r.paid?3:0,r.paid/max*100)+'%"></i><i class="agent-due-bar" style="height:'+Math.max(r.due?3:0,r.due/max*100)+'%"></i></div><small>A'+(i+1)+'</small></div>').join("") : '<p class="dashboard-empty">No associate entries for this period.</p>';
     };
-    const renderAgentTable = (rows) => rows.length ? '<table class="dashboard-data-table"><thead><tr><th>Associate</th><th>Entries</th><th>Amount</th><th>Paid</th><th>Due</th><th>Status</th></tr></thead><tbody>'+rows.slice(0,8).map(r=>'<tr><td>'+escapeHtml(r.name)+'</td><td>'+r.entries+'</td><td>'+formatMoney(r.amount)+'</td><td>'+formatMoney(r.paid)+'</td><td>'+formatMoney(r.due)+'</td><td><span class="dashboard-status '+(r.due<=0?'is-paid':r.paid>0?'is-partial':'is-due')+'">'+(r.due<=0?'Paid':r.paid>0?'Partial':'Due')+'</span></td></tr>').join("")+'</tbody></table>' : '<p class="dashboard-empty">No associate entries for this period.</p>';
+    const renderAgentTable = (rows) => rows.length ? '<table class="dashboard-data-table"><thead><tr><th>Associate</th><th>Entries</th><th>Amount</th><th>Paid</th><th>Due</th><th>Status</th></tr></thead><tbody>'+rows.slice(0,8).map(r=>{const waived=Number(r.waived)||0;const status=r.due<=0?(waived>0?'Waived':'Paid'):r.paid>0?'Partial':'Due';const statusClass=r.due<=0?'is-paid':r.paid>0?'is-partial':'is-due';return '<tr><td>'+escapeHtml(r.name)+'</td><td>'+r.entries+'</td><td>'+formatMoney(r.amount)+'</td><td>'+formatMoney(r.paid)+'</td><td>'+formatMoney(r.due)+'</td><td><span class="dashboard-status '+statusClass+'">'+status+'</span></td></tr>';}).join("")+'</tbody></table>' : '<p class="dashboard-empty">No associate entries for this period.</p>';
     const weeklyAgentRows=renderAgentDashboard(week);
     document.getElementById("weeklyAgentPerformance").innerHTML=renderAgentBars(weeklyAgentRows);
     document.getElementById("weeklyAgentTable").innerHTML=renderAgentTable(weeklyAgentRows);
