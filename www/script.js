@@ -315,6 +315,17 @@
     document.getElementById("confirmModal").classList.add("hidden");
   }
 
+  // Capture waiver-button clicks centrally so nested payment containers cannot swallow them.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target && target.closest("[data-waive-agent-due]");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
+  }, true);
+
   // Capture confirmation clicks at document level so other delegated handlers
   // or nested overlays cannot swallow Confirm/Cancel actions.
   document.addEventListener("click", (event) => {
