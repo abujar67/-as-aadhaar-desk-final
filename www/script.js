@@ -3938,6 +3938,14 @@ function handleAgentEntrySubmit(e) {
     showToast(`Work day recorded for ${staff.name}.`);
   }
 
+  function updateSalaryCalculatedAmount() {
+    const staffId = document.getElementById("salaryStaffSelect").value;
+    const staff = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
+    const rate = staff ? Number(staff.salaryDailyRate ?? ((Number(staff.salaryMonthly) || 0) / 30)) || 0 : 0;
+    const days = Number(document.getElementById("salaryWorkedDays").value) || 0;
+    document.getElementById("salaryCalculatedAmount").textContent = "Calculated salary: " + formatMoney(Math.max(0, days) * rate);
+  }
+
   function renderStaffSalaryTab() {
     const staffList = readJSON(STORAGE_KEYS.STAFF, []);
     const staffSelect = document.getElementById("salaryStaffSelect");
@@ -3948,12 +3956,9 @@ function handleAgentEntrySubmit(e) {
     else if (staffList.length) staffSelect.value = staffList[0].id;
 
     const selectedStaff = staffList.find((staff) => normalizeKey(staff.id) === normalizeKey(staffSelect.value));
-    const salaryInput = document.getElementById("staffDailySalary");
     const paymentDate = document.getElementById("salaryPaymentDate");
     if (!paymentDate.value) paymentDate.value = todayDateKey();
-    salaryInput.value = selectedStaff
-      ? String(Number(selectedStaff.salaryDailyRate ?? ((Number(selectedStaff.salaryMonthly) || 0) / 30)))
-      : "";
+    updateSalaryCalculatedAmount();
 
     const salaries = getStaffSalaryStats(staffList);
     document.getElementById("salaryStaffSummaryList").innerHTML = salaries.length ? salaries.map((item) => `
@@ -3971,7 +3976,6 @@ function handleAgentEntrySubmit(e) {
       </div>
     `).join("") : `<div class="empty-state">No staff members added yet.</div>`;
     [
-      document.getElementById("saveStaffSalaryBtn"),
       document.querySelector("#salaryPaymentForm button[type='submit']"),
       document.getElementById("downloadSalaryJpgBtn"),
       document.getElementById("downloadSalaryPdfBtn")
@@ -4005,39 +4009,6 @@ function handleAgentEntrySubmit(e) {
     `;
   }
 
-  function handleStaffSalarySave() {
-    if (!adminUnlocked) {
-      showToast("Unlock Admin before changing salary rates.", "error");
-      return;
-    }
-    const staffId = document.getElementById("salaryStaffSelect").value;
-    const rawSalary = document.getElementById("staffDailySalary").value;
-    const salary = Number(rawSalary);
-    if (!staffId || rawSalary === "" || !Number.isFinite(salary) || salary < 0) {
-      showToast("Select a staff member and enter a valid daily salary rate (0 or more).", "error");
-      return;
-    }
-    const staffList = readJSON(STORAGE_KEYS.STAFF, []);
-    const staff = staffList.find((member) => normalizeKey(member.id) === normalizeKey(staffId));
-    if (!staff) {
-      showToast("That staff account no longer exists.", "error");
-      renderStaffSalaryTab();
-      return;
-    }
-    staff.salaryDailyRate = salary;
-    delete staff.salaryMonthly;
-    try {
-      writeJSON(STORAGE_KEYS.STAFF, staffList);
-    } catch (error) {
-      showToast(`Could not save the salary rate: ${error && error.message ? error.message : String(error)}`, "error");
-      return;
-    }
-    renderAdminStaffList();
-    renderStaffSalaryTab();
-    refreshAllViews();
-    showToast(`Daily salary rate updated for ${staff.name}.`);
-  }
-
   function handleStaffSalaryPaymentSubmit(event) {
     event.preventDefault();
     if (!adminUnlocked) {
@@ -4054,7 +4025,7 @@ function handleAgentEntrySubmit(e) {
     const paymentMode = document.getElementById("salaryPaymentMode").value;
     const note = document.getElementById("salaryPaymentNote").value.trim();
     if (!staffId || daysRaw === "" || !Number.isInteger(workedDays) || workedDays <= 0 || dailyRate <= 0 || !Number.isFinite(amount) || amount <= 0 || !dateKey || !paymentMode) {
-      showToast("Select staff, set a daily rate, and enter valid worked days, date, and payment mode.", "error");
+      showToast("Select staff with a Daily Salary set in Staff Management, then enter valid worked days, date, and payment mode.", "error");
       return;
     }
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
@@ -5127,15 +5098,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
     document.getElementById("staffNameInput").addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
     document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
-    document.getElementById("saveStaffSalaryBtn").addEventListener("click", handleStaffSalarySave);
     document.getElementById("salaryPaymentForm").addEventListener("submit", handleStaffSalaryPaymentSubmit);
     document.getElementById("salaryStaffSelect").addEventListener("change", renderStaffSalaryTab);
-    document.getElementById("salaryWorkedDays").addEventListener("input", () => {
-      const staff = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(document.getElementById("salaryStaffSelect").value));
-      const rate = staff ? Number(staff.salaryDailyRate ?? ((Number(staff.salaryMonthly) || 0) / 30)) || 0 : 0;
-      const days = Number(document.getElementById("salaryWorkedDays").value) || 0;
-      document.getElementById("salaryCalculatedAmount").textContent = "Salary amount: " + formatMoney(Math.max(0, days) * rate);
-    });
+    document.getElementById("salaryWorkedDays").addEventListener("input", updateSalaryCalculatedAmount);
     document.getElementById("ledgerTypeSelect").addEventListener("change", renderLedgerTab);
     document.getElementById("salaryStaffSummaryList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-salary-staff]");
