@@ -4206,16 +4206,18 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const box=document.getElementById("adminAgentRatesList"), prior=box.querySelector("[data-associate-select]")?.value||"", chosen=sorted.find(([k])=>k===prior)||sorted[0], editing=box.dataset.editingAssociate==="1"&&!!chosen, item=editing?chosen[1]:{};
     box.innerHTML=`<div class="admin-item admin-master-select"><label for="adminAssociateSelect">Select Associate</label><select id="adminAssociateSelect" data-associate-select><option value="">-- Select Associate --</option>${sorted.map(([k,v])=>`<option value="${escapeHtml(k)}" ${chosen&&chosen[0]===k?"selected":""}>${escapeHtml(v.name||k)}</option>`).join("")}</select></div>
     ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top"><strong>${escapeHtml(chosen[1].name||chosen[0])}</strong><span class="badge badge-agent">Rate: ${formatMoney(chosen[1].rate||0)}</span></div><div class="entry-meta">Mobile: ${escapeHtml(chosen[1].mobileNumber||"Not added")}</div><div class="entry-meta">Address: ${escapeHtml(chosen[1].address||"Not added")}</div><div class="entry-meta">Discount: ${associateDiscountPercent(chosen[1].rate||0).toFixed(2)}%</div><button type="button" class="btn btn-outline btn-block" data-edit-associate="${escapeHtml(chosen[0])}">Edit Associate Details</button></div>`:"<div class='empty-state'>No associates added yet. Add your first Associate below.</div>"}
-    <form class="admin-form-box admin-associate-form" id="adminAssociateForm"><h4>${editing?"Edit Associate":"Add Associate"}</h4><input type="hidden" id="associateOriginalKey" value="${editing?escapeHtml(chosen[0]):""}">
+    <button type="button" class="btn btn-primary btn-block admin-add-master-btn ${editing||box.dataset.addAssociateOpen==="1"?"hidden":""}" id="adminAddAssociateBtn">＋ Add Associate</button>
+    <form class="admin-form-box admin-associate-form ${editing||box.dataset.addAssociateOpen==="1"?"":"hidden"}" id="adminAssociateForm"><h4>${editing?"Edit Associate":"Add Associate"}</h4><input type="hidden" id="associateOriginalKey" value="${editing?escapeHtml(chosen[0]):""}">
     <div class="form-group"><label for="associateNameInput">Associate Name *</label><input id="associateNameInput" required value="${escapeHtml(item.name||"")}" placeholder="Enter Associate Name"></div>
     <div class="form-row-2"><div class="form-group"><label for="associateMobileInput">Mobile Number</label><input id="associateMobileInput" type="tel" value="${escapeHtml(item.mobileNumber||"")}" placeholder="Mobile Number"></div><div class="form-group"><label for="associateRateInput">Rate (₹) *</label><input id="associateRateInput" type="number" min="0" step="0.01" required value="${editing?Number(item.rate||0):300}"></div></div>
     <div class="form-group"><label for="associateAddressInput">Address</label><textarea id="associateAddressInput" rows="2" placeholder="Associate Address">${escapeHtml(item.address||"")}</textarea></div>
     <div class="associate-discount-preview">Automatic Discount: <strong id="associateDiscountPreview">${associateDiscountPercent(editing?item.rate||0:300).toFixed(2)}%</strong> <small>(Base ₹300)</small></div>
     <div class="form-row-2"><button type="submit" class="btn btn-primary">${editing?"Update Associate":"Add Associate"}</button>${editing?'<button type="button" class="btn btn-outline" id="cancelAssociateEdit">Cancel</button>':""}</div></form>`;
     box.dataset.editingAssociate=editing?"1":"0";
+    box.querySelector("#adminAddAssociateBtn")?.addEventListener("click",()=>{box.dataset.addAssociateOpen="1";renderAdminAgentRatesTab();});
     box.querySelector("[data-associate-select]")?.addEventListener("change",()=>{box.dataset.editingAssociate="0";renderAdminAgentRatesTab();});
     box.querySelector("[data-edit-associate]")?.addEventListener("click",()=>{box.dataset.editingAssociate="1";renderAdminAgentRatesTab();});
-    box.querySelector("#cancelAssociateEdit")?.addEventListener("click",()=>{box.dataset.editingAssociate="0";renderAdminAgentRatesTab();});
+    box.querySelector("#cancelAssociateEdit")?.addEventListener("click",()=>{box.dataset.editingAssociate="0";box.dataset.addAssociateOpen="0";renderAdminAgentRatesTab();});
     const rate=box.querySelector("#associateRateInput");rate?.addEventListener("input",()=>{box.querySelector("#associateDiscountPreview").textContent=associateDiscountPercent(rate.value).toFixed(2)+"%";});
     box.querySelector("#adminAssociateForm")?.addEventListener("submit",e=>{
       e.preventDefault();if(!adminUnlocked){showToast("Unlock Admin before saving Associate details.","error");return;}
@@ -4228,7 +4230,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         writeJSON(STORAGE_KEYS.PAYMENTS,readJSON(STORAGE_KEYS.PAYMENTS,[]).map(x=>x&&normalizeKey(x.agentKey||x.agentName)===normalizeKey(oldKey)?{...x,agentKey:key,agentName:name}:x));
       }else data[key]={...(data[key]||{}),name,mobileNumber:mobile,address,rate:newRate,discountPercent:associateDiscountPercent(newRate),testOnly:false};
       writeJSON("as_deleted_associate_keys",readJSON("as_deleted_associate_keys",[]).filter(k=>normalizeKey(k)!==key&&normalizeKey(k)!==normalizeKey(oldKey)));
-      writeJSON(STORAGE_KEYS.AGENTS,data);box.dataset.editingAssociate="0";queueCloudAutoSync(300);populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();showToast(oldKey?"Associate updated successfully.":"Associate added successfully.");
+      writeJSON(STORAGE_KEYS.AGENTS,data);box.dataset.editingAssociate="0";box.dataset.addAssociateOpen="0";queueCloudAutoSync(300);populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();showToast(oldKey?"Associate updated successfully.":"Associate added successfully.");
     });
   }
 
