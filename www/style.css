@@ -6178,3 +6178,97 @@ img,svg,canvas,video{max-width:100%;}
   #associateLedgerPanel .ledger-summary .accounting-card{padding:10px}
   #associateLedgerPanel .ledger-summary .accounting-card strong{font-size:.96rem}
 }
+
+
+/* Associate Ledger: centered identity, compact spacing and phone-width PNG export. */
+#associateLedgerPanel{width:100%;max-width:100%;min-width:0;overflow:hidden;padding:16px}
+#associateLedgerPanel .associate-ledger-brand{
+  flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:2px 0 10px;margin:0 0 10px;text-align:center;
+}
+#associateLedgerPanel .associate-ledger-brand img{
+  display:block;width:58px;height:58px;padding:2px;border-radius:13px;
+}
+#associateLedgerPanel .associate-ledger-brand>div{text-align:center}
+#associateLedgerPanel .associate-ledger-brand strong{font-size:1.18rem;letter-spacing:.045em}
+#associateLedgerPanel .associate-ledger-brand span{margin-top:1px;font-size:.64rem}
+#associateLedgerPanel .page-heading{
+  position:relative;display:block!important;text-align:center;
+  margin:0 0 10px;padding:2px 52px 7px;border:0;border-radius:0;
+  border-left:0;background:transparent;
+}
+#associateLedgerPanel .page-heading>div{width:100%}
+#associateLedgerPanel .page-heading .eyebrow{font-size:.61rem}
+#associateLedgerPanel .page-heading h3{margin:2px 0 0;font-size:1.55rem;line-height:1.18;font-weight:800}
+#associateLedgerPanel .page-heading p{margin:3px 0 0;font-size:.72rem;line-height:1.35}
+#associateLedgerPanel #closeAssociateLedgerBtn{position:absolute;right:0;top:0}
+#associateLedgerPanel .ledger-summary{gap:7px;margin:0 0 9px}
+#associateLedgerPanel .ledger-summary .accounting-card{padding:8px 10px}
+#associateLedgerPanel .ledger-summary .accounting-card strong{margin-top:2px}
+#associateLedgerPanel .associate-ledger-branches{margin:0 0 10px;padding:9px 11px}
+#associateLedgerPanel .associate-ledger-section-title{margin:9px 0 5px;font-size:.9rem}
+#associateLedgerPanel .report-actions{margin:7px 0!important}
+#associateLedgerPanel .associate-ledger-table-wrap{width:100%;max-width:100%;overflow-x:auto;margin:8px 0}
+#associateLedgerPanel .associate-ledger-table{width:100%;min-width:850px}
+#associateLedgerPanel.ledger-exporting{
+  display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  overflow:hidden!important;padding:12px!important;
+}
+#associateLedgerPanel.ledger-exporting .associate-ledger-table-wrap{
+  width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important;
+}
+#associateLedgerPanel.ledger-exporting .associate-ledger-table{
+  width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed;
+}
+#associateLedgerPanel.ledger-exporting .associate-ledger-table th,
+#associateLedgerPanel.ledger-exporting .associate-ledger-table td{
+  padding:6px 4px;font-size:clamp(8px,2.1vw,11px);white-space:normal;overflow-wrap:anywhere;
+}
+#associateLedgerPanel.ledger-exporting .associate-ledger-table .ledger-col-details{min-width:0;max-width:none}
+@media(max-width:600px){
+  #associateLedgerPanel{padding:12px}
+  #associateLedgerPanel .associate-ledger-table{min-width:0;width:100%;table-layout:fixed;font-size:.65rem}
+  #associateLedgerPanel .associate-ledger-table thead{display:none}
+  #associateLedgerPanel .associate-ledger-table tbody,
+  #associateLedgerPanel .associate-ledger-table tbody tr{display:block;width:100%}
+  #associateLedgerPanel .associate-ledger-table tbody tr{
+    padding:6px 8px;border-bottom:1px solid #dce6f2;background:#fff;
+  }
+  #associateLedgerPanel .associate-ledger-table tbody tr:nth-child(even){background:#f4f8fd}
+  #associateLedgerPanel .associate-ledger-table tbody td{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+    width:100%;min-width:0;padding:3px 0;border:0;text-align:right;
+    white-space:normal;overflow-wrap:anywhere;font-size:.68rem;
+  }
+  #associateLedgerPanel .associate-ledger-table tbody td:before{
+    content:attr(data-label);flex:0 0 37%;text-align:left;color:#647b98;font-weight:700;
+  }
+  #associateLedgerPanel .associate-ledger-table tbody .ledger-col-details{
+    display:block;text-align:left;line-height:1.35;
+  }
+  #associateLedgerPanel .associate-ledger-table tbody .ledger-col-details:before{
+    display:block;margin-bottom:2px;
+  }
+  #associateLedgerPanel .associate-ledger-table tfoot,
+  #associateLedgerPanel .associate-ledger-table tfoot tr{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #associateLedgerPanel .associate-ledger-table tfoot th{
+    min-width:0;padding:7px 3px;font-size:.67rem;white-space:normal;text-align:center;
+  }
+  #associateLedgerPanel .associate-ledger-table tfoot th:first-child{grid-column:1/-1;text-align:left}
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table thead{display:none}
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table tbody,
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table tbody tr{display:block;width:100%}
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table tbody tr{padding:6px 7px}
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table tbody td{
+    display:flex;justify-content:space-between;gap:8px;width:100%;min-width:0;
+    padding:3px 0;border:0;text-align:right;white-space:normal;overflow-wrap:anywhere;
+  }
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table tbody td:before{
+    content:attr(data-label);flex:0 0 37%;text-align:left;color:#647b98;font-weight:700;
+  }
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table tbody .ledger-col-details{display:block;text-align:left}
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table tfoot,
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table tfoot tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table tfoot th{min-width:0;white-space:normal;text-align:center}
+  #associateLedgerPanel.ledger-exporting .associate-ledger-table tfoot th:first-child{grid-column:1/-1;text-align:left}
+}
