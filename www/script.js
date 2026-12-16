@@ -698,16 +698,6 @@ function ensureAgentRegistered(agentName) {
     const fuel = expenseEntries.reduce((sum,e) => sum + (Number(e.fuel)||0),0);
     const stationery = expenseEntries.reduce((sum,e) => sum + (Number(e.stationery)||0),0);
     const expenseTotal = expenseEntries.reduce((sum,e) => sum + (Number(e.total)||0),0);
-    const dailyChartItems = [
-      {label:"ASSOC",value:executedAgentEntries.length,color:"gold"},
-      {label:"BANK",value:bankEntries.length,color:"blue"},
-      {label:"BGL",value:bglEntries.length,color:"green"},
-      {label:"EXP.",value:expenseEntries.length,color:"red"}
-    ];
-    const dailyChartMax = Math.max(1,...dailyChartItems.map(item=>item.value));
-    document.getElementById("dailyWorkChart").innerHTML = dailyChartItems.map(item =>
-      '<div class="daily-chart-column"><strong>'+item.value+'</strong><div class="daily-chart-track"><i class="daily-chart-bar bar-'+item.color+'" style="height:'+Math.max(item.value?5:0,item.value/dailyChartMax*100)+'%"></i></div><small>'+item.label+'</small></div>'
-    ).join("");
     document.getElementById("dailyAccountingCards").innerHTML = [
       '<section class="daily-info-box daily-entry-box"><h4>ENTRY</h4><div class="daily-metric-grid"><div><span>👥<br>Assoc.</span><strong>'+executedAgentEntries.length+'</strong></div><div><span>🏦<br>Bank</span><strong>'+bankEntries.length+'</strong></div><div><span>❌<br>Reject</span><strong>'+rejectedAgentEntries.length+'</strong></div><div><span>∑<br>Total</span><strong>'+(agentEntries.length+bankEntries.length)+'</strong></div></div></section>',
       '<section class="daily-info-box daily-amount-box"><h4>AMOUNT</h4><div class="daily-metric-grid"><div><span>👤<br>Assoc. Amt</span><strong>'+formatMoney(agentAmount)+'</strong></div><div><span>✔<br>Assoc. Paid</span><strong class="amount-green">'+formatMoney(agentPaid)+'</strong></div><div><span>!<br>Assoc. Due</span><strong class="amount-red">'+formatMoney(agentDue)+'</strong></div><div><span>🏦<br>Bank Amt</span><strong>'+formatMoney(bankAmount)+'</strong></div></div></section>',
@@ -783,12 +773,15 @@ function ensureAgentRegistered(agentName) {
       ? '<div class="weekly-due-head"><span>Associate</span><span>Amount</span><span>Paid</span><span>Due</span></div>' + dues.map(row => '<div class="weekly-due-row"><strong>'+escapeHtml(row.name)+'</strong><span>'+formatMoney(row.amount)+'</span><span class="weekly-paid-value">'+formatMoney(row.paid)+'</span><span class="weekly-due-value">'+formatMoney(row.due)+'</span></div>').join("")
       : '<div class="weekly-due-empty">No associate due this week.</div>';
 
-    const days = Array.from({length:6},(_,i) => {
+    const weeklyDayCount = isSecondOrFourthSaturday(saturday) ? 5 : 6;
+    const days = Array.from({length:weeklyDayCount},(_,i) => {
       const date = new Date(monday); date.setDate(monday.getDate()+i);
       const key = dateKeyForDate(date);
       const dayRecords = isWorkingWeekDate(date) ? accountingRecords(key,key) : {entries:[],payments:[],paid:0};
-      const agentAmount = dayRecords.entries.filter(e => e.type === "agent" && e.status !== "Rejected").reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
-      return {key:key,label:date.toLocaleString("en-IN",{weekday:"short"}),amount:agentAmount,paid:dayRecords.paid};
+      const assocCount = dayRecords.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").length;
+      const bankCount = dayRecords.entries.filter(e=>e.type==="bank").length;
+      const assocAmount = dayRecords.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
+      return {key,label:date.toLocaleString("en-IN",{weekday:"short"}),assocCount,bankCount,assocAmount,bankAmount:dayRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0),amount:assocAmount,paid:dayRecords.paid};
     });
     const maxAmount = Math.max(1,...days.map(d=>d.amount),...days.map(d=>d.paid));
     const maxDue = Math.max(1,...days.map(d=>Math.max(0,d.amount-d.paid)));
@@ -798,21 +791,12 @@ function ensureAgentRegistered(agentName) {
     const dots = pts.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#ef4444" stroke="white" stroke-width="2"/>').join("");
     const legacyWeeklyChart = document.getElementById("weeklyPerformanceChart");
     if (legacyWeeklyChart) legacyWeeklyChart.innerHTML = '<div class="weekly-chart-bars">'+bars+'</div><svg class="weekly-due-line" viewBox="0 0 636 165" preserveAspectRatio="none"><polyline points="'+poly+'" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'</svg>';
-    // Reference-style weekly entry trend and associate-wise performance.
-    const weeklyTrendMax = Math.max(1, ...days.map(d => accountingRecords(d.key,d.key).entries.filter(e=>e.type==="agent" && e.status!=="Rejected").length), ...days.map(d => accountingRecords(d.key,d.key).entries.filter(e=>e.type==="bank").length));
-    const weeklyLineValues = days.map(day => {
-      const rec=accountingRecords(day.key,day.key);
-      return {label:day.label,assoc:rec.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").length,bank:rec.entries.filter(e=>e.type==="bank").length};
-    });
-    const weeklyMax = Math.max(1,...weeklyLineValues.map(x=>x.assoc),...weeklyLineValues.map(x=>x.bank));
-    const makeLine = (key) => weeklyLineValues.map((item,index) => {
-      const x=18+(index*264/Math.max(1,weeklyLineValues.length-1));
-      const y=78-(item[key]/weeklyMax*62);
-      return x+","+y;
-    }).join(" ");
-    const weeklyLabels = weeklyLineValues.map(item => '<span>'+escapeHtml(item.label)+'</span>').join("");
+    // Weekly vertical grouped bars: Associate and Bank entries, Monday-Saturday or Friday on 2nd/4th Saturday weeks.
+    const weeklyTrendMax = Math.max(1,...days.map(d=>d.assocCount),...days.map(d=>d.bankCount));
     document.getElementById("weeklyEntryTrend").innerHTML =
-      '<div class="weekly-line-wrap"><svg viewBox="0 0 300 92" preserveAspectRatio="none"><polyline points="'+makeLine("assoc")+'" fill="none" stroke="#d5ad62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><polyline points="'+makeLine("bank")+'" fill="none" stroke="#70a9e8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+weeklyLineValues.map((item,index)=>{const x=18+(index*264/Math.max(1,weeklyLineValues.length-1));const ya=78-(item.assoc/weeklyMax*62);const yb=78-(item.bank/weeklyMax*62);return '<circle cx="'+x+'" cy="'+ya+'" r="3.5" fill="#d5ad62"/><circle cx="'+x+'" cy="'+yb+'" r="3.5" fill="#70a9e8"/>';}).join("")+'</svg><div class="weekly-line-labels">'+weeklyLabels+'</div></div>';
+      '<div class="weekly-vertical-chart">'+days.map(day=>
+        '<div class="weekly-vertical-day"><div class="weekly-vertical-values"><strong>'+day.assocCount+'</strong><strong>'+day.bankCount+'</strong></div><div class="weekly-vertical-track"><i class="weekly-vertical-bar assoc" style="height:'+Math.max(day.assocCount?3:0,day.assocCount/weeklyTrendMax*100)+'%"></i><i class="weekly-vertical-bar bank" style="height:'+Math.max(day.bankCount?3:0,day.bankCount/weeklyTrendMax*100)+'%"></i></div><small>'+escapeHtml(day.label)+'</small></div>'
+      ).join("")+'</div>';
     const renderAgentDashboard = (records) => {
       const map=new Map();
       records.entries.forEach(entry=>{
@@ -843,11 +827,11 @@ function ensureAgentRegistered(agentName) {
 
 
     const monthDays = new Date(year,month+1,0).getDate();
-    const monthWeeks = [0,1,2,3].map(w=>{
+    const monthWeeks = Array.from({length:Math.ceil(monthDays/7)},(_,w)=>{
       const start=w*7+1, end=Math.min(monthDays,start+6);
       const from=dateKeyForDate(new Date(year,month,start)), to=dateKeyForDate(new Date(year,month,end));
       const rec=filterWorkingRecords(accountingRecords(from,to));
-      return {label:"Week "+(w+1),agent:rec.entries.filter(e=>e.type==="agent"&&e.status!=="Rejected").length,bank:rec.entries.filter(e=>e.type==="bank").length};
+      return {label:"W"+(w+1),agent:rec.entries.filter(e=>e.type==="agent"&&e.status!=="Rejected").length,bank:rec.entries.filter(e=>e.type==="bank").length};
     });
     const monthTrendMax=Math.max(1,...monthWeeks.map(x=>x.agent),...monthWeeks.map(x=>x.bank));
     const monthTypeCounts = [
@@ -861,6 +845,20 @@ function ensureAgentRegistered(agentName) {
     const donutStops=monthTypeCounts.map(item=>{const start=donutOffset;donutOffset+=monthTypeTotal?item.value/monthTypeTotal*100:0;return item.color+" "+start+"% "+donutOffset+"%";}).join(",");
     document.getElementById("monthlyEntryTrend").innerHTML =
       '<div class="monthly-donut-layout"><div class="monthly-donut" style="background:conic-gradient('+(monthTypeTotal?donutStops:"#45413a 0% 100%")+')"><div><strong>'+monthTypeTotal+'</strong><small>ENTRIES</small></div></div><div class="monthly-donut-legend">'+monthTypeCounts.map(item=>'<div><i style="background:'+item.color+'"></i><span>'+item.label+'</span><b>'+item.value+'</b></div>').join("")+'</div></div>';
+    const monthlyDailyCounts=Array.from({length:monthDays},(_,i)=>{
+      const key=dateKeyForDate(new Date(year,month,i+1)),rec=accountingRecords(key,key);
+      return {day:i+1,total:rec.entries.filter(e=>["agent","bank","bgl","expense"].includes(e.type)).length};
+    });
+    const monthlyLineMax=Math.max(1,...monthlyDailyCounts.map(x=>x.total));
+    const monthlyLinePoints=monthlyDailyCounts.map((item,index)=>{
+      const x=8+(index*284/Math.max(1,monthlyDailyCounts.length-1)),y=78-(item.total/monthlyLineMax*62);
+      return x+","+y;
+    }).join(" ");
+    document.getElementById("monthlyDailyLine").innerHTML=
+      '<svg viewBox="0 0 300 92" preserveAspectRatio="none"><polyline points="'+monthlyLinePoints+'" fill="none" stroke="#d5ad62" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'+monthlyDailyCounts.map((item,index)=>{const x=8+(index*284/Math.max(1,monthlyDailyCounts.length-1)),y=78-(item.total/monthlyLineMax*62);return '<circle cx="'+x+'" cy="'+y+'" r="2.2" fill="#f0d28b"/>';}).join("")+'</svg><div class="monthly-line-axis"><span>1</span><span>10</span><span>20</span><span>'+monthDays+'</span></div>';
+    const monthlyBarsMax=Math.max(1,...monthWeeks.map(x=>x.agent),...monthWeeks.map(x=>x.bank));
+    document.getElementById("monthlyWeeklyBars").innerHTML=
+      '<div class="monthly-weekly-bars">'+monthWeeks.map(item=>'<div class="monthly-week-column"><div class="monthly-week-pair"><i class="assoc" style="height:'+Math.max(item.agent?3:0,item.agent/monthlyBarsMax*100)+'%"></i><i class="bank" style="height:'+Math.max(item.bank?3:0,item.bank/monthlyBarsMax*100)+'%"></i></div><small>'+item.label+'</small><b>'+item.agent+'/'+item.bank+'</b></div>').join("")+'</div>';
     const monthlyAgentRows=renderAgentDashboard(monthRecords);
     document.getElementById("monthlyAgentPerformance").innerHTML=renderAgentBars(monthlyAgentRows);
     document.getElementById("monthlyAgentTable").innerHTML=renderAgentTable(monthlyAgentRows);
