@@ -92,6 +92,7 @@
       body: JSON.stringify({
         action,
         sessionToken,
+        userAgent: navigator.userAgent,
         adminPin: credentials.adminPin,
         data,
         mobileNumber: credentials.mobileNumber,
@@ -111,6 +112,13 @@
       throw new Error(result && result.message ? result.message : "Apps Script rejected the request.");
     }
     return result;
+  }
+
+  function reportCloudSyncError(error) {
+    const message = String(error && error.message ? error.message : error || "Unknown cloud sync error").slice(0, 500);
+    callCloudApi("syncError", { message }).catch((reportError) => {
+      console.warn("Could not send cloud sync error notification:", reportError);
+    });
   }
 
   function mergeCloudRecords(remoteRecords, localRecords, keyFor) {
@@ -4569,6 +4577,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }
       localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
       renderAdminCloudSyncStatus();
+      reportCloudSyncError(error);
       if (!silent) showToast(`Sync failed: ${error.message || String(error)}. It will retry automatically.`, "error");
       throw error;
     } finally {
