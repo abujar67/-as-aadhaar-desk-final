@@ -6568,3 +6568,12 @@ img,svg,canvas,video{max-width:100%;}
 @media(min-width:700px){
  #adminPanelModal .admin-primary-nav{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(100%,760px)!important;border:1px solid #dce5ef!important;border-bottom:0!important;border-radius:18px 18px 0 0!important;padding-left:18px!important;padding-right:18px!important}
 }
+
+/* Management master-detail controls */
+#adminPanelModal .admin-master-select select{width:100%;min-height:48px;margin-top:8px;padding:0 12px;border:1px solid #cbd8e7;border-radius:12px;background:#fff;color:#173b63;font-weight:700}
+#adminPanelModal .admin-selected-profile{display:flex;flex-direction:column;gap:10px}
+#adminPanelModal .admin-selected-profile .admin-item-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#adminPanelModal .admin-add-master-btn{margin-top:12px;min-height:48px}
+#adminPanelModal .admin-associate-form{margin-top:14px}
+#adminPanelModal .associate-discount-preview{padding:12px;border-radius:12px;background:#edf4fc;color:#234b78;font-weight:700;margin:8px 0 14px}
+#adminPanelModal .associate-discount-preview strong{color:#0c754b;font-size:1.05rem}
