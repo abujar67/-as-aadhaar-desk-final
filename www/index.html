@@ -317,6 +317,16 @@
 
         <!-- View: Today's entries and searchable history -->
         <div id="viewTotalPanel" class="view-records-panel">
+          <div class="view-entry-counts">
+            <div class="view-count-card view-count-today">
+              <span>Today Entry</span>
+              <strong id="viewTodayEntryCount">0</strong>
+            </div>
+            <div class="view-count-card view-count-all">
+              <span>All Entry</span>
+              <strong id="viewAllEntryCount">0</strong>
+            </div>
+          </div>
           <div class="card view-filter-card">
             <div class="view-filter-heading">
               <h3>Entry Records</h3>
@@ -758,7 +768,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-placeholder-first-letter-only"></script>
+  <script src="script.js?v=20261216-view-counts-newest-first"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
