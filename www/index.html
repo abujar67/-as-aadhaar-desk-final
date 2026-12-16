@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-waiver-fields-icons" />
+  <link rel="stylesheet" href="style.css?v=20261216-payment-waiver-heading-icons" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -249,7 +249,7 @@
           </div>
           <div class="form-group">
             <label for="bankAmount">Amount (&#8377;) *</label>
-            <input type="number" id="bankAmount" min="0" step="0.01" placeholder="Enter amount" required />
+            <input type="number" id="bankAmount" min="0" step="0.01" placeholder="" required />
           </div>
           <button type="submit" id="submitBankEntryBtn" class="btn btn-primary btn-block">Submit Bank Entry</button>
         </form>
@@ -351,16 +351,16 @@
           </span>
         </div>
         <div class="card">
-          <h3 class="form-title">Record Payment Made / Received</h3>
+          <h3 class="form-title payment-box-title"><span class="payment-heading-icon" aria-hidden="true">💳</span></h3>
           <form id="paymentForm" class="payment-inline-form">
             <div class="form-group payment-inline-associate">
-              <label for="payAgentSelect">Associate *</label>
+              <label class="visually-hidden" for="payAgentSelect">Associate *</label>
               <select id="payAgentSelect" required>
-                <option value="">-- Select Associate --</option>
+                <option value="">Select</option>
               </select>
             </div>
             <div class="form-group payment-inline-amount">
-              <label for="payAmount">Amount (&#8377;) *</label>
+              <label class="visually-hidden" for="payAmount">Amount (&#8377;) *</label>
               <input type="number" id="payAmount" min="0" step="0.01" placeholder="Enter amount" required />
             </div>
             <button type="submit" id="submitPaymentBtn" class="btn btn-primary payment-inline-save">Save</button>
@@ -370,19 +370,13 @@
         </div>
 
         <div class="card admin-waive-card" id="adminWaiveCard">
-          <h3 class="form-title">Waive Associate Due</h3>
+          <h3 class="form-title waive-box-title"><span class="waive-heading-icon" aria-hidden="true">↘</span></h3>
           <div class="admin-waive-controls">
             <div class="admin-waive-fields">
-              <div class="waive-field-wrap">
-                <span class="waive-field-icon" aria-hidden="true">👤</span>
-                <select id="adminWaiveAssociateSelect" aria-label="Select Associate to waive due">
-                  <option value="">Select</option>
-                </select>
-              </div>
-              <div class="waive-field-wrap">
-                <span class="waive-field-icon rupee" aria-hidden="true">₹</span>
-                <input type="number" id="adminWaiveAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="Waive Amount" aria-label="Waiver amount in rupees" />
-              </div>
+              <select id="adminWaiveAssociateSelect" aria-label="Select Associate to waive due">
+                <option value="">Select</option>
+              </select>
+              <input type="number" id="adminWaiveAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="" aria-label="Waiver amount in rupees" />
             </div>
             <button type="button" id="adminWaiveSelectedBtn" class="btn btn-primary" disabled>Save Waiver</button>
           </div>
