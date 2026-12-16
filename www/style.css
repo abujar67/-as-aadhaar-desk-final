@@ -5624,3 +5624,43 @@ img,svg,canvas,video{max-width:100%;}
 .dashboard-total-list .accounting-label{font-size:11px!important;line-height:1.25!important;white-space:normal!important;}
 .dashboard-total-list .accounting-card strong{font-size:16px!important;margin-top:5px!important;}
 @media(max-width:360px){.dashboard-total-list{gap:4px!important}.dashboard-total-list .accounting-card{padding:10px 3px!important}.dashboard-total-list .accounting-label{font-size:10px!important}.dashboard-total-list .accounting-card strong{font-size:14px!important}}
+
+
+/* View page entry counters */
+.view-entry-counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.view-count-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid #dbe4ef;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 35, 65, 0.05);
+}
+.view-count-card span {
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.view-count-card strong {
+  color: #123b70;
+  font-size: 1.35rem;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.view-count-today { border-left: 4px solid #16834a; }
+.view-count-all { border-right: 4px solid #123b70; }
+@media (max-width: 420px) {
+  .view-count-card { padding: 10px 9px; }
+  .view-count-card span { font-size: 0.75rem; }
+  .view-count-card strong { font-size: 1.2rem; }
+}
