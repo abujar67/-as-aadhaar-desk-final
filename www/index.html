@@ -323,17 +323,12 @@
               <strong id="viewAllEntryCount">0</strong>
             </button>
           </div>
-          <div class="card view-filter-card">
-            <div class="view-filter-heading">
-              <h3>Entry Records</h3>
-              <span class="view-today-badge">ENTRY HISTORY</span>
-            </div>
+          <div class="view-search-panel">
             <input type="hidden" id="filterEntryDate" value="" />
             <div class="view-search-row">
-              <div class="view-search-input-wrap"><span aria-hidden="true">⌕</span><input type="text" id="filterEntrySearch" placeholder="Search customer, associate or staff name..." /></div>
+              <div class="view-search-input-wrap"><span aria-hidden="true">⌕</span><input type="text" id="filterEntrySearch" placeholder="Search customer, Associate or staff..." aria-label="Search records" /></div>
               <button type="button" id="searchViewEntriesBtn" class="btn btn-primary btn-sm">Search</button>
             </div>
-            <p class="view-filter-hint">Search customer, associate or staff name. Tap Edit to update a record.</p>
           </div>
           <div id="totalEntriesContainer" class="entries-list view-entry-list"></div>
         </div>
@@ -749,7 +744,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-search-only-view"></script>
+  <script src="script.js?v=20261216-view-clean-search-cards"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
