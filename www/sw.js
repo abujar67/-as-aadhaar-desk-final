@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v31-round-logout";
+const CACHE_NAME = "as-aadhaar-desk-v32-compact-analytics";
 const ASSETS = [
   './',
   './index.html',
