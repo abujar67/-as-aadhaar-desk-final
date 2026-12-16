@@ -6105,3 +6105,9 @@ img,svg,canvas,video{max-width:100%;}
 .associate-ledger-table tfoot th{padding:12px 9px;background:#eaf1fa;color:#17375f;border-top:2px solid #b9cce2;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .associate-ledger-table tfoot th:first-child{text-align:left}
 @media(max-width:480px){.associate-ledger-table{font-size:.73rem}.associate-ledger-table th,.associate-ledger-table td{padding:9px 8px}}
+
+
+/* Expand the ledger only while rendering its downloadable PNG so no table columns are clipped. */
+.associate-ledger-panel.ledger-exporting{width:max-content;min-width:100%;max-width:none}
+.associate-ledger-panel.ledger-exporting .associate-ledger-table-wrap{width:max-content;min-width:100%;max-width:none;overflow:visible}
+.associate-ledger-panel.ledger-exporting .associate-ledger-table{width:100%;min-width:1050px}
