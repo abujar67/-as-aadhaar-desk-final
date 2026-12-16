@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-clickable-entry-counters" />
+  <link rel="stylesheet" href="style.css?v=20261216-search-only-view" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -328,27 +328,12 @@
               <h3>Entry Records</h3>
               <span class="view-today-badge">ENTRY HISTORY</span>
             </div>
-            <div class="view-filter-grid">
-              <div class="form-group">
-                <label for="filterEntryDate">Entry Date</label>
-                <input type="date" id="filterEntryDate" />
-              </div>
-              <div class="form-group">
-                <label for="filterEntryType">Entry Type</label>
-                <select id="filterEntryType">
-                  <option value="ALL">All Types</option>
-                  <option value="agent">Associate Entry</option>
-                  <option value="bank">Bank Entry</option>
-                  <option value="bgl">BGL Entry</option>
-                  <option value="expense">Expenses</option>
-                </select>
-              </div>
-            </div>
+            <input type="hidden" id="filterEntryDate" value="" />
             <div class="view-search-row">
               <div class="view-search-input-wrap"><span aria-hidden="true">⌕</span><input type="text" id="filterEntrySearch" placeholder="Search customer, associate or staff name..." /></div>
-              <button type="button" id="clearViewFiltersBtn" class="btn btn-outline btn-sm">Reset</button>
+              <button type="button" id="searchViewEntriesBtn" class="btn btn-primary btn-sm">Search</button>
             </div>
-            <p class="view-filter-hint">Select an earlier date or search a name to find old entries. Tap Edit to update a record.</p>
+            <p class="view-filter-hint">Search customer, associate or staff name. Tap Edit to update a record.</p>
           </div>
           <div id="totalEntriesContainer" class="entries-list view-entry-list"></div>
         </div>
@@ -764,7 +749,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-clickable-today-all-counts"></script>
+  <script src="script.js?v=20261216-search-only-view"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
