@@ -1356,12 +1356,10 @@ function handleAgentEntrySubmit(e) {
   // ---------- View Tab Logic ----------
   function getFilteredTotalEntries() {
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const typeFilter = document.getElementById("filterEntryType").value;
     const dateFilter = document.getElementById("filterEntryDate").value;
     const search = document.getElementById("filterEntrySearch").value.trim().toLowerCase();
 
     return entries.filter((e) => {
-      if (typeFilter !== "ALL" && e.type !== typeFilter) return false;
       if (dateFilter && e.dateKey !== dateFilter) return false;
       if (search) {
         const hay = [
@@ -4437,14 +4435,9 @@ function renderAdminAgentRatesTab() {
       document.getElementById("filterEntryDate").value = "";
       renderTotalView();
     });
-    document.getElementById("filterEntryType").addEventListener("change", renderTotalView);
-    document.getElementById("filterEntryDate").addEventListener("change", renderTotalView);
-    document.getElementById("filterEntrySearch").addEventListener("input", renderTotalView);
-    document.getElementById("clearViewFiltersBtn").addEventListener("click", () => {
-      document.getElementById("filterEntryType").value = "ALL";
-      document.getElementById("filterEntryDate").value = "";
-      document.getElementById("filterEntrySearch").value = "";
-      renderTotalView();
+    document.getElementById("searchViewEntriesBtn").addEventListener("click", renderTotalView);
+    document.getElementById("filterEntrySearch").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") renderTotalView();
     });
     const reportToday = todayDateKey();
     const reportFromDate = document.getElementById("viewAgentFromDate");
