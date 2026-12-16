@@ -987,16 +987,11 @@ function ensureAgentRegistered(agentName) {
     const search = normalizeKey(input.value);
     list.innerHTML = "";
 
-    if (!search) {
-      list.classList.add("hidden");
-      return;
-    }
-
     const reservedAssociates = ["XXX", "YYY", "ZZZ"];
-    const matches = Array.from(uniqueAgents.values()).filter(
+    const matches = search ? Array.from(uniqueAgents.values()).filter(
       (name) => normalizeKey(name).startsWith(search) && !reservedAssociates.includes(normalizeKey(name).toUpperCase())
-    );
-    const placeholderMatches = reservedAssociates.filter((name) => name.startsWith(search.toUpperCase()));
+    ) : [];
+    const placeholderMatches = reservedAssociates.filter((name) => !search || name.startsWith(search.toUpperCase()));
 
     [...matches, ...placeholderMatches].forEach((name) => {
       const option = document.createElement("button");
