@@ -5668,3 +5668,28 @@ img,svg,canvas,video{max-width:100%;}
   .view-count-card span { font-size: 0.75rem; }
   .view-count-card strong { font-size: 1.2rem; }
 }
+
+
+/* Keep View search field and button on one line */
+.view-search-row {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+.view-search-input-wrap {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.view-search-input-wrap input {
+  width: 100%;
+  min-width: 0;
+}
+#searchViewEntriesBtn {
+  flex: 0 0 auto;
+  align-self: stretch;
+  white-space: nowrap;
+}
