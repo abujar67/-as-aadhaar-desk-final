@@ -6965,3 +6965,51 @@ img,svg,canvas,video{max-width:100%;}
   flex-shrink:0!important;
   padding-bottom:calc(14px + env(safe-area-inset-bottom))!important;
 }
+
+/* Branded admin welcome screen with section shortcuts anchored at the bottom */
+#adminPanelModal .modal-card.modal-lg{
+  display:flex!important;flex-direction:column!important;
+  height:min(88dvh,760px)!important;min-height:600px!important;
+}
+#adminPanelModal #managementChoiceScreen.management-choice-screen{
+  flex:1 1 auto!important;min-height:0!important;width:100%!important;
+  display:flex!important;flex-direction:column!important;
+  justify-content:stretch!important;gap:0!important;padding:0 10px 12px!important;
+  box-sizing:border-box!important;
+}
+#adminPanelModal #managementChoiceScreen.management-choice-screen.hidden{display:none!important}
+#adminPanelModal .admin-welcome-content{
+  flex:1 1 auto!important;min-height:0!important;display:flex!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  text-align:center!important;padding:14px 16px 20px!important;
+}
+#adminPanelModal .admin-welcome-logo{
+  width:clamp(76px,19vw,116px)!important;height:clamp(76px,19vw,116px)!important;
+  object-fit:contain!important;border-radius:22px!important;
+  box-shadow:0 10px 30px #173d7020!important;margin-bottom:13px!important;
+}
+#adminPanelModal .admin-welcome-kicker{font-size:10px!important;letter-spacing:2.8px!important;font-weight:850!important;color:#a77b39!important;margin-bottom:8px!important}
+#adminPanelModal .admin-welcome-content h2{font-size:clamp(23px,5vw,34px)!important;line-height:1.15!important;color:#173b63!important;margin:0 0 8px!important;font-weight:900!important}
+#adminPanelModal .admin-welcome-subtitle{font-size:12px!important;letter-spacing:3px!important;font-weight:900!important;color:#b18445!important;margin:0 0 13px!important}
+#adminPanelModal .admin-welcome-description{max-width:470px!important;font-size:13px!important;line-height:1.65!important;color:#66788c!important;margin:0 auto 15px!important}
+#adminPanelModal .admin-welcome-points{display:flex!important;justify-content:center!important;flex-wrap:wrap!important;gap:7px!important}
+#adminPanelModal .admin-welcome-points span{font-size:10px!important;font-weight:750!important;color:#31577d!important;background:#edf3fa!important;border:1px solid #dce7f2!important;border-radius:30px!important;padding:7px 10px!important}
+#adminPanelModal .admin-welcome-actions{
+  flex:0 0 auto!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:5px!important;padding:10px 0 0!important;border-top:1px solid #e4ebf3!important;
+}
+#adminPanelModal .admin-welcome-actions .management-choice-btn{
+  width:100%!important;min-width:0!important;height:58px!important;min-height:58px!important;
+  padding:5px 1px!important;gap:3px!important;border-radius:9px!important;
+}
+#adminPanelModal .admin-welcome-actions .management-choice-btn .management-choice-icon{width:20px!important;height:20px!important;font-size:13px!important}
+#adminPanelModal .admin-welcome-actions .management-choice-btn strong{font-size:clamp(7px,2.15vw,10px)!important;line-height:1!important;white-space:nowrap!important}
+#adminPanelModal .admin-welcome-actions .management-choice-btn small{display:none!important}
+@media(max-height:650px){
+ #adminPanelModal .modal-card.modal-lg{height:94dvh!important;min-height:0!important}
+ #adminPanelModal .admin-welcome-content{padding:6px 12px 10px!important}
+ #adminPanelModal .admin-welcome-logo{width:62px!important;height:62px!important;margin-bottom:6px!important}
+ #adminPanelModal .admin-welcome-description{font-size:11px!important;margin-bottom:8px!important}
+ #adminPanelModal .admin-welcome-points{gap:4px!important}
+ #adminPanelModal .admin-welcome-points span{padding:5px 7px!important;font-size:9px!important}
+}
