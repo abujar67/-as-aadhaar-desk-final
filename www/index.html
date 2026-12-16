@@ -732,7 +732,7 @@
         </div>
       </div>
       <div class="subtab-switcher reports-five-tabs">
-        <button type="button" class="logs-tab-btn active" data-logs="daily">Daily Closing</button>
+        <button type="button" class="logs-tab-btn active" data-logs="daily">Weekly Closing</button>
         <button type="button" class="logs-tab-btn" data-logs="ledger">Ledger</button>
         <button type="button" class="logs-tab-btn" data-logs="reports">Custom Reports</button>
         <button type="button" class="logs-tab-btn" data-logs="login">Login Activity</button>
@@ -740,20 +740,20 @@
       </div>
       <div id="logsDailyView">
         <section class="tab-panel">
-          <div class="page-heading"><div><h3>Daily Closing</h3><p>Review the day's totals, reconcile cash and save a closing record.</p></div></div>
+          <div class="page-heading"><div><h3>Weekly Closing</h3><p>Close the week on its last working day: Saturday, or Friday on the 2nd and 4th Saturdays.</p></div></div>
           <div class="card filter-card">
             <div class="filter-row">
-              <div class="form-group"><label for="dailyClosingDate">Closing date</label><input type="date" id="dailyClosingDate" /></div>
-              <div class="form-group"><label for="dailyOpeningCash">Opening cash (₹)</label><input type="number" id="dailyOpeningCash" min="0" step="0.01" value="0" /></div>
+              <div class="form-group"><label for="dailyClosingDate">Week closing date</label><input type="date" id="dailyClosingDate" /></div>
+              <div class="form-group"><label for="dailyOpeningCash">Week opening cash (₹)</label><input type="number" id="dailyOpeningCash" min="0" step="0.01" value="0" /></div>
             </div>
             <div id="dailyClosingSummary" class="accounting-cards"></div>
             <div id="dailyAssociateDueList" class="entries-list"></div>
             <div class="filter-row">
-              <div class="form-group"><label for="dailyActualCash">Actual cash counted (₹)</label><input type="number" id="dailyActualCash" min="0" step="0.01" placeholder="Enter counted cash" /></div>
+              <div class="form-group"><label for="dailyActualCash">Actual cash at week end (₹)</label><input type="number" id="dailyActualCash" min="0" step="0.01" placeholder="Enter counted cash" /></div>
               <div class="form-group"><label for="dailyClosingVariance">Difference (₹)</label><input type="text" id="dailyClosingVariance" readonly value="—" /></div>
             </div>
-            <div class="form-group"><label for="dailyClosingNotes">Closing notes</label><textarea id="dailyClosingNotes" rows="2" placeholder="Optional notes or explanation"></textarea></div>
-            <div class="report-actions"><button type="button" id="refreshDailyClosingBtn" class="btn btn-outline btn-sm">Refresh totals</button><button type="button" id="saveDailyClosingBtn" class="btn btn-primary">Save Daily Closing</button></div>
+            <div class="form-group"><label for="dailyClosingNotes">Weekly closing notes</label><textarea id="dailyClosingNotes" rows="2" placeholder="Optional notes or explanation"></textarea></div>
+            <div class="report-actions"><button type="button" id="refreshDailyClosingBtn" class="btn btn-outline btn-sm">Refresh totals</button><button type="button" id="saveDailyClosingBtn" class="btn btn-primary">Save Weekly Closing</button></div>
           </div>
           <div id="dailyClosingHistory" class="entries-list"></div>
         </section>
@@ -824,11 +824,11 @@
     </div>
   </div>
 
-  <script src="script.js?v=daily-closing-cashflow-v2"></script>
+  <script src="script.js?v=weekly-closing-v1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js?v=20261216-admin-six-buttons-v1', { updateViaCache: 'none' })
+navigator.serviceWorker.register('./sw.js?v=20261216-weekly-closing-v1', { updateViaCache: 'none' })
   .then((registration) => registration.update().catch(() => {}))
   .catch(() => {});
 let asRefreshingForWorker = false;
