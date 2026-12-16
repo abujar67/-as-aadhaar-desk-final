@@ -2393,7 +2393,7 @@ function handleAgentEntrySubmit(e) {
             </div>
             <div class="entry-meta">${escapeHtml(formatDateTime(p.timestamp))} &bull; ${p.type === "waiver" ? "Approved by Admin" : "By: " + escapeHtml(p.staffName || "-")}</div>
             ${p.note ? `<div class="entry-meta">Note: ${escapeHtml(p.note)}</div>` : ""}
-            ${isAdminPaymentManager() && p.type !== "waiver" ? `<div class="report-actions"><button type="button" class="btn btn-outline btn-xs" data-admin-edit-payment="${escapeHtml(p.id)}">Edit</button><button type="button" class="btn btn-danger btn-xs" data-admin-delete-payment="${escapeHtml(p.id)}">Delete</button></div>` : ""}
+            ${isAdminPaymentManager() && p.type !== "waiver" ? `<div class="report-actions"><button type="button" class="btn btn-outline btn-xs" data-admin-edit-payment="${escapeHtml(p.id)}">Edit Amount</button></div>` : ""}
           </div>
         `)
         .join("");
@@ -2999,40 +2999,20 @@ function handleAgentEntrySubmit(e) {
     const payment = payments.find((item) => String(item.id) === String(paymentId));
     if (!payment || payment.type === "waiver") { showToast("Payment record not found or cannot be edited.", "error"); return; }
 
-    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-    const associateNames = Object.values(agents).map((item) => String(item && item.name || "")).filter(Boolean);
-    const currentName = String(payment.agentName || "");
-    const nameInput = window.prompt("Correct Associate name (must match a registered name):\\n" + associateNames.join(", "), currentName);
-    if (nameInput === null) return;
-    const matched = Object.entries(agents).find(([, item]) => normalizeKey(item && item.name) === normalizeKey(nameInput));
-    if (!matched) { showToast("Associate name does not match a registered Associate.", "error"); return; }
-
-    const amountInput = window.prompt("Correct payment amount (₹):", String(payment.amount ?? 0));
+    const amountInput = window.prompt("Correct payment amount (₹). Enter 0 if no payment was made:", String(payment.amount ?? 0));
     if (amountInput === null) return;
     const amount = Number(amountInput);
     if (String(amountInput).trim() === "" || !Number.isFinite(amount) || amount < 0) {
-      showToast("Enter a valid payment amount.", "error"); return;
+      showToast("Enter a valid payment amount (0 or more).", "error"); return;
     }
 
     const current = getCurrentStaff();
-    const [agentKey, agent] = matched;
     const updated = payments.map((item) => String(item.id) === String(paymentId)
-      ? { ...item, agentKey, agentName: agent.name, amount, adminEditedAt: new Date().toISOString(), adminEditedBy: current.name }
+      ? { ...item, amount, adminEditedAt: new Date().toISOString(), adminEditedBy: current.name }
       : item);
     writeJSON(STORAGE_KEYS.PAYMENTS, updated);
     refreshAllViews();
-    showToast("Payment corrected by Admin.");
-  }
-
-  function deletePaymentRecord(paymentId) {
-    if (!isAdminPaymentManager()) { showToast("Only Admin can delete payment records.", "error"); return; }
-    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-    const payment = payments.find((item) => String(item.id) === String(paymentId));
-    if (!payment || payment.type === "waiver") { showToast("Payment record not found or cannot be deleted.", "error"); return; }
-    if (!window.confirm("Delete this payment of " + formatMoney(payment.amount) + " for " + payment.agentName + "? This will update the Associate due.")) return;
-    writeJSON(STORAGE_KEYS.PAYMENTS, payments.filter((item) => String(item.id) !== String(paymentId)));
-    refreshAllViews();
-    showToast("Payment record deleted by Admin.");
+    showToast("Payment amount corrected by Admin.");
   }
 
   function handlePaymentSubmit(e) {
@@ -3897,13 +3877,9 @@ function renderAdminAgentRatesTab() {
         const target = event.target instanceof Element ? event.target : null;
         if (!target) return;
         const editButton = target.closest("[data-admin-edit-payment]");
-        const deleteButton = target.closest("[data-admin-delete-payment]");
         if (editButton) {
           event.preventDefault();
           editPaymentRecord(editButton.getAttribute("data-admin-edit-payment"));
-        } else if (deleteButton) {
-          event.preventDefault();
-          deletePaymentRecord(deleteButton.getAttribute("data-admin-delete-payment"));
         }
       });
     }
