@@ -331,9 +331,11 @@
 
   document.addEventListener("change", (event) => {
     const target = event.target;
-    if (target && target.id === "adminWaiveAssociateSelect") {
+    if (target && (target.id === "adminWaiveAssociateSelect" || target.id === "adminWaiveAmount")) {
       const button = document.getElementById("adminWaiveSelectedBtn");
-      if (button) button.disabled = !target.value;
+      const associateSelect = document.getElementById("adminWaiveAssociateSelect");
+      const amountField = document.getElementById("adminWaiveAmount");
+      if (button) button.disabled = !(associateSelect && associateSelect.value && amountField && Number(amountField.value) > 0);
     }
   });
 
@@ -3419,7 +3421,6 @@ function handleAgentEntrySubmit(e) {
   }
 
   function handleAgentDueWaiver(agentKey) {
-    const staff = getCurrentStaff();
     if (!isAdminPaymentManager()) {
       showToast("Only the signed-in ADMIN can waive an associate due.", "error"); return;
     }
@@ -3427,20 +3428,17 @@ function handleAgentEntrySubmit(e) {
     const due = stats ? Math.max(0, Number(stats.dueAmount) || 0) : 0;
     if (!stats || due <= 0) { showToast("There is no outstanding due to waive.", "error"); return; }
 
-    const amountRaw = window.prompt(
-      "Enter the amount to waive for " + stats.name + ".\nOutstanding due: " + formatMoney(due),
-      String(Math.min(50, due))
-    );
-    if (amountRaw === null) return;
+    const amountInput = document.getElementById("adminWaiveAmount");
+    const amountRaw = amountInput ? amountInput.value : "";
     const waiveAmount = Number(amountRaw);
     if (String(amountRaw).trim() === "" || !Number.isFinite(waiveAmount) || waiveAmount <= 0) {
-      showToast("Enter a valid waiver amount greater than ₹0.", "error"); return;
+      showToast("Enter a valid waiver amount greater than ₹0.", "error"); if (amountInput) amountInput.focus(); return;
     }
     if (waiveAmount > due) {
-      showToast("Waiver cannot be greater than the outstanding due of " + formatMoney(due) + ".", "error"); return;
+      showToast("Waiver cannot be greater than the outstanding due of " + formatMoney(due) + ".", "error"); if (amountInput) amountInput.focus(); return;
     }
 
-    openConfirm("ADMIN ONLY: Waive " + formatMoney(waiveAmount) + " for " + stats.name + "? Remaining due after waiver: " + formatMoney(Math.max(0, due - waiveAmount)) + ". This will be permanently recorded in the ledger.", () => {
+    openConfirm("CONFIRM DUE WAIVER\nAssociate: " + stats.name + "\nWaive amount: " + formatMoney(waiveAmount) + "\nCurrent due: " + formatMoney(due) + "\nRemaining due: " + formatMoney(Math.max(0, due - waiveAmount)) + "\n\nAre you sure you want to continue? This will be permanently recorded in the ledger.", () => {
       const current = getCurrentStaff();
       if (!isAdminPaymentManager()) { showToast("Admin authorization is required.", "error"); return; }
       const latestStats = getAgentStatsMap()[agentKey];
@@ -3452,6 +3450,7 @@ function handleAgentEntrySubmit(e) {
       const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
       payments.unshift({ id: uid(), type: "waiver", agentKey, agentName, amount: 0, waivedAmount: waiveAmount, note: "Due waived by Admin", timestamp: new Date().toISOString(), dateKey: todayDateKey(), staffId: current.id, staffName: current.name, bankName: current.bankName || current.bank || "", branchName: current.branchName || current.branch || "" });
       writeJSON(STORAGE_KEYS.PAYMENTS, payments);
+      if (amountInput) amountInput.value = "";
       refreshAllViews();
       showToast("Admin waived " + formatMoney(waiveAmount) + " for " + agentName + ".");
     });
