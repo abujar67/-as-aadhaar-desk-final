@@ -6588,3 +6588,25 @@ img,svg,canvas,video{max-width:100%;}
 #adminPanelModal .management-choice-btn.active{border:2px solid #174b83;background:#eaf2fc;box-shadow:0 8px 22px #174b8325}
 #adminPanelModal #adminBottomNav [data-admintab="staff"],#adminPanelModal #adminBottomNav [data-admintab="rates"]{display:none!important}
 @media(max-width:480px){#adminPanelModal #managementChoiceScreen.management-choice-screen{gap:12px;padding:20px 10px}#adminPanelModal .management-choice-btn{width:46%;min-height:132px}}
+
+
+/* Compact section heading with a close control, consistent across Admin Panel */
+#adminPanelModal .admin-section-top{
+  position:sticky!important;top:0!important;z-index:30!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:10px!important;min-height:42px!important;height:42px!important;
+  box-sizing:border-box!important;padding:5px 10px 5px 13px!important;margin:0 0 12px!important;
+  border:1px solid #dce5f0!important;border-radius:11px!important;
+  background:linear-gradient(105deg,#f7faff 0%,#edf3fa 100%)!important;
+  color:#173b63!important;font-size:13px!important;font-weight:750!important;
+  line-height:1.2!important;box-shadow:0 2px 7px #173b6309!important;
+}
+#adminPanelModal .admin-section-close{
+  flex:0 0 30px!important;width:30px!important;height:30px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  padding:0!important;border:1px solid #d5dfeb!important;border-radius:8px!important;
+  background:#fff!important;color:#536982!important;font-size:22px!important;
+  font-weight:500!important;line-height:1!important;cursor:pointer!important;
+  box-shadow:0 1px 4px #10274610!important;
+}
+#adminPanelModal .admin-section-close:active{background:#e8eef6!important;transform:scale(.96)}
