@@ -2639,7 +2639,17 @@ function handleAgentEntrySubmit(e) {
 
   function renderPaymentTab() {
     const statsMap = getAgentStatsMap();
-    const sorted = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
+    // Payment UI must list only currently registered Associates. Historical
+    // entries/payments for deleted test Associates remain stored for audit,
+    // but their names are hidden from active Payment selections and summaries.
+    const registeredAssociateKeys = new Set(
+      Object.values(readJSON(STORAGE_KEYS.AGENTS, {}) || {})
+        .filter((associate) => associate && String(associate.name || "").trim())
+        .map((associate) => normalizeKey(associate.name))
+    );
+    const sorted = Object.values(statsMap)
+      .filter((associate) => registeredAssociateKeys.has(normalizeKey(associate.name)))
+      .sort((a, b) => a.name.localeCompare(b.name));
 
     const select = document.getElementById("payAgentSelect");
     const prev = select.value;
@@ -2684,7 +2694,8 @@ function handleAgentEntrySubmit(e) {
         : `<div class="empty-state">No associates have outstanding due.</div>`;
     }
 
-    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, [])
+      .filter((payment) => registeredAssociateKeys.has(normalizeKey(payment.agentName)));
     const historyEl = document.getElementById("paymentHistoryList");
     if (payments.length === 0) {
       historyEl.innerHTML = `<div class="empty-state">No payments recorded yet.</div>`;
