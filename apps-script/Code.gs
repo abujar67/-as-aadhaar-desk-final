@@ -241,8 +241,11 @@ function notifyEntryChanges_(before, after, user, includeDeletes) {
       entryInfo = "\\nCustomer: " + customer + (isAssociateEntry ? "\\nAssociate: " + associate + "\\nStatus: " + status : "") + "\\nType: " + type + "\\nWork: " + safeTelegramText_(details || "Not specified", 180);
     }
     entryInfo += "\\nStaff: " + who;
-    if (!prior) sendTelegramSafely_("🆕 NEW " + (item.type === "bgl" ? "BGL ENTRY" : item.type === "expense" ? "EXPENSE ENTRY" : "CUSTOMER ENTRY") + entryInfo + "\\nEntry ID: " + id + "\\nTime: " + telegramNow_());
-    else if (JSON.stringify(prior) !== JSON.stringify(item)) sendTelegramSafely_("✏️ ENTRY EDITED" + entryInfo + "\\nEntry ID: " + id + "\\nTime: " + telegramNow_());
+    const notificationText = (!prior ? "🆕 NEW " + (item.type === "bgl" ? "BGL ENTRY" : item.type === "expense" ? "EXPENSE ENTRY" : "CUSTOMER ENTRY") : "✏️ ENTRY EDITED") + entryInfo + "\\nEntry ID: " + id + "\\nTime: " + telegramNow_();
+    if (!prior || JSON.stringify(prior) !== JSON.stringify(item)) {
+      if (item.type === "bgl" && item.slipData) sendTelegramSlip_(item.slipData, item.slipName || "BGL-Slip", notificationText);
+      else sendTelegramSafely_(notificationText);
+    }
   });
   if (includeDeletes) oldMap.forEach(function (item, id) {
     if (id && !newMap.has(id)) sendTelegramSafely_("🗑 ENTRY DELETED\nType: " + safeTelegramText_(item.type || "Entry", 40) + "\nEntry ID: " + id + "\nTime: " + telegramNow_());
@@ -435,6 +438,32 @@ function initializeStorage() {
 
 function jsonOutput_(value) {
   return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function sendTelegramSlip_(dataUrl, fileName, caption) {
+  try {
+    const token = PropertiesService.getScriptProperties().getProperty(TELEGRAM_BOT_TOKEN_PROPERTY);
+    const chatId = PropertiesService.getScriptProperties().getProperty(TELEGRAM_ADMIN_CHAT_ID_PROPERTY);
+    if (!token || !chatId) throw new Error("Telegram settings missing");
+    const match = String(dataUrl || "").match(/^data:([^;]+);base64,([\\s\\S]+)$/);
+    if (!match) throw new Error("Invalid BGL slip data");
+    const mimeType = match[1];
+    const bytes = Utilities.base64Decode(match[2]);
+    const blob = Utilities.newBlob(bytes, mimeType, fileName || "BGL-Slip");
+    const isImage = mimeType.indexOf("image/") === 0;
+    const method = isImage ? "sendPhoto" : "sendDocument";
+    const field = isImage ? "photo" : "document";
+    const response = UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/" + method, {
+      method: "post",
+      payload: { chat_id: chatId, [field]: blob, caption: String(caption || "").slice(0, 1000) },
+      muteHttpExceptions: true
+    });
+    const result = JSON.parse(response.getContentText() || "{}");
+    if (!result.ok) throw new Error(result.description || "Telegram file upload failed");
+  } catch (error) {
+    console.error("Telegram BGL slip upload failed: " + (error && error.message ? error.message : error));
+    sendTelegramSafely_(String(caption || "") + "\\n⚠️ Slip photo/file could not be sent: " + safeTelegramText_(error && error.message ? error.message : error, 180));
+  }
 }
 
 function sendTelegramNotification(message) {
