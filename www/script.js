@@ -2918,18 +2918,30 @@ function handleAgentEntrySubmit(e) {
     const stats = getAgentStatsMap()[key];
     if (!stats) return [];
     return [
-      ...stats.entries.map((entry) => ({
-        timestamp: entry.timestamp, dateKey: entry.dateKey,
-        label: entry.status === "Rejected" ? "Rejected work (not payable)" : "Work entry",
-        detail: `Customer: ${entry.customerName || "Customer"} · Work: ${(entry.workDetails || []).join(", ") || "—"} · Branch: ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"} · Entered by: ${entry.staffName || "Unknown"}`,
-        debit: getEntryAmount(entry, getAgentStatsMap()), credit: 0
-      })),
+      ...stats.entries.map((entry) => {
+        const rejected = entry.status === "Rejected";
+        const works = Array.isArray(entry.workDetails) ? entry.workDetails : [];
+        return {
+          timestamp: entry.timestamp, dateKey: entry.dateKey,
+          type: rejected ? "Rejected Work" : "Work Entry",
+          particulars: (entry.customerName || "Customer") + (works.length ? " · " + works.join(", ") : ""),
+          bank: entry.bankName || "—", branch: entry.branchName || "—",
+          workCount: rejected ? 0 : 1, rejectedCount: rejected ? 1 : 0,
+          amount: rejected ? 0 : getEntryAmount(entry, getAgentStatsMap()),
+          payment: 0, paidTo: "—", recorder: entry.staffName || "Unknown",
+          debit: getEntryAmount(entry, getAgentStatsMap()), credit: 0
+        };
+      }),
       ...readJSON(STORAGE_KEYS.PAYMENTS, [])
         .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === key)
         .map((payment) => ({
           timestamp: payment.timestamp, dateKey: payment.dateKey,
-          label: payment.type === "waiver" ? "Due waived by Admin" : "Payment recorded",
-          detail: [`Paid to: ${payment.agentName || stats.name}`, payment.staffName ? `Recorded by: ${payment.staffName}` : "Recorded by: Unknown", payment.bankName || payment.branchName ? `Branch: ${payment.bankName || "—"} / ${payment.branchName || "—"}` : "", payment.note].filter(Boolean).join(" · "),
+          type: payment.type === "waiver" ? "Due Waived" : "Payment",
+          particulars: payment.note || (payment.type === "waiver" ? "Associate due waived" : "Payment recorded"),
+          bank: payment.bankName || "—", branch: payment.branchName || "—",
+          workCount: 0, rejectedCount: 0, amount: 0,
+          payment: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0),
+          paidTo: payment.agentName || stats.name, recorder: payment.staffName || "Unknown",
           debit: 0, credit: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0)
         }))
     ].sort((a,b) => new Date(a.timestamp || a.dateKey) - new Date(b.timestamp || b.dateKey));
@@ -2959,17 +2971,24 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("Total paid", formatMoney(paid)),
       renderAccountingCard("Current due", formatMoney(Math.max(0, work-paid)))
     ].join("");
-    document.getElementById("associateLedgerBranchSummary").innerHTML = branchMap.size ? "<h4>Bank &amp; Branch Summary</h4>" + [...branchMap.entries()].map(([branch,row]) => "<div class=\"associate-ledger-branch-row\"><strong>" + escapeHtml(branch) + "</strong><span>" + row.count + " work · " + row.rejected + " rejected · " + formatMoney(row.amount) + "</span></div>").join("") : "<div class=\"empty-state\">No branch work recorded in this period.</div>";
+    document.getElementById("associateLedgerBranchSummary").innerHTML = branchMap.size ? "<h4>Bank &amp; Branch Summary</h4>" + [...branchMap.entries()].map(([branch,row]) => "<div class=\\"associate-ledger-branch-row\\"><strong>" + escapeHtml(branch) + "</strong><span>" + row.count + " work · " + row.rejected + " rejected · " + formatMoney(row.amount) + "</span></div>").join("") : "<div class=\\"empty-state\\">No branch work recorded in this period.</div>";
     let balance = 0;
-    document.getElementById("associateLedgerTransactions").innerHTML = items.length ? items.map(item => {
+    const rows = items.map(item => {
       balance += item.debit - item.credit;
-      return `<article class="entry-item ledger-transaction">
-        <div class="entry-top"><strong>${escapeHtml(item.label)}</strong><span class="${item.credit ? "ledger-credit" : "ledger-debit"}">${item.credit ? "−" : "+"}${formatMoney(item.credit || item.debit)}</span></div>
-        <div class="entry-meta">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}${item.timestamp ? " · " + escapeHtml(formatDateTime(item.timestamp)) : ""}</div>
-        <div class="entry-meta">${escapeHtml(item.detail || "—")}</div>
-        <div class="ledger-running">Running balance: ${formatMoney(balance)}</div>
-      </article>`;
-    }).join("") : '<div class="empty-state">No transactions recorded for this Associate.</div>';
+      const date = item.dateKey || (item.timestamp ? formatDateTime(item.timestamp) : "—");
+      return `<tr>
+        <td>${escapeHtml(date)}</td>
+        <td><strong>${escapeHtml(item.type)}</strong><small>${escapeHtml(item.particulars || "—")}</small><small>Paid to: ${escapeHtml(item.paidTo)} · Recorded by: ${escapeHtml(item.recorder)}</small></td>
+        <td>${escapeHtml(item.bank)}</td><td>${escapeHtml(item.branch)}</td>
+        <td class="ledger-num">${item.workCount || "—"}</td><td class="ledger-num">${item.rejectedCount || "—"}</td>
+        <td class="ledger-num">${item.amount ? formatMoney(item.amount) : "—"}</td>
+        <td class="ledger-num">${item.payment ? formatMoney(item.payment) : "—"}</td>
+        <td class="ledger-num ledger-balance">${formatMoney(balance)}</td>
+      </tr>`;
+    }).join("");
+    document.getElementById("associateLedgerTransactions").innerHTML = items.length
+      ? `<div class="associate-ledger-table-wrap"><table class="associate-ledger-table"><thead><tr><th>Date</th><th>Particulars</th><th>Bank</th><th>Branch</th><th>Work</th><th>Reject</th><th>Amount</th><th>Payment</th><th>Balance</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th colspan="4">TOTAL</th><th>${workEntries.length}</th><th>${rejectedEntries.length}</th><th>${formatMoney(work)}</th><th>${formatMoney(paid)}</th><th>${formatMoney(Math.max(0,work-paid))}</th></tr></tfoot></table></div>`
+      : '<div class="empty-state">No transactions recorded for this Associate.</div>';
   }
 
   function printAssociateLedgerPdf() {
