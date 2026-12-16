@@ -837,7 +837,12 @@ function ensureAgentRegistered(agentName) {
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
       (member) => normalizeKey(member.mobileNumber || member.id) === normalizeKey(session.mobileNumber || session.id)
     );
-    if (!staff || staff.status !== "Active" || String(staff.role || "OPERATOR").toUpperCase() !== String(session.role || "OPERATOR").toUpperCase()) {
+    const staffRole = String(staff && staff.role || "OPERATOR").toUpperCase();
+    const sessionRole = String(session.role || "OPERATOR").toUpperCase();
+    const staffRoles = ["STAFF", "OPERATOR", "SUPERVISOR"];
+    const sameRole = staffRole === sessionRole || (staffRoles.includes(staffRole) && staffRoles.includes(sessionRole));
+    const activeStatus = String(staff && staff.status || "Active").trim().toLowerCase() === "active";
+    if (!staff || !activeStatus || !sameRole) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       return null;
     }
@@ -851,7 +856,7 @@ function ensureAgentRegistered(agentName) {
       bank: staff.bankName || staff.bank || "",
       branch: staff.branchName || staff.branch || "",
       photo: staff.photo || "",
-      role: String(staff.role || "OPERATOR").toUpperCase()
+      role: sessionRole
     };
     if (JSON.stringify(current) !== JSON.stringify(session)) {
       writeJSON(STORAGE_KEYS.CURRENT_STAFF, current);
