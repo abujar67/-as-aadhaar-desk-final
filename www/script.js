@@ -1078,13 +1078,15 @@ function ensureAgentRegistered(agentName) {
   }
 
   function switchLogsView(view) {
-    document.querySelectorAll(".logs-tab-btn").forEach((button) => {
-      button.classList.toggle("active", button.dataset.logs === view);
-    });
-    document.getElementById("logsLedgerView").classList.toggle("hidden", view !== "ledger");
-    document.getElementById("logsReportsView").classList.toggle("hidden", view !== "reports");
-    if (view === "ledger") renderLedgerTab();
-    else renderReportsTab();
+    const allowed = ["daily", "ledger", "reports", "login", "audit"];
+    if (!allowed.includes(view)) view = "daily";
+    document.querySelectorAll(".logs-tab-btn").forEach((button) => button.classList.toggle("active", button.dataset.logs === view));
+    const views = { daily:"logsDailyView", ledger:"logsLedgerView", reports:"logsReportsView", login:"logsLoginView", audit:"logsAuditView" };
+    Object.entries(views).forEach(([key,id]) => document.getElementById(id)?.classList.toggle("hidden", key !== view));
+    if (view === "daily") { renderDailyClosingTab(); loadAdminReportLogs("daily"); }
+    else if (view === "ledger") renderLedgerTab();
+    else if (view === "reports") renderReportsTab();
+    else loadAdminReportLogs(view);
   }
 
   function switchEntryMode(mode) {
@@ -3262,6 +3264,113 @@ function handleAgentEntrySubmit(e) {
     return select.value;
   }
 
+  let adminReportLogsCache = { loginActivity: [], auditHistory: [], dailyClosings: [] };
+  async function loadAdminReportLogs(view) {
+    const targetId = view === "login" ? "loginActivityResults" : (view === "audit" ? "auditHistoryResults" : "dailyClosingHistory");
+    const target = document.getElementById(targetId);
+    if (target) target.innerHTML = '<div class="empty-state">Loading records…</div>';
+    try {
+      const result = await callCloudApi("adminReportsLoad");
+      adminReportLogsCache = result.data || adminReportLogsCache;
+      if (view === "login") renderLoginActivityTab();
+      if (view === "audit") renderAuditHistoryTab();
+      if (view === "daily") {
+        const dateNode = document.getElementById("dailyClosingDate");
+        if (dateNode) delete dateNode.dataset.loadedDate;
+        renderDailyClosingTab();
+        renderDailyClosingHistory();
+      }
+    } catch (error) {
+      if (target) target.innerHTML = '<div class="empty-state">Could not load records: ' + escapeHtml(error.message || error) + '</div>';
+    }
+  }
+  function renderLoginActivityTab() {
+    const host = document.getElementById("loginActivityResults");
+    if (!host) return;
+    const q = normalizeKey(document.getElementById("loginActivitySearch")?.value || "");
+    const rows = (adminReportLogsCache.loginActivity || []).filter(x => !q || normalizeKey([x.staffName,x.staffId,x.mobileNumber,x.role,x.status,x.device,x.reason].join(" ")).includes(q));
+    host.innerHTML = rows.length ? rows.slice().reverse().map(x => '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml(x.staffName || x.staffId || "Unknown user") + '</strong><span class="' + (x.status === "SUCCESS" ? "amount-green" : "amount-red") + '">' + escapeHtml(x.status || "—") + '</span></div><div class="entry-meta">' + escapeHtml(x.timestamp || "—") + ' · ' + escapeHtml(x.role || "—") + '</div><div class="entry-meta">Staff ID: ' + escapeHtml(x.staffId || "—") + ' · Mobile: ' + escapeHtml(x.mobileNumber || "—") + '</div><div class="entry-meta">Device: ' + escapeHtml(x.device || "Not available") + '</div>' + (x.reason ? '<div class="entry-meta">Reason: ' + escapeHtml(x.reason) + '</div>' : '') + '</div>').join("") : '<div class="empty-state">No login activity found.</div>';
+  }
+  function renderAuditHistoryTab() {
+    const host = document.getElementById("auditHistoryResults");
+    if (!host) return;
+    const q = normalizeKey(document.getElementById("auditHistorySearch")?.value || "");
+    const rows = (adminReportLogsCache.auditHistory || []).filter(x => !q || normalizeKey([x.action,x.recordType,x.recordId,x.customerName,x.associateName,x.staffName,x.summary].join(" ")).includes(q));
+    host.innerHTML = rows.length ? rows.slice().reverse().map(x => '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml((x.action || "CHANGE") + " · " + (x.recordType || "Entry")) + '</strong><span class="entry-meta">' + escapeHtml(x.timestamp || "—") + '</span></div><div class="entry-meta">By: ' + escapeHtml(x.staffName || "Unknown") + ' (' + escapeHtml(x.role || "—") + ')</div><div class="entry-meta">Record: ' + escapeHtml(x.recordId || "—") + ' · Customer: ' + escapeHtml(x.customerName || "—") + ' · Associate: ' + escapeHtml(x.associateName || "—") + '</div><div class="entry-meta">' + escapeHtml(x.summary || "") + '</div></div>').join("") : '<div class="empty-state">No edit or delete history found.</div>';
+  }
+  function getDailyClosingSnapshot(dateKey) {
+    const records = accountingRecords(dateKey, dateKey);
+    const entries = records.entries;
+    const agents = entries.filter(x => x.type === "agent");
+    const banks = entries.filter(x => x.type === "bank");
+    const bgl = entries.filter(x => x.type === "bgl");
+    const expenses = entries.filter(x => x.type === "expense");
+    const payments = records.payments.reduce((s,x) => s + (Number(x.amount) || 0), 0);
+    const associateAmount = agents.reduce((s,x) => s + getEntryAmount(x, records.statsMap), 0);
+    const bankAmount = banks.reduce((s,x) => s + getEntryAmount(x, records.statsMap), 0);
+    const bglAmount = bgl.reduce((s,x) => s + (Number(x.bglAmount) || 0), 0);
+    const bglDeposit = bgl.reduce((s,x) => s + (Number(x.bglDeposit) || 0), 0);
+    const expenseTotal = expenses.reduce((s,x) => s + (Number(x.total) || 0), 0);
+    return { dateKey, totalEntries: entries.length, associateEntries: agents.length, bankEntries: banks.length, rejectedEntries: agents.filter(x => x.status === "Rejected").length, associateAmount, bankAmount, associatePayments: payments, bglAmount, bglDeposit, bglDue: Math.max(0,bglAmount-bglDeposit), expenses: expenseTotal };
+  }
+  function renderDailyClosingTab() {
+    const dateInput = document.getElementById("dailyClosingDate");
+    if (!dateInput) return;
+    if (!dateInput.value) dateInput.value = todayDateKey();
+    const dateKey = dateInput.value;
+    const saved = (adminReportLogsCache.dailyClosings || []).find(x => x.dateKey === dateKey);
+    if (dateInput.dataset.loadedDate !== dateKey) {
+      document.getElementById("dailyOpeningCash").value = saved ? String(saved.openingCash || 0) : "0";
+      document.getElementById("dailyActualCash").value = saved ? String(saved.actualCash || 0) : "";
+      document.getElementById("dailyClosingNotes").value = saved ? (saved.notes || "") : "";
+      dateInput.dataset.loadedDate = dateKey;
+    }
+    const snap = getDailyClosingSnapshot(dateKey);
+    const opening = Number(document.getElementById("dailyOpeningCash").value) || 0;
+    const expected = opening + snap.associatePayments - snap.bglDeposit - snap.expenses;
+    const actualText = document.getElementById("dailyActualCash").value;
+    const actual = actualText === "" ? null : Number(actualText);
+    const variance = actual === null ? null : actual - expected;
+    document.getElementById("dailyClosingSummary").innerHTML = [
+      renderAccountingCard("Entries", snap.totalEntries),
+      renderAccountingCard("Associate / Bank", snap.associateEntries + " / " + snap.bankEntries),
+      renderAccountingCard("Associate amount", formatMoney(snap.associateAmount)),
+      renderAccountingCard("Bank amount", formatMoney(snap.bankAmount)),
+      renderAccountingCard("Assoc. payments", formatMoney(snap.associatePayments)),
+      renderAccountingCard("BGL deposit", formatMoney(snap.bglDeposit)),
+      renderAccountingCard("Expenses", formatMoney(snap.expenses)),
+      renderAccountingCard("Expected cash", formatMoney(expected), "Opening + payments − BGL deposit − expenses")
+    ].join("");
+    document.getElementById("dailyClosingVariance").value = variance === null ? "—" : (variance >= 0 ? "+" : "−") + formatMoney(Math.abs(variance));
+    renderDailyClosingHistory();
+  }
+  function renderDailyClosingHistory() {
+    const host = document.getElementById("dailyClosingHistory");
+    if (!host) return;
+    const rows = adminReportLogsCache.dailyClosings || [];
+    host.innerHTML = rows.length ? '<h4 class="section-subtitle">Saved Daily Closings</h4>' + rows.slice().reverse().slice(0,30).map(x => '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml(x.dateKey || "—") + '</strong><span>' + escapeHtml("Closed") + '</span></div><div class="entry-meta">Expected: ' + formatMoney(Number(x.expectedCash)||0) + ' · Counted: ' + formatMoney(Number(x.actualCash)||0) + ' · Difference: ' + formatMoney(Number(x.variance)||0) + '</div><div class="entry-meta">Closed by ' + escapeHtml(x.closedBy || "Admin") + ' · ' + escapeHtml(x.timestamp || "") + '</div></div>').join("") : '<div class="empty-state">No daily closing has been saved yet.</div>';
+  }
+  async function saveDailyClosingRecord() {
+    const button = document.getElementById("saveDailyClosingBtn");
+    const dateKey = document.getElementById("dailyClosingDate").value;
+    const actualText = document.getElementById("dailyActualCash").value;
+    if (!dateKey || actualText === "" || !Number.isFinite(Number(actualText)) || Number(actualText) < 0) {
+      showToast("Select a date and enter the actual cash counted.", "error"); return;
+    }
+    const snap = getDailyClosingSnapshot(dateKey);
+    const openingCash = Number(document.getElementById("dailyOpeningCash").value) || 0;
+    if (openingCash < 0) { showToast("Opening cash cannot be negative.", "error"); return; }
+    const expectedCash = openingCash + snap.associatePayments - snap.bglDeposit - snap.expenses;
+    const payload = { ...snap, openingCash, expectedCash, actualCash:Number(actualText), variance:Number(actualText)-expectedCash, notes:document.getElementById("dailyClosingNotes").value.trim() };
+    button.disabled = true; button.textContent = "Saving…";
+    try {
+      await callCloudApi("saveDailyClosing", payload);
+      await loadAdminReportLogs("daily");
+      showToast("Daily closing saved successfully.");
+    } catch (error) { showToast(error.message || "Could not save daily closing.", "error"); }
+    finally { button.disabled = false; button.textContent = "Save Daily Closing"; }
+  }
+
   function renderLedgerTab() {
     const type = document.getElementById("ledgerTypeSelect").value;
     const agentSearch = document.getElementById("ledgerAgentSearch");
@@ -4290,7 +4399,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (tabName === "staff") renderAdminStaffList();
     else if (tabName === "salary") renderStaffSalaryTab();
     else if (tabName === "rates") { renderAdminAgentRatesTab(); refreshCloudAgents(true); }
-    else if (tabName === "reports") { renderLedgerTab(); renderReportsTab(); }
+    else if (tabName === "reports") { switchLogsView("daily"); }
     else if (tabName === "settings") renderAdminCloudSyncStatus();
   }
   function showAdminHome() {
@@ -5098,6 +5207,15 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.querySelectorAll(".logs-tab-btn").forEach((button) => {
       button.addEventListener("click", () => switchLogsView(button.dataset.logs));
     });
+    document.getElementById("dailyClosingDate")?.addEventListener("change", renderDailyClosingTab);
+    document.getElementById("dailyOpeningCash")?.addEventListener("input", renderDailyClosingTab);
+    document.getElementById("dailyActualCash")?.addEventListener("input", renderDailyClosingTab);
+    document.getElementById("refreshDailyClosingBtn")?.addEventListener("click", () => loadAdminReportLogs("daily"));
+    document.getElementById("saveDailyClosingBtn")?.addEventListener("click", saveDailyClosingRecord);
+    document.getElementById("loginActivitySearch")?.addEventListener("input", renderLoginActivityTab);
+    document.getElementById("auditHistorySearch")?.addEventListener("input", renderAuditHistoryTab);
+    document.getElementById("refreshLoginActivityBtn")?.addEventListener("click", () => loadAdminReportLogs("login"));
+    document.getElementById("refreshAuditHistoryBtn")?.addEventListener("click", () => loadAdminReportLogs("audit"));
 
     document.getElementById("closeAdminPanelBtn").addEventListener("click", () => {
       document.getElementById("adminPanelModal").classList.add("hidden");
