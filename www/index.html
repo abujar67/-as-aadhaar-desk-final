@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090a0d" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-reports-five-v1" />
+  <link rel="stylesheet" href="style.css?v=20261216-round-logout-v1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -24,9 +24,10 @@
         </div>
       </div>
       <div id="staffProfile" class="staff-profile hidden">
-        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Open account menu" aria-haspopup="true" aria-expanded="false">
+        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Log out" title="Log out">
           <img id="operatorPhoto" class="operator-photo hidden" alt="" />
-          <span id="staffAvatarInitials" class="staff-avatar-initials" aria-hidden="true"></span>
+          <span id="staffAvatarInitials" class="staff-avatar-initials hidden" aria-hidden="true"></span>
+          <svg class="header-logout-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5.8A1.8 1.8 0 0 0 4 5.8v12.4A1.8 1.8 0 0 0 5.8 20H10M14 8l4 4-4 4M8 12h10" /></svg>
         </button>
         <span class="staff-profile-copy"><strong id="operatorName" class="staff-profile-name"></strong><small id="operatorRole" class="staff-profile-role"></small></span>
         <div id="accountMenu" class="account-menu hidden">
