@@ -339,7 +339,7 @@
       const stats = getAgentStatsMap()[activeAssociateLedgerKey];
       const safeName = (stats && stats.name ? stats.name : "Associate").replace(/[^a-z0-9_-]+/gi, "_");
       panel.classList.add("ledger-exporting");
-      await exportHtmlCanvas(panel, `AS_INFOTECH_${safeName}_Ledger_${todayDateKey()}.png`, "png");
+      await exportHtmlCanvas(panel, `AS_INFOTECH_${safeName}_Ledger_${todayDateKey()}.png`, "png", 3);
       panel.classList.remove("ledger-exporting");
     } catch (error) {
       console.error("Associate Ledger PNG export error:", error);
@@ -2055,14 +2055,14 @@ function handleAgentEntrySubmit(e) {
     }
   }
 
-  async function exportHtmlCanvas(element, filename, format) {
+  async function exportHtmlCanvas(element, filename, format, requestedScale = 2) {
     try {
       if (typeof window.html2canvas !== "function") {
         throw new Error("The bundled report image library could not be loaded.");
       }
       const canvas = await window.html2canvas(element, {
         backgroundColor: "#ffffff",
-        scale: 2,
+        scale: Math.max(1, Math.min(Number(requestedScale) || 2, 30000 / Math.max(element.scrollHeight || element.offsetHeight || 1, element.scrollWidth || element.offsetWidth || 1))),
         useCORS: false,
         allowTaint: false,
         logging: false
@@ -2926,15 +2926,17 @@ function handleAgentEntrySubmit(e) {
         timestamp: entry.timestamp, dateKey: entry.dateKey,
         label: entry.status === "Rejected" ? "Rejected work (not payable)" : "Work entry",
         detail: `Customer: ${entry.customerName || "Customer"} · Work: ${(entry.workDetails || []).join(", ") || "—"} · Branch: ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"} · Entered by: ${entry.staffName || "Unknown"}`,
-        debit: getEntryAmount(entry, getAgentStatsMap()), credit: 0
+        debit: getEntryAmount(entry, getAgentStatsMap()), credit: 0, waived: 0
       })),
       ...readJSON(STORAGE_KEYS.PAYMENTS, [])
         .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === key)
         .map((payment) => ({
           timestamp: payment.timestamp, dateKey: payment.dateKey,
           label: payment.type === "waiver" ? "Due waived by Admin" : "Payment recorded",
-          detail: [`Paid to: ${payment.agentName || stats.name}`, payment.staffName ? `Recorded by: ${payment.staffName}` : "Recorded by: Unknown", payment.bankName || payment.branchName ? `Branch: ${payment.bankName || "—"} / ${payment.branchName || "—"}` : "", payment.note].filter(Boolean).join(" · "),
-          debit: 0, credit: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0)
+          detail: [`Associate: ${payment.agentName || stats.name}`, payment.staffName ? `Recorded by: ${payment.staffName}` : "Recorded by: Unknown", payment.bankName || payment.branchName ? `Branch: ${payment.bankName || "—"} / ${payment.branchName || "—"}` : "", payment.note].filter(Boolean).join(" · "),
+          debit: 0,
+          credit: payment.type === "waiver" ? 0 : (Number(payment.amount) || 0),
+          waived: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : 0
         }))
     ].sort((a,b) => new Date(a.timestamp || a.dateKey) - new Date(b.timestamp || b.dateKey));
   }
@@ -2946,7 +2948,8 @@ function handleAgentEntrySubmit(e) {
     const items = getAssociateLedgerItems(key);
     const work = items.reduce((sum,item) => sum + item.debit, 0);
     const paid = items.reduce((sum,item) => sum + item.credit, 0);
-    const due = Math.max(0, work - paid);
+    const waived = items.reduce((sum,item) => sum + (item.waived || 0), 0);
+    const due = Math.max(0, work - paid - waived);
     document.getElementById("associateLedgerTitle").textContent = stats.name + " · Ledger";
     const workEntries = items.filter(item => item.debit > 0);
     const rejectedEntries = stats.entries.filter(entry => entry.status === "Rejected");
@@ -2963,6 +2966,7 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("Rejected", rejectedEntries.length),
       renderAccountingCard("Work amount", formatMoney(work)),
       renderAccountingCard("Total paid", formatMoney(paid)),
+      renderAccountingCard("Waive amount", formatMoney(waived)),
       renderAccountingCard("Current due", formatMoney(due))
     ].join("");
     document.getElementById("associateLedgerBranchSummary").innerHTML = branchMap.size
@@ -2972,7 +2976,7 @@ function handleAgentEntrySubmit(e) {
 
     let balance = 0;
     const rows = items.map((item, index) => {
-      balance += item.debit - item.credit;
+      balance += item.debit - item.credit - (item.waived || 0);
       return `<tr>
         <td class="ledger-col-no" data-label="No.">${index + 1}</td>
         <td class="ledger-col-date" data-label="Date">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}</td>
@@ -2980,15 +2984,16 @@ function handleAgentEntrySubmit(e) {
         <td class="ledger-col-details" data-label="Details / Staff">${escapeHtml(item.detail || "—")}</td>
         <td class="ledger-col-money" data-label="Debit">${item.debit ? formatMoney(item.debit) : "—"}</td>
         <td class="ledger-col-money" data-label="Credit">${item.credit ? formatMoney(item.credit) : "—"}</td>
+        <td class="ledger-col-money" data-label="Waive Amount">${item.waived ? formatMoney(item.waived) : "—"}</td>
         <td class="ledger-col-money ledger-balance" data-label="Balance">${formatMoney(balance)}</td>
       </tr>`;
     }).join("");
     document.getElementById("associateLedgerTransactions").innerHTML = items.length
       ? `<div class="associate-ledger-table-wrap">
           <table class="associate-ledger-table">
-            <thead><tr><th>No.</th><th>Date</th><th>Particulars</th><th>Details / Staff</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead>
+            <thead><tr><th>No.</th><th>Date</th><th>Particulars</th><th>Details / Staff</th><th>Debit</th><th>Credit</th><th>Waive Amount</th><th>Balance</th></tr></thead>
             <tbody>${rows}</tbody>
-            <tfoot><tr><th colspan="4">TOTAL</th><th>${formatMoney(work)}</th><th>${formatMoney(paid)}</th><th>${formatMoney(due)}</th></tr></tfoot>
+            <tfoot><tr><th colspan="4">TOTAL</th><th>${formatMoney(work)}</th><th>${formatMoney(paid)}</th><th>${formatMoney(waived)}</th><th>${formatMoney(due)}</th></tr></tfoot>
           </table>
         </div>`
       : '<div class="empty-state">No transactions recorded for this Associate.</div>';
