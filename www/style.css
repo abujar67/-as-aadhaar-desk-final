@@ -6298,3 +6298,31 @@ img,svg,canvas,video{max-width:100%;}
  #associateLedgerPanel .associate-ledger-branch-metrics small{font-size:.48rem!important}
  #associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.58rem!important}
 }
+
+
+/* Final mobile fit: keep bank/branch and all three figures on one readable line. */
+#associateLedgerPanel .associate-ledger-branches{padding:8px!important;overflow-x:auto}
+#associateLedgerPanel .associate-ledger-branch-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.55fr) repeat(3,minmax(0,1fr))!important;
+  gap:5px!important;padding:8px 6px!important;align-items:center!important;
+}
+#associateLedgerPanel .associate-ledger-branch-row>strong{
+  min-width:0;font-size:.68rem!important;line-height:1.2!important;
+  white-space:nowrap!important;overflow:visible!important;overflow-wrap:normal!important;
+}
+#associateLedgerPanel .associate-ledger-branch-metrics{display:contents!important}
+#associateLedgerPanel .associate-ledger-branch-metrics em{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;gap:2px!important;min-width:0;padding:4px 1px!important;
+  white-space:nowrap!important;
+}
+#associateLedgerPanel .associate-ledger-branch-metrics small{font-size:.56rem!important;line-height:1.1!important}
+#associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.68rem!important;line-height:1.15!important;white-space:nowrap!important}
+@media(max-width:380px){
+  #associateLedgerPanel .associate-ledger-branches{padding:6px!important}
+  #associateLedgerPanel .associate-ledger-branch-row{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))!important;gap:3px!important;padding:7px 4px!important}
+  #associateLedgerPanel .associate-ledger-branch-row>strong{font-size:.64rem!important}
+  #associateLedgerPanel .associate-ledger-branch-metrics small{font-size:.52rem!important}
+  #associateLedgerPanel .associate-ledger-branch-metrics b{font-size:.64rem!important}
+}
