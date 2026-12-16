@@ -5906,3 +5906,86 @@ img,svg,canvas,video{max-width:100%;}
   .payment-inline-save,
   .associate-slip-controls .btn { padding: 0 10px; font-size: .82rem; }
 }
+
+
+/* Premium compact Associate Slip and Report tool cards */
+.associate-slip-card,
+.custom-report-card {
+  border: 1px solid rgba(184, 204, 228, .78);
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(244,249,255,.96));
+  box-shadow: 0 8px 24px rgba(25, 66, 115, .08);
+  padding: 16px;
+}
+.associate-tool-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid #dce6f2;
+}
+.associate-tool-heading .form-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  line-height: 1.2;
+  font-size: 1rem;
+  letter-spacing: .01em;
+}
+.associate-tool-icon {
+  display: inline-flex;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #0d3768, #1769c2);
+  color: #fff;
+  font-size: 21px;
+  box-shadow: 0 4px 10px rgba(17, 82, 150, .18);
+}
+.associate-slip-card .associate-slip-controls,
+.custom-report-card .associate-slip-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+}
+.associate-slip-card .associate-slip-controls select,
+.custom-report-card .associate-slip-controls select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 11px;
+  border: 1px solid #d3dfed;
+  border-radius: 12px;
+  background: #fff;
+  color: #17375f;
+  font-weight: 700;
+  font-size: .86rem;
+}
+.associate-slip-card .associate-slip-controls .btn,
+.custom-report-card .associate-slip-controls .btn {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  box-shadow: 0 4px 10px rgba(20, 88, 160, .14);
+}
+@media (max-width: 420px) {
+  .associate-slip-card,
+  .custom-report-card { padding: 13px; border-radius: 18px; }
+  .associate-tool-heading { gap: 9px; margin-bottom: 11px; padding-bottom: 10px; }
+  .associate-tool-icon { flex-basis: 36px; width: 36px; height: 36px; font-size: 18px; border-radius: 11px; }
+  .associate-tool-heading .form-title { font-size: .92rem; }
+  .associate-slip-card .associate-slip-controls,
+  .custom-report-card .associate-slip-controls { gap: 7px; }
+  .associate-slip-card .associate-slip-controls select,
+  .custom-report-card .associate-slip-controls select { min-height: 44px; padding: 0 8px; font-size: .76rem; }
+  .associate-slip-card .associate-slip-controls .btn,
+  .custom-report-card .associate-slip-controls .btn { min-height: 46px; font-size: .82rem; }
+}
