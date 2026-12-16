@@ -773,7 +773,7 @@
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js?v=20261215-dashboard-assoc-weekdays', { updateViaCache: 'none' })
+navigator.serviceWorker.register('./sw.js?v=20261216-ledger-pdf-refresh', { updateViaCache: 'none' })
   .then((registration) => registration.update().catch(() => {}))
   .catch(() => {});
 let asRefreshingForWorker = false;
