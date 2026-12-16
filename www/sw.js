@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aadhaar-desk-v17-ledger-readable-v2';
+const CACHE_NAME = 'aadhaar-desk-v18-ledger-layout-v3';
 const ASSETS = [
   './',
   './index.html',
