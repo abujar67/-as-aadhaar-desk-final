@@ -2974,13 +2974,13 @@ function handleAgentEntrySubmit(e) {
     const rows = items.map((item, index) => {
       balance += item.debit - item.credit;
       return `<tr>
-        <td class="ledger-col-no">${index + 1}</td>
-        <td class="ledger-col-date">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}</td>
-        <td class="ledger-col-type">${escapeHtml(item.label)}</td>
-        <td class="ledger-col-details">${escapeHtml(item.detail || "—")}</td>
-        <td class="ledger-col-money">${item.debit ? formatMoney(item.debit) : "—"}</td>
-        <td class="ledger-col-money">${item.credit ? formatMoney(item.credit) : "—"}</td>
-        <td class="ledger-col-money ledger-balance">${formatMoney(balance)}</td>
+        <td class="ledger-col-no" data-label="No.">${index + 1}</td>
+        <td class="ledger-col-date" data-label="Date">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}</td>
+        <td class="ledger-col-type" data-label="Particulars">${escapeHtml(item.label)}</td>
+        <td class="ledger-col-details" data-label="Details / Staff">${escapeHtml(item.detail || "—")}</td>
+        <td class="ledger-col-money" data-label="Debit">${item.debit ? formatMoney(item.debit) : "—"}</td>
+        <td class="ledger-col-money" data-label="Credit">${item.credit ? formatMoney(item.credit) : "—"}</td>
+        <td class="ledger-col-money ledger-balance" data-label="Balance">${formatMoney(balance)}</td>
       </tr>`;
     }).join("");
     document.getElementById("associateLedgerTransactions").innerHTML = items.length
