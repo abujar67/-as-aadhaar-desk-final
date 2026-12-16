@@ -370,6 +370,17 @@
           <div id="payAgentWaiveAction"></div>
         </div>
 
+        <div class="card associate-slip-card">
+          <h3 class="form-title">Download Associate Slip</h3>
+          <div class="associate-slip-controls">
+            <select id="associateSlipSelect" aria-label="Select Associate for slip">
+              <option value="">-- Select Associate --</option>
+              <option value="__ALL__">All Associates</option>
+            </select>
+            <button type="button" id="downloadAssociateSlipBtn" class="btn btn-primary">Download Slip</button>
+          </div>
+        </div>
+
         <div class="card">
           <h3 class="form-title">Associate Due Summary</h3>
           <div id="paymentAgentsSummary" class="due-summary-list"></div>
@@ -745,7 +756,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-individual-payment-png-slips"></script>
+  <script src="script.js?v=20261216-associate-summary-slip-box"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
