@@ -23,7 +23,7 @@ function doPost(event) {
     // wait behind a long-running sync operation.
     if (action === "login") return jsonOutput_(login_(request));
 
-    if (action === "load" || action === "adminLoad") {
+    if (action === "load" || action === "adminLoad" || action === "syncError") {
       const data = loadData_();
       const user = getSessionUser_(request.sessionToken, data);
       if (action === "load") {
