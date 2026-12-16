@@ -5856,3 +5856,42 @@ img,svg,canvas,video{max-width:100%;}
   .associate-slip-controls select { padding: 0 8px; font-size: .78rem; }
   .associate-slip-controls .btn { padding: 0 11px; font-size: .82rem; }
 }
+
+
+/* Compact single-row payment entry and one-button associate slip. */
+.payment-inline-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.payment-inline-form .form-group { margin: 0; min-width: 0; }
+.payment-inline-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: .82rem;
+}
+.payment-inline-form select,
+.payment-inline-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+}
+.payment-inline-save {
+  min-height: 48px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+.associate-slip-controls { display: block; }
+.associate-slip-controls .btn {
+  width: 100%;
+  min-height: 50px;
+}
+@media (max-width: 420px) {
+  .payment-inline-form { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) auto; gap: 6px; }
+  .payment-inline-form label { font-size: .72rem; }
+  .payment-inline-form select,
+  .payment-inline-form input { font-size: .78rem; padding: 0 7px; }
+  .payment-inline-save { padding: 0 10px; font-size: .78rem; }
+}
