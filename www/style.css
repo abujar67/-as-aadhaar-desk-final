@@ -7381,3 +7381,83 @@ input[type=file]::file-selector-button{background:#3b3020!important;color:#f2d79
     overflow-x: clip !important;
   }
 }
+
+
+/* Admin Panel navigation fix: keep the six section buttons visible on every
+   admin section, while leaving the welcome screen's six shortcut cards alone. */
+#adminPanelModal #adminPrimaryNav{
+  display:none!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav{
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:0!important;
+  top:auto!important;
+  transform:translateX(-50%)!important;
+  z-index:1205!important;
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:4px!important;
+  width:min(100%,920px)!important;
+  max-width:920px!important;
+  margin:0!important;
+  padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px))!important;
+  border:0!important;
+  border-top:1px solid rgba(203,166,91,.45)!important;
+  border-radius:0!important;
+  background:linear-gradient(100deg,#111216,#282216 50%,#101114)!important;
+  box-shadow:0 -8px 24px rgba(0,0,0,.45)!important;
+  backdrop-filter:blur(14px)!important;
+  box-sizing:border-box!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) .admin-primary-item{
+  display:flex!important;
+  min-width:0!important;
+  min-height:56px!important;
+  height:auto!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  padding:5px 1px!important;
+  border:1px solid transparent!important;
+  border-radius:9px!important;
+  background:transparent!important;
+  color:#cdb77f!important;
+  text-align:center!important;
+  box-shadow:none!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) .admin-primary-item>span{
+  width:22px!important;
+  height:22px!important;
+  flex:0 0 22px!important;
+  display:grid!important;
+  place-items:center!important;
+  border-radius:7px!important;
+  background:rgba(196,153,72,.13)!important;
+  color:#e2c078!important;
+  font-size:16px!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) .admin-primary-item strong{
+  display:block!important;
+  font-size:clamp(8px,2.15vw,10px)!important;
+  line-height:1.1!important;
+  white-space:normal!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) .admin-primary-item.active{
+  border-color:rgba(213,174,98,.45)!important;
+  background:linear-gradient(145deg,#302719,#171719)!important;
+  color:#f2d79b!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) .admin-primary-item.active>span{
+  background:linear-gradient(145deg,#9c722e,#e2c078)!important;
+  color:#17120a!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) .admin-tab-content{
+  padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important;
+}
+@media(max-width:380px){
+  #adminPanelModal:has(#managementChoiceScreen.hidden) .admin-primary-nav{gap:2px!important;padding-left:3px!important;padding-right:3px!important}
+  #adminPanelModal:has(#managementChoiceScreen.hidden) .admin-primary-item strong{font-size:7.5px!important}
+}
