@@ -4905,19 +4905,17 @@ body:has(#loginSection:not(.hidden)) .app-container > .app-header {
 
 
 /* Compact custom report download panel */
+/* Download Reports shares the same compact layout as Associate Slip. */
 .custom-report-card { padding: 18px; }
-.custom-report-heading { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
-.custom-report-heading .form-title { margin:0; }
-.custom-report-heading p { margin:3px 0 0; color:var(--muted,#64748b); font-size:12px; }
-.custom-report-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:#102b55; color:#fff; font-size:24px; font-weight:700; }
-.custom-report-fields { display:grid; gap:9px; }
-.custom-report-label { font-size:12px; font-weight:700; color:#52637a; margin-top:3px; }
-.custom-report-fields select { width:100%; min-height:42px; border:1px solid #d5deea; border-radius:10px; padding:9px 12px; background:#fff; color:#172b47; font-weight:600; }
-.custom-report-date-row { display:flex; width:100%; gap:6px; margin:7px 0 2px; align-items:stretch; }
-.custom-report-date-row > button { flex:1 1 0; min-width:0; min-height:42px; padding:7px 5px; border:1px solid #d4deeb; background:#f8fafc; color:#42546b; border-radius:9px; font-size:12px; font-weight:700; white-space:nowrap; }
-.custom-report-date-row > button.active { background:#e0edff; border-color:#2563eb; color:#174ea6; box-shadow:inset 0 0 0 1px #2563eb; }
-.custom-report-date-row > #customReportDownloadBtn { border-color:#15803d; background:#15803d; color:#fff; font-weight:800; }
-@media (max-width:420px) { .custom-report-card { padding:14px; } .custom-report-date-row { gap:5px; } .custom-report-date-row > button { padding:6px 3px; font-size:11px; } }
+.custom-report-card .form-title { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border,#dbe3ee); }
+.custom-report-card .associate-slip-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:center; }
+.custom-report-card .associate-slip-controls select { width:100%; min-width:0; min-height:48px; padding:0 12px; border:1px solid #d5deea; border-radius:12px; background:#fff; color:#172b47; font-weight:700; }
+.custom-report-card .associate-slip-controls .btn { grid-column:1 / -1; width:100%; min-height:50px; border-radius:12px; font-weight:800; }
+@media (max-width:420px) {
+  .custom-report-card { padding:14px; }
+  .custom-report-card .associate-slip-controls { gap:7px; }
+  .custom-report-card .associate-slip-controls select { min-height:46px; padding:0 8px; font-size:.78rem; }
+}
 
 
 /* Refined two-option AS Aadhaar Desk login */
