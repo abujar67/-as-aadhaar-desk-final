@@ -7,6 +7,8 @@ const DATA_CHUNK_SIZE = 40000;
 const SESSION_TTL_SECONDS = 21600;
 const LOGIN_ATTEMPT_TTL_SECONDS = 900;
 const MAX_LOGIN_ATTEMPTS = 5;
+const TELEGRAM_BOT_TOKEN_PROPERTY = "TELEGRAM_BOT_TOKEN";
+const TELEGRAM_ADMIN_CHAT_ID_PROPERTY = "TELEGRAM_ADMIN_CHAT_ID";
 
 function doGet() {
   return jsonOutput_({ success: false, message: "Use the staff login in the app to access shared data." });
@@ -27,6 +29,11 @@ function doPost(event) {
       if (action === "load") {
         return jsonOutput_({ success: true, data: dataForRole_(data, user) });
       }
+      if (action === "syncError") {
+        const details = request.data && typeof request.data === "object" ? request.data : {};
+        sendTelegramSafely_("⚠️ CLOUD SYNC ERROR\nUser: " + user.name + "\nRole: " + user.role + "\nMobile: " + user.mobileNumber + "\nTime: " + telegramNow_() + "\nError: " + safeTelegramText_(details.message || "Unknown sync error", 500));
+        return jsonOutput_({ success: true });
+      }
       requireRole_(user, "ADMIN");
       return jsonOutput_({ success: true, data: publicData_(data) });
     }
@@ -43,6 +50,7 @@ function doPost(event) {
         requireRole_(user, "ADMIN");
         const incoming = normalizeData_(request.data);
         incoming.staff = preserveStoredPins_(incoming.staff, data.staff);
+        notifyDataChanges_(data, incoming, user, true);
         saveData_(incoming);
         return jsonOutput_({ success: true, syncedAt: new Date().toISOString() });
       } finally {
@@ -77,6 +85,7 @@ function login_(request) {
     if (!adminMobile || !adminPin) throw new Error("Admin login is not configured in Script Properties.");
     if (mobileNumber !== adminMobile || pin !== adminPin) {
       cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
+      sendTelegramSafely_("🚫 FAILED ADMIN LOGIN\nMobile: " + mobileNumber + "\nTime: " + telegramNow_() + "\nDevice: " + safeTelegramText_(request.userAgent || "Not available", 180));
       throw new Error("Admin mobile number or PIN is incorrect.");
     }
     user = { id: adminMobile, mobileNumber: adminMobile, name: "ADMIN", role: "ADMIN", status: "Active" };
@@ -88,6 +97,7 @@ function login_(request) {
     const storedRole = ["OPERATOR", "SUPERVISOR"].includes(rawStoredRole) ? "STAFF" : rawStoredRole;
     if (!staff || staff.status !== "Active" || storedRole !== requestedRole) {
       cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
+      sendTelegramSafely_("🚫 FAILED STAFF LOGIN\nStaff ID: " + staffId + "\nMobile: " + mobileNumber + "\nSelected role: " + requestedRole + "\nTime: " + telegramNow_() + "\nDevice: " + safeTelegramText_(request.userAgent || "Not available", 180));
       throw new Error("Staff ID, mobile number or selected role is incorrect, or the account is inactive.");
     }
     user = { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: storedRole, status: staff.status };
@@ -97,6 +107,7 @@ function login_(request) {
   const sessionToken = Utilities.getUuid() + Utilities.getUuid();
   cache.put("desk_session_" + sessionToken, JSON.stringify({ mobileNumber: user.mobileNumber, role: user.role }), SESSION_TTL_SECONDS);
   const latestData = loadData_();
+  sendTelegramSafely_("✅ " + (user.role === "ADMIN" ? "ADMIN LOGIN" : "STAFF LOGIN") + "\nName: " + user.name + "\nStaff ID: " + (user.role === "ADMIN" ? "Admin" : staffId) + "\nMobile: " + user.mobileNumber + "\nTime: " + telegramNow_() + "\nDevice: " + safeTelegramText_(request.userAgent || "Not available", 180));
   return { success: true, sessionToken: sessionToken, role: user.role, profile: { id: user.id, name: user.name, mobileNumber: user.mobileNumber, role: user.role }, data: dataForRole_(latestData, user) };
 }
 
@@ -160,6 +171,7 @@ function syncForRole_(payload, existing, user) {
   const incoming = normalizeData_(payload);
   if (user.role === "ADMIN") {
     incoming.staff = preserveStoredPins_(incoming.staff, existing.staff);
+    notifyDataChanges_(existing, incoming, user, true);
     saveData_(incoming);
     return { success: true, role: user.role, syncedAt: new Date().toISOString() };
   }
@@ -172,15 +184,119 @@ function syncForRole_(payload, existing, user) {
     const ownIncoming = incoming.entries.filter(function (item) {
       return recordBelongsTo_(item, user);
     });
+    const beforeEntries = merged.entries.slice();
     merged.entries = upsertOwnRecords_(merged.entries, ownIncoming, user);
+    notifyEntryChanges_(beforeEntries, merged.entries, user, false);
   } else {
+    const beforeEntries = merged.entries.slice();
+    const beforePayments = merged.payments.slice();
     const ownIncoming = incoming.entries.filter(function (item) { return recordBelongsTo_(item, user); });
     merged.entries = upsertOwnRecords_(merged.entries, ownIncoming, user);
     const ownPayments = incoming.payments.filter(function (item) { return recordBelongsTo_(item, user); });
     merged.payments = upsertOwnRecords_(merged.payments, ownPayments, user);
+    notifyEntryChanges_(beforeEntries, merged.entries, user, false);
+    notifyPaymentChanges_(beforePayments, merged.payments, user, false);
   }
   saveData_(merged);
   return { success: true, role: user.role, syncedAt: new Date().toISOString() };
+}
+
+
+function notifyDataChanges_(before, after, user, includeDeletes) {
+  notifyEntryChanges_(before.entries || [], after.entries || [], user, includeDeletes);
+  notifyPaymentChanges_(before.payments || [], after.payments || [], user, includeDeletes);
+  const oldStaff = new Map((before.staff || []).map(function (x) { return [String(x.id || x.mobileNumber || ""), x]; }));
+  const newStaff = new Map((after.staff || []).map(function (x) { return [String(x.id || x.mobileNumber || ""), x]; }));
+  newStaff.forEach(function (member, id) {
+    const prior = oldStaff.get(id);
+    if (!prior) {
+      sendTelegramSafely_("👤 STAFF ADDED\nName: " + safeTelegramText_(member.name, 100) + "\nStaff ID: " + safeTelegramText_(member.customId || member.id, 60) + "\nMobile: " + safeTelegramText_(member.mobileNumber || member.id, 30) + "\nTime: " + telegramNow_());
+    } else if (prior.status !== "Deleted" && member.status === "Deleted") {
+      sendTelegramSafely_("🗑 STAFF DELETED / ARCHIVED\nName: " + safeTelegramText_(member.name, 100) + "\nStaff ID: " + safeTelegramText_(member.customId || member.id, 60) + "\nTime: " + telegramNow_());
+    }
+  });
+  if (includeDeletes) oldStaff.forEach(function (member, id) {
+    if (!newStaff.has(id)) sendTelegramSafely_("🗑 STAFF PERMANENTLY REMOVED\nName: " + safeTelegramText_(member.name, 100) + "\nStaff ID: " + safeTelegramText_(member.customId || member.id, 60) + "\nTime: " + telegramNow_());
+  });
+}
+function notifyEntryChanges_(before, after, user, includeDeletes) {
+  const oldMap = new Map((before || []).map(function (x) { return [String(x.id || ""), x]; }));
+  const newMap = new Map((after || []).map(function (x) { return [String(x.id || ""), x]; }));
+  newMap.forEach(function (item, id) {
+    if (!id) return;
+    const prior = oldMap.get(id);
+    const who = safeTelegramText_(item.staffName || user.name || "Unknown", 80);
+    const type = safeTelegramText_(item.type || "Entry", 40);
+    if (!prior) sendTelegramSafely_("🆕 NEW CUSTOMER ENTRY\nType: " + type + "\nStaff: " + who + "\nEntry ID: " + id + "\nTime: " + telegramNow_());
+    else if (JSON.stringify(prior) !== JSON.stringify(item)) sendTelegramSafely_("✏️ ENTRY EDITED\nType: " + type + "\nStaff: " + who + "\nEntry ID: " + id + "\nTime: " + telegramNow_());
+  });
+  if (includeDeletes) oldMap.forEach(function (item, id) {
+    if (id && !newMap.has(id)) sendTelegramSafely_("🗑 ENTRY DELETED\nType: " + safeTelegramText_(item.type || "Entry", 40) + "\nEntry ID: " + id + "\nTime: " + telegramNow_());
+  });
+}
+function notifyPaymentChanges_(before, after, user, includeDeletes) {
+  const oldMap = new Map((before || []).map(function (x) { return [String(x.id || ""), x]; }));
+  const newMap = new Map((after || []).map(function (x) { return [String(x.id || ""), x]; }));
+  newMap.forEach(function (item, id) {
+    if (!id) return;
+    const prior = oldMap.get(id);
+    const amount = Number(item.amount || item.paymentAmount || 0);
+    if (!prior) sendTelegramSafely_("💳 ASSOCIATE PAYMENT\nAssociate: " + safeTelegramText_(item.agentName || item.associateName || "Not specified", 100) + "\nAmount: ₹" + amount.toFixed(2) + "\nPayment ID: " + id + "\nRecorded by: " + safeTelegramText_(user.name, 80) + "\nTime: " + telegramNow_());
+    else if (JSON.stringify(prior) !== JSON.stringify(item)) sendTelegramSafely_("✏️ ASSOCIATE PAYMENT UPDATED\nAssociate: " + safeTelegramText_(item.agentName || item.associateName || "Not specified", 100) + "\nAmount: ₹" + amount.toFixed(2) + "\nPayment ID: " + id + "\nTime: " + telegramNow_());
+  });
+  if (includeDeletes) oldMap.forEach(function (item, id) {
+    if (id && !newMap.has(id)) sendTelegramSafely_("🗑 ASSOCIATE PAYMENT REMOVED\nPayment ID: " + id + "\nTime: " + telegramNow_());
+  });
+}
+function safeTelegramText_(value, maxLength) {
+  return String(value == null ? "" : value).replace(/[<>]/g, "").replace(/[\\r\\n]+/g, " ").slice(0, maxLength || 200);
+}
+function telegramNow_() {
+  return new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+}
+function sendTelegramSafely_(message) {
+  try { sendTelegramNotification(message); }
+  catch (error) { console.error("Telegram notification failed: " + (error && error.message ? error.message : error)); }
+}
+function sendDailyTelegramReport() {
+  const data = loadData_();
+  const day = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
+  const entries = data.entries.filter(function (x) { return String(x.dateKey || "").slice(0, 10) === day; });
+  const payments = data.payments.filter(function (x) { return String(x.dateKey || x.date || "").slice(0, 10) === day; });
+  const total = payments.reduce(function (sum, x) { return sum + Number(x.amount || x.paymentAmount || 0); }, 0);
+  sendTelegramSafely_("📊 DAILY AS AADHAAR DESK REPORT\nDate: " + day + "\nTotal Entries: " + entries.length + "\nAssociate Entries: " + entries.filter(function (x) { return x.type === "agent"; }).length + "\nBank Entries: " + entries.filter(function (x) { return x.type === "bank"; }).length + "\nReject Entries: " + entries.filter(function (x) { return x.type === "reject"; }).length + "\nAssociate Payments: " + payments.length + "\nPayment Total: ₹" + total.toFixed(2));
+}
+function sendWeeklyTelegramReport() {
+  const data = loadData_();
+  const end = new Date();
+  const start = new Date(end); start.setDate(start.getDate() - 6);
+  const from = Utilities.formatDate(start, "Asia/Kolkata", "yyyy-MM-dd");
+  const to = Utilities.formatDate(end, "Asia/Kolkata", "yyyy-MM-dd");
+  const entries = data.entries.filter(function (x) { const d = String(x.dateKey || "").slice(0, 10); return d >= from && d <= to; });
+  const payments = data.payments.filter(function (x) { const d = String(x.dateKey || x.date || "").slice(0, 10); return d >= from && d <= to; });
+  const total = payments.reduce(function (sum, x) { return sum + Number(x.amount || x.paymentAmount || 0); }, 0);
+  sendTelegramSafely_("📈 WEEKLY AS AADHAAR DESK REPORT\nPeriod: " + from + " to " + to + "\nTotal Entries: " + entries.length + "\nAssociate Entries: " + entries.filter(function (x) { return x.type === "agent"; }).length + "\nBank Entries: " + entries.filter(function (x) { return x.type === "bank"; }).length + "\nReject Entries: " + entries.filter(function (x) { return x.type === "reject"; }).length + "\nAssociate Payments: " + payments.length + "\nPayment Total: ₹" + total.toFixed(2));
+}
+function sendMonthlyTelegramReport() {
+  const today = new Date();
+  if (Number(Utilities.formatDate(today, "Asia/Kolkata", "d")) !== 1) return;
+  const data = loadData_();
+  const prev = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+  const month = Utilities.formatDate(prev, "Asia/Kolkata", "yyyy-MM");
+  const entries = data.entries.filter(function (x) { return String(x.dateKey || "").slice(0, 7) === month; });
+  const payments = data.payments.filter(function (x) { return String(x.dateKey || x.date || "").slice(0, 7) === month; });
+  const total = payments.reduce(function (sum, x) { return sum + Number(x.amount || x.paymentAmount || 0); }, 0);
+  sendTelegramSafely_("🗓 MONTHLY AS AADHAAR DESK REPORT\nMonth: " + month + "\nTotal Entries: " + entries.length + "\nAssociate Entries: " + entries.filter(function (x) { return x.type === "agent"; }).length + "\nBank Entries: " + entries.filter(function (x) { return x.type === "bank"; }).length + "\nReject Entries: " + entries.filter(function (x) { return x.type === "reject"; }).length + "\nAssociate Payments: " + payments.length + "\nPayment Total: ₹" + total.toFixed(2));
+}
+function setupTelegramReportTriggers() {
+  const names = ["sendDailyTelegramReport", "sendWeeklyTelegramReport", "sendMonthlyTelegramReport"];
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (names.indexOf(t.getHandlerFunction()) !== -1) ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger("sendDailyTelegramReport").timeBased().everyDays(1).atHour(20).create();
+  ScriptApp.newTrigger("sendWeeklyTelegramReport").timeBased().onWeekDay(ScriptApp.WeekDay.SATURDAY).atHour(20).create();
+  ScriptApp.newTrigger("sendMonthlyTelegramReport").timeBased().everyDays(1).atHour(20).create();
+  sendTelegramSafely_("✅ Automatic reports scheduled: Daily 8 PM, Saturday weekly, monthly on the 1st around 8 PM. Check Apps Script timezone is Asia/Kolkata.");
 }
 
 function upsertOwnRecords_(stored, incoming, user) {
@@ -305,4 +421,19 @@ function initializeStorage() {
 
 function jsonOutput_(value) {
   return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function sendTelegramNotification(message) {
+  const token = PropertiesService.getScriptProperties().getProperty(TELEGRAM_BOT_TOKEN_PROPERTY);
+  const chatId = PropertiesService.getScriptProperties().getProperty(TELEGRAM_ADMIN_CHAT_ID_PROPERTY);
+  if (!token || !chatId) throw new Error("Telegram settings missing");
+  const response = UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify({ chat_id: chatId, text: message }),
+    muteHttpExceptions: true
+  });
+  const result = JSON.parse(response.getContentText());
+  if (!result.ok) throw new Error("Telegram error: " + (result.description || "Message failed"));
+  return result;
 }
