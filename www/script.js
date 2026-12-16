@@ -2422,9 +2422,7 @@ function handleAgentEntrySubmit(e) {
   // Create a standalone PNG acknowledgement for exactly one payment record.
   async function downloadAssociateSummarySlip() {
     const select = document.getElementById("associateSlipSelect");
-    const selected = select ? select.value : "";
-    if (!selected) { showToast("Please select an Associate or All Associates.", "error"); return; }
-
+    const selected = select ? (select.value || "__ALL__") : "__ALL__";
     const periodSelect = document.getElementById("associateSlipPeriod");
     const period = periodSelect ? periodSelect.value : "all";
     const today = new Date();
