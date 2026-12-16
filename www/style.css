@@ -6610,3 +6610,47 @@ img,svg,canvas,video{max-width:100%;}
   box-shadow:0 1px 4px #10274610!important;
 }
 #adminPanelModal .admin-section-close:active{background:#e8eef6!important;transform:scale(.96)}
+
+
+/* Final compact title strip + clear Close label */
+#adminPanelModal .admin-section-top{
+  position:relative!important;top:auto!important;z-index:30!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  width:100%!important;min-height:32px!important;height:32px!important;
+  box-sizing:border-box!important;padding:0 5px 0 10px!important;margin:0 0 10px!important;
+  border:0!important;border-bottom:1px solid #d9e2ed!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:#173b63!important;font-size:12px!important;font-weight:700!important;line-height:1!important;
+}
+#adminPanelModal .admin-section-close{
+  flex:0 0 auto!important;width:auto!important;min-width:48px!important;height:27px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  padding:0 9px!important;border:1px solid #d5dfeb!important;border-radius:7px!important;
+  background:#fff!important;color:#31577e!important;font-size:11px!important;
+  font-weight:750!important;line-height:1!important;cursor:pointer!important;
+  box-shadow:none!important;
+}
+#adminPanelModal .staff-management-switch{
+  display:flex!important;flex-direction:row!important;align-items:stretch!important;
+  justify-content:stretch!important;gap:9px!important;width:100%!important;
+  box-sizing:border-box!important;padding:7px!important;margin:0 0 13px!important;
+  border:1px solid #dce6f0!important;border-radius:12px!important;
+  background:#edf2f8!important;
+}
+#adminPanelModal .staff-management-tab{
+  flex:1 1 0!important;width:50%!important;min-width:0!important;
+  min-height:48px!important;height:48px!important;padding:8px 5px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  border:1px solid #d7e1ed!important;border-radius:9px!important;
+  background:#fff!important;color:#23476d!important;
+  font-size:12px!important;font-weight:750!important;white-space:nowrap!important;
+}
+#adminPanelModal .staff-management-tab.active{
+  background:linear-gradient(110deg,#153d69,#28629b)!important;
+  color:#fff!important;border-color:#1b4d80!important;
+}
+@media(max-width:480px){
+ #adminPanelModal .admin-section-top{min-height:30px!important;height:30px!important;margin-bottom:8px!important}
+ #adminPanelModal .staff-management-switch{gap:7px!important;padding:6px!important}
+ #adminPanelModal .staff-management-tab{min-height:46px!important;height:46px!important;font-size:11px!important}
+}
