@@ -441,8 +441,10 @@ function ensureAgentRegistered(agentName) {
     const storedPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
     const payments = Array.isArray(storedPayments) ? storedPayments : [];
 
+    const deletedAssociateKeys = new Set(readJSON("as_deleted_associate_keys", []).map(normalizeKey));
     const stats = {};
     Object.keys(agents).forEach((key) => {
+      if (deletedAssociateKeys.has(normalizeKey(key))) return;
       const savedAgent = agents[key] && typeof agents[key] === "object" ? agents[key] : {};
       stats[key] = {
         key,
@@ -463,7 +465,7 @@ function ensureAgentRegistered(agentName) {
     entries.forEach((entry) => {
       if (entry.type !== "agent") return;
       const key = normalizeKey(entry.agentName);
-      if (!key) return;
+      if (!key || deletedAssociateKeys.has(key)) return;
       if (!stats[key]) {
         stats[key] = {
           key,
@@ -2794,23 +2796,13 @@ function handleAgentEntrySubmit(e) {
     if (!select) return;
     try {
       const registered = readJSON(STORAGE_KEYS.AGENTS, {});
-      const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+      const deletedKeys = new Set(readJSON("as_deleted_associate_keys", []).map(normalizeKey));
       const namesByKey = new Map();
-
       Object.values(registered && typeof registered === "object" ? registered : {}).forEach((associate) => {
-        const name = String(associate && (associate.name || associate.agentName) || "").trim();
+        const name = String(associate && associate.name || "").trim();
         const key = normalizeKey(name);
-        if (name && key) namesByKey.set(key, name);
+        if (name && key && !deletedKeys.has(key)) namesByKey.set(key, name);
       });
-
-      (Array.isArray(entries) ? entries : []).forEach((entry) => {
-        if (entry && entry.type === "agent") {
-          const name = String(entry.agentName || "").trim();
-          const key = normalizeKey(name);
-          if (name && key && !namesByKey.has(key)) namesByKey.set(key, name);
-        }
-      });
-
       const agents = [...namesByKey.entries()]
         .map(([key, name]) => ({ key, name }))
         .sort((a, b) => a.name.localeCompare(b.name));
@@ -2819,7 +2811,6 @@ function handleAgentEntrySubmit(e) {
         '<option value="' + escapeHtml(agent.key) + '">' + escapeHtml(agent.name) + '</option>'
       ).join("");
       if (agents.some((agent) => agent.key === previous)) select.value = previous;
-
       if (branchContainer) {
         const branchGroups = getAgentBranchBreakdown(getAgentStatsMap());
         branchContainer.innerHTML = branchGroups.length ? branchGroups.map(group => `
@@ -4745,6 +4736,11 @@ function renderAdminAgentRatesTab() {
     document.getElementById("openAssociateLedgerBtn").addEventListener("click", () => {
       const selected = document.getElementById("associateLedgerSelect").value;
       if (!selected) { showToast("Please select an Associate first.", "error"); return; }
+      if (!getAgentStatsMap()[selected]) {
+        showToast("This Associate is no longer active. Refresh the Associate list and select an active Associate.", "error");
+        renderDueTab();
+        return;
+      }
       activeAssociateLedgerKey = selected;
       document.getElementById("associateLedgerPanel").classList.remove("hidden");
       renderAssociateLedger();
