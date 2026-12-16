@@ -832,7 +832,18 @@ function ensureAgentRegistered(agentName) {
   function getCurrentStaff() {
     const session = readJSON(STORAGE_KEYS.CURRENT_STAFF, null);
     if (!session) return null;
-    if (session.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) return session;
+    // A successful cloud login has already been verified by the server.
+    // Do not block the UI because the locally cached staff list is stale or not yet synced.
+    if (sessionStorage.getItem(CLOUD_SESSION_KEY) && session.name) {
+      const verifiedRole = String(session.role || "OPERATOR").toUpperCase();
+      return {
+        ...session,
+        mobileNumber: session.mobileNumber || session.id || "",
+        bankName: session.bankName || session.bank || "",
+        branchName: session.branchName || session.branch || "",
+        role: verifiedRole
+      };
+    }
 
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(
       (member) => normalizeKey(member.mobileNumber || member.id) === normalizeKey(session.mobileNumber || session.id)
