@@ -637,7 +637,8 @@ function ensureAgentRegistered(agentName) {
         .filter((payment) => normalizeKey(payment.staffId) === normalizeKey(staff.id))
         .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
       const earned = workDays.length * dailyRate;
-      return { staff, workDays, dailyRate, paid, earned, due: earned - paid };
+      const netBalance = earned - paid;
+      return { staff, workDays, dailyRate, paid, earned, due: Math.max(0, netBalance), advance: Math.max(0, -netBalance) };
     });
   }
 
@@ -3943,7 +3944,14 @@ function handleAgentEntrySubmit(e) {
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
     const rate = staff ? Number(staff.salaryDailyRate ?? ((Number(staff.salaryMonthly) || 0) / 30)) || 0 : 0;
     const days = Number(document.getElementById("salaryWorkedDays").value) || 0;
-    document.getElementById("salaryCalculatedAmount").textContent = "Calculated salary: " + formatMoney(Math.max(0, days) * rate);
+    const earnedNow = Math.max(0, days) * rate;
+    const paidNow = Number(document.getElementById("salaryPaidAmount").value) || 0;
+    const existing = getStaffSalaryStats().find((item) => normalizeKey(item.staff.id) === normalizeKey(staffId));
+    const balance = (existing ? existing.due - existing.advance : 0) + earnedNow - paidNow;
+    document.getElementById("salaryCalculatedAmount").textContent = "Earned salary: " + formatMoney(earnedNow);
+    document.getElementById("salaryBalancePreview").textContent = balance >= 0
+      ? "Remaining due after payment: " + formatMoney(balance)
+      : "Advance carried forward: " + formatMoney(Math.abs(balance));
   }
 
   function renderStaffSalaryTab() {
@@ -3971,7 +3979,8 @@ function handleAgentEntrySubmit(e) {
           <div><span>Worked Days</span><strong>${item.workDays.length}</strong></div>
           <div><span>Salary Earned</span><strong>${formatMoney(item.earned)}</strong></div>
           <div><span>Paid / Advances</span><strong>${formatMoney(item.paid)}</strong></div>
-          <div><span>Remaining Salary Due</span><strong>${formatMoney(item.due)}</strong></div>
+          <div><span>Salary Due</span><strong>${formatMoney(item.due)}</strong></div>
+          <div><span>Advance Balance</span><strong>${formatMoney(item.advance)}</strong></div>
         </div>
       </div>
     `).join("") : `<div class="empty-state">No staff members added yet.</div>`;
@@ -3998,7 +4007,8 @@ function handleAgentEntrySubmit(e) {
         <div><span>Daily Rate</span><strong>${formatMoney(salary.dailyRate)}/day</strong></div>
         <div><span>Worked Days × Rate</span><strong>${salary.workDays.length} × ${formatMoney(salary.dailyRate)} = ${formatMoney(salary.earned)}</strong></div>
         <div><span>Paid / Advances</span><strong>${formatMoney(salary.paid)}</strong></div>
-        <div><span>Remaining Salary Due</span><strong>${formatMoney(salary.due)}</strong></div>
+        <div><span>Salary Due</span><strong>${formatMoney(salary.due)}</strong></div>
+         <div><span>Advance Balance</span><strong>${formatMoney(salary.advance)}</strong></div>
       </div>
       <h4>Attendance &amp; Payments</h4>
       <div class="salary-slip-ledger">
@@ -4020,12 +4030,14 @@ function handleAgentEntrySubmit(e) {
     const workedDays = Number(daysRaw);
     const staffForRate = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
     const dailyRate = staffForRate ? Number(staffForRate.salaryDailyRate ?? ((Number(staffForRate.salaryMonthly) || 0) / 30)) || 0 : 0;
-    const amount = workedDays * dailyRate;
+    const paidRaw = document.getElementById("salaryPaidAmount").value;
+    const amount = Number(paidRaw);
+    const earnedAmount = workedDays * dailyRate;
     const dateKey = document.getElementById("salaryPaymentDate").value;
     const paymentMode = document.getElementById("salaryPaymentMode").value;
     const note = document.getElementById("salaryPaymentNote").value.trim();
-    if (!staffId || daysRaw === "" || !Number.isInteger(workedDays) || workedDays <= 0 || dailyRate <= 0 || !Number.isFinite(amount) || amount <= 0 || !dateKey || !paymentMode) {
-      showToast("Select staff with a Daily Salary set in Staff Management, then enter valid worked days, date, and payment mode.", "error");
+    if (!staffId || daysRaw === "" || !Number.isInteger(workedDays) || workedDays <= 0 || dailyRate <= 0 || paidRaw === "" || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(earnedAmount) || earnedAmount <= 0 || !dateKey || !paymentMode) {
+      showToast("Select staff, enter valid working days and amount paid (0 or more), date, and payment mode.", "error");
       return;
     }
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(staffId));
@@ -4037,7 +4049,7 @@ function handleAgentEntrySubmit(e) {
     const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
     const current = getCurrentStaff();
     payments.unshift({
-      id: uid(), staffId: staff.id, staffName: staff.name, workedDays, amount, dateKey,
+      id: uid(), staffId: staff.id, staffName: staff.name, workedDays, earnedAmount, amount, dateKey,
       monthKey: dateKey.slice(0, 7), paymentMode, note,
       recordedBy: current ? current.name : "Admin",
       timestamp: new Date().toISOString()
@@ -4049,7 +4061,9 @@ function handleAgentEntrySubmit(e) {
       return;
     }
     document.getElementById("salaryWorkedDays").value = "";
-    document.getElementById("salaryCalculatedAmount").textContent = "Salary amount: ₹0";
+    document.getElementById("salaryPaidAmount").value = "";
+    document.getElementById("salaryCalculatedAmount").textContent = "Earned salary: ₹0";
+    document.getElementById("salaryBalancePreview").textContent = "Due / Advance: ₹0";
     document.getElementById("salaryPaymentNote").value = "";
     renderStaffSalaryTab();
     refreshAllViews();
@@ -5101,6 +5115,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("salaryPaymentForm").addEventListener("submit", handleStaffSalaryPaymentSubmit);
     document.getElementById("salaryStaffSelect").addEventListener("change", renderStaffSalaryTab);
     document.getElementById("salaryWorkedDays").addEventListener("input", updateSalaryCalculatedAmount);
+    document.getElementById("salaryPaidAmount").addEventListener("input", updateSalaryCalculatedAmount);
     document.getElementById("ledgerTypeSelect").addEventListener("change", renderLedgerTab);
     document.getElementById("salaryStaffSummaryList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-salary-staff]");
