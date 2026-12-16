@@ -3021,12 +3021,12 @@ function handleAgentEntrySubmit(e) {
         .accounting-card{flex:1 1 0;min-width:0;border:1px solid #d5e1ee;border-radius:4px;padding:7px 3px;margin:0;text-align:center;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;min-height:43px}
         .accounting-label{font-size:7px;line-height:1.15}.accounting-card strong{font-size:10px;line-height:1.25;margin-top:3px;white-space:nowrap}
         .entry-item{border:1px solid #d5e1ee;border-radius:5px;padding:6px;margin:4px 0;break-inside:avoid}
-        .associate-ledger-branch-row{display:block;width:100%;min-height:0;border:1px solid #d5e1ee;border-radius:7px;padding:10px 12px;margin:7px 0;break-inside:avoid}
-        .associate-ledger-branch-row>strong{display:block;width:100%;font-size:10px;line-height:1.4;overflow-wrap:anywhere;padding:0 0 8px;margin:0 0 8px;border-bottom:1px solid #e5edf5}
-        .associate-ledger-branch-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
-        .associate-ledger-branch-metrics em{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:8px 4px;border-radius:5px;background:#f5f8fc;font-style:normal;text-align:center;white-space:normal}
-        .associate-ledger-branch-metrics small{font-size:8px;line-height:1.2;color:#64748b;font-weight:bold}
-        .associate-ledger-branch-metrics b{font-size:10px;line-height:1.25;color:#173b70;overflow-wrap:anywhere}
+        .associate-ledger-branch-row{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));align-items:center;gap:8px;width:100%;min-height:0;border:1px solid #d5e1ee;border-radius:7px;padding:9px 10px;margin:7px 0;break-inside:avoid}
+        .associate-ledger-branch-row>strong{display:block;min-width:0;font-size:9px;line-height:1.3;overflow-wrap:anywhere}
+        .associate-ledger-branch-metrics{display:contents}
+        .associate-ledger-branch-metrics em{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:6px 2px;border-radius:5px;background:#f5f8fc;font-style:normal;text-align:center;white-space:nowrap}
+        .associate-ledger-branch-metrics small{font-size:7px;line-height:1.2;color:#64748b;font-weight:bold}
+        .associate-ledger-branch-metrics b{font-size:8px;line-height:1.2;color:#173b70;overflow-wrap:normal}
         .entry-top{display:flex;justify-content:space-between;font-weight:bold}.entry-meta{margin-top:4px;line-height:1.3}.ledger-running{text-align:right;font-weight:bold;margin-top:5px}
         .associate-ledger-table-wrap{width:100%;overflow:visible}.associate-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}
         .associate-ledger-table th,.associate-ledger-table td{border:1px solid #9eafc2;padding:5px 4px;text-align:left;overflow-wrap:anywhere;vertical-align:top}
