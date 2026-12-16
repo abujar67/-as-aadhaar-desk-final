@@ -2699,7 +2699,7 @@ function handleAgentEntrySubmit(e) {
     if (waiveSelect) {
       const previousWaiveSelection = waiveSelect.value;
       const dueForWaiver = sorted.filter((a) => Number(a.dueAmount) > 0);
-      waiveSelect.innerHTML = '<option value="">-- Select Associate --</option>' +
+      waiveSelect.innerHTML = '<option value="">Select</option>' +
         dueForWaiver.map((a) => '<option value="' + escapeHtml(a.key) + '">' + escapeHtml(a.name) + ' — Due: ' + formatMoney(a.dueAmount) + '</option>').join("");
       if (dueForWaiver.some((a) => a.key === previousWaiveSelection)) waiveSelect.value = previousWaiveSelection;
       const waiveAmountField = document.getElementById("adminWaiveAmount");
