@@ -2908,6 +2908,21 @@ function handleAgentEntrySubmit(e) {
 
   let activeAssociateLedgerKey = "";
 
+  function formatLedgerBankName(value) {
+    const raw = String(value || "—").trim();
+    return raw
+      .replace(/UNIONBANKOFINDIA/gi, "UNION BANK OF INDIA")
+      .replace(/STATEBANKOFINDIA/gi, "STATE BANK OF INDIA")
+      .replace(/PUNJABNATIONALBANK/gi, "PUNJAB NATIONAL BANK")
+      .replace(/BANKOFINDIA/gi, "BANK OF INDIA")
+      .replace(/CENTRALBANKOFINDIA/gi, "CENTRAL BANK OF INDIA")
+      .replace(/INDIANBANK/gi, "INDIAN BANK")
+      .replace(/CANARABANK/gi, "CANARA BANK")
+      .replace(/HDFCBANK/gi, "HDFC BANK")
+      .replace(/ICICIBANK/gi, "ICICI BANK")
+      .replace(/AXISBANK/gi, "AXIS BANK");
+  }
+
   function getAssociateLedgerItems(key) {
     const stats = getAgentStatsMap()[key];
     if (!stats) return [];
@@ -2916,7 +2931,7 @@ function handleAgentEntrySubmit(e) {
         timestamp: entry.timestamp, dateKey: entry.dateKey,
         label: entry.status === "Rejected" ? "Rejected" : "Work",
         customerWork: [entry.customerName || "Customer", (entry.workDetails || []).join(", ") || "—", String(entry.status || "").trim().toLowerCase() === "rejected" || String(entry.status || "").trim().toLowerCase() === "reject" ? "REJ" : "EXE"].join(" • "),
-        bankBranchStaff: [entry.bankName || "—", entry.branchName || "—", entry.staffName || "—"].join(" • "),
+        bankBranchStaff: [formatLedgerBankName(entry.bankName), entry.branchName || "—", entry.staffName || "—"].join(" • "),
         detail: `Customer: ${entry.customerName || "Customer"} · Work: ${(entry.workDetails || []).join(", ") || "—"} · Branch: ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"} · Entered by: ${entry.staffName || "Unknown"}`,
         debit: getEntryAmount(entry, getAgentStatsMap()), credit: 0, waived: 0
       })),
@@ -2926,7 +2941,7 @@ function handleAgentEntrySubmit(e) {
           timestamp: payment.timestamp, dateKey: payment.dateKey,
           label: payment.type === "waiver" ? "Waiver" : "Payment",
           customerWork: payment.type === "waiver" ? "Due waived by Admin" : "Payment received",
-          bankBranchStaff: [payment.bankName || "—", payment.branchName || "—", payment.staffName || "ADMIN"].join(" • "),
+          bankBranchStaff: [formatLedgerBankName(payment.bankName), payment.branchName || "—", payment.staffName || "ADMIN"].join(" • "),
           detail: [`Associate: ${payment.agentName || stats.name}`, payment.staffName ? `Recorded by: ${payment.staffName}` : "Recorded by: Unknown", payment.bankName || payment.branchName ? `Branch: ${payment.bankName || "—"} / ${payment.branchName || "—"}` : "", payment.note].filter(Boolean).join(" · "),
           debit: 0,
           credit: payment.type === "waiver" ? 0 : (Number(payment.amount) || 0),
@@ -3012,14 +3027,14 @@ function handleAgentEntrySubmit(e) {
       doc.open();
       doc.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${document.baseURI}">
       <style>
-        *{box-sizing:border-box;line-height:1.5}html,body{margin:0;padding:0;background:#fff}
+        *{box-sizing:border-box;line-height:1.5;word-spacing:1.5px;letter-spacing:.12px}html,body{margin:0;padding:0;background:#fff}
         body{width:794px;padding:28px;font-family:Arial,sans-serif;color:#17375f;font-size:15px;line-height:1.5}
         .hidden{display:none!important}
         .associate-ledger-brand{display:flex;align-items:center;justify-content:center;gap:14px;text-align:center;border-bottom:2px solid #174675;padding:0 0 15px;margin-bottom:20px}
         .associate-ledger-brand img{width:72px;height:72px;object-fit:contain}
         .associate-ledger-brand strong{display:block;font-size:29px;line-height:1.25;letter-spacing:.3px}
         .associate-ledger-brand span{display:block;margin-top:6px;font-size:13px;line-height:1.4;letter-spacing:.5px}
-        .page-heading{text-align:center;margin:20px 0 24px;line-height:1.5}
+        .page-heading{text-align:center;margin:20px 0 24px;line-height:1.5;word-spacing:2px;letter-spacing:.25px}
         .page-heading .eyebrow{display:block;font-size:13px;line-height:1.5;letter-spacing:.7px;margin-bottom:5px}
         .page-heading h3{font-size:27px;line-height:1.25;margin:8px 0 10px}
         .page-heading p{font-size:15px;line-height:1.55;margin:9px 0 0;letter-spacing:.15px}
