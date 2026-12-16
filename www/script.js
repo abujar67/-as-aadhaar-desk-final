@@ -329,6 +329,14 @@
     if (selectedKey) handleAgentDueWaiver(selectedKey);
   }, true);
 
+  document.addEventListener("change", (event) => {
+    const target = event.target;
+    if (target && target.id === "adminWaiveAssociateSelect") {
+      const button = document.getElementById("adminWaiveSelectedBtn");
+      if (button) button.disabled = !target.value;
+    }
+  });
+
   // Download the selected Associate summary or one combined all-Associates PNG.
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
