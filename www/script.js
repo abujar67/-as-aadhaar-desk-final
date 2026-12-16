@@ -2924,6 +2924,16 @@ function handleAgentEntrySubmit(e) {
     }).join("") : '<div class="empty-state">No transactions found for this date range.</div>';
   }
 
+  function printAssociateLedgerPdf() {
+    const stats = getAgentStatsMap()[activeAssociateLedgerKey];
+    if (!stats) return;
+    const panel = document.getElementById("associateLedgerPanel");
+    const win = window.open("", "_blank");
+    if (!win) { showToast("Allow pop-ups to save the ledger as PDF.", "error"); return; }
+    const content = panel.innerHTML;
+    win.document.write("<!doctype html><html><head><meta charset=\"utf-8\"><title>AS INFOTECH Associate Ledger</title><style>body{font-family:Arial,sans-serif;color:#17375f;margin:22px;font-size:12px}.hidden{display:none!important}.associate-ledger-brand{display:flex;align-items:center;gap:12px;border-bottom:2px solid #174675;padding-bottom:12px}.associate-ledger-brand img{width:60px;height:60px;object-fit:contain}.associate-ledger-brand strong{font-size:22px}.associate-ledger-brand span{display:block;margin-top:4px}.accounting-cards{display:flex;flex-wrap:wrap;gap:8px}.accounting-card,.entry-item,.associate-ledger-branch-row{border:1px solid #d5e1ee;border-radius:8px;padding:9px;margin:6px 0;break-inside:avoid}.entry-top{display:flex;justify-content:space-between;font-weight:bold}.entry-meta{margin-top:5px;line-height:1.4}.ledger-running{text-align:right;font-weight:bold;margin-top:6px}.filter-row,.report-actions,button{display:none!important}.page-heading{margin:12px 0}h4{margin:16px 0 8px}@page{size:A4;margin:14mm}</style></head><body>" + content + "<script>window.onload=function(){setTimeout(function(){window.print();},300)};<\\/script></body></html>");
+    win.document.close();
+  }
   function exportAssociateLedgerCsv() {
     const stats = getAgentStatsMap()[activeAssociateLedgerKey];
     if (!stats) return;
@@ -4770,7 +4780,7 @@ function renderAdminAgentRatesTab() {
       renderAssociateLedger();
     });
     document.getElementById("associateLedgerCsvBtn").addEventListener("click", exportAssociateLedgerCsv);
-    document.getElementById("associateLedgerPrintBtn").addEventListener("click", () => window.print());
+    document.getElementById("associateLedgerPrintBtn").addEventListener("click", printAssociateLedgerPdf);
     document.getElementById("dueAgentSearch").addEventListener("input", renderDueTab);
     document.getElementById("dueAgentList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-ledger-agent]");
