@@ -6654,3 +6654,19 @@ img,svg,canvas,video{max-width:100%;}
  #adminPanelModal .staff-management-switch{gap:7px!important;padding:6px!important}
  #adminPanelModal .staff-management-tab{min-height:46px!important;height:46px!important;font-size:11px!important}
 }
+
+
+/* Admin Panel: remove decorative blue mark and start content directly under section heading */
+#adminPanelModal .admin-section-top:before,
+#adminPanelModal .admin-section-top:after{
+  content:none!important;display:none!important;
+}
+#adminPanelModal .admin-section-top{
+  margin-bottom:0!important;
+}
+#adminPanelModal #managementChoiceScreen,
+#adminPanelModal .admin-tab-content,
+#adminPanelModal .admin-primary-nav,
+#adminPanelModal .admin-bottom-nav{
+  margin-top:0!important;
+}
