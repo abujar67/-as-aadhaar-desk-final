@@ -318,12 +318,15 @@
   // Capture waiver-button clicks centrally so nested payment containers cannot swallow them.
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    const button = target && target.closest("[data-waive-agent-due]");
+    const button = target && target.closest("[data-waive-agent-due], #adminWaiveSelectedBtn");
     if (!button) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
-    handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
+    const selectedKey = button.id === "adminWaiveSelectedBtn"
+      ? (document.getElementById("adminWaiveAssociateSelect")?.value || "")
+      : button.getAttribute("data-waive-agent-due");
+    if (selectedKey) handleAgentDueWaiver(selectedKey);
   }, true);
 
   // Download the selected Associate summary or one combined all-Associates PNG.
@@ -2622,11 +2625,7 @@ function handleAgentEntrySubmit(e) {
       <div>Remaining Due: <strong class="due-highlight">${formatMoney(Math.max(0, s.dueAmount))}</strong></div>
     `;
     const waiveAction = document.getElementById("payAgentWaiveAction");
-    if (waiveAction) {
-      waiveAction.innerHTML = isAdminPaymentManager() && Number(s.dueAmount) > 0
-        ? `<div class="payment-waive-action"><button type="button" class="btn btn-waive-due" data-waive-agent-due="${escapeHtml(s.key)}">Waive Due</button></div>`
-        : "";
-    }
+    if (waiveAction) waiveAction.innerHTML = "";
     // Always prefill the selected Associate's current due amount.
     const amountInput = document.getElementById("payAmount");
     if (amountInput) {
@@ -2671,6 +2670,19 @@ function handleAgentEntrySubmit(e) {
       }
     }
 
+    const waiveCard = document.getElementById("adminWaiveCard");
+    const waiveSelect = document.getElementById("adminWaiveAssociateSelect");
+    const waiveButton = document.getElementById("adminWaiveSelectedBtn");
+    if (waiveCard) waiveCard.classList.toggle("hidden", !isAdminPaymentManager());
+    if (waiveSelect) {
+      const previousWaiveSelection = waiveSelect.value;
+      const dueForWaiver = sorted.filter((a) => Number(a.dueAmount) > 0);
+      waiveSelect.innerHTML = '<option value="">-- Select Associate --</option>' +
+        dueForWaiver.map((a) => '<option value="' + escapeHtml(a.key) + '">' + escapeHtml(a.name) + ' — Due: ' + formatMoney(a.dueAmount) + '</option>').join("");
+      if (dueForWaiver.some((a) => a.key === previousWaiveSelection)) waiveSelect.value = previousWaiveSelection;
+      if (waiveButton) waiveButton.disabled = !waiveSelect.value;
+    }
+
     const summaryEl = document.getElementById("paymentAgentsSummary");
     if (sorted.length === 0) {
       summaryEl.innerHTML = `<div class="empty-state">No agents registered yet.</div>`;
@@ -2686,7 +2698,7 @@ function handleAgentEntrySubmit(e) {
             <div class="entry-meta">
               Valid: ${a.validCount} &times; ${formatMoney(a.rate)} = ${formatMoney(a.totalAmount)} &nbsp;|&nbsp; Paid: ${formatMoney(a.paidAmount)}
             </div>
-            ${isAdminPaymentManager() && Number(a.dueAmount) > 0 ? `<div class="payment-waive-action"><button type="button" class="btn btn-waive-due" data-waive-agent-due="${escapeHtml(a.key)}">Waive Due</button></div>` : ""}
+
           </div>
         `).join("")
         : `<div class="empty-state">No associates have outstanding due.</div>`;
