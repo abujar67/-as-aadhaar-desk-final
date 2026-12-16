@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aadhaar-desk-v27-telegram-notifications';
+const CACHE_NAME = 'aadhaar-desk-v28-reports-five-sections';
 const ASSETS = [
   './',
   './index.html',
