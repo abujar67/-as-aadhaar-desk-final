@@ -4912,7 +4912,19 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("adminStartDashboardBtn").addEventListener("click", () => {
       document.getElementById("adminStartChoiceModal").classList.add("hidden");
       document.getElementById("adminPanelModal").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
       switchMainTab("dashboard", true);
+      const welcome = document.getElementById("staffWelcomeScreen");
+      const current = getCurrentStaff();
+      if (welcome) welcome.classList.remove("hidden");
+      const welcomeName = document.getElementById("staffWelcomeName");
+      if (welcomeName) welcomeName.textContent = current && current.role === "ADMIN" ? "Dulcis Puer Rex" : "Dulcis Puer Rex";
+      ["tabDashboard","tabEntry","tabView","tabPayment","tabSalary","tabLogs","tabDue"].forEach((id) => {
+        const panel = document.getElementById(id);
+        if (panel) panel.classList.add("hidden");
+      });
+      document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.remove("active"));
+      document.getElementById("deskSyncFooter").classList.add("hidden");
     });
     document.getElementById("adminStartPanelBtn").addEventListener("click", () => {
       document.getElementById("adminStartChoiceModal").classList.add("hidden");
