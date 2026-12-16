@@ -2913,7 +2913,9 @@ function handleAgentEntrySubmit(e) {
     return [
       ...stats.entries.map((entry) => ({
         timestamp: entry.timestamp, dateKey: entry.dateKey,
-        label: entry.status === "Rejected" ? "Rejected work (not payable)" : "Work entry",
+        label: entry.status === "Rejected" ? "Rejected" : "Work",
+        customerWork: [entry.customerName || "Customer", (entry.workDetails || []).join(", ") || "—", entry.status || "Completed"].join(" • "),
+        bankBranchStaff: [entry.bankName || "—", entry.branchName || "—", entry.staffName || "—"].join(" • "),
         detail: `Customer: ${entry.customerName || "Customer"} · Work: ${(entry.workDetails || []).join(", ") || "—"} · Branch: ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"} · Entered by: ${entry.staffName || "Unknown"}`,
         debit: getEntryAmount(entry, getAgentStatsMap()), credit: 0, waived: 0
       })),
@@ -2921,7 +2923,9 @@ function handleAgentEntrySubmit(e) {
         .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === key)
         .map((payment) => ({
           timestamp: payment.timestamp, dateKey: payment.dateKey,
-          label: payment.type === "waiver" ? "Due waived by Admin" : "Payment recorded",
+          label: payment.type === "waiver" ? "Waiver" : "Payment",
+          customerWork: payment.type === "waiver" ? "Due waived by Admin" : "Payment received",
+          bankBranchStaff: [payment.bankName || "—", payment.branchName || "—", payment.staffName || "ADMIN"].join(" • "),
           detail: [`Associate: ${payment.agentName || stats.name}`, payment.staffName ? `Recorded by: ${payment.staffName}` : "Recorded by: Unknown", payment.bankName || payment.branchName ? `Branch: ${payment.bankName || "—"} / ${payment.branchName || "—"}` : "", payment.note].filter(Boolean).join(" · "),
           debit: 0,
           credit: payment.type === "waiver" ? 0 : (Number(payment.amount) || 0),
@@ -2969,8 +2973,8 @@ function handleAgentEntrySubmit(e) {
       return `<tr>
         <td class="ledger-col-no" data-label="No.">${index + 1}</td>
         <td class="ledger-col-date" data-label="Date">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}</td>
-        <td class="ledger-col-type" data-label="Particulars">${escapeHtml(item.label)}</td>
-        <td class="ledger-col-details" data-label="Details / Staff">${escapeHtml(item.detail || "—")}</td>
+        <td class="ledger-col-customer" data-label="Customer / Work">${escapeHtml(item.customerWork || item.label || "—")}</td>
+        <td class="ledger-col-details" data-label="Bank • Branch • Staff">${escapeHtml(item.bankBranchStaff || "—")}</td>
         <td class="ledger-col-money" data-label="Debit">${item.debit ? formatMoney(item.debit) : "—"}</td>
         <td class="ledger-col-money" data-label="Credit">${item.credit ? formatMoney(item.credit) : "—"}</td>
         <td class="ledger-col-money" data-label="Waive Amount">${item.waived ? formatMoney(item.waived) : "—"}</td>
@@ -2980,7 +2984,7 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("associateLedgerTransactions").innerHTML = items.length
       ? `<div class="associate-ledger-table-wrap">
           <table class="associate-ledger-table">
-            <thead><tr><th>No.</th><th>Date</th><th>Particulars</th><th>Details / Staff</th><th>Debit</th><th>Credit</th><th>Waive Amount</th><th>Balance</th></tr></thead>
+            <thead><tr><th>No.</th><th>Date</th><th>Customer / Work</th><th>Bank • Branch • Staff</th><th>Debit</th><th>Credit</th><th>Waive Amount</th><th>Balance</th></tr></thead>
             <tbody>${rows}</tbody>
             <tfoot><tr><th colspan="4">TOTAL</th><th>${formatMoney(work)}</th><th>${formatMoney(paid)}</th><th>${formatMoney(waived)}</th><th>${formatMoney(due)}</th></tr></tfoot>
           </table>
@@ -3009,10 +3013,16 @@ function handleAgentEntrySubmit(e) {
         .hidden{display:none!important}.associate-ledger-brand{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;border-bottom:2px solid #174675;padding:0 0 8px;margin-bottom:10px}
         .associate-ledger-brand img{width:48px;height:48px;object-fit:contain}.associate-ledger-brand strong{font-size:19px}.associate-ledger-brand span{display:block;margin-top:3px}
         .page-heading{text-align:center;margin:8px 0}.page-heading h3{font-size:16px;margin:4px 0}.page-heading p{margin:3px 0}
-        .accounting-cards{display:flex;flex-wrap:wrap;gap:6px}.accounting-card,.entry-item,.associate-ledger-branch-row{border:1px solid #d5e1ee;border-radius:5px;padding:6px;margin:4px 0;break-inside:avoid}
+        .accounting-cards{display:flex;flex-wrap:nowrap;gap:4px;width:100%;margin:6px 0 9px}.accounting-card{flex:1 1 0;min-width:0;border:1px solid #d5e1ee;border-radius:4px;padding:7px 3px;margin:0;text-align:center;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;min-height:43px}.accounting-label{font-size:7px;line-height:1.15}.accounting-card strong{font-size:10px;line-height:1.25;margin-top:3px;white-space:nowrap}.entry-item,.associate-ledger-branch-row{border:1px solid #d5e1ee;border-radius:5px;padding:6px;margin:4px 0;break-inside:avoid}
         .entry-top{display:flex;justify-content:space-between;font-weight:bold}.entry-meta{margin-top:4px;line-height:1.3}.ledger-running{text-align:right;font-weight:bold;margin-top:5px}
         .associate-ledger-table-wrap{width:100%;overflow:visible}.associate-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}
-        .associate-ledger-table th,.associate-ledger-table td{border:1px solid #9eafc2;padding:4px 3px;text-align:left;overflow-wrap:anywhere;vertical-align:top}
+        .associate-ledger-table th,.associate-ledger-table td{border:1px solid #9eafc2;padding:5px 4px;text-align:left;overflow-wrap:anywhere;vertical-align:top}
+        .associate-ledger-table th:nth-child(1),.associate-ledger-table td:nth-child(1){width:3%;text-align:center;padding-left:1px;padding-right:1px}
+        .associate-ledger-table th:nth-child(2),.associate-ledger-table td:nth-child(2){width:12%}
+        .associate-ledger-table th:nth-child(3),.associate-ledger-table td:nth-child(3){width:22%}
+        .associate-ledger-table th:nth-child(4),.associate-ledger-table td:nth-child(4){width:23%}
+        .associate-ledger-table th:nth-child(n+5),.associate-ledger-table td:nth-child(n+5){width:8%}
+        .ledger-col-customer,.ledger-col-details{line-height:1.35}
         .associate-ledger-table thead{display:table-header-group}.associate-ledger-table tfoot{display:table-row-group}
         .associate-ledger-table tr{break-inside:avoid;page-break-inside:avoid}.associate-ledger-table th{background:#eaf0f7;font-weight:bold}
         .filter-row,.report-actions,button{display:none!important}h4{margin:10px 0 5px;font-size:11px}
