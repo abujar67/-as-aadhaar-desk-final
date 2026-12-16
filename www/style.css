@@ -7163,3 +7163,7 @@ img,svg,canvas,video{max-width:100%;}
   #staffWelcomeScreen .staff-welcome-brand{margin-bottom:8px}
   #staffWelcomeScreen .staff-welcome-description{font-size:11px;line-height:1.5;margin-bottom:9px}
 }
+
+/* Matching Admin welcome identity */
+#adminPanelModal .admin-welcome-content .staff-welcome-word{font-size:clamp(27px,6vw,42px);font-weight:950;letter-spacing:5px;line-height:1.1;color:#d5a64e;text-shadow:0 0 8px rgba(213,166,78,.45),0 0 20px rgba(213,166,78,.2);margin:2px 0 12px;text-align:center}
+#adminPanelModal .admin-welcome-content #adminWelcomeName.staff-welcome-name{display:inline-block;font-size:clamp(22px,5vw,32px)!important;font-weight:900!important;letter-spacing:.3px;color:#fff!important;background:linear-gradient(120deg,#173b63,#244e78)!important;border:1px solid rgba(213,166,78,.85)!important;border-radius:14px!important;padding:10px 22px!important;margin:0 auto 12px!important;text-shadow:0 1px 5px rgba(0,0,0,.25);box-shadow:0 0 0 3px rgba(213,166,78,.12),0 8px 22px rgba(20,43,75,.15)}
