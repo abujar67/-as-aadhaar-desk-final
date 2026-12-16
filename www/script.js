@@ -326,15 +326,15 @@
     handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
   }, true);
 
-  // Download one individual payment or waiver acknowledgement as PNG.
+  // Download the selected Associate summary or one combined all-Associates PNG.
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    const button = target && target.closest("[data-download-payment-slip]");
+    const button = target && target.closest("#downloadAssociateSlipBtn");
     if (!button) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
-    downloadPaymentSlip(button.getAttribute("data-download-payment-slip"));
+    downloadAssociateSummarySlip();
   }, true);
 
   // Capture confirmation clicks at document level so other delegated handlers
@@ -2420,98 +2420,132 @@ function handleAgentEntrySubmit(e) {
   }
 
   // Create a standalone PNG acknowledgement for exactly one payment record.
-  async function downloadPaymentSlip(paymentId) {
-    const payment = readJSON(STORAGE_KEYS.PAYMENTS, []).find((item) => String(item.id) === String(paymentId));
-    if (!payment) { showToast("Payment record not found. Please refresh and try again.", "error"); return; }
+  async function downloadAssociateSummarySlip() {
+    const select = document.getElementById("associateSlipSelect");
+    const selected = select ? select.value : "";
+    if (!selected) { showToast("Please select an Associate or All Associates.", "error"); return; }
 
-    const waiver = payment.type === "waiver";
-    const amount = waiver ? Number(payment.waivedAmount) || 0 : Number(payment.amount) || 0;
-    const receiptId = "AS-" + (waiver ? "WVR" : "PAY") + "-" +
-      String(payment.id || "").replace(/[^a-z0-9]/gi, "").slice(-10).toUpperCase();
+    const statsMap = getAgentStatsMap();
+    const all = Object.values(statsMap).sort((a, b) => a.name.localeCompare(b.name));
+    const associates = selected === "__ALL__" ? all : all.filter((item) => item.key === selected);
+    if (!associates.length) { showToast("No Associate data found for this slip.", "error"); return; }
+
+    const navy = "#123b70", ink = "#17324f", muted = "#64748b", line = "#dce5f0";
+    const money = (value) => formatMoney(Math.max(0, Number(value) || 0));
+    const totals = associates.reduce((sum, a) => {
+      sum.entries += Number(a.totalEntries) || 0;
+      sum.amount += Number(a.totalAmount) || 0;
+      sum.paid += Number(a.paidAmount) || 0;
+      sum.due += Math.max(0, Number(a.dueAmount) || 0);
+      sum.waived += Number(a.waivedAmount) || 0;
+      return sum;
+    }, { entries: 0, amount: 0, paid: 0, due: 0, waived: 0 });
+
+    const isAll = selected === "__ALL__";
+    const rowHeight = isAll ? 76 : 104;
+    const headerHeight = 250;
+    const bodyTop = 292;
+    const bodyBottom = isAll ? 430 + associates.length * rowHeight : 1010;
     const canvas = document.createElement("canvas");
-    canvas.width = 1000;
-    canvas.height = 1380;
+    canvas.width = 1400;
+    canvas.height = Math.max(1120, bodyBottom + 170);
     const ctx = canvas.getContext("2d");
     if (!ctx) { showToast("Could not prepare the PNG slip.", "error"); return; }
 
     ctx.fillStyle = "#f2f6fc";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#123b70";
-    ctx.fillRect(0, 0, canvas.width, 250);
+    ctx.fillStyle = navy;
+    ctx.fillRect(0, 0, canvas.width, headerHeight);
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
-    ctx.font = "bold 48px sans-serif";
-    ctx.fillText("A.S INFOTECH", 500, 82);
-    ctx.font = "bold 28px sans-serif";
-    ctx.fillText("AS AADHAAR DESK", 500, 132);
-    ctx.font = "bold 31px sans-serif";
-    ctx.fillStyle = "#dceaff";
-    ctx.fillText(waiver ? "DUE WAIVER ACKNOWLEDGEMENT" : "PAYMENT ACKNOWLEDGEMENT", 500, 202);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(58, 286, 884, 900);
-    ctx.strokeStyle = "#d5e0ef";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(58, 286, 884, 900);
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#64748b";
-    ctx.font = "bold 21px sans-serif";
-    ctx.fillText("RECEIPT NUMBER", 100, 350);
-    ctx.fillStyle = "#123b70";
-    ctx.font = "bold 30px sans-serif";
-    ctx.fillText(receiptId, 100, 398);
-
-    ctx.fillStyle = waiver ? "#8a5a00" : "#087443";
-    ctx.fillRect(100, 445, 800, 112);
-    ctx.fillStyle = "#ffffff";
-    ctx.textAlign = "center";
-    ctx.font = "bold 23px sans-serif";
-    ctx.fillText(waiver ? "AMOUNT WAIVED" : "PAYMENT RECEIVED", 500, 486);
     ctx.font = "bold 54px sans-serif";
-    ctx.fillText(formatMoney(amount), 500, 535);
+    ctx.fillText("A.S INFOTECH", 700, 82);
+    ctx.font = "bold 30px sans-serif";
+    ctx.fillText("AS AADHAAR DESK", 700, 132);
+    ctx.fillStyle = "#dceaff";
+    ctx.font = "bold 34px sans-serif";
+    ctx.fillText(isAll ? "ALL ASSOCIATES SUMMARY SLIP" : "ASSOCIATE PAYMENT SLIP", 700, 202);
 
-    const rows = [
-      ["ASSOCIATE NAME", payment.agentName || "-"],
-      [waiver ? "WAIVER DATE & TIME" : "PAYMENT DATE & TIME", formatDateTime(payment.timestamp)],
-      [waiver ? "APPROVED BY" : "RECEIVED BY STAFF", payment.staffName || (waiver ? "Admin" : "-")],
-      ["BANK", payment.bankName || "-"],
-      ["BRANCH", payment.branchName || "-"],
-      ["NOTE", payment.note || (waiver ? "Due waived by Admin" : "Payment recorded")]
-    ];
-    let y = 625;
-    rows.forEach(([label, value]) => {
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#64748b";
-      ctx.font = "bold 18px sans-serif";
-      ctx.fillText(label, 105, y);
-      ctx.fillStyle = "#172f4d";
-      ctx.font = "bold 25px sans-serif";
-      let display = String(value);
-      while (display.length > 3 && ctx.measureText(display).width > 570) display = display.slice(0, -2) + "…";
-      ctx.fillText(display, 365, y);
-      ctx.strokeStyle = "#e5ebf3";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(100, y + 27);
-      ctx.lineTo(900, y + 27);
-      ctx.stroke();
-      y += 82;
-    });
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 3;
+    ctx.fillRect(55, bodyTop, 1290, canvas.height - bodyTop - 115);
+    ctx.strokeRect(55, bodyTop, 1290, canvas.height - bodyTop - 115);
 
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#123b70";
-    ctx.font = "bold 22px sans-serif";
-    ctx.fillText("A.S INFOTECH  •  INTERNAL RECORD", 500, 1250);
-    ctx.fillStyle = "#64748b";
-    ctx.font = "18px sans-serif";
-    ctx.fillText("This is an internal acknowledgement, not a bank-issued receipt.", 500, 1290);
-    ctx.fillText("Please keep this slip for your records.", 500, 1322);
+    const drawText = (text, x, y, font, color = ink, align = "left") => {
+      ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align;
+      ctx.fillText(String(text), x, y);
+    };
+    const drawRule = (y) => {
+      ctx.strokeStyle = line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(95, y); ctx.lineTo(1305, y); ctx.stroke();
+    };
 
-    const safeName = String(payment.agentName || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
-    await exportCanvas(canvas, receiptId + "_" + safeName + ".png", "png");
+    if (!isAll) {
+      const a = associates[0];
+      drawText("ASSOCIATE NAME", 105, 365, "bold 22px sans-serif", muted);
+      drawText(a.name, 105, 414, "bold 40px sans-serif", navy);
+      const status = Number(a.dueAmount) > 0 ? "DUE OUTSTANDING" :
+        (Number(a.waivedAmount) > 0 ? "SETTLED WITH WAIVER" : "FULLY PAID");
+      ctx.fillStyle = Number(a.dueAmount) > 0 ? "#fff1f0" : "#e9f8ef";
+      ctx.fillRect(105, 450, 1190, 62);
+      drawText(status, 700, 490, "bold 24px sans-serif",
+        Number(a.dueAmount) > 0 ? "#a12c25" : "#087443", "center");
+
+      const rows = [
+        ["TOTAL ENTRIES", String(Number(a.totalEntries) || 0)],
+        ["TOTAL ENTRY AMOUNT", money(a.totalAmount)],
+        ["PAYMENT RECEIVED", money(a.paidAmount)]
+      ];
+      if (Number(a.dueAmount) > 0) rows.push(["DUE BALANCE", money(a.dueAmount)]);
+      if (Number(a.waivedAmount) > 0) rows.push(["DUE WAIVED", money(a.waivedAmount)]);
+      let y = 600;
+      rows.forEach(([label, value]) => {
+        drawText(label, 110, y, "bold 22px sans-serif", muted);
+        drawText(value, 1285, y, "bold 30px sans-serif", navy, "right");
+        drawRule(y + 34);
+        y += 105;
+      });
+    } else {
+      drawText("ASSOCIATE-WISE ACCOUNT SUMMARY", 100, 355, "bold 25px sans-serif", navy);
+      const cols = [
+        { label: "ASSOCIATE", x: 100, align: "left" },
+        { label: "ENTRIES", x: 570, align: "right" },
+        { label: "ENTRY AMOUNT", x: 790, align: "right" },
+        { label: "PAYMENT", x: 1000, align: "right" },
+        { label: "DUE", x: 1150, align: "right" },
+        { label: "WAIVED", x: 1300, align: "right" }
+      ];
+      ctx.fillStyle = "#eaf1fa"; ctx.fillRect(80, 385, 1240, 58);
+      cols.forEach(col => drawText(col.label, col.x, 422, "bold 16px sans-serif", navy, col.align));
+      let y = 490;
+      associates.forEach((a, index) => {
+        if (index % 2 === 0) { ctx.fillStyle = "#f8fbff"; ctx.fillRect(80, y - 39, 1240, rowHeight); }
+        let name = String(a.name || "Associate");
+        while (name.length > 3 && ctx.measureText(name).width > 420) name = name.slice(0, -2) + "…";
+        drawText(name, 100, y, "bold 19px sans-serif", ink);
+        drawText(String(Number(a.totalEntries) || 0), 570, y, "bold 18px sans-serif", ink, "right");
+        drawText(money(a.totalAmount), 790, y, "bold 18px sans-serif", ink, "right");
+        drawText(money(a.paidAmount), 1000, y, "bold 18px sans-serif", ink, "right");
+        drawText(Number(a.dueAmount) > 0 ? money(a.dueAmount) : "—", 1150, y, "bold 18px sans-serif", Number(a.dueAmount) > 0 ? "#b42318" : muted, "right");
+        drawText(Number(a.waivedAmount) > 0 ? money(a.waivedAmount) : "—", 1300, y, "bold 18px sans-serif", Number(a.waivedAmount) > 0 ? "#8a5a00" : muted, "right");
+        drawRule(y + 30);
+        y += rowHeight;
+      });
+      ctx.fillStyle = "#eaf1fa"; ctx.fillRect(80, y - 40, 1240, 70);
+      drawText("TOTAL", 100, y + 3, "bold 20px sans-serif", navy);
+      drawText(String(totals.entries), 570, y + 3, "bold 19px sans-serif", navy, "right");
+      drawText(money(totals.amount), 790, y + 3, "bold 19px sans-serif", navy, "right");
+      drawText(money(totals.paid), 1000, y + 3, "bold 19px sans-serif", navy, "right");
+      drawText(totals.due > 0 ? money(totals.due) : "—", 1150, y + 3, "bold 19px sans-serif", navy, "right");
+      drawText(totals.waived > 0 ? money(totals.waived) : "—", 1300, y + 3, "bold 19px sans-serif", navy, "right");
+    }
+
+    drawText("A.S INFOTECH  •  INTERNAL ACCOUNT STATEMENT", 700, canvas.height - 72, "bold 21px sans-serif", navy, "center");
+    drawText("This is an internal statement, not a bank-issued receipt.", 700, canvas.height - 38, "18px sans-serif", muted, "center");
+    const safeName = isAll ? "All_Associates" : String(associates[0].name || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
+    await exportCanvas(canvas, "Associate_Summary_" + safeName + ".png", "png");
   }
-
   // ---------- Payment Tab Logic ----------
   function renderPaymentSnapshot() {
     const key = document.getElementById("payAgentSelect").value;
@@ -2567,6 +2601,16 @@ function handleAgentEntrySubmit(e) {
     }
     renderPaymentSnapshot();
 
+    const slipSelect = document.getElementById("associateSlipSelect");
+    if (slipSelect) {
+      const previousSlipSelection = slipSelect.value;
+      slipSelect.innerHTML = '<option value="">-- Select Associate --</option><option value="__ALL__">All Associates</option>' +
+        sorted.map((a) => '<option value="' + escapeHtml(a.key) + '">' + escapeHtml(a.name) + '</option>').join("");
+      if ([...slipSelect.options].some((option) => option.value === previousSlipSelection)) {
+        slipSelect.value = previousSlipSelection;
+      }
+    }
+
     const summaryEl = document.getElementById("paymentAgentsSummary");
     if (sorted.length === 0) {
       summaryEl.innerHTML = `<div class="empty-state">No agents registered yet.</div>`;
@@ -2602,10 +2646,7 @@ function handleAgentEntrySubmit(e) {
             </div>
             <div class="entry-meta">${escapeHtml(formatDateTime(p.timestamp))} &bull; ${p.type === "waiver" ? "Approved by Admin" : "By: " + escapeHtml(p.staffName || "-")}</div>
             ${p.note ? `<div class="entry-meta">Note: ${escapeHtml(p.note)}</div>` : ""}
-            <div class="report-actions payment-history-actions">
-              <button type="button" class="btn btn-primary btn-xs" data-download-payment-slip="${escapeHtml(p.id)}">Download Slip (PNG)</button>
-              ${isAdminPaymentManager() && p.type !== "waiver" ? `<button type="button" class="btn btn-outline btn-xs" data-admin-edit-payment="${escapeHtml(p.id)}">Edit Amount</button>` : ""}
-            </div>
+            ${isAdminPaymentManager() && p.type !== "waiver" ? `<div class="report-actions payment-history-actions"><button type="button" class="btn btn-outline btn-xs" data-admin-edit-payment="${escapeHtml(p.id)}">Edit Amount</button></div>` : ""}
           </div>
         `)
         .join("");
