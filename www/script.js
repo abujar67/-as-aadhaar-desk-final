@@ -1245,6 +1245,22 @@ function ensureAgentRegistered(agentName) {
 
 
 
+const duplicateEntryApprovals = new Set();
+function duplicateEntrySignature(entry) {
+  return JSON.stringify({type:entry.type||"",dateKey:entry.dateKey||"",staffId:entry.staffId||"",customerName:normalizeKey(entry.customerName||""),associate:normalizeKey(entry.agentName||entry.associateName||""),workDetails:(Array.isArray(entry.workDetails)?entry.workDetails:[]).map(value=>normalizeKey(value)).sort(),status:entry.status||"",amount:Number(entry.amount)||0,bglAmount:Number(entry.bglAmount)||0,bglDeposit:Number(entry.bglDeposit)||0,welfare:Number(entry.welfare)||0,fuel:Number(entry.fuel)||0,stationery:Number(entry.stationery)||0,total:Number(entry.total)||0});
+}
+function confirmDuplicateEntryBeforeSave(entry, entries, formId) {
+  const signature=duplicateEntrySignature(entry);
+  if(duplicateEntryApprovals.has(signature)){duplicateEntryApprovals.delete(signature);return false;}
+  if(!entries.some(existing=>existing&&existing.id!==entry.id&&duplicateEntrySignature(existing)===signature))return false;
+  openConfirm("A similar entry already exists for this date. Do you still want to save this entry?",()=>{
+    duplicateEntryApprovals.add(signature);
+    const form=document.getElementById(formId);
+    if(form&&typeof form.requestSubmit==="function")form.requestSubmit();else duplicateEntryApprovals.delete(signature);
+  });
+  return true;
+}
+
 function handleAgentEntrySubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
