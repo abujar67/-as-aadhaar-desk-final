@@ -7633,3 +7633,11 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
   .entry-type-card,.entry-form,.card{border-radius:14px!important}
   .entry-type-card{box-shadow:inset 0 1px 0 rgba(255,225,160,.06),0 6px 15px rgba(0,0,0,.28)!important}
 }
+
+
+/* Reports: five focused Admin tools */
+.reports-five-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; }
+.reports-five-tabs .logs-tab-btn { flex:1 1 118px; min-height:42px; white-space:normal; line-height:1.2; }
+#dailyClosingSummary { margin:12px 0; }
+#dailyClosingHistory { margin-top:16px; }
+#loginActivityResults, #auditHistoryResults { margin-top:12px; }
