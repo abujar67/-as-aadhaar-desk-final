@@ -249,7 +249,7 @@ function notifyPaymentChanges_(before, after, user, includeDeletes) {
   });
 }
 function safeTelegramText_(value, maxLength) {
-  return String(value == null ? "" : value).replace(/[<>]/g, "").replace(/[\\r\\n]+/g, " ").slice(0, maxLength || 200);
+  return String(value == null ? "" : value).replace(/[<>]/g, "").replace(/[\r\n]+/g, " ").slice(0, maxLength || 200);
 }
 function telegramNow_() {
   return new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
