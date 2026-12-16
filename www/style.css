@@ -7354,3 +7354,30 @@ input[type=file]::file-selector-button{background:#3b3020!important;color:#f2d79
 .dashboard-table-wrap table,.admin-tab-content table{background:#141518!important;color:#efe4cc!important}.dashboard-table-wrap th,.admin-tab-content th{background:#302719!important;color:#efd18c!important}.dashboard-table-wrap td,.admin-tab-content td{border-color:rgba(203,166,91,.18)!important;color:#e8dfcc!important}
 .toast{border:1px solid rgba(220,190,120,.45)!important;box-shadow:0 10px 28px rgba(0,0,0,.5)!important}
 @media(max-width:520px){.screen-section,.main-app{padding:11px!important}.card{border-radius:15px!important}}
+
+
+/* MOBILE VIEW LOCK: prevent page zoom and horizontal page movement */
+@media (max-width: 768px) {
+  html {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip !important;
+    overscroll-behavior-x: none !important;
+    touch-action: pan-y !important;
+  }
+  body {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0 !important;
+    overflow-x: clip !important;
+    overscroll-behavior-x: none !important;
+    touch-action: pan-y !important;
+  }
+  #app, .app-container, .main-app, .screen-section {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: clip !important;
+  }
+}
