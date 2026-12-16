@@ -6952,3 +6952,16 @@ img,svg,canvas,video{max-width:100%;}
   #adminPanelModal .management-choice-btn{min-height:68px!important;height:68px!important}
   #adminPanelModal .management-choice-btn strong{font-size:11px!important}
 }
+
+
+/* Admin home: anchor the six section shortcuts at the bottom of the panel */
+#adminPanelModal .modal-card.modal-lg{
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:min(82dvh,720px)!important;
+}
+#adminPanelModal #managementChoiceScreen.management-choice-screen{
+  margin-top:auto!important;
+  flex-shrink:0!important;
+  padding-bottom:calc(14px + env(safe-area-inset-bottom))!important;
+}
