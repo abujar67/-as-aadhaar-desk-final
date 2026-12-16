@@ -2393,6 +2393,7 @@ function handleAgentEntrySubmit(e) {
             </div>
             <div class="entry-meta">${escapeHtml(formatDateTime(p.timestamp))} &bull; ${p.type === "waiver" ? "Approved by Admin" : "By: " + escapeHtml(p.staffName || "-")}</div>
             ${p.note ? `<div class="entry-meta">Note: ${escapeHtml(p.note)}</div>` : ""}
+            ${isAdminPaymentManager() && p.type !== "waiver" ? `<div class="report-actions"><button type="button" class="btn btn-outline btn-xs" data-admin-edit-payment="${escapeHtml(p.id)}">Edit</button><button type="button" class="btn btn-danger btn-xs" data-admin-delete-payment="${escapeHtml(p.id)}">Delete</button></div>` : ""}
           </div>
         `)
         .join("");
@@ -2983,8 +2984,60 @@ function handleAgentEntrySubmit(e) {
     window.setTimeout(() => delete document.body.dataset.printView, 1000);
   }
 
+  let paymentSubmitLocked = false;
+  let lastPaymentSubmitSignature = "";
+  let lastPaymentSubmitAt = 0;
+
+  function isAdminPaymentManager() {
+    const current = getCurrentStaff();
+    return Boolean(current && current.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY));
+  }
+
+  function editPaymentRecord(paymentId) {
+    if (!isAdminPaymentManager()) { showToast("Only Admin can edit payment records.", "error"); return; }
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const payment = payments.find((item) => String(item.id) === String(paymentId));
+    if (!payment || payment.type === "waiver") { showToast("Payment record not found or cannot be edited.", "error"); return; }
+
+    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+    const associateNames = Object.values(agents).map((item) => String(item && item.name || "")).filter(Boolean);
+    const currentName = String(payment.agentName || "");
+    const nameInput = window.prompt("Correct Associate name (must match a registered name):\\n" + associateNames.join(", "), currentName);
+    if (nameInput === null) return;
+    const matched = Object.entries(agents).find(([, item]) => normalizeKey(item && item.name) === normalizeKey(nameInput));
+    if (!matched) { showToast("Associate name does not match a registered Associate.", "error"); return; }
+
+    const amountInput = window.prompt("Correct payment amount (₹):", String(payment.amount ?? 0));
+    if (amountInput === null) return;
+    const amount = Number(amountInput);
+    if (String(amountInput).trim() === "" || !Number.isFinite(amount) || amount < 0) {
+      showToast("Enter a valid payment amount.", "error"); return;
+    }
+
+    const current = getCurrentStaff();
+    const [agentKey, agent] = matched;
+    const updated = payments.map((item) => String(item.id) === String(paymentId)
+      ? { ...item, agentKey, agentName: agent.name, amount, adminEditedAt: new Date().toISOString(), adminEditedBy: current.name }
+      : item);
+    writeJSON(STORAGE_KEYS.PAYMENTS, updated);
+    refreshAllViews();
+    showToast("Payment corrected by Admin.");
+  }
+
+  function deletePaymentRecord(paymentId) {
+    if (!isAdminPaymentManager()) { showToast("Only Admin can delete payment records.", "error"); return; }
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const payment = payments.find((item) => String(item.id) === String(paymentId));
+    if (!payment || payment.type === "waiver") { showToast("Payment record not found or cannot be deleted.", "error"); return; }
+    if (!window.confirm("Delete this payment of " + formatMoney(payment.amount) + " for " + payment.agentName + "? This will update the Associate due.")) return;
+    writeJSON(STORAGE_KEYS.PAYMENTS, payments.filter((item) => String(item.id) !== String(paymentId)));
+    refreshAllViews();
+    showToast("Payment record deleted by Admin.");
+  }
+
   function handlePaymentSubmit(e) {
     e.preventDefault();
+    if (paymentSubmitLocked) return;
     const staff = getCurrentStaff();
     if (!staff) return;
 
@@ -3002,9 +3055,20 @@ function handleAgentEntrySubmit(e) {
       return;
     }
 
+    const signature = agentKey + "|" + amount.toFixed(2);
+    const now = Date.now();
+    if (signature === lastPaymentSubmitSignature && now - lastPaymentSubmitAt < 2500) {
+      showToast("This payment was just saved. Duplicate save blocked.", "error");
+      return;
+    }
+    paymentSubmitLocked = true;
+    lastPaymentSubmitSignature = signature;
+    lastPaymentSubmitAt = now;
+    const submitButton = document.getElementById("submitPaymentBtn");
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = "Saving…"; }
+
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const agentName = agents[agentKey] ? agents[agentKey].name : agentKey;
-
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
     payments.unshift({
       id: uid(),
@@ -3024,6 +3088,10 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("payAmount").value = "";
     refreshAllViews();
     showToast("Payment recorded!");
+    window.setTimeout(() => {
+      paymentSubmitLocked = false;
+      if (submitButton) { submitButton.disabled = false; submitButton.textContent = "Save Payment"; }
+    }, 2500);
   }
 
   function handleAgentDueWaiver(agentKey) {
@@ -3821,6 +3889,23 @@ function renderAdminAgentRatesTab() {
     if (paymentForm && paymentForm.dataset.submitBound !== "1") {
       paymentForm.dataset.submitBound = "1";
       paymentForm.addEventListener("submit", handlePaymentSubmit);
+    }
+    const paymentHistory = document.getElementById("paymentHistoryList");
+    if (paymentHistory && paymentHistory.dataset.adminActionsBound !== "1") {
+      paymentHistory.dataset.adminActionsBound = "1";
+      paymentHistory.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+        const editButton = target.closest("[data-admin-edit-payment]");
+        const deleteButton = target.closest("[data-admin-delete-payment]");
+        if (editButton) {
+          event.preventDefault();
+          editPaymentRecord(editButton.getAttribute("data-admin-edit-payment"));
+        } else if (deleteButton) {
+          event.preventDefault();
+          deletePaymentRecord(deleteButton.getAttribute("data-admin-delete-payment"));
+        }
+      });
     }
 
     // Capture Associate actions at document level so nested modal layers cannot swallow taps.
