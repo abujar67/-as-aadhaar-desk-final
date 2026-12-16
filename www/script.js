@@ -2914,7 +2914,7 @@ function handleAgentEntrySubmit(e) {
       ...stats.entries.map((entry) => ({
         timestamp: entry.timestamp, dateKey: entry.dateKey,
         label: entry.status === "Rejected" ? "Rejected" : "Work",
-        customerWork: [entry.customerName || "Customer", (entry.workDetails || []).join(", ") || "—", String(entry.status || "").trim().toLowerCase() === "rejected" || String(entry.status || "").trim().toLowerCase() === "reject" ? "Reject" : "Completed"].join(" • "),
+        customerWork: [entry.customerName || "Customer", (entry.workDetails || []).join(", ") || "—", String(entry.status || "").trim().toLowerCase() === "rejected" || String(entry.status || "").trim().toLowerCase() === "reject" ? "REJ" : "EXE"].join(" • "),
         bankBranchStaff: [entry.bankName || "—", entry.branchName || "—", entry.staffName || "—"].join(" • "),
         detail: `Customer: ${entry.customerName || "Customer"} · Work: ${(entry.workDetails || []).join(", ") || "—"} · Branch: ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"} · Entered by: ${entry.staffName || "Unknown"}`,
         debit: getEntryAmount(entry, getAgentStatsMap()), credit: 0, waived: 0
