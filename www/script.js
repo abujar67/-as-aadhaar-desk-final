@@ -958,7 +958,11 @@ function ensureAgentRegistered(agentName) {
       adminSessionPin = role === "ADMIN" ? "SESSION" : "";
       document.getElementById("loginForm").reset();
       queueCloudAutoSync(1800);
-      showToast(`Welcome, ${matched.name}! Shared data is loaded.`);
+      showToast(`Welcome, ${role === "ADMIN" ? "Dulcis Puer Rex" : matched.name}! Shared data is loaded.`);
+      const staffWelcomeName = document.getElementById("staffWelcomeName");
+      if (staffWelcomeName && role === "ADMIN") staffWelcomeName.textContent = "Dulcis Puer Rex";
+      const adminWelcomeName = document.getElementById("adminWelcomeName");
+      if (adminWelcomeName) adminWelcomeName.textContent = "Dulcis Puer Rex";
       switchMainTab("entry", role !== "ADMIN");
       updateAuthUI();
       if (role === "ADMIN") {
@@ -1009,7 +1013,7 @@ function ensureAgentRegistered(agentName) {
       document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.remove("active"));
       const current = getCurrentStaff();
       const welcomeName = document.getElementById("staffWelcomeName");
-      if (welcomeName) welcomeName.textContent = current && current.name ? current.name : "Staff";
+      if (welcomeName) welcomeName.textContent = current && current.role === "ADMIN" ? "Dulcis Puer Rex" : (current && current.name ? current.name : "Staff");
       document.getElementById("deskSyncFooter").classList.add("hidden");
       if (brandHeading) brandHeading.textContent = "AS Aadhaar Desk";
       return;
@@ -4908,7 +4912,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("adminStartDashboardBtn").addEventListener("click", () => {
       document.getElementById("adminStartChoiceModal").classList.add("hidden");
       document.getElementById("adminPanelModal").classList.add("hidden");
-      switchMainTab("dashboard");
+      switchMainTab("dashboard", true);
     });
     document.getElementById("adminStartPanelBtn").addEventListener("click", () => {
       document.getElementById("adminStartChoiceModal").classList.add("hidden");
