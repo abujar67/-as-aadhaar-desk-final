@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aadhaar-desk-v22-admin-buttons-one-row';
+const CACHE_NAME = 'aadhaar-desk-v23-staff-welcome-screen';
 const ASSETS = [
   './',
   './index.html',
