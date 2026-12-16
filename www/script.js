@@ -988,11 +988,8 @@ function ensureAgentRegistered(agentName) {
       if (staffWelcomeName && role === "ADMIN") staffWelcomeName.textContent = "Dulcis Puer Rex";
       const adminWelcomeName = document.getElementById("adminWelcomeName");
       if (adminWelcomeName) adminWelcomeName.textContent = "Dulcis Puer Rex";
-      switchMainTab("entry", role !== "ADMIN");
+      switchMainTab(role === "ADMIN" ? "dashboard" : "entry", role !== "ADMIN");
       updateAuthUI();
-      if (role === "ADMIN") {
-        document.getElementById("adminStartChoiceModal").classList.remove("hidden");
-      }
     } catch (error) {
       sessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
@@ -4331,6 +4328,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       modal.classList.add("hidden");
       adminUnlocked = false;
       adminSessionPin = "";
+      switchMainTab("dashboard", true);
       refreshAllViews();
       return;
     }
