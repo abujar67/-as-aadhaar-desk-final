@@ -959,7 +959,7 @@ function ensureAgentRegistered(agentName) {
       document.getElementById("loginForm").reset();
       queueCloudAutoSync(1800);
       showToast(`Welcome, ${matched.name}! Shared data is loaded.`);
-      switchMainTab("entry");
+      switchMainTab("entry", role !== "ADMIN");
       updateAuthUI();
       if (role === "ADMIN") {
         document.getElementById("adminStartChoiceModal").classList.remove("hidden");
@@ -986,7 +986,9 @@ function ensureAgentRegistered(agentName) {
   }
 
   // ---------- Navigation ----------
-  function switchMainTab(tabName) {
+  function switchMainTab(tabName, showStaffWelcome = false) {
+    const welcomeScreen = document.getElementById("staffWelcomeScreen");
+    if (welcomeScreen) welcomeScreen.classList.toggle("hidden", !showStaffWelcome);
     const brandHeading = document.getElementById("brandHeading");
     if (brandHeading) brandHeading.textContent = tabName === "dashboard" ? "AS Aadhaar Desk" : "AS INFOTECH";
     document.querySelectorAll(".nav-item").forEach((btn) => {
@@ -999,6 +1001,19 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("tabSalary").classList.toggle("hidden", tabName !== "salary");
     document.getElementById("tabLogs").classList.toggle("hidden", tabName !== "logs");
     document.getElementById("tabDue").classList.toggle("hidden", tabName !== "due");
+    if (showStaffWelcome) {
+      ["tabDashboard","tabEntry","tabView","tabPayment","tabSalary","tabLogs","tabDue"].forEach((id) => {
+        const panel = document.getElementById(id);
+        if (panel) panel.classList.add("hidden");
+      });
+      document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.remove("active"));
+      const current = getCurrentStaff();
+      const welcomeName = document.getElementById("staffWelcomeName");
+      if (welcomeName) welcomeName.textContent = current && current.name ? current.name : "Staff";
+      document.getElementById("deskSyncFooter").classList.add("hidden");
+      if (brandHeading) brandHeading.textContent = "AS Aadhaar Desk";
+      return;
+    }
     document.getElementById("deskSyncFooter").classList.toggle("hidden", tabName !== "entry" || !getCurrentStaff());
 
     const activeUser = getCurrentStaff();
