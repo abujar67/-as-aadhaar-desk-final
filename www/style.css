@@ -6016,8 +6016,8 @@ img,svg,canvas,video{max-width:100%;}
   font-weight: 600;
 }
 .admin-waive-controls .btn {
-  justify-self: end;
-  width: min(100%, 180px);
+  justify-self: stretch;
+  width: 100%;
   min-height: 46px;
   border-radius: 12px;
   font-weight: 800;
@@ -6027,5 +6027,5 @@ img,svg,canvas,video{max-width:100%;}
   .admin-waive-fields { gap: 8px; }
   .admin-waive-controls select,
   .admin-waive-controls input { min-height: 45px; padding: 0 8px; font-size: .8rem; }
-  .admin-waive-controls .btn { width: min(100%, 180px); min-height: 44px; font-size: .82rem; }
+  .admin-waive-controls .btn { justify-self: stretch; width: 100%; min-height: 46px; font-size: .86rem; }
 }
