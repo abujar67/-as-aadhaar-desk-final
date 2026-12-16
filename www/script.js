@@ -992,11 +992,13 @@ function ensureAgentRegistered(agentName) {
       return;
     }
 
+    const reservedAssociates = ["XXX", "YYY", "ZZZ"];
     const matches = Array.from(uniqueAgents.values()).filter(
-      (name) => normalizeKey(name).startsWith(search)
+      (name) => normalizeKey(name).startsWith(search) && !reservedAssociates.includes(normalizeKey(name).toUpperCase())
     );
+    const placeholderMatches = reservedAssociates.filter((name) => name.startsWith(search.toUpperCase()));
 
-    matches.forEach((name) => {
+    [...matches, ...placeholderMatches].forEach((name) => {
       const option = document.createElement("button");
       option.type = "button";
       option.className = "agent-suggestion";
@@ -1080,8 +1082,9 @@ function handleAgentEntrySubmit(e) {
     const selectedAgentKey = normalizeKey(agentName);
     const registeredAgentName = getRegisteredAgentName(agentName);
 
-    if (!registeredAgentName || agentInput.dataset.selectedAgent !== selectedAgentKey) {
-      showToast("Please select an Associate from the Admin list.", "error");
+    const isReservedAssociate = ["XXX", "YYY", "ZZZ"].includes(selectedAgentKey.toUpperCase());
+    if ((!registeredAgentName && !isReservedAssociate) || agentInput.dataset.selectedAgent !== selectedAgentKey) {
+      showToast("Please select an Associate from the list.", "error");
       agentInput.value = "";
       agentInput.dataset.selectedAgent = "";
       agentInput.focus();
@@ -1094,7 +1097,7 @@ function handleAgentEntrySubmit(e) {
       type: "agent",
       customerName,
       workDetails: [workDetails[0]],
-      agentName: registeredAgentName,
+      agentName: isReservedAssociate ? selectedAgentKey.toUpperCase() : registeredAgentName,
       status,
       timestamp: now.toISOString(),
       dateKey: todayDateKey(),
@@ -1496,6 +1499,48 @@ function handleAgentEntrySubmit(e) {
     return true;
   }
 
+  function convertPlaceholderEntries(placeholder, associateName, current, role, editedOriginal, editedUpdated) {
+    const key = String(placeholder || "").trim().toUpperCase();
+    if (role !== "ADMIN" || !["XXX", "YYY", "ZZZ"].includes(key) || !getRegisteredAgentName(associateName)) {
+      showToast("Only Admin can convert placeholder entries to a registered Associate.", "error");
+      return false;
+    }
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    let converted = 0;
+    const now = new Date().toISOString();
+    const updatedEntries = entries.map((item) => {
+      if (item.type !== "agent" || String(item.agentName || "").trim().toUpperCase() !== key) return item;
+      const next = item.id === editedOriginal.id
+        ? { ...item, ...editedUpdated, agentName: associateName }
+        : { ...item, agentName: associateName };
+      const previousData = getEntryHistorySnapshot(item);
+      const newData = getEntryHistorySnapshot(next);
+      const historyItem = {
+        editedAt: now,
+        editedById: current.id || current.mobileNumber || "",
+        editedByName: current.name || "Unknown",
+        editedByRole: role,
+        previousData,
+        newData
+      };
+      next.editHistory = [...(Array.isArray(item.editHistory) ? item.editHistory : []), historyItem];
+      converted++;
+      return next;
+    });
+    if (!converted) {
+      showToast("No entries found under " + key + ".", "error");
+      return false;
+    }
+    writeJSON(STORAGE_KEYS.ENTRIES, updatedEntries);
+    updateCounters();
+    refreshAllViews();
+    populateTodayAssociateExportSelect(associateName);
+    const associateReportSelect = document.getElementById("todayAssociateSelect");
+    if (associateReportSelect) associateReportSelect.value = String(associateName).trim();
+    showToast(converted + " " + key + " entries converted to " + associateName + ". " + key + " is available again.");
+    return true;
+  }
+
   function openAgentEntryEditModal(original, current, role) {
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const names = [...new Map(Object.values(agents).filter((a) => a && String(a.name || "").trim())
@@ -1509,6 +1554,9 @@ function handleAgentEntrySubmit(e) {
       '<div class="form-group"><label for="editAgentCustomer">Customer Name *</label><input id="editAgentCustomer" type="text" required maxlength="120"></div>' +
       '<div class="form-group"><label for="editAgentWork">Work *</label><select id="editAgentWork" required>' + works.map((w) => '<option value="' + w + '">' + w + '</option>').join("") + '</select></div>' +
       '<div class="form-group"><label for="editAgentAssociate">Associate Name *</label><select id="editAgentAssociate" required>' + names.map((n) => '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>').join("") + '</select></div>' +
+      (["XXX", "YYY", "ZZZ"].includes(String(original.agentName || "").trim().toUpperCase()) && role === "ADMIN"
+        ? '<p class="hint">Converting this placeholder will move every entry currently under ' + escapeHtml(String(original.agentName).toUpperCase()) + ' to the selected Associate. The placeholder will remain available for future entries.</p>'
+        : '') +
       '<div class="form-group"><label for="editAgentStatus">Status *</label><select id="editAgentStatus" required><option value="Executed">Executed</option><option value="Rejected">Rejected</option></select></div>' +
       '<p class="hint">Entry date will remain unchanged: ' + escapeHtml(original.dateKey || "") + '</p>' +
       '<div class="form-actions-row"><button type="submit" class="btn btn-primary">Submit</button><button type="button" id="cancelAgentEntryEdit" class="btn btn-outline">Cancel</button></div>' +
@@ -1534,6 +1582,15 @@ function handleAgentEntrySubmit(e) {
         return;
       }
       const updated = { ...original, customerName, workDetails: [work], agentName: registered, status };
+      const placeholder = String(original.agentName || "").trim().toUpperCase();
+      if (role === "ADMIN" && ["XXX", "YYY", "ZZZ"].includes(placeholder)) {
+        const count = readJSON(STORAGE_KEYS.ENTRIES, []).filter((item) =>
+          item.type === "agent" && String(item.agentName || "").trim().toUpperCase() === placeholder
+        ).length;
+        if (!window.confirm("Convert all " + count + " " + placeholder + " entries to " + registered + "? " + placeholder + " will remain available for new entries.")) return;
+        if (convertPlaceholderEntries(placeholder, registered, current, role, original, updated)) close();
+        return;
+      }
       if (saveEditedEntryRecord(original, updated, current, role)) close();
     });
   }
