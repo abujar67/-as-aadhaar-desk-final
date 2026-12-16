@@ -7461,3 +7461,65 @@ input[type=file]::file-selector-button{background:#3b3020!important;color:#f2d79
   #adminPanelModal:has(#managementChoiceScreen.hidden) .admin-primary-nav{gap:2px!important;padding-left:3px!important;padding-right:3px!important}
   #adminPanelModal:has(#managementChoiceScreen.hidden) .admin-primary-item strong{font-size:7.5px!important}
 }
+
+
+/* Admin first welcome screen — unify with the app-wide Black Gold Glass theme */
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)){
+  background:rgba(0,0,0,.82)!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .modal-card.modal-lg{
+  background:
+    radial-gradient(ellipse at 50% 12%,rgba(201,160,78,.16),transparent 43%),
+    linear-gradient(145deg,rgba(10,11,14,.98),rgba(25,23,19,.98) 52%,rgba(8,9,11,.99))!important;
+  color:#eadbb8!important;
+  border:1px solid rgba(211,174,99,.48)!important;
+  box-shadow:0 18px 60px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,225,160,.08)!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .modal-header{
+  background:linear-gradient(110deg,#090a0c,#282116 55%,#0c0d10)!important;
+  border-bottom:1px solid rgba(211,174,99,.38)!important;
+  box-shadow:0 5px 20px rgba(0,0,0,.38)!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-content{
+  background:transparent!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-kicker{
+  color:#d7b66e!important;text-shadow:0 0 14px rgba(215,182,110,.24)!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-content h2,
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-subtitle{
+  color:#e8c77e!important;text-shadow:0 0 16px rgba(215,182,110,.16)!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-description{
+  color:#c2b69d!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-points span{
+  color:#e3c987!important;
+  background:rgba(196,153,72,.10)!important;
+  border:1px solid rgba(203,166,91,.32)!important;
+  box-shadow:inset 0 1px 0 rgba(255,230,170,.05),0 5px 16px rgba(0,0,0,.2)!important;
+  backdrop-filter:blur(12px)!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-actions{
+  border-top:1px solid rgba(203,166,91,.28)!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-actions>.management-choice-btn{
+  background:linear-gradient(145deg,rgba(42,35,23,.82),rgba(17,18,20,.88))!important;
+  color:#e7c77f!important;
+  border:1px solid rgba(203,166,91,.42)!important;
+  box-shadow:inset 0 1px 0 rgba(255,225,160,.08),0 7px 18px rgba(0,0,0,.34)!important;
+  backdrop-filter:blur(14px)!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-actions>.management-choice-btn .management-choice-icon{
+  color:#f0d18a!important;
+  background:linear-gradient(145deg,rgba(177,130,52,.28),rgba(88,65,30,.22))!important;
+  border:1px solid rgba(203,166,91,.26)!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-actions>.management-choice-btn strong{
+  color:#f0d99f!important;
+}
+#adminPanelModal:has(#managementChoiceScreen:not(.hidden)) .admin-welcome-logo{
+  background:rgba(25,24,21,.72)!important;
+  border:1px solid rgba(218,181,104,.58)!important;
+  box-shadow:0 0 0 5px rgba(196,153,72,.08),0 0 30px rgba(209,167,83,.2)!important;
+}
