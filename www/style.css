@@ -7305,3 +7305,46 @@ img,svg,canvas,video{max-width:100%;}
   #loginSection .login-role-card-copy small {font-size:.57rem!important}
   #loginSection .admin-support-card {margin-top:9px!important;padding:10px 11px!important}
 }
+
+
+/* AS Aadhaar Desk — app-wide Black Gold Luxury theme */
+:root{--primary:#c49a4a;--primary-light:#e0bd73;--accent:#d8b66f;--bg:#090a0d;--surface:#17181c;--text:#f4ead5;--muted:#aa9b80;--border:rgba(203,166,91,.30);--radius:17px;--shadow:0 12px 30px rgba(0,0,0,.34);--shadow-raised:0 18px 42px rgba(0,0,0,.48)}
+html,body{background:#090a0d!important;color:#f4ead5!important}
+body{background:radial-gradient(ellipse at 50% -10%,rgba(173,130,48,.13),transparent 42%),linear-gradient(145deg,#090a0d 0%,#111216 52%,#07080a 100%)!important}
+.app-container{background:transparent!important}
+.app-header{background:linear-gradient(110deg,#111216 0%,#292216 48%,#101114 100%)!important;color:#f4dfad!important;border-bottom:1px solid rgba(211,174,98,.45)!important;box-shadow:0 5px 22px rgba(0,0,0,.45),0 1px 0 rgba(232,197,119,.08)!important}
+.brand-logo{border-color:rgba(222,185,105,.72)!important;box-shadow:0 0 14px rgba(209,167,83,.16)!important}
+.brand-text h1{color:#f2d79b!important}.brand-text p,.staff-profile-role{color:#b8a98b!important}
+.staff-badge,.btn-header{background:rgba(194,151,65,.13)!important;color:#e6c77f!important;border-color:rgba(207,169,91,.4)!important}.btn-logout{background:#71302b!important;color:#fff!important}
+.screen-section,.main-app{background:transparent!important;color:#f4ead5!important}
+.card,.counter-box,.summary-card,.entry-item,.agent-card,.admin-item,.dashboard-chart-panel,.dashboard-table-card,.dashboard-total-card,.period-toolbar,.view-records-panel,.view-search-panel,.filter-card,.associate-ledger-panel,.admin-form-box,.payment-inline-form,.snapshot-box,.metric-pill,.empty-state,.associate-slip-card,.custom-report-card{background:linear-gradient(150deg,rgba(37,34,28,.97),rgba(17,18,21,.99))!important;color:#f4ead5!important;border:1px solid rgba(203,166,91,.28)!important;box-shadow:0 10px 28px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,230,174,.045)!important}
+.card-header h2,.form-title,.page-heading,.dashboard-section-title,.section-heading h3,.dashboard-total-card h3,.card h3,.section-header,.payment-box-title,.associate-ledger-section-title{color:#e7c77f!important}
+.subtitle,.helper-note,.hint,.counter-label,.summary-card .s-label,.entry-meta,.metric-pill span,.section-subtitle{color:#b3a58a!important}
+.form-group label,.period-toolbar label{color:#d9c28e!important}
+input:not([type=checkbox]):not([type=radio]),select,textarea{background:#101115!important;color:#f7ecd4!important;border:1px solid rgba(196,166,105,.34)!important;border-radius:10px!important;color-scheme:dark}
+input::placeholder,textarea::placeholder{color:#8f8778!important}
+input:focus,select:focus,textarea:focus{border-color:#d6b36a!important;box-shadow:0 0 0 3px rgba(211,174,98,.12)!important;outline:none!important}
+input[type=file]::file-selector-button{background:#3b3020!important;color:#f2d79b!important;border:1px solid #9e7b3e!important;border-radius:7px!important;padding:6px 9px!important}
+.btn,.primary-btn,.secondary-btn,.mode-btn,.subtab-btn,.admin-tab-btn,.chip-btn,.status-btn,.management-choice-btn,.admin-primary-item,.logs-tab-btn{border:1px solid rgba(203,166,91,.38)!important;border-radius:10px!important;background:linear-gradient(145deg,#302719,#171719)!important;color:#e9d29c!important;box-shadow:inset 0 1px 0 rgba(255,235,190,.05)!important}
+.btn-primary,.primary-btn,.mode-btn.active,.subtab-btn.active,.admin-tab-btn.active,.chip-btn.selected,.management-choice-btn.active{background:linear-gradient(110deg,#9c722e,#e2c078 50%,#a67b37)!important;color:#17120a!important;border:1px solid #e4c47b!important;font-weight:850!important}
+.btn-outline,.secondary-btn{background:#1b1b1d!important;color:#e4c47b!important;border-color:rgba(203,166,91,.5)!important}
+.btn-success{background:linear-gradient(110deg,#087746,#0b9856)!important;color:#fff!important;border-color:#31a66e!important}.btn-danger{background:linear-gradient(110deg,#762b27,#a84237)!important;color:#fff!important;border-color:#b85c50!important}.btn-warning{background:linear-gradient(110deg,#8c6225,#c79743)!important;color:#fff!important}
+.mode-btn.active,.subtab-btn.active,.admin-tab-btn.active{box-shadow:0 5px 16px rgba(183,137,52,.22)!important}.chip-btn.selected{color:#17120a!important}
+.status-btn{background:#211f1b!important;color:#d8c59c!important}.status-btn.active[data-status="Executed"]{background:#123d2c!important;color:#9ce0b7!important;border-color:#238455!important}.status-btn.active[data-status="Rejected"]{background:#4a201e!important;color:#ffb4aa!important;border-color:#a9433b!important}
+.counter-val,.summary-card .s-val,.metric-pill strong{color:#edcf8b!important}.metric-pill,.snapshot-box{background:rgba(8,9,11,.58)!important;border-color:rgba(203,166,91,.22)!important}
+.badge-agent,.badge-bank,.badge-bgl{background:rgba(190,147,62,.16)!important;color:#e7c77f!important}.badge-active,.badge-executed{background:rgba(22,120,75,.22)!important;color:#9de0b7!important}.badge-blocked,.badge-rejected{background:rgba(164,54,48,.22)!important;color:#ffb5aa!important}
+.bottom-nav{background:linear-gradient(100deg,#111216,#282216 50%,#101114)!important;border-top:1px solid rgba(211,174,98,.48)!important;box-shadow:0 -8px 24px rgba(0,0,0,.45)!important}
+.nav-item{color:#a99b80!important;border-top-color:transparent!important}.nav-item.active{color:#f0d18b!important;background:rgba(190,147,62,.13)!important;border-top-color:#d7b66e!important}.nav-item .nav-icon svg{stroke:currentColor!important;fill:none!important}
+.modal-overlay{background:rgba(0,0,0,.78)!important;backdrop-filter:blur(5px)!important}
+.modal-card,.admin-start-choice-card{background:linear-gradient(155deg,#29251d,#111216 65%,#1c1811)!important;color:#f4ead5!important;border:1px solid rgba(207,169,91,.48)!important;box-shadow:0 24px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,230,174,.08)!important}
+.modal-header,.admin-section-top{color:#e8cb8c!important;border-color:rgba(203,166,91,.25)!important}.admin-primary-nav{background:#111216!important;border:1px solid rgba(203,166,91,.28)!important}.admin-primary-item{background:transparent!important;color:#cdb77f!important}.admin-primary-item.active{background:linear-gradient(110deg,#9c722e,#e2c078 50%,#a67b37)!important;color:#17120a!important}.admin-tab-content{color:#f4ead5!important}
+.staff-welcome-screen{background:radial-gradient(ellipse at 50% 20%,rgba(181,137,54,.16),transparent 45%),linear-gradient(150deg,#090a0d,#17181c 55%,#08090b)!important}
+#staffWelcomeScreen .staff-welcome-logo{background:#171719!important;border:1px solid rgba(222,185,105,.68)!important;box-shadow:0 0 0 5px rgba(196,153,72,.07),0 0 28px rgba(209,167,83,.22)!important}
+#staffWelcomeScreen .staff-welcome-word{color:#e7c77f!important;text-shadow:0 0 18px rgba(219,177,91,.22)!important}
+#staffWelcomeScreen .staff-welcome-name{background:linear-gradient(110deg,#9c722e,#e2c078 50%,#a67b37)!important;color:#17120a!important;border:1px solid #e4c47b!important;box-shadow:0 8px 22px rgba(0,0,0,.4)!important}
+#staffWelcomeScreen .staff-welcome-description{color:#b9aa8d!important}#staffWelcomeScreen .staff-welcome-note{color:#e5c77f!important;background:#171719!important;border:1px solid rgba(203,166,91,.35)!important}
+#adminPanelModal .admin-welcome-content .staff-welcome-word{color:#e7c77f!important}#adminPanelModal .admin-welcome-content #adminWelcomeName.staff-welcome-name{background:linear-gradient(110deg,#9c722e,#e2c078 50%,#a67b37)!important;color:#17120a!important}
+.dashboard-topbar,.dashboard-section-title{background:linear-gradient(110deg,rgba(105,76,29,.36),rgba(24,23,21,.75))!important;color:#e8cb8c!important;border:1px solid rgba(203,166,91,.25)!important;border-radius:12px!important}.dashboard-blue-title{color:#e8cb8c!important}
+.dashboard-table-wrap table,.admin-tab-content table{background:#141518!important;color:#efe4cc!important}.dashboard-table-wrap th,.admin-tab-content th{background:#302719!important;color:#efd18c!important}.dashboard-table-wrap td,.admin-tab-content td{border-color:rgba(203,166,91,.18)!important;color:#e8dfcc!important}
+.toast{border:1px solid rgba(220,190,120,.45)!important;box-shadow:0 10px 28px rgba(0,0,0,.5)!important}
+@media(max-width:520px){.screen-section,.main-app{padding:11px!important}.card{border-radius:15px!important}}
