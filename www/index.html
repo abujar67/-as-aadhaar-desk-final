@@ -311,26 +311,22 @@
             <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm9 0h2v2h-2v-2Zm4-2h3v2h-3v-2Zm-4 5h2v3h-2v-3Zm4 0h3v3h-3v-3Z"/></svg>
           </span>
         </div>
-        <div class="subtab-switcher">
-          <button type="button" class="subtab-btn active" data-view="total">All Entry</button>
-        </div>
-
         <!-- View: Today's entries and searchable history -->
         <div id="viewTotalPanel" class="view-records-panel">
           <div class="view-entry-counts">
-            <div class="view-count-card view-count-today">
+            <button type="button" class="view-count-card view-count-today" id="viewTodayEntryBtn" aria-label="Show today's entries">
               <span>Today Entry</span>
               <strong id="viewTodayEntryCount">0</strong>
-            </div>
-            <div class="view-count-card view-count-all">
+            </button>
+            <button type="button" class="view-count-card view-count-all" id="viewAllEntryBtn" aria-label="Show all entries">
               <span>All Entry</span>
               <strong id="viewAllEntryCount">0</strong>
-            </div>
+            </button>
           </div>
           <div class="card view-filter-card">
             <div class="view-filter-heading">
               <h3>Entry Records</h3>
-              <span class="view-today-badge">TODAY'S ENTRIES</span>
+              <span class="view-today-badge">ENTRY HISTORY</span>
             </div>
             <div class="view-filter-grid">
               <div class="form-group">
@@ -768,7 +764,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-view-counts-newest-first"></script>
+  <script src="script.js?v=20261216-clickable-today-all-counts"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
