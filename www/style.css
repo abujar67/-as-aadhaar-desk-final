@@ -7842,3 +7842,27 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
  #tabDashboard .dashboard-outstanding-item span{font-size:.51rem}
  #tabDashboard .dashboard-outstanding-item strong{font-size:.68rem}
 }
+
+/* Requested chart rules: no Daily chart, weekly grouped vertical bars, monthly chart gallery */
+#tabDashboard .dashboard-daily-chart-card,#tabDashboard #dailyWorkChart{display:none!important}
+#tabDashboard .weekly-vertical-chart{height:158px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;align-items:end;padding:6px 2px 0}
+#tabDashboard .weekly-vertical-day{height:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+#tabDashboard .weekly-vertical-values{width:100%;display:flex;justify-content:center;gap:3px}
+#tabDashboard .weekly-vertical-values strong{font-size:.57rem;color:#e9d7b2}
+#tabDashboard .weekly-vertical-track{height:112px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid rgba(203,166,91,.25)}
+#tabDashboard .weekly-vertical-bar{display:block;width:min(34%,15px);min-height:0;border-radius:4px 4px 0 0}
+#tabDashboard .weekly-vertical-bar.assoc{background:linear-gradient(#e7c67e,#a47a3d)}
+#tabDashboard .weekly-vertical-bar.bank{background:linear-gradient(#91c4f3,#3d78b6)}
+#tabDashboard .weekly-vertical-day small{font-size:.61rem;color:#d5c7a8;font-weight:800}
+#tabDashboard .monthly-daily-line{height:135px;padding:10px 4px 18px;position:relative;background:repeating-linear-gradient(to bottom,transparent 0,transparent 30px,rgba(203,166,91,.1) 31px)}
+#tabDashboard .monthly-daily-line svg{width:100%;height:100px;overflow:visible}
+#tabDashboard .monthly-line-axis{position:absolute;bottom:2px;left:4px;right:4px;display:flex;justify-content:space-between;color:#cbbd9f;font-size:.58rem}
+#tabDashboard .monthly-weekly-bars-host{min-height:135px}
+#tabDashboard .monthly-weekly-bars{height:135px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;align-items:end;padding:5px 2px 0}
+#tabDashboard .monthly-week-column{height:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+#tabDashboard .monthly-week-pair{height:96px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px;border-bottom:1px solid rgba(203,166,91,.22)}
+#tabDashboard .monthly-week-pair i{display:block;width:min(34%,18px);border-radius:4px 4px 0 0}
+#tabDashboard .monthly-week-pair i.assoc{background:linear-gradient(#e7c67e,#a47a3d)}
+#tabDashboard .monthly-week-pair i.bank{background:linear-gradient(#91c4f3,#3d78b6)}
+#tabDashboard .monthly-week-column small{font-size:.6rem;color:#d4c6a8}
+#tabDashboard .monthly-week-column b{font-size:.55rem;color:#f0d28b}
