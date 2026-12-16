@@ -3011,91 +3011,192 @@ function handleAgentEntrySubmit(e) {
   async function printAssociateLedgerPdf() {
     const stats = getAgentStatsMap()[activeAssociateLedgerKey];
     if (!stats) throw new Error("Associate Ledger details are unavailable.");
-    const panel = document.getElementById("associateLedgerPanel");
-    if (!panel) throw new Error("Associate Ledger page is unavailable.");
-    if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
-      throw new Error("PDF components did not load. Refresh the app and try again.");
-    }
+    if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("PDF component did not load. Refresh the app and try again.");
 
-    // Render a print-sized copy off-screen; do not open another tab or touch login storage.
-    const frame = document.createElement("iframe");
-    Object.assign(frame.style, { position:"fixed", left:"-10000px", top:"0", width:"794px", height:"1px", border:"0" });
-    frame.setAttribute("aria-hidden","true");
-    document.body.appendChild(frame);
-    try {
-      const doc = frame.contentDocument;
-      doc.open();
-      doc.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${document.baseURI}">
-      <style>
-        *{box-sizing:border-box;line-height:1.5;word-spacing:1.5px;letter-spacing:.12px}html,body{margin:0;padding:0;background:#fff}
-        body{width:794px;padding:28px;font-family:Arial,sans-serif;color:#17375f;font-size:15px;line-height:1.5}
-        .hidden{display:none!important}
-        .associate-ledger-brand{display:flex;align-items:center;justify-content:center;gap:14px;text-align:center;border-bottom:2px solid #174675;padding:0 0 15px;margin-bottom:20px}
-        .associate-ledger-brand img{width:72px;height:72px;object-fit:contain}
-        .associate-ledger-brand strong{display:block;font-size:29px;line-height:1.25;letter-spacing:.3px}
-        .associate-ledger-brand span{display:block;margin-top:6px;font-size:13px;line-height:1.4;letter-spacing:.5px}
-        .page-heading{text-align:center;margin:20px 0 24px;line-height:1.5;word-spacing:2px;letter-spacing:.25px}
-        .page-heading .eyebrow{display:block;font-size:13px;line-height:1.5;letter-spacing:.7px;margin-bottom:5px}
-        .page-heading h3{font-size:27px;line-height:1.25;margin:8px 0 10px}
-        .page-heading p{font-size:15px;line-height:1.55;margin:9px 0 0;letter-spacing:.15px}
-        .accounting-cards{display:flex;flex-wrap:nowrap;gap:8px;width:100%;margin:18px 0 22px}
-        .accounting-card{flex:1 1 0;min-width:0;border:1px solid #d5e1ee;border-radius:7px;padding:15px 5px;margin:0;text-align:center;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;min-height:78px}
-        .accounting-label{font-size:11px;line-height:1.45;letter-spacing:.15px}
-        .accounting-card strong{font-size:15px;line-height:1.4;margin-top:7px;white-space:nowrap}
-        .entry-item{border:1px solid #d5e1ee;border-radius:5px;padding:8px;margin:6px 0;break-inside:avoid}
-        .associate-ledger-branches>h4{margin:0 0 10px;font-size:17px;line-height:1.4;letter-spacing:.2px}
-        .associate-ledger-branch-row{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));align-items:center;gap:10px;width:100%;min-height:0;border:1px solid #d5e1ee;border-radius:8px;padding:14px;margin:12px 0;break-inside:avoid}
-        .associate-ledger-branch-row>strong{display:block;min-width:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
-        .associate-ledger-branch-metrics{display:contents}
-        .associate-ledger-branch-metrics em{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:10px 4px;border-radius:6px;background:#f5f8fc;font-style:normal;text-align:center;white-space:nowrap}
-        .associate-ledger-branch-metrics small{font-size:11px;line-height:1.5;color:#64748b;font-weight:bold}
-        .associate-ledger-branch-metrics b{font-size:12px;line-height:1.5;color:#173b70;overflow-wrap:normal}
-        .entry-top{display:flex;justify-content:space-between;font-weight:bold}.entry-meta{margin-top:6px;line-height:1.45}.ledger-running{text-align:right;font-weight:bold;margin-top:7px}
-        .associate-ledger-section-title{margin:20px 0 10px;font-size:17px;line-height:1.4;letter-spacing:.2px}
-        .associate-ledger-table-wrap{width:100%;overflow:visible}.associate-ledger-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
-        .associate-ledger-table th,.associate-ledger-table td{border:1px solid #9eafc2;padding:5px 5px;text-align:left;overflow-wrap:anywhere;vertical-align:top;line-height:1.35}
-        .associate-ledger-table th:nth-child(1),.associate-ledger-table td:nth-child(1){width:3%;text-align:center;padding-left:1px;padding-right:1px}
-        .associate-ledger-table th:nth-child(2),.associate-ledger-table td:nth-child(2){width:12%}
-        .associate-ledger-table th:nth-child(3),.associate-ledger-table td:nth-child(3){width:22%}
-        .associate-ledger-table th:nth-child(4),.associate-ledger-table td:nth-child(4){width:23%}
-        .associate-ledger-table th:nth-child(n+5),.associate-ledger-table td:nth-child(n+5){width:8%}
-         .ledger-col-customer,.ledger-col-details{line-height:1.5}
-        .associate-ledger-table thead{display:table-header-group}.associate-ledger-table tfoot{display:table-row-group}
-        .associate-ledger-table tr{break-inside:avoid;page-break-inside:avoid} .associate-ledger-table th{background:#eaf0f7;font-weight:bold;line-height:1.5}
-        .filter-row,.report-actions,button{display:none!important}h4{margin:18px 0 10px;font-size:16px;line-height:1.5}
-      </style></head><body></body></html>`);
-      doc.close();
-      const target = doc.querySelector("body");
-      target.innerHTML = panel.innerHTML;
-      await new Promise(resolve => setTimeout(resolve, 250));
-      if (doc.fonts && doc.fonts.ready) await doc.fonts.ready;
-      const images = Array.from(doc.images);
-      await Promise.all(images.map(img => img.complete ? Promise.resolve() : new Promise(resolve => { img.onload=resolve; img.onerror=resolve; })));
-      const canvas = await window.html2canvas(target, { scale:2, useCORS:true, backgroundColor:"#ffffff", logging:false, windowWidth:794 });
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation:"portrait", unit:"mm", format:"a4", compress:true });
-      const pageWidth = 210, pageHeight = 297, margin = 8;
-      const usableWidth = pageWidth - margin*2, usableHeight = pageHeight - margin*2;
-      const pxPerMm = canvas.width / usableWidth;
-      const pageCanvasHeight = Math.floor(usableHeight * pxPerMm);
-      let offsetY = 0, page = 0;
-      while (offsetY < canvas.height) {
-        const sliceHeight = Math.min(pageCanvasHeight, canvas.height - offsetY);
-        const slice = document.createElement("canvas");
-        slice.width = canvas.width; slice.height = sliceHeight;
-        slice.getContext("2d").drawImage(canvas, 0, offsetY, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
-        if (page > 0) pdf.addPage();
-        const imageData = slice.toDataURL("image/jpeg", 0.92);
-        const imageHeightMm = sliceHeight / pxPerMm;
-        pdf.addImage(imageData, "JPEG", margin, margin, usableWidth, imageHeightMm, undefined, "FAST");
-        offsetY += sliceHeight; page++;
+    const items = getAssociateLedgerItems(activeAssociateLedgerKey);
+    const work = items.reduce((sum, item) => sum + (Number(item.debit) || 0), 0);
+    const paid = items.reduce((sum, item) => sum + (Number(item.credit) || 0), 0);
+    const waived = items.reduce((sum, item) => sum + (Number(item.waived) || 0), 0);
+    const due = Math.max(0, work - paid - waived);
+    const workEntries = items.filter(item => item.debit > 0).length;
+    const rejectedEntries = stats.entries.filter(entry => String(entry.status || "").toLowerCase() === "rejected" || String(entry.status || "").toLowerCase() === "reject").length;
+
+    const branchMap = new Map();
+    stats.entries.forEach(entry => {
+      const branch = (entry.bankName || "Unknown bank") + " / " + (entry.branchName || "Unknown branch");
+      const row = branchMap.get(branch) || { count: 0, amount: 0, rejected: 0 };
+      if (String(entry.status || "").toLowerCase() === "rejected" || String(entry.status || "").toLowerCase() === "reject") row.rejected++;
+      else { row.count++; row.amount += getEntryAmount(entry); }
+      branchMap.set(branch, row);
+    });
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+    const pageW = 210, pageH = 297, left = 7, right = 7, usableW = pageW - left - right;
+    const navy = [23, 55, 95], muted = [91, 105, 123], border = [190, 204, 219], pale = [235, 242, 249];
+    let y = 9, pageNo = 1;
+    const money = value => {
+      try { return formatMoney(value); } catch (_) { return "₹" + (Number(value) || 0).toFixed(2); }
+    };
+    const addPage = () => { pdf.addPage(); pageNo++; y = 9; };
+    const ensure = height => { if (y + height > pageH - 13) addPage(); };
+    const writeWrapped = (text, x, top, width, fontSize, color, maxLines) => {
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(fontSize);
+      pdf.setTextColor.apply(pdf, color || navy);
+      let lines = pdf.splitTextToSize(String(text == null ? "" : text), width);
+      if (maxLines && lines.length > maxLines) {
+        lines = lines.slice(0, maxLines);
+        lines[maxLines - 1] = String(lines[maxLines - 1]).replace(/\s+$/, "") + "...";
       }
-      const safeName = (stats.name || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
-      pdf.save("AS_INFOTECH_" + safeName + "_Ledger.pdf");
-      showToast("Ledger PDF downloaded successfully.", "success");
-    } finally {
-      if (frame.parentNode) frame.parentNode.removeChild(frame);
+      pdf.text(lines, x, top);
+      return lines.length;
+    };
+
+    // Brand header and logo.
+    const logo = document.querySelector("#associateLedgerPanel .associate-ledger-brand img");
+    if (logo && logo.complete && logo.naturalWidth) {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = logo.naturalWidth; canvas.height = logo.naturalHeight;
+        canvas.getContext("2d").drawImage(logo, 0, 0);
+        pdf.addImage(canvas.toDataURL("image/png"), "PNG", left + 3, y, 16, 16);
+      } catch (_) { /* Continue with text logo if the image cannot be embedded. */ }
     }
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(20); pdf.setTextColor.apply(pdf, navy);
+    pdf.text("AS INFOTECH", pageW / 2, y + 7, { align: "center" });
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.setTextColor.apply(pdf, muted);
+    pdf.text("ASSOCIATE ACCOUNT LEDGER", pageW / 2, y + 12, { align: "center" });
+    pdf.setDrawColor.apply(pdf, navy); pdf.setLineWidth(0.6); pdf.line(left, y + 19, pageW - right, y + 19);
+    y += 25;
+
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(14); pdf.setTextColor.apply(pdf, navy);
+    pdf.text(String(stats.name || "Associate") + " - Ledger", pageW / 2, y + 4, { align: "center" });
+    y += 9;
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor.apply(pdf, muted);
+    pdf.text("Work entries, payments and running due balance", pageW / 2, y + 2, { align: "center" });
+    y += 8;
+
+    // Six compact summary cards.
+    const summaries = [
+      ["Total work entries", String(workEntries)],
+      ["Rejected", String(rejectedEntries)],
+      ["Work amount", money(work)],
+      ["Total paid", money(paid)],
+      ["Waive amount", money(waived)],
+      ["Current due", money(due)]
+    ];
+    const gap = 1.5, cardW = (usableW - gap * 5) / 6, cardH = 17;
+    summaries.forEach((item, i) => {
+      const x = left + i * (cardW + gap);
+      pdf.setDrawColor.apply(pdf, border); pdf.setFillColor(248, 250, 253);
+      pdf.roundedRect(x, y, cardW, cardH, 1, 1, "FD");
+      pdf.setFont("helvetica", "normal"); pdf.setFontSize(5.5); pdf.setTextColor.apply(pdf, muted);
+      const labelLines = pdf.splitTextToSize(item[0], cardW - 2);
+      pdf.text(labelLines.slice(0, 2), x + cardW / 2, y + 5, { align: "center" });
+      pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor.apply(pdf, navy);
+      pdf.text(item[1], x + cardW / 2, y + 13, { align: "center" });
+    });
+    y += cardH + 6;
+
+    // Branch summary appears once at the start.
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(10); pdf.setTextColor.apply(pdf, navy);
+    pdf.text("Bank & Branch Summary", left, y + 3);
+    y += 6;
+    if (branchMap.size) {
+      branchMap.forEach((row, branch) => {
+        const lines = pdf.splitTextToSize(branch, 86);
+        const h = Math.max(8, lines.length * 3.2 + 3);
+        ensure(h + 1);
+        pdf.setDrawColor.apply(pdf, border); pdf.setFillColor(255, 255, 255);
+        pdf.roundedRect(left, y, usableW, h, 1, 1, "S");
+        pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor.apply(pdf, navy);
+        pdf.text(lines, left + 2, y + 4);
+        pdf.setFont("helvetica", "bold"); pdf.setFontSize(6.5); pdf.setTextColor.apply(pdf, muted);
+        pdf.text("WORK " + row.count + "   REJECTED " + row.rejected + "   AMOUNT " + money(row.amount), pageW - right - 2, y + 4, { align: "right" });
+        y += h + 1;
+      });
+    } else {
+      pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor.apply(pdf, muted);
+      pdf.text("No branch work recorded.", left, y + 3); y += 7;
+    }
+    y += 3;
+
+    const columns = [
+      { title: "No.", key: "no", w: 6 },
+      { title: "Date", key: "date", w: 22 },
+      { title: "Customer / Work", key: "customer", w: 42 },
+      { title: "Bank / Branch / Staff", key: "branch", w: 45 },
+      { title: "Debit", key: "debit", w: 19 },
+      { title: "Credit", key: "credit", w: 19 },
+      { title: "Waive", key: "waived", w: 19 },
+      { title: "Balance", key: "balance", w: 31 }
+    ];
+    // Fit columns exactly to the printable width.
+    const totalCol = columns.reduce((sum, col) => sum + col.w, 0);
+    columns.forEach(col => col.w = col.w * usableW / totalCol);
+    const drawTableHeader = () => {
+      ensure(10);
+      pdf.setFillColor.apply(pdf, pale); pdf.setDrawColor.apply(pdf, border);
+      let x = left;
+      columns.forEach(col => {
+        pdf.rect(x, y, col.w, 8, "FD");
+        pdf.setFont("helvetica", "bold"); pdf.setFontSize(6); pdf.setTextColor.apply(pdf, navy);
+        const lines = pdf.splitTextToSize(col.title, col.w - 1.5);
+        pdf.text(lines.slice(0, 2), x + col.w / 2, y + 3.2, { align: "center" });
+        x += col.w;
+      });
+      y += 8;
+    };
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(10); pdf.setTextColor.apply(pdf, navy);
+    pdf.text("Complete Work & Payment History", left, y + 3);
+    y += 6;
+    drawTableHeader();
+
+    let balance = 0;
+    const drawRow = (cells, isTotal) => {
+      const wrapped = cells.map((cell, i) => pdf.splitTextToSize(String(cell == null ? "—" : cell), columns[i].w - 2));
+      const maxLines = Math.max.apply(null, wrapped.map(lines => Math.max(1, lines.length)));
+      const rowH = Math.max(7, maxLines * 2.8 + 3);
+      if (y + rowH > pageH - 13) { addPage(); drawTableHeader(); }
+      let x = left;
+      columns.forEach((col, i) => {
+        pdf.setDrawColor.apply(pdf, border);
+        if (isTotal) pdf.setFillColor(239, 244, 250);
+        else pdf.setFillColor(255, 255, 255);
+        pdf.rect(x, y, col.w, rowH, "FD");
+        pdf.setFont("helvetica", isTotal ? "bold" : "normal");
+        pdf.setFontSize(6.2); pdf.setTextColor.apply(pdf, navy);
+        pdf.text(wrapped[i], x + (i < 4 ? 1 : col.w - 1), y + 3, { align: i < 4 ? "left" : "right" });
+        x += col.w;
+      });
+      y += rowH;
+    };
+
+    items.forEach((item, index) => {
+      balance += (Number(item.debit) || 0) - (Number(item.credit) || 0) - (Number(item.waived) || 0);
+      const dateText = item.dateKey || formatDateTime(item.timestamp);
+      drawRow([
+        String(index + 1), dateText, item.customerWork || item.label || "—",
+        item.bankBranchStaff || "—",
+        item.debit ? money(item.debit) : "—",
+        item.credit ? money(item.credit) : "—",
+        item.waived ? money(item.waived) : "—",
+        money(balance)
+      ], false);
+    });
+    drawRow(["", "", "", "TOTAL", money(work), money(paid), money(waived), money(due)], true);
+
+    const pages = pdf.getNumberOfPages();
+    for (let p = 1; p <= pages; p++) {
+      pdf.setPage(p);
+      pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor.apply(pdf, muted);
+      pdf.text("AS INFOTECH  |  " + String(stats.name || "Associate") + " Ledger", left, pageH - 5);
+      pdf.text("Page " + p + " of " + pages, pageW - right, pageH - 5, { align: "right" });
+    }
+    const safeName = (stats.name || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
+    pdf.save("AS_INFOTECH_" + safeName + "_Ledger.pdf");
+    showToast("Ledger PDF downloaded successfully.", "success");
   }
 
   function renderLedgerAgentOptions() {
