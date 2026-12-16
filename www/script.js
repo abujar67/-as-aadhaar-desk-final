@@ -1959,34 +1959,46 @@ function handleAgentEntrySubmit(e) {
   async function saveOrShareExport(blob, filename, title) {
     const capacitor = window.Capacitor;
     const isNative = Boolean(capacitor && typeof capacitor.isNativePlatform === "function" && capacitor.isNativePlatform());
-    if (isNative) {
-      const filesystem = capacitor.Plugins && capacitor.Plugins.Filesystem;
-      const share = capacitor.Plugins && capacitor.Plugins.Share;
-      if (!filesystem || typeof filesystem.writeFile !== "function" || !share || typeof share.share !== "function") {
-        throw new Error("Capacitor Filesystem and Share plugins are unavailable in this Android app.");
-      }
+    const filesystem = capacitor && capacitor.Plugins && capacitor.Plugins.Filesystem;
+    const share = capacitor && capacitor.Plugins && capacitor.Plugins.Share;
 
+    if (isNative && filesystem && typeof filesystem.writeFile === "function" && share && typeof share.share === "function") {
       const file = await filesystem.writeFile({
         path: filename,
         data: await blobToBase64(blob),
         directory: "CACHE",
         recursive: true
       });
-      if (!file || !file.uri) throw new Error("The report was saved but no shareable file URI was returned.");
-      await share.share({ title, text: title, url: file.uri, dialogTitle: title });
-      showToast(`${title} ready to share.`);
+      if (!file || !file.uri) throw new Error("PNG file could not be prepared for sharing.");
+      await share.share({ title, text: filename, url: file.uri, dialogTitle: title });
+      showToast("PNG ready. Choose Save or Download from the share menu.");
       return;
+    }
+
+    // Android browsers/WebViews may block the download attribute; use native share sheet when supported.
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof File === "function") {
+      try {
+        const file = new File([blob], filename, { type: blob.type || "image/png" });
+        if (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title, text: filename });
+          showToast("PNG ready to save or share.");
+          return;
+        }
+      } catch (shareError) {
+        if (shareError && shareError.name === "AbortError") return;
+      }
     }
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.download = filename;
     link.href = url;
+    link.download = filename;
+    link.style.display = "none";
     document.body.appendChild(link);
     link.click();
     link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`${title} downloaded.`);
+    window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast("PNG export prepared. Check your Downloads folder.");
   }
 
   async function exportCanvas(canvas, filename, format) {
@@ -2936,17 +2948,7 @@ function handleAgentEntrySubmit(e) {
     win.document.write("<!doctype html><html><head><meta charset=\"utf-8\"><title>AS INFOTECH Associate Ledger</title><style>body{font-family:Arial,sans-serif;color:#17375f;margin:22px;font-size:12px}.hidden{display:none!important}.associate-ledger-brand{display:flex;align-items:center;gap:12px;border-bottom:2px solid #174675;padding-bottom:12px}.associate-ledger-brand img{width:60px;height:60px;object-fit:contain}.associate-ledger-brand strong{font-size:22px}.associate-ledger-brand span{display:block;margin-top:4px}.accounting-cards{display:flex;flex-wrap:wrap;gap:8px}.accounting-card,.entry-item,.associate-ledger-branch-row{border:1px solid #d5e1ee;border-radius:8px;padding:9px;margin:6px 0;break-inside:avoid}.entry-top{display:flex;justify-content:space-between;font-weight:bold}.entry-meta{margin-top:5px;line-height:1.4}.ledger-running{text-align:right;font-weight:bold;margin-top:6px}.filter-row,.report-actions,button{display:none!important}.page-heading{margin:12px 0}h4{margin:16px 0 8px}@page{size:A4;margin:14mm}</style></head><body>" + content + "<script>window.onload=function(){setTimeout(function(){window.print();},300)};<\\/script></body></html>");
     win.document.close();
   }
-  function exportAssociateLedgerCsv() {
-    const stats = getAgentStatsMap()[activeAssociateLedgerKey];
-    if (!stats) return;
-    const rows = [["Date","Transaction","Details","Work / Debit (INR)","Paid / Credit (INR)","Running due (INR)"]];
-    let balance = 0;
-    getAssociateLedgerItems(activeAssociateLedgerKey).forEach(item => {
-      balance += item.debit-item.credit;
-      rows.push([item.dateKey || "",item.label,item.detail,item.debit,item.credit,balance]);
-    });
-    downloadCsv(`AS_Associate_Ledger_${stats.name.replace(/[^a-z0-9_-]+/gi,"_")}_${todayDateKey()}.csv`,rows);
-  }
+
 
   function renderLedgerAgentOptions() {
     const select = document.getElementById("ledgerAgentSelect");
@@ -4775,8 +4777,16 @@ function renderAdminAgentRatesTab() {
       document.getElementById("associateLedgerPanel").classList.add("hidden");
       activeAssociateLedgerKey = "";
     });
-    document.getElementById("associateLedgerCsvBtn").addEventListener("click", exportAssociateLedgerCsv);
-    document.getElementById("associateLedgerPrintBtn").addEventListener("click", () => exportHtmlCanvas(document.getElementById("associateLedgerPanel"), `AS_INFOTECH_Associate_Ledger_${todayDateKey()}.png`, "png"));
+    document.getElementById("associateLedgerPrintBtn").addEventListener("click", async () => {
+      const panel = document.getElementById("associateLedgerPanel");
+      if (!activeAssociateLedgerKey || !panel || panel.classList.contains("hidden")) {
+        showToast("Please open an Associate Ledger first.", "error");
+        return;
+      }
+      const stats = getAgentStatsMap()[activeAssociateLedgerKey];
+      const safeName = (stats && stats.name ? stats.name : "Associate").replace(/[^a-z0-9_-]+/gi, "_");
+      await exportHtmlCanvas(panel, `AS_INFOTECH_${safeName}_Ledger_${todayDateKey()}.png`, "png");
+    });
     document.getElementById("ledgerAgentSearch").addEventListener("input", () => {
       renderLedgerAgentOptions();
       renderLedgerTab();
