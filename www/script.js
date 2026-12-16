@@ -2962,10 +2962,8 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("Current due", formatMoney(due))
     ].join("");
     document.getElementById("associateLedgerBranchSummary").innerHTML = branchMap.size
-      ? "<h4>Bank &amp; Branch Summary</h4>" + [...branchMap.entries()].map(([branch,row]) =>
-          "<div class=\\"associate-ledger-branch-row\\"><strong>" + escapeHtml(branch) +
-          "</strong><span>" + row.count + " work · " + row.rejected + " rejected · " +
-          formatMoney(row.amount) + "</span></div>").join("")
+      ? `<h4>Bank &amp; Branch Summary</h4>${[...branchMap.entries()].map(([branch,row]) =>
+          `<div class="associate-ledger-branch-row"><strong>${escapeHtml(branch)}</strong><span>${row.count} work · ${row.rejected} rejected · ${formatMoney(row.amount)}</span></div>`).join("")}`
       : '<div class="empty-state">No branch work recorded in this period.</div>';
 
     let balance = 0;
