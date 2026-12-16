@@ -1710,7 +1710,19 @@ function handleAgentEntrySubmit(e) {
   }
 
   function renderTotalView() {
-    const filtered = getFilteredTotalEntries();
+    const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const today = todayDateKey();
+    const todayCount = allEntries.filter((entry) => entry.dateKey === today).length;
+    const todayCountEl = document.getElementById("viewTodayEntryCount");
+    const allCountEl = document.getElementById("viewAllEntryCount");
+    if (todayCountEl) todayCountEl.textContent = String(todayCount);
+    if (allCountEl) allCountEl.textContent = String(allEntries.length);
+
+    const filtered = getFilteredTotalEntries().sort((a, b) => {
+      const timeA = new Date(a.timestamp || a.dateKey || 0).getTime() || 0;
+      const timeB = new Date(b.timestamp || b.dateKey || 0).getTime() || 0;
+      return timeB - timeA;
+    });
     const container = document.getElementById("totalEntriesContainer");
     if (filtered.length === 0) {
       container.innerHTML = `<div class="empty-state">No entries found for the selected filter.</div>`;
