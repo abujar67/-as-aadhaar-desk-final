@@ -2451,6 +2451,7 @@ function handleAgentEntrySubmit(e) {
             <div class="entry-meta">
               Valid: ${a.validCount} &times; ${formatMoney(a.rate)} = ${formatMoney(a.totalAmount)} &nbsp;|&nbsp; Paid: ${formatMoney(a.paidAmount)}
             </div>
+            ${getCurrentStaff()?.role === "ADMIN" ? `<div class="payment-waive-action"><button type="button" class="btn btn-waive-due" data-waive-agent-due="${escapeHtml(a.key)}">Waive Due</button></div>` : ""}
           </div>
         `).join("")
         : `<div class="empty-state">No associates have outstanding due.</div>`;
@@ -4474,6 +4475,10 @@ function renderAdminAgentRatesTab() {
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
       if (button) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
+    });
+    document.getElementById("paymentAgentsSummary").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-waive-agent-due]");
+      if (button && getCurrentStaff()?.role === "ADMIN") handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
     });
     document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
     document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
