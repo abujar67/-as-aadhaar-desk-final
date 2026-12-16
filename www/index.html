@@ -524,7 +524,7 @@
         <div id="associateLedgerBranchSummary" class="associate-ledger-branches"></div>
         <h4 class="associate-ledger-section-title">Complete Work &amp; Payment History</h4>
         <div class="report-actions" style="margin:12px 0">
-          <button type="button" id="associateLedgerPrintBtn" class="btn btn-outline btn-sm">Download A4 PDF</button>
+          <button type="button" id="associateLedgerPrintBtn" class="btn btn-outline btn-sm">Download Ledger PNG</button>
 
         </div>
         <div id="associateLedgerTransactions" class="entries-list"></div>
@@ -769,11 +769,11 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-ledger-a4-pdf"></script>
+  <script src="script.js?v=20261216-ledger-waive-hq"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js?v=20261216-ledger-pdf-refresh', { updateViaCache: 'none' })
+navigator.serviceWorker.register('./sw.js?v=20261215-dashboard-assoc-weekdays', { updateViaCache: 'none' })
   .then((registration) => registration.update().catch(() => {}))
   .catch(() => {});
 let asRefreshingForWorker = false;
