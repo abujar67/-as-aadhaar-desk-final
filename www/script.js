@@ -2818,7 +2818,7 @@ function handleAgentEntrySubmit(e) {
       const searchInput = document.getElementById("dueAgentSearch");
       const search = String(searchInput ? searchInput.value : "").trim().toLowerCase();
       const filtered = agents.filter((agent) =>
-        agent.name.toLowerCase().includes(search) && agent.dueAmount > 0
+        agent.name.toLowerCase().includes(search)
       );
       container.innerHTML = filtered.length ? filtered.map((agent) => `
         <article class="entry-item due-agent-item ${agent.dueAmount > 0 ? "has-due" : "is-paid"}">
@@ -2870,7 +2870,7 @@ function handleAgentEntrySubmit(e) {
       ...stats.entries.map((entry) => ({
         timestamp: entry.timestamp, dateKey: entry.dateKey,
         label: entry.status === "Rejected" ? "Rejected work (not payable)" : "Work entry",
-        detail: `${entry.customerName || "Customer"} · ${(entry.workDetails || []).join(", ")} · ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"}`,
+        detail: `Customer: ${entry.customerName || "Customer"} · Work: ${(entry.workDetails || []).join(", ") || "—"} · Branch: ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"} · Entered by: ${entry.staffName || "Unknown"}`,
         debit: getEntryAmount(entry, getAgentStatsMap()), credit: 0
       })),
       ...readJSON(STORAGE_KEYS.PAYMENTS, [])
@@ -2878,7 +2878,7 @@ function handleAgentEntrySubmit(e) {
         .map((payment) => ({
           timestamp: payment.timestamp, dateKey: payment.dateKey,
           label: payment.type === "waiver" ? "Due waived by Admin" : "Payment recorded",
-          detail: [payment.note, payment.staffName ? `By ${payment.staffName}` : ""].filter(Boolean).join(" · "),
+          detail: [`Paid to: ${payment.agentName || stats.name}`, payment.staffName ? `Recorded by: ${payment.staffName}` : "Recorded by: Unknown", payment.bankName || payment.branchName ? `Branch: ${payment.bankName || "—"} / ${payment.branchName || "—"}` : "", payment.note].filter(Boolean).join(" · "),
           debit: 0, credit: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0)
         }))
     ].sort((a,b) => new Date(a.timestamp || a.dateKey) - new Date(b.timestamp || b.dateKey));
@@ -2895,11 +2895,23 @@ function handleAgentEntrySubmit(e) {
     const work = items.reduce((sum,item) => sum + item.debit, 0);
     const paid = items.reduce((sum,item) => sum + item.credit, 0);
     document.getElementById("associateLedgerTitle").textContent = stats.name + " · Ledger";
+    const workEntries = items.filter(item => item.debit > 0);
+    const rejectedEntries = stats.entries.filter(entry => entry.status === "Rejected" && dateInRange(entry.dateKey || "", start, end));
+    const branchMap = new Map();
+    stats.entries.filter(entry => dateInRange(entry.dateKey || "", start, end)).forEach(entry => {
+      const branch = (entry.bankName || "Unknown bank") + " / " + (entry.branchName || "Unknown branch");
+      const row = branchMap.get(branch) || { count: 0, amount: 0, rejected: 0 };
+      if (entry.status === "Rejected") row.rejected++; else { row.count++; row.amount += getEntryAmount(entry); }
+      branchMap.set(branch, row);
+    });
     document.getElementById("associateLedgerSummary").innerHTML = [
+      renderAccountingCard("Total work entries", workEntries.length),
+      renderAccountingCard("Rejected", rejectedEntries.length),
       renderAccountingCard("Work amount", formatMoney(work)),
-      renderAccountingCard("Paid", formatMoney(paid)),
+      renderAccountingCard("Total paid", formatMoney(paid)),
       renderAccountingCard("Current due", formatMoney(Math.max(0, work-paid)))
     ].join("");
+    document.getElementById("associateLedgerBranchSummary").innerHTML = branchMap.size ? "<h4>Bank &amp; Branch Summary</h4>" + [...branchMap.entries()].map(([branch,row]) => "<div class=\"associate-ledger-branch-row\"><strong>" + escapeHtml(branch) + "</strong><span>" + row.count + " work · " + row.rejected + " rejected · " + formatMoney(row.amount) + "</span></div>").join("") : "<div class=\"empty-state\">No branch work recorded in this period.</div>";
     let balance = 0;
     document.getElementById("associateLedgerTransactions").innerHTML = items.length ? items.map(item => {
       balance += item.debit - item.credit;
