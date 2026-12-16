@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-admin-bottom-switch" />
+  <link rel="stylesheet" href="style.css?v=20261216-management-v1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -767,10 +767,7 @@
 </div>
       <!-- Admin Tab 3: Associate Rates (Admin Only) -->
       <div id="adminTabRates" class="admin-tab-content hidden">
-        <div class="admin-form-box">
-          <h4>Set Associate Per-Piece Rate (Admin Only)</h4>
-          <p class="hint">Associates from Associate Entries appear automatically below. Rejected entries are excluded from payable count.</p>
-        </div>
+        <div class="admin-form-box"><h4>Associate Management</h4><p class="hint">Select an Associate to edit all details. Default rate ₹300; discount is calculated automatically.</p></div>
         <div id="adminAgentRatesList" class="admin-list"></div>
       </div>
 
@@ -791,7 +788,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261216-admin-bottom-fix"></script>
+  <script src="script.js?v=20261216-management-v1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
