@@ -315,6 +315,46 @@
     document.getElementById("confirmModal").classList.add("hidden");
   }
 
+  // Associate Ledger uses document-level delegation so unrelated setup errors
+  // cannot prevent its Open button from receiving taps.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target && target.closest("#openAssociateLedgerBtn");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    const select = document.getElementById("associateLedgerSelect");
+    const selected = select ? select.value : "";
+    if (!selected) {
+      showToast("Please select an Associate first.", "error");
+      return;
+    }
+    const statsMap = getAgentStatsMap();
+    const selectedStats = statsMap[selected] ||
+      Object.values(statsMap).find((item) => item &&
+        (item.key === selected || normalizeKey(item.name) === normalizeKey(selected)));
+    if (!selectedStats) {
+      showToast("Associate ledger data could not be matched. Please refresh and select again.", "error");
+      renderDueTab();
+      return;
+    }
+    activeAssociateLedgerKey = selectedStats.key || selected;
+    const panel = document.getElementById("associateLedgerPanel");
+    if (!panel) {
+      showToast("Ledger panel is missing. Please contact Admin support.", "error");
+      return;
+    }
+    panel.classList.remove("hidden");
+    try {
+      renderAssociateLedger();
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) {
+      console.error("Associate Ledger failed to open:", error);
+      showToast("Ledger could not open. Please try again.", "error");
+    }
+  }, true);
+
   // Capture waiver-button clicks centrally so nested payment containers cannot swallow them.
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -4268,44 +4308,7 @@ function renderAdminAgentRatesTab() {
     }
   }
 
-  // Associate Ledger uses document-level delegation so unrelated setup errors
-  // cannot prevent its Open button from receiving taps.
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    const button = target && target.closest("#openAssociateLedgerBtn");
-    if (!button) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const select = document.getElementById("associateLedgerSelect");
-    const selected = select ? select.value : "";
-    if (!selected) {
-      showToast("Please select an Associate first.", "error");
-      return;
-    }
-    const statsMap = getAgentStatsMap();
-    const selectedStats = statsMap[selected] ||
-      Object.values(statsMap).find((item) => item &&
-        (item.key === selected || normalizeKey(item.name) === normalizeKey(selected)));
-    if (!selectedStats) {
-      showToast("Associate ledger data could not be matched. Please refresh and select again.", "error");
-      renderDueTab();
-      return;
-    }
-    activeAssociateLedgerKey = selectedStats.key || selected;
-    const panel = document.getElementById("associateLedgerPanel");
-    if (!panel) {
-      showToast("Ledger panel is missing. Please contact Admin support.", "error");
-      return;
-    }
-    panel.classList.remove("hidden");
-    try {
-      renderAssociateLedger();
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
-    } catch (error) {
-      console.error("Associate Ledger failed to open:", error);
-      showToast("Ledger could not open. Please try again.", "error");
-    }
-  }, true);
+
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
