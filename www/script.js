@@ -1354,9 +1354,9 @@ function handleAgentEntrySubmit(e) {
       showToast("Attach an image or PDF slip.", "error");
       return;
     }
-    if (file.size > 300 * 1024) {
+    if (file.size > 1024 * 1024) {
       e.target.value = "";
-      showToast("BGL slips must be 300 KB or smaller for local storage.", "error");
+      showToast("BGL slips must be 1 MB or smaller. Please compress larger files.", "error");
       return;
     }
     currentBglSlipName = file.name;
