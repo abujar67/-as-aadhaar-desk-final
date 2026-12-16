@@ -4248,6 +4248,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (!groups[groupName]) groupName = "staff";
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === groupName));
     document.querySelectorAll("#adminBottomNav .admin-tab-btn").forEach(btn => btn.classList.toggle("hidden", !groups[groupName].includes(btn.dataset.admintab)));
+    const chooser=document.getElementById("managementChoiceScreen");
+    if(groupName==="staff"){
+      document.querySelectorAll("#adminPanelModal .admin-tab-content").forEach(panel=>panel.classList.add("hidden"));
+      document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>btn.classList.remove("active"));
+      document.querySelectorAll("#adminBottomNav .admin-tab-btn").forEach(btn=>btn.classList.remove("active"));
+      chooser?.classList.remove("hidden");
+      const title=document.getElementById("adminSectionTitle");if(title)title.textContent="Management";
+      return;
+    }
+    chooser?.classList.add("hidden");
     switchAdminTab(groups[groupName][0]);
   }
   function switchAdminTab(tabName) {
@@ -4260,6 +4270,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       btn.classList.toggle("hidden", !({staff:["staff","rates"],investment:["salary"],settings:["settings","reports"]}[group]).includes(btn.dataset.admintab));
       btn.classList.toggle("active", btn.dataset.admintab === tabName);
     });
+    const chooser=document.getElementById("managementChoiceScreen");
+    if(chooser)chooser.classList.add("hidden");
+    document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>btn.classList.toggle("active",btn.dataset.managementChoice===tabName));
     allowedTabs.forEach(name => {
       const panel = document.getElementById("adminTab" + name.charAt(0).toUpperCase() + name.slice(1));
       if (panel) panel.classList.toggle("hidden", name !== tabName);
@@ -4275,6 +4288,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   function showAdminHome() {
     switchAdminGroup("staff");
   }
+
+  document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>{
+    btn.addEventListener("click",()=>switchAdminTab(btn.dataset.managementChoice));
+  });
 
   // Bind the back button directly; keep delegated handling only for dashboard cards.
   const adminBackHomeButton = document.getElementById("adminBackHome");
