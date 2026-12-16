@@ -3322,7 +3322,7 @@ function handleAgentEntrySubmit(e) {
       const paymentDate = payment.dateKey || (payment.timestamp ? dateKeyForDate(new Date(payment.timestamp)) : "");
       events.push({ kind: payment.type === "waiver" ? "waiver" : "payment", key, dateKey: paymentDate, timestamp: payment.timestamp || "", payment, amount: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0) });
     });
-    events.sort((a,b) => a.dateKey.localeCompare(b.dateKey) || String(a.timestamp).localeCompare(String(b.timestamp)) || (a.kind === "work" ? -1 : 1));
+    events.sort((a,b) => a.dateKey.localeCompare(b.dateKey) || String(a.timestamp).localeCompare(String(b.timestamp)) || (a.kind === b.kind ? 0 : (a.kind === "work" ? -1 : 1)));
     events.forEach(event => {
       const group = groups.get(event.key);
       if (event.kind === "work") {
@@ -3383,7 +3383,8 @@ function handleAgentEntrySubmit(e) {
     const dateKey = dateInput.value;
     const saved = (adminReportLogsCache.dailyClosings || []).find(x => x.dateKey === dateKey);
     if (dateInput.dataset.loadedDate !== dateKey) {
-      document.getElementById("dailyOpeningCash").value = saved ? String(saved.openingCash || 0) : "0";
+      const priorClosing = (adminReportLogsCache.dailyClosings || []).filter(x => x.dateKey < dateKey).sort((a,b) => b.dateKey.localeCompare(a.dateKey))[0];
+      document.getElementById("dailyOpeningCash").value = saved ? String(saved.openingCash || 0) : String(priorClosing ? (Number(priorClosing.actualCash) || 0) : 0);
       document.getElementById("dailyActualCash").value = saved ? String(saved.actualCash || 0) : "";
       document.getElementById("dailyClosingNotes").value = saved ? (saved.notes || "") : "";
       dateInput.dataset.loadedDate = dateKey;
