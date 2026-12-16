@@ -3366,7 +3366,7 @@ function handleAgentEntrySubmit(e) {
   function renderDailyAssociateBalances(rows) {
     const host = document.getElementById("dailyAssociateDueList");
     if (!host) return;
-    host.innerHTML = rows.length ? '<h4 class="section-subtitle">Associate-wise Due &amp; Today's Payment</h4>' +
+    host.innerHTML = rows.length ? '<h4 class="section-subtitle">Associate-wise Due &amp; Today&#39;s Payment</h4>' +
       rows.map(row => {
         const allocation = row.allocations.length
           ? row.allocations.map(item => escapeHtml(item.dateKey + " · " + item.customerName + " · " + formatMoney(item.amount))).join("<br>")
@@ -3400,7 +3400,7 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("Associate / Bank", snap.associateEntries + " / " + snap.bankEntries),
       renderAccountingCard("Associate amount", formatMoney(snap.associateAmount)),
       renderAccountingCard("Bank amount", formatMoney(snap.bankAmount)),
-      renderAccountingCard("Today's collection", formatMoney(snap.associatePayments), "Only payments actually received today"),
+      renderAccountingCard("Today&#39;s collection", formatMoney(snap.associatePayments), "Only payments actually received today"),
       renderAccountingCard("Associate pending due", formatMoney(snap.pendingAssociateDue), "Outstanding up to selected date"),
       renderAccountingCard("BGL deposit", formatMoney(snap.bglDeposit)),
       renderAccountingCard("Expenses", formatMoney(snap.expenses)),
