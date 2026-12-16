@@ -991,7 +991,7 @@ function ensureAgentRegistered(agentName) {
     const matches = search ? Array.from(uniqueAgents.values()).filter(
       (name) => normalizeKey(name).startsWith(search) && !reservedAssociates.includes(normalizeKey(name).toUpperCase())
     ) : [];
-    const placeholderMatches = reservedAssociates.filter((name) => !search || name.startsWith(search.toUpperCase()));
+    const placeholderMatches = search ? reservedAssociates.filter((name) => name.startsWith(search.toUpperCase())) : [];
 
     [...matches, ...placeholderMatches].forEach((name) => {
       const option = document.createElement("button");
