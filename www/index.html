@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1a73e8" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261216-admin-six-buttons-v1" />
+  <link rel="stylesheet" href="style.css?v=20261216-staff-welcome-v1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -130,6 +130,18 @@
 
     <!-- Main Authenticated App -->
     <main id="mainApp" class="main-app hidden">
+      <!-- Staff welcome home shown immediately after a successful staff login -->
+      <section id="staffWelcomeScreen" class="staff-welcome-screen hidden" aria-label="Staff welcome">
+        <div class="staff-welcome-content">
+          <img src="A.S.jpg" alt="AS Aadhaar Desk Logo" class="staff-welcome-logo" />
+          <div class="staff-welcome-kicker">AS INFOTECH PRESENTS</div>
+          <div class="staff-welcome-word">WELCOME</div>
+          <h2 id="staffWelcomeName" class="staff-welcome-name">Welcome</h2>
+          <div class="staff-welcome-brand">AS AADHAAR DESK</div>
+          <p class="staff-welcome-description">Welcome to your workspace. Your dedication and commitment make our team stronger. Manage your daily work with confidence, accuracy and care.</p>
+          <div class="staff-welcome-note">Select any option below to continue.</div>
+        </div>
+      </section>
       <!-- Accounting dashboard -->
       <section id="tabDashboard" class="tab-panel hidden">
         <div class="dashboard-topbar"><span class="dashboard-topbar-icon">▦</span><div><strong>Daily Summary</strong><small id="dailySummaryDate">Today overview</small></div></div>
