@@ -4246,35 +4246,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   }
 
   function switchAdminGroup(groupName) {
-    const groups = { staff:["staff","rates"], investment:["salary"], settings:["settings","reports"] };
-    if (!groups[groupName]) groupName = "staff";
-    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === groupName));
-    document.querySelectorAll("#adminBottomNav .admin-tab-btn").forEach(btn => btn.classList.toggle("hidden", !groups[groupName].includes(btn.dataset.admintab)));
-    const chooser=document.getElementById("managementChoiceScreen");
-    if(groupName==="staff"){
-      document.querySelectorAll("#adminPanelModal .admin-tab-content").forEach(panel=>panel.classList.add("hidden"));
-      document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>btn.classList.remove("active"));
-      document.querySelectorAll("#adminBottomNav .admin-tab-btn").forEach(btn=>btn.classList.remove("active"));
-      chooser?.classList.remove("hidden");
-      const title=document.getElementById("adminSectionTitle");if(title)title.textContent="Management";
-      return;
-    }
-    chooser?.classList.add("hidden");
-    switchAdminTab(groups[groupName][0]);
+    const tabByButton = { staff:"staff", rates:"rates", salary:"salary", investment:"investment", reports:"reports", settings:"settings" };
+    switchAdminTab(tabByButton[groupName] || "staff");
   }
   function switchAdminTab(tabName) {
-    const titles = {staff:"Staff Management",rates:"Associate Management",salary:"Staff Salary",reports:"Reports",settings:"Cloud Sync"};
-    const allowedTabs = ["staff","rates","salary","reports","settings"];
+    const titles = {staff:"Staff Management",rates:"Associate Management",salary:"Staff Salary",investment:"Investment",reports:"Logs",settings:"Setting"};
+    const allowedTabs = ["staff","rates","salary","investment","reports","settings"];
     if (!allowedTabs.includes(tabName)) tabName = "staff";
-    const group = ["staff","rates"].includes(tabName) ? "staff" : tabName === "salary" ? "investment" : "settings";
-    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === group));
-    document.querySelectorAll("#adminBottomNav .admin-tab-btn").forEach(btn => {
-      btn.classList.toggle("hidden", !({staff:["staff","rates"],investment:["salary"],settings:["settings","reports"]}[group]).includes(btn.dataset.admintab));
-      btn.classList.toggle("active", btn.dataset.admintab === tabName);
-    });
+    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === tabName));
     const chooser=document.getElementById("managementChoiceScreen");
-    if(chooser)chooser.classList.add("hidden");
-    document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>btn.classList.toggle("active",btn.dataset.managementChoice===tabName));
+    if(chooser) chooser.classList.add("hidden");
     allowedTabs.forEach(name => {
       const panel = document.getElementById("adminTab" + name.charAt(0).toUpperCase() + name.slice(1));
       if (panel) panel.classList.toggle("hidden", name !== tabName);
