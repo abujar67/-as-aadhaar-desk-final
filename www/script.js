@@ -4428,7 +4428,15 @@ function renderAdminAgentRatesTab() {
       btn.addEventListener("click", () => switchViewSubtab(btn.dataset.view));
     });
     const viewDateFilter = document.getElementById("filterEntryDate");
-    if (!viewDateFilter.value) viewDateFilter.value = todayDateKey();
+    if (!viewDateFilter.value) viewDateFilter.value = "";
+    document.getElementById("viewTodayEntryBtn").addEventListener("click", () => {
+      document.getElementById("filterEntryDate").value = todayDateKey();
+      renderTotalView();
+    });
+    document.getElementById("viewAllEntryBtn").addEventListener("click", () => {
+      document.getElementById("filterEntryDate").value = "";
+      renderTotalView();
+    });
     document.getElementById("filterEntryType").addEventListener("change", renderTotalView);
     document.getElementById("filterEntryDate").addEventListener("change", renderTotalView);
     document.getElementById("filterEntrySearch").addEventListener("input", renderTotalView);
