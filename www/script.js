@@ -152,13 +152,28 @@
         String(item.staffId || "") === String(profile.id || "") ||
         normalizeMobileNumber(item.staffMobileNumber || "") === normalizeMobileNumber(profile.mobileNumber || "");
       if (profile.role === "STAFF" || profile.role === "OPERATOR" || profile.role === "SUPERVISOR") {
-        entries = entries.filter(belongsToProfile);
         const sameBank = normalizeKey(profile.bankName || profile.bank || "");
         const sameBranch = normalizeKey(profile.branchName || profile.branch || "");
-        payments = sameBank && sameBranch ? payments.filter((item) =>
-          normalizeKey(item.bankName || item.bank || "") === sameBank &&
-          normalizeKey(item.branchName || item.branch || "") === sameBranch
-        ) : [];
+        const staffProfiles = Array.isArray(staff) ? staff : [];
+        const inSameScope = (item) => {
+          let itemBank = item.bankName || item.bank || "";
+          let itemBranch = item.branchName || item.branch || "";
+          if (!itemBank || !itemBranch) {
+            const owner = staffProfiles.find((member) =>
+              String(member.id || "") === String(item.staffId || "") ||
+              normalizeMobileNumber(member.mobileNumber || member.id || "") === normalizeMobileNumber(item.staffMobileNumber || item.staffId || "")
+            );
+            if (owner) {
+              itemBank = itemBank || owner.bankName || owner.bank || "";
+              itemBranch = itemBranch || owner.branchName || owner.branch || "";
+            }
+          }
+          return !!sameBank && !!sameBranch &&
+            normalizeKey(itemBank) === sameBank && normalizeKey(itemBranch) === sameBranch;
+        };
+        // Share only Associate work within the exact Bank + Branch for due calculations.
+        entries = entries.filter((item) => belongsToProfile(item) || (item.type === "agent" && inSameScope(item)));
+        payments = sameBank && sameBranch ? payments.filter(inSameScope) : [];
         salaryPayments = [];
         attendance = [];
       } else {
