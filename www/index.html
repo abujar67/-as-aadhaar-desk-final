@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090a0d" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261217-management-flow-v74" />
+  <link rel="stylesheet" href="style.css?v=20261217-view-today-v81" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -308,11 +308,11 @@
         <!-- View: Today's entries and searchable history -->
         <div id="viewTotalPanel" class="view-records-panel">
           <div class="view-entry-counts">
-            <button type="button" class="view-count-card view-count-today" id="viewTodayEntryBtn" aria-label="Show today's entries">
+            <button type="button" class="view-count-card view-count-today active" id="viewTodayEntryBtn" aria-label="Show today's entries" aria-pressed="true">
               <span>Today Entry</span>
               <strong id="viewTodayEntryCount">0</strong>
             </button>
-            <button type="button" class="view-count-card view-count-all" id="viewAllEntryBtn" aria-label="Show all entries">
+            <button type="button" class="view-count-card view-count-all" id="viewAllEntryBtn" aria-label="Show all entries" aria-pressed="false">
               <span>All Entry</span>
               <strong id="viewAllEntryCount">0</strong>
             </button>
@@ -810,7 +810,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261217-view-today-default-v80"></script>
+  <script src="script.js?v=20261217-view-today-v81"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
