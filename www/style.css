@@ -9400,3 +9400,50 @@ svg text{fill:currentColor}
   overflow:visible!important;
   touch-action:pan-y!important;
 }
+
+
+/* V97 — keep the Reports sub-tabs on their own visible row above page content. */
+#adminPanelModal #adminSubNav[data-group="reports"]{
+  position:relative!important;
+  inset:auto!important;
+  display:flex!important;
+  flex:0 0 58px!important;
+  width:100%!important;
+  height:58px!important;
+  min-height:58px!important;
+  max-height:58px!important;
+  margin:0 0 16px!important;
+  padding:10px 10px!important;
+  clear:both!important;
+  float:none!important;
+  z-index:1000!important;
+  isolation:isolate!important;
+  overflow:visible!important;
+  background:#111216!important;
+  border-bottom:1px solid rgba(219,180,105,.45)!important;
+  box-sizing:border-box!important;
+}
+#adminPanelModal #adminSubNav[data-group="reports"]>.admin-sub-nav-item{
+  position:relative!important;
+  z-index:1001!important;
+  flex:1 1 0!important;
+  min-width:0!important;
+  height:38px!important;
+  min-height:38px!important;
+  max-height:38px!important;
+  margin:0!important;
+}
+#adminPanelModal #adminTabReports{
+  position:relative!important;
+  clear:both!important;
+  margin-top:0!important;
+  padding-top:10px!important;
+  box-sizing:border-box!important;
+}
+#adminPanelModal #tabLogs{
+  position:relative!important;
+  clear:both!important;
+  margin-top:0!important;
+  padding-top:0!important;
+  box-sizing:border-box!important;
+}
