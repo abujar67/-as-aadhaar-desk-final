@@ -188,13 +188,14 @@ function dataForRole_(data, user) {
   const safe = publicData_(data);
   if (user.role === "ADMIN") return safe;
   if (user.role === "STAFF" || user.role === "SUPERVISOR" || user.role === "OPERATOR") {
-    // Staff can view Associate Payments only within the exact same Bank + Branch.
+    // Staff may calculate Associate dues from Associate entries and payments
+    // belonging to the exact same Bank + Branch, while ordinary entries remain private.
     const bank = normalizeScopeValue_(user.bankName);
     const branch = normalizeScopeValue_(user.branchName);
-    safe.payments = bank && branch ? safe.payments.filter(function (item) {
-      let paymentBank = item.bankName || item.bank || "";
-      let paymentBranch = item.branchName || item.branch || "";
-      if (!paymentBank || !paymentBranch) {
+    function recordScope_(item) {
+      let recordBank = item.bankName || item.bank || "";
+      let recordBranch = item.branchName || item.branch || "";
+      if (!recordBank || !recordBranch) {
         const owner = safe.staff.find(function (member) {
           const mobile = normalizeMobile_(member.mobileNumber || member.id);
           return String(member.id || "") === String(item.staffId || "") ||
@@ -202,12 +203,16 @@ function dataForRole_(data, user) {
             mobile === normalizeMobile_(item.staffId || "");
         });
         if (owner) {
-          paymentBank = paymentBank || owner.bankName || owner.bank || "";
-          paymentBranch = paymentBranch || owner.branchName || owner.branch || "";
+          recordBank = recordBank || owner.bankName || owner.bank || "";
+          recordBranch = recordBranch || owner.branchName || owner.branch || "";
         }
       }
-      return normalizeScopeValue_(paymentBank) === bank && normalizeScopeValue_(paymentBranch) === branch;
-    }) : [];
+      return normalizeScopeValue_(recordBank) === bank && normalizeScopeValue_(recordBranch) === branch;
+    }
+    safe.entries = safe.entries.filter(function (item) {
+      return recordBelongsTo_(item, user) || (item.type === "agent" && bank && branch && recordScope_(item));
+    });
+    safe.payments = bank && branch ? safe.payments.filter(recordScope_) : [];
     safe.salaryPayments = [];
     safe.attendance = [];
     return safe;
