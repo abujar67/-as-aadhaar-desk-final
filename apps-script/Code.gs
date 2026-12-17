@@ -192,7 +192,21 @@ function dataForRole_(data, user) {
     const bank = normalizeScopeValue_(user.bankName);
     const branch = normalizeScopeValue_(user.branchName);
     safe.payments = bank && branch ? safe.payments.filter(function (item) {
-      return normalizeScopeValue_(item.bankName || item.bank) === bank && normalizeScopeValue_(item.branchName || item.branch) === branch;
+      let paymentBank = item.bankName || item.bank || "";
+      let paymentBranch = item.branchName || item.branch || "";
+      if (!paymentBank || !paymentBranch) {
+        const owner = safe.staff.find(function (member) {
+          const mobile = normalizeMobile_(member.mobileNumber || member.id);
+          return String(member.id || "") === String(item.staffId || "") ||
+            mobile === normalizeMobile_(item.staffMobileNumber || "") ||
+            mobile === normalizeMobile_(item.staffId || "");
+        });
+        if (owner) {
+          paymentBank = paymentBank || owner.bankName || owner.bank || "";
+          paymentBranch = paymentBranch || owner.branchName || owner.branch || "";
+        }
+      }
+      return normalizeScopeValue_(paymentBank) === bank && normalizeScopeValue_(paymentBranch) === branch;
     }) : [];
     safe.salaryPayments = [];
     safe.attendance = [];
