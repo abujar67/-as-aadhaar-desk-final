@@ -9325,3 +9325,10 @@ svg text{fill:currentColor}
     left:50%!important;right:auto!important;transform:translateX(-50%)!important;
   }
 }
+
+
+/* V87 — hide Admin sub-navigation with higher specificity on unrelated sections */
+#adminPanelModal #adminSubNav.admin-sub-nav.hidden,
+#adminPanelModal #adminSubNav.admin-sub-nav[style*="display: none"]{
+  display:none!important;
+}
