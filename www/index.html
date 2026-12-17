@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090a0d" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261217-settings-v107" />
+  <link rel="stylesheet" href="style.css?v=20261217-settings-v108-icons" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -768,12 +768,12 @@
   <section class="settings-control-center">
     <header class="settings-control-header"><span class="settings-control-kicker">ADMIN CONTROL CENTER</span><h3>SETTINGS</h3><p>Choose a setting to manage app information, staff access, backups, cloud sync and activity history.</p></header>
     <div class="settings-launch-grid" role="group" aria-label="Settings options">
-      <button type="button" class="settings-launch-btn" data-settings-open="app"><span class="settings-launch-icon">ⓘ</span><span><strong>App Information</strong><small>Version and developer details</small></span><span class="settings-launch-arrow">›</span></button>
-      <button type="button" class="settings-launch-btn" data-settings-open="staff"><span class="settings-launch-icon">♙</span><span><strong>Staff Access Control</strong><small>Open staff accounts, archive and restore</small></span><span class="settings-launch-arrow">›</span></button>
-      <button type="button" class="settings-launch-btn" data-settings-open="backup"><span class="settings-launch-icon">▣</span><span><strong>Backup &amp; Restore</strong><small>Drive backup and local JSON backup</small></span><span class="settings-launch-arrow">›</span></button>
-      <button type="button" class="settings-launch-btn" data-settings-open="cloud"><span class="settings-launch-icon">☁</span><span><strong>Cloud Sync</strong><small>Check sync status and sync now</small></span><span class="settings-launch-arrow">›</span></button>
-      <button type="button" class="settings-launch-btn" data-settings-open="login"><span class="settings-launch-icon">↪</span><span><strong>Login Activity</strong><small>Successful and failed login attempts</small></span><span class="settings-launch-arrow">›</span></button>
-      <button type="button" class="settings-launch-btn" data-settings-open="audit"><span class="settings-launch-icon">◷</span><span><strong>Edit/Delete History</strong><small>Server-recorded record changes</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="app"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span><span><strong>App Information</strong><small>Version and developer details</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="staff"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span><strong>Staff Access Control</strong><small>Open staff accounts, archive and restore</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="backup"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8m-8 4h8m-8 4h5"/></svg></span><span><strong>Backup &amp; Restore</strong><small>Drive backup and local JSON backup</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="cloud"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 16.2A4.5 4.5 0 0 0 18 7.5a6 6 0 0 0-11.5 1.8A4 4 0 0 0 7 17h3m2-3 2.5 2.5L17 14m-2.5 2.5V10"/></svg></span><span><strong>Cloud Sync</strong><small>Check sync status and sync now</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="login"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span><span><strong>Login Activity</strong><small>Successful and failed login attempts</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="audit"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h5m-1-8-2 2-1-1"/></svg></span><span><strong>Edit/Delete History</strong><small>Server-recorded record changes</small></span><span class="settings-launch-arrow">›</span></button>
     </div>
     <section class="settings-detail-panel hidden" data-settings-panel="app"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><h4>App Information</h4><div class="admin-setting-row"><span>Application</span><strong>AS Aadhaar Desk</strong></div><div class="admin-setting-row"><span>App Version</span><strong>Version 2</strong></div><div class="admin-setting-row"><span>Build</span><strong>V104</strong></div><div class="admin-setting-row"><span>Developer</span><strong>Dulcis Puer Rex</strong></div><p class="hint">This section displays application details. It does not change account or cloud data.</p></section>
     <section class="settings-detail-panel hidden" data-settings-panel="staff"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><h4>Staff Access Control</h4><p class="hint">Staff account creation, access status, archive and restore are managed from the existing Staff Management page. Existing staff records and their history are preserved there.</p><button type="button" class="btn btn-primary btn-block" data-settings-open-staff-management>Open Staff Management</button></section>
@@ -806,7 +806,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261217-settings-v107"></script>
+  <script src="script.js?v=20261217-settings-v108-icons"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
