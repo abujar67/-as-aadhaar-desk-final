@@ -3437,10 +3437,14 @@ function handleAgentEntrySubmit(e) {
 
   function renderLedgerStaffOptions() {
     const select = document.getElementById("ledgerStaffSelect");
+    if (!select) return "";
     const previous = select.value;
-    const staffList = readJSON(STORAGE_KEYS.STAFF, []).sort((a, b) => a.name.localeCompare(b.name));
+    const staffList = readJSON(STORAGE_KEYS.STAFF, [])
+      .filter((staff) => staff && staff.id != null && String(staff.status || "").toLowerCase() !== "deleted")
+      .slice()
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
     select.innerHTML = `<option value="">Select staff</option>` +
-      staffList.map((staff) => `<option value="${escapeHtml(staff.id)}">${escapeHtml(staff.name)} (${escapeHtml(staff.mobileNumber || staff.id)})</option>`).join("");
+      staffList.map((staff) => `<option value="${escapeHtml(String(staff.id))}">${escapeHtml(staff.name || "Unnamed staff")} (${escapeHtml(staff.mobileNumber || staff.id)})</option>`).join("");
     if (staffList.some((staff) => normalizeKey(staff.id) === normalizeKey(previous))) select.value = previous;
     return select.value;
   }
@@ -3646,10 +3650,16 @@ function handleAgentEntrySubmit(e) {
     const agentSearch = document.getElementById("ledgerAgentSearch");
     const agentSelect = document.getElementById("ledgerAgentSelect");
     const staffSelect = document.getElementById("ledgerStaffSelect");
-    agentSearch.classList.toggle("hidden", type !== "agent");
-    agentSelect.classList.toggle("hidden", type !== "agent");
-    staffSelect.classList.toggle("hidden", type !== "staff");
-    const selectedKey = type === "agent" ? renderLedgerAgentOptions() : renderLedgerStaffOptions();
+    const showAssociate = type === "agent";
+    agentSearch.classList.toggle("hidden", !showAssociate);
+    agentSelect.classList.toggle("hidden", !showAssociate);
+    staffSelect.classList.toggle("hidden", showAssociate);
+    // Set explicit display as well as the hidden class so Admin theme/layout rules
+    // cannot leave the Associate selector visible over the Staff selector.
+    agentSearch.style.setProperty("display", showAssociate ? "" : "none", "important");
+    agentSelect.style.setProperty("display", showAssociate ? "" : "none", "important");
+    staffSelect.style.setProperty("display", showAssociate ? "none" : "block", "important");
+    const selectedKey = showAssociate ? renderLedgerAgentOptions() : renderLedgerStaffOptions();
     const summary = document.getElementById("ledgerSummary");
     const transactions = document.getElementById("ledgerTransactions");
     if (!selectedKey) {
