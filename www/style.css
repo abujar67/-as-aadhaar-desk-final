@@ -9278,3 +9278,24 @@ svg text{fill:currentColor}
 #adminPanelModal>.modal-card.modal-lg{
   padding-bottom:0!important;
 }
+
+
+/* V85 — restore comfortable size of fixed Admin bottom navigation buttons */
+#adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav{
+  height:76px!important;min-height:76px!important;
+  padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))!important;
+  gap:4px!important;align-items:stretch!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav>.admin-primary-item{
+  height:100%!important;min-height:60px!important;max-height:none!important;
+  padding:7px 3px!important;gap:5px!important;border-radius:10px!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav>.admin-primary-item>span{
+  flex:0 0 27px!important;width:27px!important;height:27px!important;font-size:20px!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav>.admin-primary-item>span svg{
+  width:23px!important;height:23px!important;
+}
+#adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav>.admin-primary-item strong{
+  font-size:clamp(8px,2.5vw,10px)!important;line-height:1.16!important;
+}
