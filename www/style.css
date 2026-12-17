@@ -9257,3 +9257,24 @@ svg text{fill:currentColor}
 #adminPanelModal #adminTabViewDesk{
   min-height:0!important;height:auto!important;margin-bottom:0!important;
 }
+
+
+/* V84 — prevent the shared page content area from stretching to viewport height */
+#adminPanelModal>.modal-card.modal-lg>.admin-tab-content,
+#adminPanelModal>.modal-card.modal-lg .admin-tab-content{
+  flex:0 0 auto!important;
+  align-self:stretch!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  margin-top:0!important;
+  margin-bottom:0!important;
+  padding-bottom:0!important;
+  box-sizing:border-box!important;
+}
+#adminPanelModal>.modal-card.modal-lg .admin-tab-content>*{
+  min-height:0!important;
+}
+#adminPanelModal>.modal-card.modal-lg{
+  padding-bottom:0!important;
+}
