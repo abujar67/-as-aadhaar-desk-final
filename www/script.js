@@ -1107,7 +1107,8 @@ function ensureAgentRegistered(agentName) {
         // Admin uses only the Admin Panel; do not render or expose any main-app dashboard page.
         updateAuthUI();
         document.getElementById("staffWelcomeScreen")?.classList.add("hidden");
-        document.querySelectorAll("#mainApp > .tab-panel").forEach(panel => panel.classList.add("hidden"));
+        document.querySelectorAll("#mainApp .tab-panel").forEach(panel => panel.classList.add("hidden"));
+        document.getElementById("tabDashboard")?.classList.add("hidden");
         document.getElementById("bottomNav")?.classList.add("hidden");
         document.getElementById("adminStartChoiceModal")?.classList.add("hidden");
         document.getElementById("adminPanelModal").classList.remove("hidden");
