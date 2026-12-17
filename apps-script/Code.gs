@@ -238,6 +238,14 @@ function syncForRole_(payload, existing, user) {
   const incoming = normalizeData_(payload);
   if (user.role === "ADMIN") {
     incoming.staff = preserveStoredPins_(incoming.staff, existing.staff);
+    // Keep Staff-created Associate Payments that are absent from an older
+    // Admin browser snapshot. Admin edits to existing IDs still take priority.
+    const incomingPaymentIds = new Set(incoming.payments.map(function (item) { return String(item && item.id || ""); }));
+    const preservedStaffPayments = existing.payments.filter(function (item) {
+      const id = String(item && item.id || "");
+      return id && String(item.staffId || "") && String(item.staffId || "") !== String(user.id || "") && !incomingPaymentIds.has(id);
+    });
+    incoming.payments = incoming.payments.concat(preservedStaffPayments);
     notifyDataChanges_(existing, incoming, user, true);
     recordEntryAuditChanges_(existing.entries, incoming.entries, user, "Entry");
     recordEntryAuditChanges_(existing.payments, incoming.payments, user, "Associate Payment");
