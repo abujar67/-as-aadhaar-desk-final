@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v40-weekly-chart-bars-fix";
+const CACHE_NAME = "as-aadhaar-desk-v41-associate-short-names";
 const ASSETS = [
   './',
   './index.html',
