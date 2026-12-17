@@ -4054,9 +4054,10 @@ function handleAgentEntrySubmit(e) {
       timestamp: new Date().toISOString(),
       dateKey: todayDateKey(),
       staffId: staff.id,
+      staffMobileNumber: staff.mobileNumber || staff.id || "",
       staffName: staff.name,
-      bankName: staff.bank,
-      branchName: staff.branch
+      bankName: staff.bankName || staff.bank || "",
+      branchName: staff.branchName || staff.branch || ""
     });
     writeJSON(STORAGE_KEYS.PAYMENTS, payments);
 
