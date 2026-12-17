@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v87-subnav-clean";
+const CACHE_NAME = "as-aadhaar-desk-v88-subnav-activegroup";
 const ASSETS = [
   './',
   './index.html',
