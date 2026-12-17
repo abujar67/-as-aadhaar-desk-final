@@ -4618,15 +4618,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
   const adminViewDeskOrigins = {};
   function mountAdminViewDesk() {
-    ["tabView","tabPayment"].forEach(id => {
-      const node = document.getElementById(id), host = document.getElementById("adminViewDeskHost");
-      if (!node || !host) return;
-      if (!adminViewDeskOrigins[id]) adminViewDeskOrigins[id] = { parent: node.parentNode, next: node.nextSibling };
-      host.appendChild(node);
-      node.classList.remove("hidden");
-    });
-    renderViewTab();
-    renderPaymentTab();
+    const id = "tabView", node = document.getElementById(id), host = document.getElementById("adminViewDeskHost");
+    if (!node || !host) return;
+    if (!adminViewDeskOrigins[id]) adminViewDeskOrigins[id] = { parent: node.parentNode, next: node.nextSibling };
+    host.appendChild(node); node.classList.remove("hidden"); renderViewTab();
+  }
+  function mountAdminFinancePayment() {
+    const id = "tabPayment", node = document.getElementById(id), host = document.getElementById("adminFinancePaymentHost");
+    if (!node || !host) return;
+    if (!adminViewDeskOrigins[id]) adminViewDeskOrigins[id] = { parent: node.parentNode, next: node.nextSibling };
+    host.appendChild(node); node.classList.remove("hidden"); renderPaymentTab();
   }
   function restoreAdminViewDesk() {
     ["tabView","tabPayment"].forEach(id => {
@@ -4639,10 +4640,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   }
   function switchAdminGroup(groupName) { switchAdminTab(groupName); }
   function switchAdminTab(tabName) {
-    const titles = {viewdesk:"VIEW DESK",management:"MANAGEMENT",finance:"FINANCE",reports:"REPORTS",activity:"ACTIVITY LOGS",settings:"SETTINGS"};
-    const allowed = ["viewdesk","management","finance","reports","activity","settings"];
+    const titles = {viewdesk:"VIEW DESK",management:"MANAGEMENT",finance:"FINANCE",reports:"LOGS & REPORTS",settings:"SETTINGS"};
+    const allowed = ["viewdesk","management","finance","reports","settings"];
     if (!allowed.includes(tabName)) tabName = "viewdesk";
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === tabName));
+    document.getElementById("adminHomeWelcome")?.classList.add("hidden");
     document.getElementById("managementChoiceScreen")?.classList.add("hidden");
     restoreAdminViewDesk();
     ["viewdesk","staff","rates","salary","investment","reports","settings"].forEach(name => document.getElementById("adminTab"+name[0].toUpperCase()+name.slice(1))?.classList.add("hidden"));
@@ -4651,8 +4653,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const title = document.getElementById("adminSectionTitle");
     if (title) title.textContent = titles[tabName];
     if (tabName === "viewdesk") {
-      document.getElementById("adminTabViewDesk")?.classList.remove("hidden");
-      mountAdminViewDesk();
+      document.getElementById("adminTabViewDesk")?.classList.remove("hidden"); mountAdminViewDesk();
     } else if (tabName === "management") {
       document.getElementById("adminTabStaff")?.classList.remove("hidden");
       document.getElementById("adminTabRates")?.classList.remove("hidden");
@@ -4660,19 +4661,23 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     } else if (tabName === "finance") {
       document.getElementById("adminTabSalary")?.classList.remove("hidden");
       document.getElementById("adminTabInvestment")?.classList.remove("hidden");
-      renderStaffSalaryTab();
-    } else if (tabName === "reports" || tabName === "activity") {
-      document.getElementById("adminTabReports")?.classList.remove("hidden");
-      logPanel?.classList.remove("hidden");
-      const views = tabName === "reports" ? ["daily","ledger","reports"] : ["login","audit"];
-      document.querySelectorAll("#adminTabReports .logs-tab-btn").forEach(btn => btn.classList.toggle("hidden", !views.includes(btn.dataset.logs)));
-      switchLogsView(tabName === "reports" ? "daily" : "login");
+      mountAdminFinancePayment(); renderStaffSalaryTab();
+    } else if (tabName === "reports") {
+      document.getElementById("adminTabReports")?.classList.remove("hidden"); logPanel?.classList.remove("hidden");
+      document.querySelectorAll("#adminTabReports .logs-tab-btn").forEach(btn => btn.classList.remove("hidden"));
+      switchLogsView("daily");
     } else if (tabName === "settings") {
-      document.getElementById("adminTabSettings")?.classList.remove("hidden");
-      renderAdminCloudSyncStatus();
+      document.getElementById("adminTabSettings")?.classList.remove("hidden"); renderAdminCloudSyncStatus();
     }
   }
-  function showAdminHome() { switchAdminTab("viewdesk"); }
+  function showAdminHome() {
+    restoreAdminViewDesk();
+    ["viewdesk","staff","rates","salary","investment","reports","settings"].forEach(name => document.getElementById("adminTab"+name[0].toUpperCase()+name.slice(1))?.classList.add("hidden"));
+    document.getElementById("tabLogs")?.classList.add("hidden");
+    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.remove("active"));
+    document.getElementById("adminHomeWelcome")?.classList.remove("hidden");
+    const title = document.getElementById("adminSectionTitle"); if (title) title.textContent = "WELCOME";
+  }
     document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>{
     btn.addEventListener("click",()=>switchAdminTab(btn.dataset.managementChoice));
   });
