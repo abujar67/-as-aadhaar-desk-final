@@ -4652,6 +4652,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     logPanel?.classList.add("hidden");
     const title = document.getElementById("adminSectionTitle");
     if (title) title.textContent = titles[tabName];
+    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => {
+      btn.setAttribute("aria-current", btn.dataset.admingroup === tabName ? "page" : "false");
+    });
+    const adminScrollCard = document.querySelector("#adminPanelModal .modal-card");
+    if (adminScrollCard) adminScrollCard.scrollTop = 0;
     if (tabName === "viewdesk") {
       document.getElementById("adminTabViewDesk")?.classList.remove("hidden"); mountAdminViewDesk();
     } else if (tabName === "management") {
@@ -4676,6 +4681,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("tabLogs")?.classList.add("hidden");
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.remove("active"));
     document.getElementById("adminHomeWelcome")?.classList.remove("hidden");
+    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.setAttribute("aria-current", "false"));
+    const adminScrollCard = document.querySelector("#adminPanelModal .modal-card");
+    if (adminScrollCard) adminScrollCard.scrollTop = 0;
     const title = document.getElementById("adminSectionTitle"); if (title) title.textContent = "WELCOME";
   }
     document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>{
