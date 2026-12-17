@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v93-weekly-closing-inner-scroll";
+const CACHE_NAME = "as-aadhaar-desk-v94-weekly-closing-single-scroll";
 const ASSETS = [
   './',
   './index.html',
