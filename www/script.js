@@ -821,8 +821,24 @@ function ensureAgentRegistered(agentName) {
       return Array.from(map.values()).map(row=>({...row,due:Math.max(0,row.amount-row.paid-row.waived)})).sort((a,b)=>b.amount-a.amount);
     };
     const renderAgentBars = (rows) => {
+      if (!document.documentElement.dataset.associateCodeClickBound) {
+        document.addEventListener("click", (event) => {
+          const button = event.target.closest(".dashboard-associate-code");
+          if (!button) return;
+          const expanded = button.dataset.expanded === "true";
+          button.textContent = expanded ? button.dataset.shortCode : button.dataset.fullName;
+          button.dataset.expanded = expanded ? "false" : "true";
+          button.classList.toggle("is-expanded", !expanded);
+        });
+        document.documentElement.dataset.associateCodeClickBound = "true";
+      }
       const max=Math.max(1,...rows.map(r=>r.amount),...rows.map(r=>r.paid),...rows.map(r=>r.due));
-      return rows.length ? rows.map((r,i)=>'<div class="dashboard-agent-column" title="'+escapeHtml(r.name)+' · '+formatMoney(r.amount)+'"><div class="dashboard-agent-bars"><i class="agent-amount-bar" style="height:'+Math.max(r.amount?3:0,r.amount/max*100)+'%"></i><i class="agent-paid-bar" style="height:'+Math.max(r.paid?3:0,r.paid/max*100)+'%"></i><i class="agent-due-bar" style="height:'+Math.max(r.due?3:0,r.due/max*100)+'%"></i></div><small>A'+(i+1)+'</small></div>').join("") : '<p class="dashboard-empty">No associate entries for this period.</p>';
+      return rows.length ? rows.map((r)=> {
+        const fullName=String(r.name||"").trim();
+        const compactName=fullName.replace(/\s+/g,"");
+        const shortCode=compactName.length>1?(compactName[0]+compactName[compactName.length-1]).toLowerCase():compactName.toLowerCase();
+        return '<div class="dashboard-agent-column" title="'+escapeHtml(fullName)+' · '+formatMoney(r.amount)+'"><div class="dashboard-agent-bars"><i class="agent-amount-bar" style="height:'+Math.max(r.amount?3:0,r.amount/max*100)+'%"></i><i class="agent-paid-bar" style="height:'+Math.max(r.paid?3:0,r.paid/max*100)+'%"></i><i class="agent-due-bar" style="height:'+Math.max(r.due?3:0,r.due/max*100)+'%"></i></div><button type="button" class="dashboard-associate-code" data-short-code="'+escapeHtml(shortCode)+'" data-full-name="'+escapeHtml(fullName)+'" data-expanded="false">'+escapeHtml(shortCode)+'</button></div>';
+      }).join("") : '<p class="dashboard-empty">No associate entries for this period.</p>';
     };
     const renderAgentTable = (rows) => rows.length ? '<table class="dashboard-data-table"><thead><tr><th>Associate</th><th>Entries</th><th>Amount</th><th>Paid</th><th>Due</th><th>Status</th></tr></thead><tbody>'+rows.slice(0,8).map(r=>{const waived=Number(r.waived)||0;const status=r.due<=0?(waived>0?'Waived':'Paid'):r.paid>0?'Partial':'Due';const statusClass=r.due<=0?'is-paid':r.paid>0?'is-partial':'is-due';return '<tr><td>'+escapeHtml(r.name)+'</td><td>'+r.entries+'</td><td>'+formatMoney(r.amount)+'</td><td>'+formatMoney(r.paid)+'</td><td>'+formatMoney(r.due)+'</td><td><span class="dashboard-status '+statusClass+'">'+status+'</span></td></tr>';}).join("")+'</tbody></table>' : '<p class="dashboard-empty">No associate entries for this period.</p>';
     const weeklyAgentRows=renderAgentDashboard(week);
