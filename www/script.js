@@ -3455,7 +3455,7 @@ function handleAgentEntrySubmit(e) {
     return select.value;
   }
 
-  let adminReportLogsCache = { loginActivity: [], auditHistory: [], dailyClosings: [] };
+  let adminReportLogsCache = { loginActivity: [], auditHistory: [], dailyClosings: [], weeklyFundEvents: [] };
   async function loadAdminReportLogs(view) {
     const targetId = view === "login" ? "loginActivityResults" : (view === "audit" ? "auditHistoryResults" : "dailyClosingHistory");
     const target = document.getElementById(targetId);
@@ -3463,6 +3463,7 @@ function handleAgentEntrySubmit(e) {
     try {
       const result = await callCloudApi("adminReportsLoad");
       adminReportLogsCache = result.data || adminReportLogsCache;
+      adminReportLogsCache.weeklyFundEvents = Array.isArray(result.data && result.data.weeklyFundEvents) ? result.data.weeklyFundEvents : (adminReportLogsCache.weeklyFundEvents || []);
       if (view === "login") renderLoginActivityTab();
       if (view === "audit") renderAuditHistoryTab();
       if (view === "daily") {
@@ -3470,6 +3471,7 @@ function handleAgentEntrySubmit(e) {
         if (dateNode) delete dateNode.dataset.loadedDate;
         renderDailyClosingTab();
         renderDailyClosingHistory();
+        renderWeeklyFund();
       }
     } catch (error) {
       if (target) target.innerHTML = '<div class="empty-state">Could not load records: ' + escapeHtml(error.message || error) + '</div>';
@@ -3589,6 +3591,63 @@ function handleAgentEntrySubmit(e) {
     if (day === 6) { if (isSecondOrFourthSaturday(today)) date.setDate(date.getDate()-1); return keyOf(date); }
     const d = new Date(date); d.setDate(d.getDate()+(6-day)); if (isSecondOrFourthSaturday(keyOf(d))) d.setDate(d.getDate()-1); return keyOf(d);
   }
+  function weeklyFundRange() {
+    const end = document.getElementById("dailyClosingDate")?.value || getCurrentWeekClosingDate();
+    return { start: getWeekStartDate(end), end };
+  }
+  function getWeeklyFundPayments() {
+    const range = weeklyFundRange();
+    return readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => p.type !== "waiver" && (p.dateKey || (p.timestamp ? dateKeyForDate(new Date(p.timestamp)) : "")) >= range.start && (p.dateKey || (p.timestamp ? dateKeyForDate(new Date(p.timestamp)) : "")) <= range.end);
+  }
+  function renderWeeklyFund() {
+    const summary = document.getElementById("weeklyFundSummary"), host = document.getElementById("weeklyFundAssociates");
+    if (!summary || !host) return;
+    const range = weeklyFundRange(), events = adminReportLogsCache.weeklyFundEvents || [];
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => p.type !== "waiver");
+    const pDate = p => p.dateKey || (p.timestamp ? dateKeyForDate(new Date(p.timestamp)) : "");
+    const openingEvents = events.filter(e => e.kind === "OPENING" && e.dateKey < range.start);
+    const firstOpening = events.filter(e => e.kind === "OPENING").sort((a,b) => a.dateKey.localeCompare(b.dateKey))[0];
+    const seedDate = firstOpening ? firstOpening.dateKey : "9999-12-31";
+    const opening = events.filter(e => e.dateKey < range.start).reduce((sum,e) => sum + (e.kind === "OPENING" ? Number(e.amount)||0 : e.kind === "WITHDRAWAL" ? -(Number(e.amount)||0) : 0), 0)
+      + payments.filter(p => pDate(p) >= seedDate && pDate(p) < range.start).reduce((sum,p)=>sum+(Number(p.amount)||0),0);
+    const weekPayments = payments.filter(p => pDate(p) >= range.start && pDate(p) <= range.end);
+    const deposits = weekPayments.reduce((sum,p)=>sum+(Number(p.amount)||0),0);
+    const withdrawals = events.filter(e => e.kind === "WITHDRAWAL" && e.dateKey >= range.start && e.dateKey <= range.end).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
+    const current = opening + deposits - withdrawals;
+    summary.innerHTML = [
+      renderAccountingCard("Opening Balance",formatMoney(opening),"Previous balance carried forward"),
+      renderAccountingCard("Weekly Deposit",formatMoney(deposits),"Associate payments received"),
+      renderAccountingCard("Withdrawal",formatMoney(withdrawals),"Admin withdrawals"),
+      renderAccountingCard("Current Balance",formatMoney(current),"Opening + deposits − withdrawals")
+    ].join("");
+    const groups = new Map();
+    weekPayments.forEach(p => {
+      const key = normalizeKey(p.agentKey || p.agentName || p.associateName || "unknown");
+      if (!groups.has(key)) groups.set(key,{name:p.agentName || p.associateName || "Associate",amount:0,items:[]});
+      const g = groups.get(key); g.amount += Number(p.amount)||0; g.items.push(p);
+    });
+    const rows = Array.from(groups.values()).sort((a,b)=>a.name.localeCompare(b.name));
+    host.innerHTML = '<h4 class="section-subtitle">Associate-wise Weekly Deposits</h4>' + (rows.length ? rows.map((g,i) => '<details class="entry-item"><summary class="entry-top"><strong>'+escapeHtml(g.name)+'</strong><span class="amount-green">'+formatMoney(g.amount)+'</span></summary><div class="entry-meta">'+g.items.length+' payment(s) · Tap to view details</div><div class="entry-meta">'+g.items.slice().sort((a,b)=>pDate(a).localeCompare(pDate(b))).map(p=>escapeHtml(pDate(p)+' · '+(p.bankName||p.bank||'')+' · '+formatMoney(Number(p.amount)||0))).join('<br>')+'</div></details>').join("") : '<div class="empty-state">No Associate deposits for this week.</div>');
+    const isAdmin = isAdminPaymentManager();
+    const openingBtn = document.getElementById("addWeeklyOpeningBtn"), withdrawalBtn = document.getElementById("addWeeklyWithdrawalBtn");
+    if (openingBtn) openingBtn.classList.toggle("hidden",!isAdmin);
+    if (withdrawalBtn) withdrawalBtn.classList.toggle("hidden",!isAdmin);
+  }
+  async function addWeeklyFundEvent(kind) {
+    if (!isAdminPaymentManager()) { showToast("Only Admin can change Opening Balance or Withdrawal.","error"); return; }
+    const label = kind === "OPENING" ? "Opening balance" : "Withdrawal";
+    const raw = window.prompt(label + " amount (₹):");
+    if (raw === null) return;
+    const amount = Number(raw);
+    if (!raw.trim() || !Number.isFinite(amount) || amount <= 0) { showToast("Enter a valid amount greater than zero.","error"); return; }
+    const range = weeklyFundRange();
+    try {
+      await callCloudApi("weeklyFundAddEvent",{kind,amount,dateKey:kind==="OPENING"?range.start:todayDateKey()});
+      await loadAdminReportLogs("daily");
+      showToast(label + " saved successfully.");
+    } catch(error) { showToast(error.message || "Could not save fund transaction.","error"); }
+  }
+
   function renderDailyClosingTab() {
     const dateInput = document.getElementById("dailyClosingDate");
     if (!dateInput) return;
@@ -5731,11 +5790,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.querySelectorAll(".logs-tab-btn").forEach((button) => {
       button.addEventListener("click", () => switchLogsView(button.dataset.logs));
     });
-    document.getElementById("dailyClosingDate")?.addEventListener("change", () => { delete document.getElementById("dailyClosingDate").dataset.loadedDate; renderDailyClosingTab(); });
+    document.getElementById("dailyClosingDate")?.addEventListener("change", () => { delete document.getElementById("dailyClosingDate").dataset.loadedDate; renderDailyClosingTab(); renderWeeklyFund(); });
     document.getElementById("dailyOpeningCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("dailyActualCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("refreshDailyClosingBtn")?.addEventListener("click", () => loadAdminReportLogs("daily"));
     document.getElementById("saveDailyClosingBtn")?.addEventListener("click", saveDailyClosingRecord);
+    document.getElementById("addWeeklyOpeningBtn")?.addEventListener("click", () => addWeeklyFundEvent("OPENING"));
+    document.getElementById("addWeeklyWithdrawalBtn")?.addEventListener("click", () => addWeeklyFundEvent("WITHDRAWAL"));
     document.getElementById("loginActivitySearch")?.addEventListener("input", renderLoginActivityTab);
     document.getElementById("auditHistorySearch")?.addEventListener("input", renderAuditHistoryTab);
     document.getElementById("refreshLoginActivityBtn")?.addEventListener("click", () => loadAdminReportLogs("login"));
