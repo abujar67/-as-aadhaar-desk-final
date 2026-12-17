@@ -4723,8 +4723,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const salary = document.getElementById("adminTabSalary");
       const salaryContent = document.getElementById("adminSalaryContent");
       const investment = document.getElementById("adminTabInvestment");
+      const showSalaryShell = tabName === "payment" || tabName === "salary";
+      if (salary) { salary.classList.toggle("hidden", !showSalaryShell); salary.style.setProperty("display", showSalaryShell ? "block" : "none", "important"); }
       if (paymentHost) { paymentHost.classList.toggle("hidden", tabName !== "payment"); paymentHost.style.setProperty("display", tabName === "payment" ? "block" : "none", "important"); }
-      if (salary) { salary.classList.toggle("hidden", tabName !== "salary"); salary.style.setProperty("display", tabName === "salary" ? "block" : "none", "important"); }
       if (salaryContent) salaryContent.classList.toggle("hidden", tabName !== "salary");
       if (investment) { investment.classList.toggle("hidden", tabName !== "investment"); investment.style.setProperty("display", tabName === "investment" ? "block" : "none", "important"); }
       if (tabName === "payment") { mountAdminFinancePayment(); renderPaymentTab(); }
