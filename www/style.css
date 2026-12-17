@@ -9120,7 +9120,7 @@ svg text{fill:currentColor}
 #adminPanelModal #adminTabRates{
   position:relative!important;display:block!important;clear:both!important;float:none!important;
   width:100%!important;max-width:100%!important;min-width:0!important;
-  margin:0!important;padding:12px 10px 18px!important;
+  margin:16px 0 0!important;padding:12px 10px 18px!important;
   transform:none!important;box-sizing:border-box!important;
 }
 #adminPanelModal #adminTabRates.hidden{display:none!important}
