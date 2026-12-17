@@ -8238,3 +8238,49 @@ svg text{fill:currentColor}
 #tabDashboard .dashboard-analytics-section{margin-top:0!important}
 #tabDashboard .dashboard-section-title{margin:2px 2px 5px!important}
 #tabDashboard .dashboard-chart-panel{margin-bottom:6px;padding:8px}
+
+
+/* V46 — cohesive compact mobile banking dashboard */
+#tabDashboard{padding:8px 9px 18px!important}
+#tabDashboard .dashboard-topbar{display:flex;align-items:center;gap:10px;margin:0 0 9px!important;padding:10px 12px!important;border-radius:14px;background:linear-gradient(115deg,#211b11,#111316);border:1px solid rgba(211,174,99,.38);box-shadow:0 5px 16px rgba(0,0,0,.18)}
+#tabDashboard .dashboard-topbar-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(215,177,99,.13);color:#f0d28b;font-size:19px}
+#tabDashboard .dashboard-topbar strong{font-size:.78rem;letter-spacing:.08em}
+#tabDashboard .dashboard-topbar small{display:block;margin-top:2px;font-size:.65rem}
+#tabDashboard .dashboard-daily-section{margin:0 0 8px!important;padding:0!important}
+#tabDashboard .dashboard-section-title{display:flex;align-items:center;justify-content:space-between;margin:3px 2px 7px!important;font-size:.7rem;font-weight:900;letter-spacing:.07em}
+#tabDashboard .dashboard-section-title small{font-size:.6rem;font-weight:600;letter-spacing:0;color:#b9ad96}
+#tabDashboard .dashboard-amount-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#tabDashboard .dashboard-amount-card{min-height:62px;padding:8px 9px;border-radius:12px;display:flex;flex-direction:column;justify-content:center}
+#tabDashboard .dashboard-amount-card span{font-size:.57rem;letter-spacing:.04em}
+#tabDashboard .dashboard-amount-card strong{margin-top:4px;font-size:clamp(.88rem,4vw,1.08rem)}
+#tabDashboard .dashboard-quick-kpis{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(112px,36%);gap:7px;overflow-x:auto;padding:8px 1px 5px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+#tabDashboard .dashboard-quick-kpis .advanced-kpi-card{min-width:0;min-height:65px;padding:8px 9px;border-radius:10px;border:1px solid rgba(203,166,91,.27);background:linear-gradient(145deg,#201e19,#111316);scroll-snap-align:start}
+#tabDashboard .dashboard-quick-kpis .advanced-kpi-card span{display:block;color:#c8b995;font-size:.55rem;font-weight:800;letter-spacing:.035em}
+#tabDashboard .dashboard-quick-kpis .advanced-kpi-card strong{display:block;margin:4px 0 2px;color:#f0d28b;font-size:.94rem;line-height:1.15;overflow-wrap:anywhere}
+#tabDashboard .dashboard-quick-kpis .advanced-kpi-card small{display:block;color:#988d78;font-size:.53rem}
+#tabDashboard .dashboard-outstanding-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:3px 0 2px}
+#tabDashboard .dashboard-outstanding-item{min-width:0;padding:7px 5px;border-radius:9px;border:1px solid rgba(203,166,91,.2);background:#171716;text-align:center}
+#tabDashboard .dashboard-outstanding-item span{display:block;color:#b9ad96;font-size:.5rem;font-weight:800}
+#tabDashboard .dashboard-outstanding-item strong{display:block;margin-top:3px;color:#e8c66a;font-size:.72rem;overflow-wrap:anywhere}
+#tabDashboard .dashboard-period-switch{position:static!important;top:auto!important;margin:8px 0 9px!important;padding:4px!important;gap:5px!important;border-radius:12px}
+#tabDashboard .dashboard-period-tab{min-height:38px!important;font-size:.7rem!important;letter-spacing:.06em}
+#tabDashboard .dashboard-analytics-section{margin:0!important;padding:0!important}
+#tabDashboard .dashboard-analytics-section .dashboard-section-title{margin:2px 2px 7px!important}
+#tabDashboard .dashboard-analytics-section .dashboard-amount-grid{margin-bottom:8px}
+#tabDashboard .dashboard-chart-panel{margin:0 0 8px!important;padding:9px!important;border-radius:12px!important}
+#tabDashboard .dashboard-chart-panel .section-heading{align-items:center;flex-wrap:wrap;margin-bottom:7px!important}
+#tabDashboard .dashboard-chart-panel h3{font-size:.67rem!important;letter-spacing:.045em}
+#tabDashboard .dashboard-trend-chart{min-height:0}
+#tabDashboard .weekly-vertical-chart{height:125px!important}
+#tabDashboard .weekly-vertical-track{height:86px!important}
+#tabDashboard .monthly-vertical-chart{height:125px!important}
+#tabDashboard .monthly-vertical-track{height:86px!important}
+#tabDashboard .dashboard-agent-chart{height:auto!important;max-height:190px!important;overflow-y:auto}
+#tabDashboard .dashboard-associate-list{gap:5px!important}
+#tabDashboard .dashboard-associate-row{min-height:32px!important}
+#tabDashboard .period-toolbar{margin:0 0 8px!important;padding:7px 9px!important}
+#tabDashboard .period-toolbar .filter-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+@media(min-width:600px){
+ #tabDashboard .dashboard-amount-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #tabDashboard .dashboard-quick-kpis{grid-auto-columns:minmax(120px,1fr);grid-auto-flow:unset;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+}
