@@ -4731,7 +4731,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (tabName === "payment") { mountAdminFinancePayment(); renderPaymentTab(); }
       if (tabName === "salary") renderStaffSalaryTab();
     } else if (group === "reports") {
+      const reportsPanel = document.getElementById("adminTabReports");
       const logPanel = document.getElementById("tabLogs");
+      // Keep the Reports tab row directly before its own content, just like the Associate tab layout.
+      if (nav.parentNode && reportsPanel && reportsPanel.previousElementSibling !== nav) {
+        reportsPanel.insertAdjacentElement("beforebegin", nav);
+      }
+      if (reportsPanel) {
+        reportsPanel.classList.remove("hidden");
+        reportsPanel.style.setProperty("display", "block", "important");
+      }
       if (logPanel) { logPanel.classList.remove("hidden"); logPanel.style.removeProperty("display"); }
       switchLogsView(tabName);
     }
