@@ -1207,9 +1207,24 @@ function ensureAgentRegistered(agentName) {
   function switchLogsView(view) {
     const allowed = ["daily", "ledger", "reports", "login", "audit"];
     if (!allowed.includes(view)) view = "daily";
-    document.querySelectorAll(".logs-tab-btn").forEach((button) => button.classList.toggle("active", button.dataset.logs === view));
+    document.querySelectorAll("#adminTabReports .logs-tab-btn").forEach((button) => {
+      const active = button.dataset.logs === view;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
     const views = { daily:"logsDailyView", ledger:"logsLedgerView", reports:"logsReportsView", login:"logsLoginView", audit:"logsAuditView" };
-    Object.entries(views).forEach(([key,id]) => document.getElementById(id)?.classList.toggle("hidden", key !== view));
+    Object.entries(views).forEach(([key,id]) => {
+      const panel = document.getElementById(id);
+      if (!panel) return;
+      const active = key === view;
+      panel.classList.toggle("hidden", !active);
+      panel.style.setProperty("display", active ? "block" : "none", "important");
+    });
+    const logsRoot = document.getElementById("tabLogs");
+    if (logsRoot) {
+      logsRoot.classList.remove("hidden");
+      logsRoot.style.setProperty("display", "block", "important");
+    }
     if (view === "daily") { renderDailyClosingTab(); loadAdminReportLogs("daily"); }
     else if (view === "ledger") renderLedgerTab();
     else if (view === "reports") renderReportsTab();
@@ -4746,10 +4761,15 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       document.getElementById("adminTabSalary")?.classList.remove("hidden"); document.getElementById("adminTabSalary")?.style.removeProperty("display");
       renderAdminSubNav("finance", "payment");
     } else if (tabName === "reports") {
-      document.getElementById("adminTabReports")?.classList.remove("hidden"); document.getElementById("adminTabReports")?.style.removeProperty("display"); logPanel?.classList.remove("hidden");
+      const reportsPanel = document.getElementById("adminTabReports");
+      if (reportsPanel) { reportsPanel.classList.remove("hidden"); reportsPanel.style.setProperty("display", "block", "important"); }
+      if (logPanel) { logPanel.classList.remove("hidden"); logPanel.style.setProperty("display", "block", "important"); }
       renderAdminSubNav("reports", "logs");
+      switchLogsView("daily");
     } else if (tabName === "settings") {
-      document.getElementById("adminTabSettings")?.classList.remove("hidden"); document.getElementById("adminTabSettings")?.style.removeProperty("display"); renderAdminCloudSyncStatus();
+      const settingsPanel = document.getElementById("adminTabSettings");
+      if (settingsPanel) { settingsPanel.classList.remove("hidden"); settingsPanel.style.setProperty("display", "block", "important"); }
+      renderAdminCloudSyncStatus();
     }
   }
   function showAdminHome() {
