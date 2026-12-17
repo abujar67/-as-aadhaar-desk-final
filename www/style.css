@@ -8520,3 +8520,42 @@ svg text{fill:currentColor}
   font-size:.56rem!important;
   font-weight:800!important;
 }
+
+
+/* V51 — compact Associate table: Name / Entry / Reject / Amt / Due */
+#tabDashboard .dashboard-associate-compact-table{
+  width:100%!important;
+  table-layout:fixed!important;
+  border-collapse:separate!important;
+  border-spacing:0!important;
+  font-size:.62rem!important;
+}
+#tabDashboard .dashboard-associate-compact-table th,
+#tabDashboard .dashboard-associate-compact-table td{
+  padding:6px 3px!important;
+  text-align:center!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.2!important;
+}
+#tabDashboard .dashboard-associate-compact-table th:first-child,
+#tabDashboard .dashboard-associate-compact-table td:first-child{
+  width:30%!important;
+  text-align:left!important;
+}
+#tabDashboard .dashboard-associate-compact-table th:nth-child(2),
+#tabDashboard .dashboard-associate-compact-table td:nth-child(2){width:13%!important}
+#tabDashboard .dashboard-associate-compact-table th:nth-child(3),
+#tabDashboard .dashboard-associate-compact-table td:nth-child(3){width:14%!important}
+#tabDashboard .dashboard-associate-compact-table th:nth-child(4),
+#tabDashboard .dashboard-associate-compact-table td:nth-child(4){width:22%!important}
+#tabDashboard .dashboard-associate-compact-table th:nth-child(5),
+#tabDashboard .dashboard-associate-compact-table td:nth-child(5){width:21%!important}
+#tabDashboard .dashboard-associate-compact-table .assoc-reject-cell{color:#ff6666!important;font-weight:900!important}
+#tabDashboard .dashboard-associate-compact-table .assoc-amount-cell{color:#65aaff!important;font-weight:900!important}
+#tabDashboard .dashboard-associate-compact-table .assoc-due-cell{color:#ff5555!important;font-weight:900!important}
+@media(max-width:390px){
+  #tabDashboard .dashboard-associate-compact-table{font-size:.57rem!important}
+  #tabDashboard .dashboard-associate-compact-table th,
+  #tabDashboard .dashboard-associate-compact-table td{padding:5px 2px!important}
+}
