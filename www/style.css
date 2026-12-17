@@ -9363,3 +9363,24 @@ svg text{fill:currentColor}
 #adminPanelModal #logsDailyView{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important;}
 #adminPanelModal #logsDailyView .report-actions{position:relative!important;z-index:2!important;margin-bottom:18px!important;}
 #adminPanelModal #logsDailyView #dailyClosingHistory{padding-bottom:24px!important;}
+
+/* V93 — dedicated touch-scroll area for Logs & Reports.
+   Keep the Admin header/navigation fixed while Weekly Closing content scrolls independently. */
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="reports"].active)>.modal-card.modal-lg{
+  display:flex!important;flex-direction:column!important;
+  height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+}
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="reports"].active) #adminTabReports{
+  display:block!important;flex:1 1 auto!important;min-height:0!important;
+  height:auto!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))!important;
+  box-sizing:border-box!important;
+}
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="reports"].active) #tabLogs,
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="reports"].active) #logsDailyView,
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="reports"].active) #logsDailyView>.tab-panel{
+  height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+  touch-action:pan-y!important;
+}
