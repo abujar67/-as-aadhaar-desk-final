@@ -110,7 +110,7 @@
     setText("perfAppLoad", appLoad ? (appLoad / 1000).toFixed(2) : "—");
     setText("perfApiTime", latest ? (latest.durationMs / 1000).toFixed(2) : "—");
     setText("perfApiCalls", String(performanceSession.apiCalls));
-    setText("perfEntryCount", String(Array.isArray(entries) ? entries.length : 0));
+    setText("perfEntryCount", String(Array.isArray(entries) ? entries.length : 0));\n    renderPerformanceExtras();
     const host = document.getElementById("perfApiHistory");
     if (host) host.innerHTML = history.length ? history.slice().reverse().map(item => {
       const time = new Date(item.at);
@@ -119,7 +119,44 @@
     }).join("") : '<p>No cloud API measurements yet.</p>';
   }
 
-  async function callCloudApi(action, data, credentials = {}) {
+
+  const PERFORMANCE_PAGE_KEY = "as_performance_pages_v1";
+  const PERFORMANCE_ERROR_KEY = "as_performance_errors_v1";
+  function readPerfList(key, limit=30) {
+    try { const value=JSON.parse(localStorage.getItem(key)||"[]"); return Array.isArray(value)?value.slice(-limit):[]; } catch(_e){return [];}
+  }
+  function writePerfList(key, rows, limit=30) {
+    try { localStorage.setItem(key,JSON.stringify(rows.slice(-limit))); } catch(_e){}
+  }
+  function recordPerfPage(page, ms) {
+    const rows=readPerfList(PERFORMANCE_PAGE_KEY,30);
+    rows.push({page:String(page||"page"),ms:Math.round(ms),at:new Date().toISOString()});
+    writePerfList(PERFORMANCE_PAGE_KEY,rows,30);
+    if(document.querySelector('[data-settings-panel="performance"]:not(.hidden)')) renderPerformanceExtras();
+  }
+  function recordPerfError(message, source) {
+    const rows=readPerfList(PERFORMANCE_ERROR_KEY,30);
+    rows.push({message:String(message||"Browser error").slice(0,240),source:String(source||"").slice(0,120),at:new Date().toISOString()});
+    writePerfList(PERFORMANCE_ERROR_KEY,rows,30);
+  }
+  function renderPerformanceExtras() {
+    const put=(id,html)=>{const el=document.getElementById(id);if(el)el.innerHTML=html;};
+    const pages=readPerfList(PERFORMANCE_PAGE_KEY,30);
+    put("perfPageSpeed",pages.length?pages.slice().reverse().slice(0,8).map(x=>'<div class="performance-history-row"><span><strong>'+escapeHtml(x.page)+'</strong><small>'+escapeHtml(new Date(x.at).toLocaleTimeString())+'</small></span><b>'+x.ms+' ms</b></div>').join(""):'<p>Open Dashboard, Entry, View, Pay or Associate to measure page response.</p>');
+    const apis=readPerformanceHistory(), last=apis[apis.length-1];
+    put("perfCloudHealth",last?'<strong class="'+(last.ok?'is-good':'is-error')+'">'+(last.ok?'● Last request successful':'● Last request failed')+'</strong><span> '+(last.durationMs/1000).toFixed(2)+'s · '+escapeHtml(last.action)+'</span>':'No cloud request observed in this session.');
+    const keys=Object.keys(STORAGE_KEYS||{}), stats=[];
+    keys.forEach(k=>{try{const val=readJSON(STORAGE_KEYS[k],null);if(Array.isArray(val))stats.push([k,val.length]);else if(val&&typeof val==='object')stats.push([k,Object.keys(val).length]);}catch(_e){}});
+    put("perfDatabaseStats",stats.length?stats.slice(0,12).map(x=>'<div><small>'+escapeHtml(x[0])+'</small><strong>'+x[1]+'</strong></div>').join(""):'<p>Local data statistics unavailable.</p>');
+    const errors=readPerfList(PERFORMANCE_ERROR_KEY,30);
+    put("perfErrorMonitor",errors.length?errors.slice().reverse().slice(0,8).map(x=>'<div class="performance-history-row"><span><strong>'+escapeHtml(x.message)+'</strong><small>'+escapeHtml(new Date(x.at).toLocaleString())+'</small></span><b class="is-error">ERROR</b></div>').join(""):'<p>No browser errors captured.</p>');
+    const graph=apis.slice(-12), max=Math.max(1,...graph.map(x=>x.durationMs||0));
+    put("perfSpeedGraph",graph.length?'<div class="performance-bars">'+graph.map(x=>'<div class="performance-bar-col" title="'+escapeHtml(x.action)+' · '+x.durationMs+'ms"><i style="height:'+Math.max(5,Math.round((x.durationMs/max)*100))+'%"></i><small>'+escapeHtml(String(x.action).slice(0,8))+'</small></div>').join("")+'</div><small>Recent Cloud API duration (relative scale)</small>':'<p>No API timings recorded yet.</p>');
+    let storageHtml='<div><small>Local app storage</small><strong>'+Math.round((new Blob(Object.keys(localStorage).map(k=>localStorage.getItem(k)||"")).size)/1024)+' KB</strong></div>';
+    if(navigator.storage&&navigator.storage.estimate){navigator.storage.estimate().then(x=>{const host=document.getElementById("perfStorageMonitor");if(host)host.innerHTML=storageHtml+'<div><small>Browser quota used</small><strong>'+((x.usage||0)/1048576).toFixed(2)+' MB</strong></div><div><small>Browser quota</small><strong>'+((x.quota||0)/1048576).toFixed(1)+' MB</strong></div>';}).catch(()=>{});}
+    put("perfStorageMonitor",storageHtml+'<div><small>Browser quota</small><strong>Checking…</strong></div>');
+  }
+  // Extra monitor panels are rendered alongside the core measurements.\n  async function callCloudApi(action, data, credentials = {}) {
     const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
     if (action !== "login" && action !== "adminSync" && action !== "adminLoad" && !sessionToken) {
       throw new Error("Please log in again to sync shared data.");
@@ -5665,6 +5702,17 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }
     });
     document.getElementById("refreshPerformanceBtn")?.addEventListener("click", renderPerformanceMonitor);
+    if (!window.__asPerfMonBound) {
+      window.__asPerfMonBound = true;
+      window.addEventListener("error", event => recordPerfError(event.message, event.filename));
+      window.addEventListener("unhandledrejection", event => recordPerfError(event.reason && event.reason.message || event.reason, "Promise rejection"));
+      document.addEventListener("click", event => {
+        const button=event.target instanceof Element?event.target.closest("#bottomNav [data-tab]"):null;
+        if(!button)return;
+        const page=button.dataset.tab, started=performance.now();
+        requestAnimationFrame(()=>requestAnimationFrame(()=>recordPerfPage(page,performance.now()-started)));
+      },true);
+    }
     document.getElementById("clearPerformanceHistoryBtn")?.addEventListener("click", () => {
       try { localStorage.removeItem(PERFORMANCE_STORAGE_KEY); } catch (_error) {}
       performanceSession.history = [];
