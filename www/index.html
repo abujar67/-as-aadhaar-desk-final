@@ -719,6 +719,15 @@
       <div id="logsDailyView">
         <section class="tab-panel">
           <div class="page-heading"><div><h3>Weekly Closing</h3><p>Close the week on its last working day: Saturday, or Friday on the 2nd and 4th Saturdays.</p></div></div>
+          <div class="card filter-card weekly-fund-card">
+            <div class="page-heading"><div><h3>Weekly Fund</h3><p>Opening balance, Associate deposits and Admin withdrawals.</p></div></div>
+            <div id="weeklyFundSummary" class="accounting-cards"></div>
+            <div class="report-actions">
+              <button type="button" id="addWeeklyOpeningBtn" class="btn btn-primary">+ Add Opening Balance</button>
+              <button type="button" id="addWeeklyWithdrawalBtn" class="btn btn-outline">− Add Withdrawal</button>
+            </div>
+            <div id="weeklyFundAssociates" class="entries-list"></div>
+          </div>
           <div class="card filter-card">
             <div class="filter-row">
               <div class="form-group"><label for="dailyClosingDate">Week closing date</label><input type="date" id="dailyClosingDate" /></div>
