@@ -9233,3 +9233,27 @@ svg text{fill:currentColor}
 #adminPanelModal #adminViewDeskHost #totalEntriesContainer>.entry-item:last-child{
   margin-bottom:0!important;
 }
+
+
+/* V83 — compact the shared bottom of every Admin page while preserving footer clearance */
+#adminPanelModal>.modal-card.modal-lg{
+  padding-bottom:0!important;
+}
+#adminPanelModal .admin-tab-content{
+  min-height:0!important;height:auto!important;
+  margin-bottom:0!important;padding-bottom:2px!important;
+}
+#adminPanelModal .admin-tab-content>*:last-child{
+  margin-bottom:0!important;
+}
+#adminPanelModal #adminViewDeskHost,
+#adminPanelModal #adminFinancePaymentHost,
+#adminPanelModal #adminTabStaff,
+#adminPanelModal #adminTabRates,
+#adminPanelModal #adminTabSalary,
+#adminPanelModal #adminTabInvestment,
+#adminPanelModal #adminTabReports,
+#adminPanelModal #adminTabSettings,
+#adminPanelModal #adminTabViewDesk{
+  min-height:0!important;height:auto!important;margin-bottom:0!important;
+}
