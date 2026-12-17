@@ -679,6 +679,7 @@ function ensureAgentRegistered(agentName) {
     if (dateNode) dateNode.textContent = dateLabel;
     const todayRecords = accountingRecords(today, today);
     const allStats = getAgentStatsMap();
+    const allRecords = accountingRecords("1900-01-01", today);
     const month = Number(document.getElementById("dashboardMonth").value);
     const year = Number(document.getElementById("dashboardYear").value);
     const range = monthRange(year, month);
@@ -871,6 +872,9 @@ function ensureAgentRegistered(agentName) {
     const monthlyAgentAmount=monthRecords.entries.filter(e=>e.type==="agent"&&e.status!=="Rejected").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
     const monthlyBankAmount=monthRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
     document.getElementById("monthlyAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(monthRecords,range.end));
+    document.getElementById("allAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(allRecords,today));
+    const allCounts=[["ASSOCIATE",allRecords.entries.filter(e=>e.type==="agent").length],["BANK",allRecords.entries.filter(e=>e.type==="bank").length],["BGL",allRecords.entries.filter(e=>e.type==="bgl").length],["EXPENSE",allRecords.entries.filter(e=>e.type==="expense").length]];
+    document.getElementById("allOverviewCounts").innerHTML=allCounts.map(([label,count])=>'<div class="dashboard-all-count"><span>'+label+'</span><strong>'+count+'</strong></div>').join("");
     const previousDate = new Date(year,month-1,1);
     const previousRange = monthRange(previousDate.getFullYear(),previousDate.getMonth());
     const previous = accountingRecords(previousRange.start,previousRange.end);
@@ -4882,7 +4886,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         const button = target?.closest("#tabDashboard [data-dashboard-period]");
         if (!button) return;
         const period = button.dataset.dashboardPeriod;
-        if (!["daily", "weekly", "monthly"].includes(period)) return;
+        if (!["weekly", "monthly", "all"].includes(period)) return;
         event.preventDefault();
         event.stopPropagation();
         document.querySelectorAll("#tabDashboard [data-dashboard-period]").forEach((item) => {
