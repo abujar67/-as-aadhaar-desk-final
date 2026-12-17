@@ -9356,3 +9356,10 @@ svg text{fill:currentColor}
 #adminPanelModal .settings-history-btn{flex:1 1 0!important;min-width:0!important;min-height:40px!important;padding:8px 6px!important;border:1px solid rgba(220,185,115,.38)!important;border-radius:9px!important;background:rgba(255,255,255,.04)!important;color:#e8d5ad!important;font-size:clamp(10px,2.8vw,12px)!important;font-weight:800!important;}
 #adminPanelModal .settings-history-btn.active{background:linear-gradient(145deg,rgba(190,145,65,.32),rgba(255,255,255,.07))!important;border-color:rgba(235,199,126,.78)!important;color:#ffe0a0!important;}
 #adminPanelModal .settings-history-box #logsLoginView,#adminPanelModal .settings-history-box #logsAuditView{margin-top:8px!important;}
+/* V92 — make Weekly Closing content reachable by touch-scrolling to the bottom actions */
+#adminPanelModal.modal-overlay:not(.hidden){overflow:hidden!important;touch-action:pan-y!important;}
+#adminPanelModal .modal-card.modal-lg{height:100dvh!important;max-height:100dvh!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y pinch-zoom!important;}
+#adminPanelModal #adminTabReports,#adminPanelModal #tabLogs,#adminPanelModal #logsDailyView,#adminPanelModal #logsDailyView>.tab-panel{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;touch-action:pan-y!important;}
+#adminPanelModal #logsDailyView{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important;}
+#adminPanelModal #logsDailyView .report-actions{position:relative!important;z-index:2!important;margin-bottom:18px!important;}
+#adminPanelModal #logsDailyView #dailyClosingHistory{padding-bottom:24px!important;}
