@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v43-dashboard-stacked-periods";
+const CACHE_NAME = "as-aadhaar-desk-v44-dashboard-period-tabs";
 const ASSETS = [
   './',
   './index.html',
