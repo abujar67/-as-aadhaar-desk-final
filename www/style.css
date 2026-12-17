@@ -9006,3 +9006,16 @@ svg text{fill:currentColor}
  #adminPanelModal #adminPrimaryNav>.admin-primary-item{min-height:50px!important;padding:4px 1px!important}
  #adminPanelModal #adminPrimaryNav>.admin-primary-item strong{font-size:7px!important}
 }
+
+
+/* V68: enforce a single-column admin content flow and keep footer inside the viewport */
+#adminPanelModal.modal-overlay{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;display:block!important;overflow:hidden!important;padding:0!important}
+#adminPanelModal>.modal-card.modal-lg{position:absolute!important;inset:0!important;width:100%!important;max-width:900px!important;height:100dvh!important;max-height:100dvh!important;margin:0 auto!important;padding:0 0 calc(78px + env(safe-area-inset-bottom))!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}
+#adminPanelModal #adminPrimaryNav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;max-width:900px!important;margin:0 auto!important;transform:none!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;z-index:100000!important;box-sizing:border-box!important}
+#adminPanelModal #adminTabStaff,#adminPanelModal #adminTabRates{display:block!important;position:relative!important;inset:auto!important;float:none!important;clear:both!important;grid-column:1/-1!important;grid-row:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:10px!important;transform:none!important;box-sizing:border-box!important}
+#adminPanelModal #adminTabStaff.hidden,#adminPanelModal #adminTabRates.hidden{display:none!important}
+#adminPanelModal #adminAgentRatesList{display:block!important;position:relative!important;float:none!important;clear:both!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;transform:none!important;box-sizing:border-box!important}
+#adminPanelModal #adminAgentRatesList>*{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#adminPanelModal #adminSubNav{position:relative!important;display:flex!important;float:none!important;clear:both!important;width:100%!important;max-width:100%!important;transform:none!important;box-sizing:border-box!important}
+#adminPanelModal #adminSubNav.hidden{display:none!important}
+@media(min-width:600px){#adminPanelModal>.modal-card.modal-lg{left:50%!important;right:auto!important;transform:translateX(-50%)!important}#adminPanelModal #adminPrimaryNav{left:50%!important;right:auto!important;transform:translateX(-50%)!important}}
