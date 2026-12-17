@@ -1205,14 +1205,14 @@ function ensureAgentRegistered(agentName) {
   }
 
   function switchLogsView(view) {
-    const allowed = ["daily", "ledger", "reports", "login", "audit"];
+    const allowed = ["daily", "ledger", "reports"];
     if (!allowed.includes(view)) view = "daily";
     document.querySelectorAll("#adminSubNav [data-admin-subtab]").forEach((button) => {
       const active = button.dataset.adminSubtab === view;
       button.classList.toggle("active", active);
       button.setAttribute("aria-selected", String(active));
     });
-    const views = { daily:"logsDailyView", ledger:"logsLedgerView", reports:"logsReportsView", login:"logsLoginView", audit:"logsAuditView" };
+    const views = { daily:"logsDailyView", ledger:"logsLedgerView", reports:"logsReportsView" };
     Object.entries(views).forEach(([key,id]) => {
       const panel = document.getElementById(id);
       if (!panel) return;
@@ -1228,7 +1228,26 @@ function ensureAgentRegistered(agentName) {
     if (view === "daily") { renderDailyClosingTab(); loadAdminReportLogs("daily"); }
     else if (view === "ledger") renderLedgerTab();
     else if (view === "reports") renderReportsTab();
-    else loadAdminReportLogs(view);
+  }
+
+  function switchSettingsHistory(view) {
+    if (!["login","audit"].includes(view)) view = "login";
+    const settings = document.getElementById("adminTabSettings");
+    if (!settings) return;
+    settings.querySelectorAll("[data-settings-history]").forEach(button => {
+      const active = button.dataset.settingsHistory === view;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+    const panels = {login:"logsLoginView", audit:"logsAuditView"};
+    Object.entries(panels).forEach(([key,id]) => {
+      const panel = document.getElementById(id);
+      if (!panel) return;
+      const active = key === view;
+      panel.classList.toggle("hidden", !active);
+      panel.style.setProperty("display", active ? "block" : "none", "important");
+    });
+    loadAdminReportLogs(view);
   }
 
   function switchEntryMode(mode) {
@@ -4659,7 +4678,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const config = {
       management: [{id:"staff",label:"Staff"},{id:"associate",label:"Associate"}],
       finance: [{id:"payment",label:"Payment"},{id:"salary",label:"Salary"},{id:"investment",label:"Investment"}],
-      reports: [{id:"daily",label:"Weekly Closing"},{id:"ledger",label:"Ledger"},{id:"reports",label:"Custom Reports"},{id:"login",label:"Login Activity"},{id:"audit",label:"Edit/Delete History"}]
+      reports: [{id:"daily",label:"Weekly Closing"},{id:"ledger",label:"Ledger"},{id:"reports",label:"Report"}]
     };
     const items = config[groupName] || [];
     nav.dataset.group = groupName;
@@ -4677,7 +4696,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const allowed = {
       management:["staff","associate"],
       finance:["payment","salary","investment"],
-      reports:["daily","ledger","reports","login","audit"]
+      reports:["daily","ledger","reports"]
     };
     if (!allowed[group] || !allowed[group].includes(tabName)) return;
     nav.style.setProperty("display", "flex", "important");
@@ -4768,6 +4787,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const settingsPanel = document.getElementById("adminTabSettings");
       if (settingsPanel) { settingsPanel.classList.remove("hidden"); settingsPanel.style.setProperty("display", "block", "important"); }
       renderAdminCloudSyncStatus();
+      switchSettingsHistory("login");
     }
   }
   function showAdminHome() {
@@ -5480,6 +5500,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("adminSubNav")?.addEventListener("click", event => {
       const button = event.target.closest("[data-admin-subtab]");
       if (button) switchAdminSubTab(button.dataset.adminSubtab);
+    });
+    document.getElementById("adminTabSettings")?.addEventListener("click", event => {
+      const button = event.target.closest("[data-settings-history]");
+      if (button) switchSettingsHistory(button.dataset.settingsHistory);
     });
     document.getElementById("adminStartPanelBtn").addEventListener("click", () => {
       document.getElementById("adminStartChoiceModal").classList.add("hidden");
