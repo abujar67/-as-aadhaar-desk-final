@@ -9555,3 +9555,6 @@ svg text{fill:currentColor}
  #adminTabSettings .settings-launch-btn small{font-size:8px}
  #adminTabSettings .settings-launch-icon{width:26px;height:26px;flex-basis:26px;font-size:15px}
 }
+
+/* V108: consistent inline SVG icons for Settings tiles */
+#adminTabSettings .settings-launch-icon svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
