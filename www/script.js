@@ -4665,8 +4665,15 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (group === "management") {
       const staff = document.getElementById("adminTabStaff");
       const associate = document.getElementById("adminTabRates");
-      staff?.classList.toggle("hidden", tabName !== "staff");
-      associate?.classList.toggle("hidden", tabName !== "associate");
+      [staff, associate].forEach(panel => {
+        if (!panel) return;
+        const active = (panel === staff && tabName === "staff") || (panel === associate && tabName === "associate");
+        panel.classList.toggle("hidden", !active);
+        panel.style.setProperty("display", active ? "block" : "none", "important");
+        panel.style.setProperty("width", "100%", "important");
+        panel.style.setProperty("float", "none", "important");
+        panel.style.setProperty("position", "static", "important");
+      });
       if (tabName === "staff") renderAdminStaffList();
       if (tabName === "associate") { renderAdminAgentRatesTab(); refreshCloudAgents(true); }
     } else if (group === "finance") {
