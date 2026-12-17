@@ -667,7 +667,7 @@ function createDailyDriveBackup_() {
     source: "Google Apps Script",
     data: data
   };
-  const file = folder.createFile("AS_Aadhaar_Desk_Backup_" + stamp + ".json", JSON.stringify(payload, null, 2), MimeType.JSON);
+  const file = folder.createFile("AS_Aadhaar_Desk_Backup_" + stamp + ".json", JSON.stringify(payload, null, 2), "application/json");
   props.setProperty(BACKUP_LAST_AT_PROPERTY, now.toISOString());
   props.setProperty(BACKUP_LAST_FILE_PROPERTY, file.getName());
   props.setProperty(BACKUP_LAST_URL_PROPERTY, file.getUrl());
