@@ -778,7 +778,7 @@ function ensureAgentRegistered(agentName) {
       const date = new Date(monday); date.setDate(monday.getDate()+i);
       const key = dateKeyForDate(date);
       const dayRecords = isWorkingWeekDate(date) ? accountingRecords(key,key) : {entries:[],payments:[],paid:0};
-      const assocCount = dayRecords.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").length;
+      const assocCount = dayRecords.entries.filter(e=>e.type==="agent").length;
       const bankCount = dayRecords.entries.filter(e=>e.type==="bank").length;
       const assocAmount = dayRecords.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
       return {key,label:date.toLocaleString("en-IN",{weekday:"short"}),assocCount,bankCount,assocAmount,bankAmount:dayRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0),amount:assocAmount,paid:dayRecords.paid};
@@ -793,10 +793,15 @@ function ensureAgentRegistered(agentName) {
     if (legacyWeeklyChart) legacyWeeklyChart.innerHTML = '<div class="weekly-chart-bars">'+bars+'</div><svg class="weekly-due-line" viewBox="0 0 636 165" preserveAspectRatio="none"><polyline points="'+poly+'" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'</svg>';
     // Weekly vertical grouped bars: Associate and Bank entries, Monday-Saturday or Friday on 2nd/4th Saturday weeks.
     const weeklyTrendMax = Math.max(1,...days.map(d=>d.assocCount),...days.map(d=>d.bankCount));
-    document.getElementById("weeklyEntryTrend").innerHTML =
-      '<div class="weekly-vertical-chart">'+days.map(day=>
-        '<div class="weekly-vertical-day"><div class="weekly-vertical-values"><strong>'+day.assocCount+'</strong><strong>'+day.bankCount+'</strong></div><div class="weekly-vertical-track"><i class="weekly-vertical-bar assoc" style="height:'+Math.max(day.assocCount?3:0,day.assocCount/weeklyTrendMax*100)+'%"></i><i class="weekly-vertical-bar bank" style="height:'+Math.max(day.bankCount?3:0,day.bankCount/weeklyTrendMax*100)+'%"></i></div><small>'+escapeHtml(day.label)+'</small></div>'
-      ).join("")+'</div>';
+    const weeklyTrendHost = document.getElementById("weeklyEntryTrend");
+    if (weeklyTrendHost) {
+      weeklyTrendHost.innerHTML =
+        '<div class="weekly-vertical-chart" style="grid-template-columns:repeat('+days.length+',minmax(0,1fr))">'+days.map(day=>{
+          const assocHeight = day.assocCount ? Math.max(5,Math.round(day.assocCount/weeklyTrendMax*88)) : 0;
+          const bankHeight = day.bankCount ? Math.max(5,Math.round(day.bankCount/weeklyTrendMax*88)) : 0;
+          return '<div class="weekly-vertical-day"><div class="weekly-vertical-values"><strong class="assoc-count">'+day.assocCount+'</strong><strong class="bank-count">'+day.bankCount+'</strong></div><div class="weekly-vertical-track"><i class="weekly-vertical-bar assoc" style="height:'+assocHeight+'px"></i><i class="weekly-vertical-bar bank" style="height:'+bankHeight+'px"></i></div><small>'+escapeHtml(day.label)+'</small></div>';
+        }).join("")+'</div>';
+    }
     const renderAgentDashboard = (records) => {
       const map=new Map();
       records.entries.forEach(entry=>{
