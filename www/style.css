@@ -9535,3 +9535,23 @@ svg text{fill:currentColor}
 #adminTabSettings .settings-detail-panel .filter-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #adminTabSettings .settings-detail-panel .filter-row input{flex:1;min-width:0}
 #adminTabSettings .settings-detail-panel .entries-list{max-height:none;overflow:visible}
+
+
+/* V107: compact two-column Settings home (six options in three rows) */
+#adminTabSettings .settings-control-center{gap:9px;padding:0 0 6px}
+#adminTabSettings .settings-control-header{padding:10px 12px;border-radius:12px}
+#adminTabSettings .settings-control-header h3{margin:3px 0;font-size:18px}
+#adminTabSettings .settings-control-header p{font-size:10px;line-height:1.3}
+#adminTabSettings .settings-launch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+#adminTabSettings .settings-launch-btn{min-width:0;min-height:82px;height:82px;padding:8px;gap:7px;border-radius:11px;align-items:center}
+#adminTabSettings .settings-launch-btn>span:nth-child(2){gap:3px}
+#adminTabSettings .settings-launch-btn strong{font-size:11px;line-height:1.2;letter-spacing:0}
+#adminTabSettings .settings-launch-btn small{font-size:9px;line-height:1.2}
+#adminTabSettings .settings-launch-icon{width:30px;height:30px;flex:0 0 30px;border-radius:9px;font-size:17px}
+#adminTabSettings .settings-launch-arrow{font-size:19px;flex:0 0 auto}
+@media(max-width:360px){
+ #adminTabSettings .settings-launch-btn{padding:6px;gap:5px;min-height:76px;height:76px}
+ #adminTabSettings .settings-launch-btn strong{font-size:10px}
+ #adminTabSettings .settings-launch-btn small{font-size:8px}
+ #adminTabSettings .settings-launch-icon{width:26px;height:26px;flex-basis:26px;font-size:15px}
+}
