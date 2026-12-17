@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090a0d" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261217-ledger-scroll-staff-v102" />
+  <link rel="stylesheet" href="style.css?v=20261217-settings-v104" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -765,28 +765,24 @@
     </section>
 
     </div>
-<div id="adminTabSettings" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Admin Settings</h4><p class="hint">App preferences and admin controls. Danger Zone is not included.</p><div class="admin-setting-row"><span>Admin PIN protection</span><strong>Enabled</strong></div><div class="admin-setting-row"><span>Staff access</span><strong>Admin managed</strong></div></div><div class="admin-form-box"><h4>Automatic Drive Backup</h4><p class="hint">A private JSON backup of the shared app data is saved to Google Drive every day around 2:00 AM.</p><div id="adminBackupStatus" class="admin-sync-state" role="status" aria-live="polite">Checking backup status…</div><div class="form-actions-row"><button type="button" id="refreshBackupStatusBtn" class="btn btn-outline btn-sm">Refresh Status</button><button type="button" id="runBackupNowBtn" class="btn btn-primary btn-sm">Backup Now</button></div></div><div class="admin-sync-settings"><div class="admin-form-box"><h4>Cloud Sync</h4><p class="hint">Staff, Entries, Associates, Payments, Salary and Attendance data sync automatically when changes are saved.</p><div id="adminCloudSyncState" class="admin-sync-state" role="status" aria-live="polite">Checking sync status…</div><button type="button" id="adminSyncDashboardBtn" class="btn btn-primary btn-block hidden">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note" role="status" aria-live="polite"></div></div></div>  <div class="admin-form-box settings-history-box">
-    <h4>Activity History</h4>
-    <p class="hint">View staff login attempts and edit/delete records.</p>
-    <div class="settings-history-tabs" role="tablist" aria-label="Activity history">
-      <button type="button" class="settings-history-btn active" data-settings-history="login" role="tab" aria-selected="true">Login Activity</button>
-      <button type="button" class="settings-history-btn" data-settings-history="audit" role="tab" aria-selected="false">Edit/Delete History</button>
+<div id="adminTabSettings" class="admin-tab-content hidden">
+  <section class="settings-control-center">
+    <header class="settings-control-header"><span class="settings-control-kicker">ADMIN CONTROL CENTER</span><h3>SETTINGS</h3><p>Choose a setting to manage app information, staff access, backups, cloud sync and activity history.</p></header>
+    <div class="settings-launch-grid" role="group" aria-label="Settings options">
+      <button type="button" class="settings-launch-btn" data-settings-open="app"><span class="settings-launch-icon">ⓘ</span><span><strong>App Information</strong><small>Version and developer details</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="staff"><span class="settings-launch-icon">♙</span><span><strong>Staff Access Control</strong><small>Open staff accounts, archive and restore</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="backup"><span class="settings-launch-icon">▣</span><span><strong>Backup &amp; Restore</strong><small>Drive backup and local JSON backup</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="cloud"><span class="settings-launch-icon">☁</span><span><strong>Cloud Sync</strong><small>Check sync status and sync now</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="login"><span class="settings-launch-icon">↪</span><span><strong>Login Activity</strong><small>Successful and failed login attempts</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="audit"><span class="settings-launch-icon">◷</span><span><strong>Edit/Delete History</strong><small>Server-recorded record changes</small></span><span class="settings-launch-arrow">›</span></button>
     </div>
-    <div id="logsLoginView" class="hidden">
-        <section class="tab-panel">
-          <div class="page-heading"><div><h3>Login Activity</h3><p>Successful and failed sign-in attempts with staff and device details.</p></div></div>
-          <div class="card filter-card"><div class="filter-row"><input type="search" id="loginActivitySearch" placeholder="Search staff, mobile or device..." /><button type="button" id="refreshLoginActivityBtn" class="btn btn-primary btn-sm">Refresh</button></div></div>
-          <div id="loginActivityResults" class="entries-list"><div class="empty-state">Loading login activity…</div></div>
-        </section>
-      </div>
-    <div id="logsAuditView" class="hidden">
-        <section class="tab-panel">
-          <div class="page-heading"><div><h3>Edit / Delete History</h3><p>Server-recorded changes to entries, including who made the change and when.</p></div></div>
-          <div class="card filter-card"><div class="filter-row"><input type="search" id="auditHistorySearch" placeholder="Search customer, associate, staff or record ID..." /><button type="button" id="refreshAuditHistoryBtn" class="btn btn-primary btn-sm">Refresh</button></div></div>
-          <div id="auditHistoryResults" class="entries-list"><div class="empty-state">Loading edit/delete history…</div></div>
-        </section>
-      </div>
-  </div>
+    <section class="settings-detail-panel hidden" data-settings-panel="app"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><h4>App Information</h4><div class="admin-setting-row"><span>Application</span><strong>AS Aadhaar Desk</strong></div><div class="admin-setting-row"><span>App Version</span><strong>Version 2</strong></div><div class="admin-setting-row"><span>Build</span><strong>V104</strong></div><div class="admin-setting-row"><span>Developer</span><strong>Dulcis Puer Rex</strong></div><p class="hint">This section displays application details. It does not change account or cloud data.</p></section>
+    <section class="settings-detail-panel hidden" data-settings-panel="staff"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><h4>Staff Access Control</h4><p class="hint">Staff account creation, access status, archive and restore are managed from the existing Staff Management page. Existing staff records and their history are preserved there.</p><button type="button" class="btn btn-primary btn-block" data-settings-open-staff-management>Open Staff Management</button></section>
+    <section class="settings-detail-panel hidden" data-settings-panel="backup"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><h4>Backup &amp; Restore</h4><p class="hint">Create a server-side Google Drive backup or download/restore a local JSON backup. Restore replaces current local app data, so confirm carefully.</p><div class="admin-form-box"><h5>Google Drive Backup</h5><div id="adminBackupStatus" class="admin-sync-state" role="status" aria-live="polite">Checking backup status…</div><div class="form-actions-row"><button type="button" id="refreshBackupStatusBtn" class="btn btn-outline btn-sm">Refresh Status</button><button type="button" id="runBackupNowBtn" class="btn btn-primary btn-sm">Backup Now</button></div></div><div class="admin-form-box"><h5>Local JSON Backup</h5><div class="form-actions-row"><button type="button" id="settingsBackupJsonBtn" class="btn btn-outline btn-sm">Download JSON Backup</button><button type="button" id="settingsRestoreJsonBtn" class="btn btn-outline btn-sm">Restore JSON</button><input type="file" id="settingsRestoreJsonInput" accept="application/json,.json" class="hidden" /></div></div></section>
+    <section class="settings-detail-panel hidden" data-settings-panel="cloud"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><h4>Cloud Sync</h4><p class="hint">Staff, Entries, Associates, Payments, Salary and Attendance data sync automatically when changes are saved.</p><div id="adminCloudSyncState" class="admin-sync-state" role="status" aria-live="polite">Checking sync status…</div><button type="button" id="adminSyncDashboardBtn" class="btn btn-primary btn-block hidden">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note" role="status" aria-live="polite"></div></section>
+    <section class="settings-detail-panel hidden" data-settings-panel="login"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><div class="settings-history-box"><h4>Login Activity</h4><p class="hint">Successful and failed sign-in attempts with staff and device details.</p><div class="card filter-card"><div class="filter-row"><input type="search" id="loginActivitySearch" placeholder="Search staff, mobile or device..." /><button type="button" id="refreshLoginActivityBtn" class="btn btn-primary btn-sm">Refresh</button></div></div><div id="loginActivityResults" class="entries-list"><div class="empty-state">Loading login activity…</div></div></div></section>
+    <section class="settings-detail-panel hidden" data-settings-panel="audit"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><div class="settings-history-box"><h4>Edit / Delete History</h4><p class="hint">Server-recorded changes to entries, including who made the change and when.</p><div class="card filter-card"><div class="filter-row"><input type="search" id="auditHistorySearch" placeholder="Search customer, associate, staff or record ID..." /><button type="button" id="refreshAuditHistoryBtn" class="btn btn-primary btn-sm">Refresh</button></div></div><div id="auditHistoryResults" class="entries-list"><div class="empty-state">Loading edit/delete history…</div></div></div></section>
+  </section>
 </div>
       <!-- Admin Tab 3: Associate Rates (Admin Only) -->
       <div id="adminTabRates" class="admin-tab-content hidden">
