@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v97-reports-tab-spacing";
+const CACHE_NAME = "as-aadhaar-desk-v98-associate-style-reports";
 const ASSETS = [
   './',
   './index.html',
