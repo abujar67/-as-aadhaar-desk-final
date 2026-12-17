@@ -5716,6 +5716,17 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("adminTabSettings")?.addEventListener("click", event => {
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
+      const healthButton = target.closest("#refreshSystemHealthBtn");
+      if (healthButton) {
+        event.preventDefault();
+        generateSystemHealthReport().catch(error => {
+          const overall = document.getElementById("systemHealthOverall");
+          const checks = document.getElementById("systemHealthChecks");
+          if (overall) { overall.className = "system-health-overall health-warn"; overall.textContent = "REPORT FAILED"; }
+          if (checks) checks.textContent = "Could not generate the report: " + String(error && error.message || error);
+        });
+        return;
+      }
       const openButton = target.closest("[data-settings-open]");
       const backButton = target.closest("[data-settings-back]");
       const staffButton = target.closest("[data-settings-open-staff-management]");
