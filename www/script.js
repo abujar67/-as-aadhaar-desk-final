@@ -4944,7 +4944,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         const button = target?.closest("#tabDashboard [data-dashboard-period]");
         if (!button) return;
         const period = button.dataset.dashboardPeriod;
-        if (!["weekly", "monthly", "all"].includes(period)) return;
+        if (!["today", "weekly", "monthly", "all"].includes(period)) return;
         event.preventDefault();
         event.stopPropagation();
         document.querySelectorAll("#tabDashboard [data-dashboard-period]").forEach((item) => {
