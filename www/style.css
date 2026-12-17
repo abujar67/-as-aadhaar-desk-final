@@ -8758,3 +8758,96 @@ svg text{fill:currentColor}
 #adminPanelModal .admin-form-box .hint{color:#b9ad96!important}
 #adminFinancePaymentHost{display:block!important;width:100%!important}
 @media(max-width:390px){#adminPanelModal #adminPrimaryNav{gap:3px;padding-left:4px!important;padding-right:4px!important}#adminPanelModal #adminPrimaryNav .admin-primary-item{min-height:52px!important}#adminPanelModal #adminPrimaryNav .admin-primary-item strong{font-size:7.5px!important}}
+
+
+/* V64 — precise mobile bottom navigation and reliable admin page scrolling */
+#adminPanelModal.modal-overlay{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+  display:flex!important;align-items:stretch!important;justify-content:stretch!important;
+  padding:0!important;margin:0!important;overflow:hidden!important;box-sizing:border-box!important;
+  overscroll-behavior:contain!important;
+}
+#adminPanelModal.modal-overlay.hidden{display:none!important}
+#adminPanelModal>.modal-card.modal-lg{
+  position:relative!important;display:block!important;flex:1 1 auto!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  height:100%!important;min-height:0!important;max-height:100%!important;
+  margin:0!important;padding:0 0 calc(88px + env(safe-area-inset-bottom))!important;
+  border:0!important;border-radius:0!important;box-sizing:border-box!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#adminPanelModal>.modal-card>.modal-header{position:relative!important;top:auto!important;z-index:4!important}
+#adminPanelModal>.modal-card>.admin-section-top{position:relative!important;top:auto!important;z-index:3!important}
+#adminPanelModal #adminPrimaryNav{
+  position:absolute!important;inset:auto 0 0 0!important;z-index:20!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  align-items:stretch!important;gap:5px!important;width:100%!important;min-height:70px!important;
+  margin:0!important;padding:7px 7px calc(7px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;background:linear-gradient(180deg,#1c1913 0%,#090a0d 100%)!important;
+  border-top:1px solid rgba(213,174,98,.52)!important;
+  box-shadow:0 -7px 22px rgba(0,0,0,.48)!important;
+}
+#adminPanelModal #adminPrimaryNav .admin-primary-item{
+  appearance:none!important;-webkit-appearance:none!important;
+  display:flex!important;flex:1 1 0!important;min-width:0!important;width:100%!important;
+  min-height:56px!important;max-height:62px!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;gap:4px!important;
+  margin:0!important;padding:5px 2px!important;box-sizing:border-box!important;
+  border:1px solid rgba(205,166,94,.25)!important;border-radius:10px!important;
+  background:linear-gradient(145deg,#211e18,#121316)!important;color:#c9b994!important;
+  text-align:center!important;white-space:normal!important;overflow:hidden!important;
+  touch-action:manipulation!important;cursor:pointer!important;
+}
+#adminPanelModal #adminPrimaryNav .admin-primary-item>span{
+  display:grid!important;place-items:center!important;flex:0 0 23px!important;
+  width:23px!important;height:23px!important;margin:0!important;padding:0!important;
+  color:#d3ad63!important;background:transparent!important;line-height:1!important;
+}
+#adminPanelModal #adminPrimaryNav .admin-primary-item>span svg{
+  display:block!important;width:21px!important;height:21px!important;max-width:100%!important;
+  fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+#adminPanelModal #adminPrimaryNav .admin-primary-item strong{
+  display:block!important;width:100%!important;min-width:0!important;margin:0!important;
+  color:inherit!important;font-size:clamp(7.5px,2.25vw,9.5px)!important;
+  font-weight:800!important;line-height:1.12!important;letter-spacing:0!important;
+  text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#adminPanelModal #adminPrimaryNav .admin-primary-item.active,
+#adminPanelModal #adminPrimaryNav .admin-primary-item[aria-current="page"]{
+  border-color:#d0a958!important;background:linear-gradient(145deg,#59431f,#292013)!important;
+  color:#ffe0a0!important;box-shadow:inset 0 0 0 1px rgba(255,220,153,.12),0 0 12px rgba(201,164,92,.18)!important;
+}
+#adminPanelModal #adminPrimaryNav .admin-primary-item.active>span{color:#ffe0a0!important}
+#adminPanelModal .admin-tab-content{
+  display:block!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  padding:14px 12px calc(30px + env(safe-area-inset-bottom))!important;
+  overflow:visible!important;scroll-margin-top:8px!important;
+}
+#adminPanelModal .admin-tab-content.hidden,
+#adminPanelModal #tabLogs.hidden{display:none!important}
+#adminPanelModal #adminHomeWelcome{min-height:calc(100dvh - 190px)!important;box-sizing:border-box!important}
+#adminPanelModal #adminViewDeskHost,
+#adminPanelModal #adminFinancePaymentHost{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#adminPanelModal #adminViewDeskHost>.tab-panel,
+#adminPanelModal #adminFinancePaymentHost>.tab-panel{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;overflow:visible!important;
+}
+#adminPanelModal #adminViewDeskHost>.tab-panel.hidden,
+#adminPanelModal #adminFinancePaymentHost>.tab-panel.hidden{display:none!important}
+#adminPanelModal .admin-form-box,
+#adminPanelModal .admin-tab-content .card{max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+@media(max-width:380px){
+  #adminPanelModal #adminPrimaryNav{gap:3px!important;padding-left:4px!important;padding-right:4px!important}
+  #adminPanelModal #adminPrimaryNav .admin-primary-item{min-height:53px!important;padding:4px 1px!important}
+  #adminPanelModal #adminPrimaryNav .admin-primary-item>span{width:21px!important;height:21px!important;flex-basis:21px!important}
+  #adminPanelModal #adminPrimaryNav .admin-primary-item>span svg{width:19px!important;height:19px!important}
+  #adminPanelModal #adminPrimaryNav .admin-primary-item strong{font-size:7.2px!important}
+}
+@media(min-width:600px){
+  #adminPanelModal>.modal-card.modal-lg{width:min(100%,900px)!important;max-width:900px!important;margin:0 auto!important}
+  #adminPanelModal #adminPrimaryNav{left:50%!important;right:auto!important;width:min(100%,900px)!important;transform:translateX(-50%)!important}
+}
