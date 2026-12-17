@@ -9019,3 +9019,50 @@ svg text{fill:currentColor}
 #adminPanelModal #adminSubNav{position:relative!important;display:flex!important;float:none!important;clear:both!important;width:100%!important;max-width:100%!important;transform:none!important;box-sizing:border-box!important}
 #adminPanelModal #adminSubNav.hidden{display:none!important}
 @media(min-width:600px){#adminPanelModal>.modal-card.modal-lg{left:50%!important;right:auto!important;transform:translateX(-50%)!important}#adminPanelModal #adminPrimaryNav{left:50%!important;right:auto!important;transform:translateX(-50%)!important}}
+
+
+/* V69 — Admin layout corrections: five equal bottom tabs, stacked Management choices */
+#adminPanelModal .admin-primary-nav{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:3px!important;
+  padding:8px 5px calc(8px + env(safe-area-inset-bottom,0px))!important;
+}
+#adminPanelModal .admin-primary-item{
+  min-height:56px!important;
+  padding:5px 1px!important;
+  gap:3px!important;
+  border-radius:9px!important;
+}
+#adminPanelModal .admin-primary-item>span{
+  width:23px!important;height:23px!important;flex-basis:23px!important;
+  font-size:14px!important;
+}
+#adminPanelModal .admin-primary-item strong{
+  font-size:clamp(7px,2vw,9px)!important;
+  line-height:1.1!important;letter-spacing:-.15px!important;
+}
+#adminPanelModal #managementChoiceScreen.management-choice-screen{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  justify-items:stretch!important;
+  align-items:stretch!important;
+  gap:11px!important;
+  padding:16px 14px!important;
+}
+#adminPanelModal #managementChoiceScreen .management-choice-btn{
+  width:100%!important;
+  min-height:100px!important;
+  flex-direction:row!important;
+  justify-content:flex-start!important;
+  padding:15px 18px!important;
+  text-align:left!important;
+}
+#adminPanelModal #managementChoiceScreen .management-choice-btn .management-choice-icon{
+  flex:0 0 44px!important;
+}
+@media(min-width:700px){
+  #adminPanelModal .admin-primary-nav{
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    padding-left:12px!important;padding-right:12px!important;
+  }
+}
