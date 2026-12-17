@@ -8575,3 +8575,103 @@ svg text{fill:currentColor}
   touch-action: manipulation !important;
   cursor: pointer !important;
 }
+
+
+/* AS Aadhaar Desk — responsive Black Gold Advanced Dashboard */
+#tabDashboard{color:#f5ead2!important;padding:clamp(7px,1.5vw,16px)!important;box-sizing:border-box}
+#tabDashboard .dashboard-topbar{
+  min-height:44px!important;margin:0 0 9px!important;padding:8px 12px!important;
+  border:1px solid rgba(211,174,105,.48)!important;border-radius:13px!important;
+  background:linear-gradient(110deg,#090a0d,#211a10 58%,#111216)!important;
+  color:#f4d99d!important;box-shadow:0 5px 18px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.06)!important
+}
+#tabDashboard .dashboard-topbar-icon{color:#d9b66f!important}
+#tabDashboard .dashboard-topbar strong{font-size:clamp(.82rem,2.2vw,1rem)!important;letter-spacing:.07em}
+#tabDashboard .dashboard-topbar small{color:#b9aa8d!important;font-size:.68rem!important}
+#tabDashboard .dashboard-period-section{margin:0 0 8px!important}
+#tabDashboard .dashboard-section-title{display:flex!important;align-items:center;justify-content:space-between;margin:5px 2px 7px!important;color:#d9b66f!important}
+#tabDashboard .dashboard-section-title span{font-size:.7rem!important;letter-spacing:.12em!important}
+#tabDashboard .dashboard-section-title small{font-size:.64rem!important;color:#9c907b!important}
+#tabDashboard #dailyAccountingCards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+#tabDashboard #dailyAccountingCards .dashboard-amount-card{
+  min-width:0!important;padding:8px 9px!important;border:1px solid rgba(202,164,91,.35)!important;border-radius:10px!important;
+  background:linear-gradient(145deg,rgba(35,30,22,.96),rgba(15,16,19,.98))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.045),0 3px 10px rgba(0,0,0,.18)!important
+}
+#tabDashboard #dailyAccountingCards .dashboard-amount-card span{display:block;color:#b8a98d!important;font-size:clamp(.55rem,1.7vw,.68rem)!important;line-height:1.2}
+#tabDashboard #dailyAccountingCards .dashboard-amount-card strong{display:block;margin-top:4px;color:#f2d18a!important;font-size:clamp(.78rem,2.5vw,1rem)!important;font-weight:850;overflow-wrap:anywhere}
+#tabDashboard #dailyAccountingCards .dashboard-amount-card.due strong{color:#ff7777!important}
+#tabDashboard .dashboard-quick-kpis{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin:7px 0!important}
+#tabDashboard .advanced-kpi-card{
+  min-width:0!important;min-height:58px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:3px!important;
+  padding:7px 6px!important;border:1px solid rgba(197,158,85,.3)!important;border-radius:10px!important;
+  background:linear-gradient(145deg,rgba(37,31,22,.96),rgba(15,16,19,.98))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.04),0 3px 9px rgba(0,0,0,.17)!important
+}
+#tabDashboard .advanced-kpi-card span{color:#b8a98d!important;font-size:clamp(.48rem,1.5vw,.61rem)!important;font-weight:800;line-height:1.15}
+#tabDashboard .advanced-kpi-card strong{color:#f1d28e!important;font-size:clamp(.76rem,2.5vw,1rem)!important;line-height:1.15;overflow-wrap:anywhere}
+#tabDashboard .advanced-kpi-card small{color:#887d69!important;font-size:clamp(.43rem,1.25vw,.54rem)!important;line-height:1.1}
+#tabDashboard .advanced-kpi-card.kpi-red strong{color:#ff7777!important}
+#tabDashboard .advanced-kpi-card.kpi-green strong{color:#75d7a2!important}
+#tabDashboard .advanced-kpi-card.kpi-blue strong{color:#83baff!important}
+#tabDashboard .dashboard-outstanding-strip{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;margin:7px 0 9px!important}
+#tabDashboard .dashboard-outstanding-item{
+  min-width:0!important;padding:7px 5px!important;border:1px solid rgba(202,164,91,.34)!important;border-radius:9px!important;
+  background:rgba(22,20,17,.96)!important;text-align:center
+}
+#tabDashboard .dashboard-outstanding-item span{display:block;color:#a99b80!important;font-size:clamp(.46rem,1.4vw,.58rem)!important;font-weight:800;line-height:1.15}
+#tabDashboard .dashboard-outstanding-item strong{display:block;margin-top:4px;color:#f1d18b!important;font-size:clamp(.65rem,2vw,.82rem)!important;overflow-wrap:anywhere}
+#tabDashboard .dashboard-outstanding-item:first-child strong{color:#ff7777!important}
+#tabDashboard .dashboard-period-switch{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;
+  margin:7px 0 9px!important;padding:4px!important;border:1px solid rgba(205,166,94,.32)!important;border-radius:12px!important;
+  background:rgba(10,11,13,.96)!important;box-shadow:inset 0 1px 5px rgba(0,0,0,.35)!important
+}
+#tabDashboard .dashboard-period-tab{
+  min-width:0!important;min-height:34px!important;padding:6px 3px!important;border:1px solid transparent!important;border-radius:8px!important;
+  background:transparent!important;color:#aa9b7e!important;font-size:clamp(.57rem,1.7vw,.68rem)!important;font-weight:850!important;letter-spacing:.04em
+}
+#tabDashboard .dashboard-period-tab.is-active{
+  border-color:rgba(221,184,111,.62)!important;background:linear-gradient(135deg,#c39a53,#80602e)!important;
+  color:#15120c!important;box-shadow:0 3px 9px rgba(193,151,75,.22)!important
+}
+#tabDashboard .dashboard-period-section[data-dashboard-panel]{display:none!important}
+#tabDashboard .dashboard-period-section[data-dashboard-panel].is-active{display:block!important}
+#tabDashboard .dashboard-analytics-section .dashboard-section-title{display:flex!important}
+#tabDashboard .dashboard-analytics-section .dashboard-amount-card,
+#tabDashboard .dashboard-analytics-section .accounting-card{
+  border:1px solid rgba(202,164,91,.32)!important;border-radius:9px!important;
+  background:linear-gradient(145deg,#242016,#111216)!important;color:#e9d7b1!important
+}
+#tabDashboard .dashboard-analytics-section .dashboard-amount-card span,
+#tabDashboard .dashboard-analytics-section .accounting-label{color:#b9aa8d!important}
+#tabDashboard .dashboard-analytics-section .dashboard-amount-card strong,
+#tabDashboard .dashboard-analytics-section .accounting-card strong{color:#f1d18b!important}
+#tabDashboard .dashboard-chart-panel{border:1px solid rgba(202,164,91,.3)!important;border-radius:12px!important;background:linear-gradient(145deg,#211d16,#101114)!important}
+#tabDashboard .dashboard-chart-panel .section-heading h3{color:#e9d5aa!important}
+#tabDashboard .dashboard-legend{color:#b7a98c!important}
+#tabDashboard .dashboard-period-section .period-toolbar{border:1px solid rgba(202,164,91,.28)!important;border-radius:10px!important;background:#171613!important}
+#tabDashboard .dashboard-period-section .period-toolbar select{border:1px solid rgba(202,164,91,.42)!important;background:#111!important;color:#e9d5aa!important}
+@media(max-width:760px){
+  #tabDashboard{padding:5px 2px 4px!important}
+  #tabDashboard .dashboard-topbar{min-height:39px!important;margin-bottom:6px!important;padding:6px 10px!important}
+  #tabDashboard .dashboard-section-title{margin:3px 2px 5px!important}
+  #tabDashboard #dailyAccountingCards{gap:5px!important}
+  #tabDashboard #dailyAccountingCards .dashboard-amount-card{padding:6px 7px!important}
+  #tabDashboard .dashboard-quick-kpis{gap:5px!important;margin:5px 0!important}
+  #tabDashboard .advanced-kpi-card{min-height:52px!important;padding:5px 4px!important}
+  #tabDashboard .dashboard-outstanding-strip{gap:4px!important;margin:5px 0 7px!important}
+  #tabDashboard .dashboard-outstanding-item{padding:6px 3px!important}
+  #tabDashboard .dashboard-period-switch{margin:5px 0 7px!important;padding:3px!important}
+  #tabDashboard .dashboard-period-tab{min-height:31px!important}
+  #tabDashboard .dashboard-chart-panel{min-height:0!important}
+}
+@media(max-height:720px) and (max-width:760px){
+  #tabDashboard .dashboard-topbar{min-height:34px!important;padding:4px 9px!important}
+  #tabDashboard .advanced-kpi-card{min-height:46px!important;padding:4px!important}
+  #tabDashboard .dashboard-period-tab{min-height:28px!important}
+}
+@media(min-width:761px){
+  #tabDashboard .dashboard-quick-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #tabDashboard #dailyAccountingCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
