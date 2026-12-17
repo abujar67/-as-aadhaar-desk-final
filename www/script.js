@@ -3608,7 +3608,7 @@ function handleAgentEntrySubmit(e) {
     const openingEvents = events.filter(e => e.kind === "OPENING" && e.dateKey < range.start);
     const firstOpening = events.filter(e => e.kind === "OPENING").sort((a,b) => a.dateKey.localeCompare(b.dateKey))[0];
     const seedDate = firstOpening ? firstOpening.dateKey : "9999-12-31";
-    const opening = events.filter(e => e.dateKey < range.start).reduce((sum,e) => sum + (e.kind === "OPENING" ? Number(e.amount)||0 : e.kind === "WITHDRAWAL" ? -(Number(e.amount)||0) : 0), 0)
+    const opening = events.filter(e => e.dateKey < range.start || (e.kind === "OPENING" && e.dateKey === range.start)).reduce((sum,e) => sum + (e.kind === "OPENING" ? Number(e.amount)||0 : e.kind === "WITHDRAWAL" ? -(Number(e.amount)||0) : 0), 0)
       + payments.filter(p => pDate(p) >= seedDate && pDate(p) < range.start).reduce((sum,p)=>sum+(Number(p.amount)||0),0);
     const weekPayments = payments.filter(p => pDate(p) >= range.start && pDate(p) <= range.end);
     const deposits = weekPayments.reduce((sum,p)=>sum+(Number(p.amount)||0),0);
@@ -3630,7 +3630,7 @@ function handleAgentEntrySubmit(e) {
     host.innerHTML = '<h4 class="section-subtitle">Associate-wise Weekly Deposits</h4>' + (rows.length ? rows.map((g,i) => '<details class="entry-item"><summary class="entry-top"><strong>'+escapeHtml(g.name)+'</strong><span class="amount-green">'+formatMoney(g.amount)+'</span></summary><div class="entry-meta">'+g.items.length+' payment(s) · Tap to view details</div><div class="entry-meta">'+g.items.slice().sort((a,b)=>pDate(a).localeCompare(pDate(b))).map(p=>escapeHtml(pDate(p)+' · '+(p.bankName||p.bank||'')+' · '+formatMoney(Number(p.amount)||0))).join('<br>')+'</div></details>').join("") : '<div class="empty-state">No Associate deposits for this week.</div>');
     const isAdmin = isAdminPaymentManager();
     const openingBtn = document.getElementById("addWeeklyOpeningBtn"), withdrawalBtn = document.getElementById("addWeeklyWithdrawalBtn");
-    if (openingBtn) openingBtn.classList.toggle("hidden",!isAdmin);
+    if (openingBtn) openingBtn.classList.toggle("hidden",!isAdmin || events.some(e => e.kind === "OPENING"));
     if (withdrawalBtn) withdrawalBtn.classList.toggle("hidden",!isAdmin);
   }
   async function addWeeklyFundEvent(kind) {
