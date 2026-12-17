@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v51-associate-compact-table";
+const CACHE_NAME = "as-aadhaar-desk-v52-export-buttons";
 const ASSETS = [
   './',
   './index.html',
