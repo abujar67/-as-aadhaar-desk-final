@@ -5549,7 +5549,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       btn.addEventListener("click", () => switchViewSubtab(btn.dataset.view));
     });
     const viewDateFilter = document.getElementById("filterEntryDate");
-    if (!viewDateFilter.value) viewDateFilter.value = "";
+    if (!viewDateFilter.value) viewDateFilter.value = todayDateKey();
     const todayEntryButton = document.getElementById("viewTodayEntryBtn");
     const allEntryButton = document.getElementById("viewAllEntryBtn");
     const setEntryRangeActive = (range) => {
@@ -5558,7 +5558,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       todayEntryButton.setAttribute("aria-pressed", String(range === "today"));
       allEntryButton.setAttribute("aria-pressed", String(range === "all"));
     };
-    setEntryRangeActive(viewDateFilter.value ? "today" : "all");
+    setEntryRangeActive(viewDateFilter.value === todayDateKey() ? "today" : "all");
     todayEntryButton.addEventListener("click", () => {
       viewDateFilter.value = todayDateKey();
       setEntryRangeActive("today");
