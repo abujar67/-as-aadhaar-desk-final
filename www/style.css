@@ -8718,3 +8718,12 @@ svg text{fill:currentColor}
     padding:7px 8px!important;
   }
 }
+
+/* Admin Panel six-section layout */
+#adminPrimaryNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#adminPrimaryNav .admin-primary-item{min-width:0}
+#adminPrimaryNav .admin-primary-item strong{font-size:clamp(10px,2.8vw,12px);letter-spacing:.02em}
+#adminTabViewDesk .admin-view-desk-host>.tab-panel{display:block;width:100%;margin:0 0 14px}
+#adminTabViewDesk .admin-view-desk-host>.tab-panel.hidden{display:none!important}
+#adminTabReports .logs-tab-btn.hidden{display:none!important}
+@media(max-width:420px){#adminPrimaryNav{gap:6px}#adminPrimaryNav .admin-primary-item{padding:9px 4px}}
