@@ -9510,3 +9510,28 @@ svg text{fill:currentColor}
   overflow:visible!important;
   touch-action:pan-y!important;
 }
+
+/* V104 — full-width Settings control center and functional detail panels */
+#adminTabSettings .settings-control-center{width:100%;display:flex;flex-direction:column;gap:14px;padding:2px 0 24px;box-sizing:border-box}
+#adminTabSettings .settings-control-header{padding:18px 16px;border:1px solid rgba(220,185,115,.28);border-radius:16px;background:linear-gradient(145deg,rgba(31,28,23,.98),rgba(12,14,18,.98));box-shadow:0 10px 28px rgba(0,0,0,.22)}
+#adminTabSettings .settings-control-kicker{font-size:10px;letter-spacing:1.8px;font-weight:900;color:#c9a76b}
+#adminTabSettings .settings-control-header h3{margin:7px 0;color:#f7e5bd;font-size:22px;letter-spacing:1px}
+#adminTabSettings .settings-control-header p{margin:0;color:#b8b4aa;font-size:12px;line-height:1.55}
+#adminTabSettings .settings-launch-grid{display:flex;flex-direction:column;gap:11px;width:100%}
+#adminTabSettings .settings-launch-btn{display:flex;align-items:center;gap:13px;width:100%;min-height:76px;padding:13px 15px;border:1px solid rgba(218,183,112,.3);border-radius:14px;background:linear-gradient(110deg,rgba(35,32,27,.98),rgba(15,18,23,.98));color:#f3e5c8;text-align:left;box-sizing:border-box;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+#adminTabSettings .settings-launch-btn:active{transform:scale(.99);border-color:rgba(236,197,122,.8)}
+#adminTabSettings .settings-launch-btn>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+#adminTabSettings .settings-launch-btn strong{font-size:14px;letter-spacing:.2px;color:#f5dfb0}
+#adminTabSettings .settings-launch-btn small{font-size:11px;line-height:1.4;color:#b8b3a8}
+#adminTabSettings .settings-launch-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:12px;background:rgba(207,166,91,.13);border:1px solid rgba(220,185,115,.3);color:#e6c17c;font-size:22px}
+#adminTabSettings .settings-launch-arrow{font-size:26px;color:#d4b16e}
+#adminTabSettings .settings-detail-panel{width:100%;padding:15px;border:1px solid rgba(220,185,115,.3);border-radius:15px;background:linear-gradient(145deg,rgba(28,27,24,.98),rgba(13,16,21,.98));box-sizing:border-box}
+#adminTabSettings .settings-detail-panel h4{margin:10px 0 13px;color:#f2dcae;font-size:17px}
+#adminTabSettings .settings-back-btn{width:100%;min-height:40px;margin:0 0 10px;padding:8px 10px;text-align:left;border:1px solid rgba(220,185,115,.25);border-radius:9px;background:rgba(255,255,255,.04);color:#e9d5ae;font-weight:800}
+#adminTabSettings .settings-detail-panel .admin-form-box{margin:12px 0;padding:13px;border:1px solid rgba(220,185,115,.18);border-radius:12px;background:rgba(255,255,255,.025)}
+#adminTabSettings .settings-detail-panel .admin-setting-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid rgba(220,185,115,.12);color:#d5d0c5;font-size:12px}
+#adminTabSettings .settings-detail-panel .admin-setting-row strong{color:#f0d49a;text-align:right}
+#adminTabSettings .settings-detail-panel .hint{color:#aaa69d;font-size:11px;line-height:1.55}
+#adminTabSettings .settings-detail-panel .filter-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#adminTabSettings .settings-detail-panel .filter-row input{flex:1;min-width:0}
+#adminTabSettings .settings-detail-panel .entries-list{max-height:none;overflow:visible}
