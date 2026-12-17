@@ -36,6 +36,16 @@ function doPost(event) {
       } finally { lock.releaseLock(); }
     }
 
+    if (action === "weeklyFundAddEvent") {
+      const lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      try {
+        const data = loadData_();
+        const user = getSessionUser_(request.sessionToken, data);
+        requireRole_(user, "ADMIN");
+        return jsonOutput_({ success: true, data: saveWeeklyFundEvent_(request.data || {}, user) });
+      } finally { lock.releaseLock(); }
+    }
     if (action === "adminReportsLoad") {
       const data = loadData_();
       const user = getSessionUser_(request.sessionToken, data);
@@ -455,8 +465,24 @@ function readDailyClosings_() {
   const start=Math.max(2,last-499), values=sheet.getRange(start,1,last-start+1,13).getValues();
   return values.map(r=>({dateKey:String(r[0]||""),openingCash:Number(r[1])||0,expectedCash:Number(r[2])||0,actualCash:Number(r[3])||0,variance:Number(r[4])||0,associatePayments:Number(r[5])||0,bglDeposit:Number(r[6])||0,expenses:Number(r[7])||0,totalEntries:Number(r[8])||0,notes:String(r[9]||""),closedBy:String(r[10]||""),timestamp:r[11] instanceof Date?Utilities.formatDate(r[11],"Asia/Kolkata","dd MMM yyyy, hh:mm a"):String(r[11]||"")}));
 }
+function readWeeklyFundEvents_() {
+  const headers=["Date","Kind","Amount","Created By","Role","Timestamp"];
+  const sheet=getOrCreateLogSheet_("WeeklyFund",headers), last=sheet.getLastRow();
+  if(last<2) return [];
+  const start=Math.max(2,last-1999), rows=sheet.getRange(start,1,last-start+1,6).getValues();
+  return rows.map(r=>({dateKey:String(r[0]||""),kind:String(r[1]||""),amount:Number(r[2])||0,createdBy:String(r[3]||""),role:String(r[4]||""),timestamp:r[5] instanceof Date?Utilities.formatDate(r[5],"Asia/Kolkata","dd MMM yyyy, hh:mm a"):String(r[5]||"")}));
+}
+function saveWeeklyFundEvent_(payload,user) {
+  const kind=String(payload.kind||"").toUpperCase(), amount=Number(payload.amount), dateKey=String(payload.dateKey||"");
+  if(kind!=="OPENING" && kind!=="WITHDRAWAL") throw new Error("Invalid fund transaction type.");
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey) || !Number.isFinite(amount) || amount<=0) throw new Error("Enter a valid date and amount.");
+  if(kind==="OPENING" && readWeeklyFundEvents_().some(e=>e.kind==="OPENING")) throw new Error("Opening Balance has already been set. Use the existing balance instead of adding it again.");
+  const sheet=getOrCreateLogSheet_("WeeklyFund",["Date","Kind","Amount","Created By","Role","Timestamp"]);
+  sheet.appendRow([dateKey,kind,amount,user.name||"Admin",user.role||"ADMIN",new Date()]);
+  return {saved:true,kind:kind,amount:amount};
+}
 function loadAdminReportSheets_() {
-  return { loginActivity:readLoginActivity_(), auditHistory:readAuditHistory_(), dailyClosings:readDailyClosings_() };
+  return { loginActivity:readLoginActivity_(), auditHistory:readAuditHistory_(), dailyClosings:readDailyClosings_(), weeklyFundEvents:readWeeklyFundEvents_() };
 }
 function saveDailyClosing_(payload,user) {
   const dateKey=String(payload.dateKey||"");
