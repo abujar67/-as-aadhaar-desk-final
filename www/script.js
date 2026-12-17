@@ -4586,6 +4586,17 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       showAdminHome();
     });
   }
+  // Reports & Logs tabs use a capture-phase delegated handler so they remain clickable
+  // even if another page-level listener fails to initialize.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target?.closest("#adminTabReports .logs-tab-btn");
+    if (!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    switchLogsView(button.dataset.logs);
+  }, true);
+
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
