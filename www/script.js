@@ -5383,29 +5383,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (button && isAdminPaymentManager()) handleAgentDueWaiver(button.getAttribute("data-waive-agent-due"));
     });
     document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
-    // Dashboard period tabs use one delegated capture handler so taps keep working
-    // even if optional page initialization or nested UI listeners fail later.
-    if (!document.documentElement.dataset.dashboardPeriodHandlerBound) {
-      document.documentElement.dataset.dashboardPeriodHandlerBound = "1";
-      document.addEventListener("click", (event) => {
-        const target = event.target instanceof Element ? event.target : null;
-        const button = target?.closest("#tabDashboard [data-dashboard-period]");
-        if (!button) return;
-        const period = button.dataset.dashboardPeriod;
-        if (!["daily", "weekly", "monthly"].includes(period)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        document.querySelectorAll("#tabDashboard [data-dashboard-period]").forEach((item) => {
-          const active = item === button;
-          item.classList.toggle("is-active", active);
-          item.setAttribute("aria-selected", String(active));
-        });
-        document.querySelectorAll("#tabDashboard [data-dashboard-panel]").forEach((panel) => {
-          panel.classList.toggle("is-active", panel.dataset.dashboardPanel === period);
-        });
-      }, true);
-    }
-    document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
+        document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
     document.getElementById("dashboardYear").addEventListener("change", renderDashboard);
     document.getElementById("closeAssociateLedgerBtn").addEventListener("click", () => {
       document.getElementById("associateLedgerPanel").classList.add("hidden");
