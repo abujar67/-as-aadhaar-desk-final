@@ -7866,3 +7866,125 @@ small,.muted,.text-muted,.form-text{color:var(--muted)!important}
 #tabDashboard .monthly-week-pair i.bank{background:linear-gradient(#91c4f3,#3d78b6)}
 #tabDashboard .monthly-week-column small{font-size:.6rem;color:#d4c6a8}
 #tabDashboard .monthly-week-column b{font-size:.55rem;color:#f0d28b}
+
+
+/* FINAL APP-WIDE BLACK GOLD GLASS CONSISTENCY PASS — visual only */
+:root{
+  color-scheme:dark;
+  --primary:#c9a45d;
+  --primary-light:#e4c47b;
+  --accent:#e4c47b;
+  --success:#65bd8a;
+  --danger:#e27b75;
+  --warning:#d9ad59;
+  --bg:#090a0c;
+  --surface:#171716;
+  --text:#f1e7d2;
+  --muted:#b9ad96;
+  --border:rgba(203,166,91,.30);
+  --shadow:0 9px 25px rgba(0,0,0,.30);
+  --shadow-raised:0 16px 38px rgba(0,0,0,.42);
+}
+html,body{
+  background:#090a0c!important;
+  color:#f1e7d2!important;
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(177,130,52,.12),transparent 34rem),
+    linear-gradient(180deg,#101012 0%,#090a0c 48rem)!important;
+}
+.app-container,.main-app,.screen-section{background:transparent!important;color:#f1e7d2!important}
+.app-header{
+  background:linear-gradient(115deg,#111214 0%,#282116 54%,#151515 100%)!important;
+  border:1px solid rgba(203,166,91,.42)!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,225,160,.08)!important;
+}
+.login-card,.login-role-card,.staff-role-card,.admin-role-card,
+.staff-welcome-content,.admin-welcome-content,.admin-start-choice-card,
+.management-choice-screen,.admin-support-card,.admin-form-box,
+.admin-setting-row,.staff-management-panel,.associate-ledger-panel,
+.associate-ledger-picker,.associate-slip-card,.custom-report-card,
+.salary-slip,.ledger-summary,.view-records-panel,.view-search-panel,
+.dashboard-topbar,.dashboard-table-card,.dashboard-total-card,
+.dashboard-chart-panel,.dashboard-quick-section,.dashboard-period-switch,
+.payment-box,.modal-card,.card,.entry-form,.entry-type-picker,
+.entry-type-card,.entry-item,.agent-card,.admin-item,.counter-box,
+.summary-card,.snapshot-box,.empty-state,.filter-card,.filter-toolbar,
+.period-toolbar,.expense-amount-row,.expense-total-row,.expense-input-wrap,
+.payment-field-wrap,.payment-inline-form,.payment-inline-associate,
+.view-search-input-wrap,.view-count-card,.admin-waive-card,
+.account-menu,.staff-profile,.tag-chip,.metric-pill{
+  background:linear-gradient(145deg,rgba(39,34,25,.96),rgba(17,18,20,.98) 62%,rgba(25,23,19,.97))!important;
+  color:#f1e7d2!important;
+  border-color:rgba(203,166,91,.34)!important;
+  box-shadow:inset 0 1px 0 rgba(255,226,164,.055),0 8px 22px rgba(0,0,0,.30)!important;
+}
+h1,h2,h3,h4,h5,h6,.page-heading h2,.card-header h2,
+.form-title,.section-heading,.section-heading h3,.section-subtitle,
+.dashboard-section-title,.payment-box-title,.waive-box-title,
+.login-card-heading,.login-role-picker-heading,.staff-profile-name{
+  color:#e8ca88!important;
+}
+p,.subtitle,.helper-note,.page-heading p,.entry-meta,
+.entry-body,.login-role-card-copy,.staff-profile-role,
+.admin-welcome-description,.staff-welcome-description{
+  color:#c3b69d!important;
+}
+label,.form-group label,.login-field-label,.hint,.eyebrow{
+  color:#ddc58f!important;
+}
+input:not([type="checkbox"]):not([type="radio"]),
+select,textarea,.form-control{
+  background:#0c0d0f!important;
+  color:#f5ead4!important;
+  border:1px solid rgba(203,166,91,.42)!important;
+  color-scheme:dark!important;
+}
+input::placeholder,textarea::placeholder{color:#918571!important}
+input:focus,select:focus,textarea:focus{
+  border-color:#e4c47b!important;
+  box-shadow:0 0 0 3px rgba(203,166,91,.16)!important;
+}
+.btn-primary,.btn-success,.primary-btn,.btn-submit,button[type="submit"],
+#submitAgentEntryBtn,#submitBankEntryBtn,#submitBglEntryBtn,#submitExpenseEntryBtn,
+.sync-now-btn{
+  background:linear-gradient(110deg,#98702f,#e4c47b 52%,#a77d39)!important;
+  color:#17130b!important;border:1px solid #e4c47b!important;
+}
+.btn-outline,.secondary-btn,.btn-secondary,.entry-back-btn,
+.mode-btn,.subtab-btn,.admin-tab-btn,.logs-tab-btn,
+.admin-primary-item,.management-choice-btn,.nav-item,
+.login-role-card,.staff-role-card,.admin-role-card{
+  background:linear-gradient(145deg,rgba(48,39,25,.78),rgba(17,18,20,.96))!important;
+  color:#e8ca88!important;border:1px solid rgba(203,166,91,.36)!important;
+}
+.mode-btn.active,.subtab-btn.active,.admin-tab-btn.active,
+.logs-tab-btn.active,.admin-primary-item.active,.nav-item.active,
+.login-role-card.active,.staff-role-card.active,.admin-role-card.active{
+  background:linear-gradient(135deg,#d8b66e,#9d773b)!important;
+  color:#17130d!important;border-color:#f0d18a!important;
+}
+.bottom-nav{
+  background:rgba(15,16,18,.97)!important;
+  border-top:1px solid rgba(203,166,91,.45)!important;
+  box-shadow:0 -8px 24px rgba(0,0,0,.42)!important;
+}
+.nav-item{color:#c9b78f!important}
+.nav-item.active{color:#17130d!important}
+.modal-overlay{background:rgba(0,0,0,.78)!important;backdrop-filter:blur(7px)}
+.modal-header{border-color:rgba(203,166,91,.25)!important}
+.btn-close{color:#e4c47b!important}
+table,thead,tbody,tfoot{background:#131416!important;color:#eee2ca!important}
+th{background:#302719!important;color:#f0d28b!important;border-color:rgba(203,166,91,.25)!important}
+td{background:rgba(18,19,21,.92)!important;color:#e8dfcc!important;border-color:rgba(203,166,91,.20)!important}
+.toast{background:#242018!important;color:#f5ead4!important;border:1px solid rgba(203,166,91,.4)!important}
+.error-msg{background:rgba(112,35,32,.28)!important;color:#ffb4aa!important;border-color:rgba(226,123,117,.4)!important}
+.badge-agent,.badge-bank,.badge-bgl,.badge-active,.badge-executed,
+.badge-blocked,.badge-rejected{border:1px solid rgba(203,166,91,.22)!important}
+hr,.divider{border-color:rgba(203,166,91,.24)!important}
+svg text{fill:currentColor}
+@media(max-width:700px){
+  .app-header{border-radius:0 0 16px 16px!important}
+  .login-card{background:linear-gradient(145deg,rgba(39,34,25,.97),rgba(17,18,20,.99))!important}
+}
