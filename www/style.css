@@ -9486,3 +9486,27 @@ svg text{fill:currentColor}
   flex:1 1 100%!important;
   min-width:0!important;
 }
+
+
+/* V102 — Ledger has its own touch-scroll viewport, matching the working Weekly Closing page. */
+#adminPanelModal #adminTabReports #logsLedgerView{
+  display:block!important;
+  height:calc(100dvh - 260px)!important;
+  min-height:180px!important;
+  max-height:calc(100dvh - 260px)!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+  box-sizing:border-box!important;
+  padding-bottom:24px!important;
+}
+#adminPanelModal #adminTabReports #logsLedgerView>#tabLedger{
+  display:block!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  touch-action:pan-y!important;
+}
