@@ -9348,3 +9348,11 @@ svg text{fill:currentColor}
   display:flex!important;
 }
 #adminPanelModal #adminSubNav.hidden{display:none!important}
+
+/* V91 — compact single-row Reports navigation and Settings history tabs */
+#adminPanelModal #adminSubNav[data-group="reports"]{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:6px!important;padding:7px 10px!important;min-height:48px!important;height:48px!important;overflow:hidden!important;box-sizing:border-box!important;}
+#adminPanelModal #adminSubNav[data-group="reports"]>.admin-sub-nav-item{flex:1 1 0!important;min-width:0!important;width:auto!important;height:34px!important;min-height:34px!important;max-height:34px!important;padding:5px 3px!important;margin:0!important;font-size:clamp(9px,2.6vw,11px)!important;line-height:1.1!important;white-space:nowrap!important;text-align:center!important;}
+#adminPanelModal .settings-history-tabs{display:flex!important;flex-flow:row nowrap!important;gap:8px!important;width:100%!important;margin:10px 0 14px!important;}
+#adminPanelModal .settings-history-btn{flex:1 1 0!important;min-width:0!important;min-height:40px!important;padding:8px 6px!important;border:1px solid rgba(220,185,115,.38)!important;border-radius:9px!important;background:rgba(255,255,255,.04)!important;color:#e8d5ad!important;font-size:clamp(10px,2.8vw,12px)!important;font-weight:800!important;}
+#adminPanelModal .settings-history-btn.active{background:linear-gradient(145deg,rgba(190,145,65,.32),rgba(255,255,255,.07))!important;border-color:rgba(235,199,126,.78)!important;color:#ffe0a0!important;}
+#adminPanelModal .settings-history-box #logsLoginView,#adminPanelModal .settings-history-box #logsAuditView{margin-top:8px!important;}
