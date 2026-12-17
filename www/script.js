@@ -81,12 +81,53 @@
     }
   }
 
+  const PERFORMANCE_STORAGE_KEY = "as_performance_metrics_v1";
+  const performanceSession = { apiCalls: 0, lastApiMs: 0, history: [] };
+
+  function readPerformanceHistory() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PERFORMANCE_STORAGE_KEY) || "[]");
+      return Array.isArray(saved) ? saved.slice(-20) : [];
+    } catch (_error) { return []; }
+  }
+
+  function savePerformanceRecord(action, durationMs, ok) {
+    const record = { action: String(action || "API"), durationMs: Math.round(durationMs), ok: Boolean(ok), at: new Date().toISOString() };
+    performanceSession.apiCalls += 1;
+    performanceSession.lastApiMs = record.durationMs;
+    performanceSession.history = [...readPerformanceHistory(), record].slice(-20);
+    try { localStorage.setItem(PERFORMANCE_STORAGE_KEY, JSON.stringify(performanceSession.history)); } catch (_error) {}
+    if (document.getElementById("adminTabSettings")?.querySelector('[data-settings-panel="performance"]:not(.hidden)')) renderPerformanceMonitor();
+  }
+
+  function renderPerformanceMonitor() {
+    const nav = performance.getEntriesByType("navigation")[0];
+    const appLoad = nav ? Math.max(0, nav.domContentLoadedEventEnd - nav.startTime) : 0;
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const history = readPerformanceHistory();
+    const latest = history[history.length - 1];
+    const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    setText("perfAppLoad", appLoad ? (appLoad / 1000).toFixed(2) : "—");
+    setText("perfApiTime", latest ? (latest.durationMs / 1000).toFixed(2) : "—");
+    setText("perfApiCalls", String(performanceSession.apiCalls));
+    setText("perfEntryCount", String(Array.isArray(entries) ? entries.length : 0));
+    const host = document.getElementById("perfApiHistory");
+    if (host) host.innerHTML = history.length ? history.slice().reverse().map(item => {
+      const time = new Date(item.at);
+      const label = time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      return '<div class="performance-history-row"><span><strong>' + escapeHtml(item.action) + '</strong><small>' + escapeHtml(label) + '</small></span><b class="' + (item.ok ? "is-good" : "is-error") + '">' + (item.durationMs / 1000).toFixed(2) + 's</b></div>';
+    }).join("") : '<p>No cloud API measurements yet.</p>';
+  }
+
   async function callCloudApi(action, data, credentials = {}) {
     const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
     if (action !== "login" && action !== "adminSync" && action !== "adminLoad" && !sessionToken) {
       throw new Error("Please log in again to sync shared data.");
     }
-    const response = await fetch(APPS_SCRIPT_URL, {
+    const apiStartedAt = performance.now();
+    let response;
+    try {
+      response = await fetch(APPS_SCRIPT_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
@@ -100,7 +141,12 @@
         pin: credentials.pin,
         role: credentials.role
       })
-    });
+      });
+      savePerformanceRecord(action, performance.now() - apiStartedAt, response.ok);
+    } catch (apiError) {
+      savePerformanceRecord(action, performance.now() - apiStartedAt, false);
+      throw apiError;
+    }
     if (!response.ok) throw new Error(`Apps Script returned HTTP ${response.status}.`);
     let result;
     try {
@@ -5610,13 +5656,22 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (openButton) {
         event.preventDefault();
         const name = openButton.dataset.settingsOpen;
-        if (!["app","staff","backup","cloud","login","audit"].includes(name)) return;
+        if (!["app","staff","backup","cloud","login","audit","performance"].includes(name)) return;
         showPanel(name);
         if (name === "backup") refreshAdminBackupStatus();
         if (name === "cloud") renderAdminCloudSyncStatus();
         if (name === "login" || name === "audit") switchSettingsHistory(name);
+        if (name === "performance") renderPerformanceMonitor();
       }
     });
+    document.getElementById("refreshPerformanceBtn")?.addEventListener("click", renderPerformanceMonitor);
+    document.getElementById("clearPerformanceHistoryBtn")?.addEventListener("click", () => {
+      try { localStorage.removeItem(PERFORMANCE_STORAGE_KEY); } catch (_error) {}
+      performanceSession.history = [];
+      renderPerformanceMonitor();
+      showToast("Local performance history cleared.");
+    });
+
     document.getElementById("adminStartPanelBtn").addEventListener("click", () => {
       document.getElementById("adminStartChoiceModal").classList.add("hidden");
       document.getElementById("adminPanelModal").classList.remove("hidden");
