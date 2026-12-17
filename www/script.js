@@ -2183,8 +2183,16 @@ function handleAgentEntrySubmit(e) {
   }
 
   function renderAgentWiseView() {
-    const statsMap = getAgentStatsMap();
     const filterEl = document.getElementById("viewAgentFilter");
+    const fromDateEl = document.getElementById("viewAgentFromDate");
+    const toDateEl = document.getElementById("viewAgentToDate");
+    const summaryContainer = document.getElementById("agentWiseSummaryContainer");
+    const entriesContainer = document.getElementById("agentWiseEntriesContainer");
+    // Older Associate-view filters are not present in the current View page.
+    // Skip this legacy renderer safely when those controls are unavailable.
+    if (!filterEl || !fromDateEl || !toDateEl || !summaryContainer || !entriesContainer) return;
+
+    const statsMap = getAgentStatsMap();
     const prevSelected = filterEl.value || "ALL";
 
     const today = todayDateKey();
@@ -2204,12 +2212,9 @@ function handleAgentEntrySubmit(e) {
     }
 
     const selectedKey = filterEl.value;
-    const fromDate = document.getElementById("viewAgentFromDate").value;
-    const toDate = document.getElementById("viewAgentToDate").value;
+    const fromDate = fromDateEl.value;
+    const toDate = toDateEl.value;
     const displayAgents = selectedKey === "ALL" ? sortedAgents : (statsMap[selectedKey] ? [statsMap[selectedKey]] : []);
-
-    const summaryContainer = document.getElementById("agentWiseSummaryContainer");
-    const entriesContainer = document.getElementById("agentWiseEntriesContainer");
 
     if (displayAgents.length === 0) {
       summaryContainer.innerHTML = `<div class="empty-state">No associate entries recorded yet.</div>`;
@@ -5891,17 +5896,22 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const reportToday = todayDateKey();
     const reportFromDate = document.getElementById("viewAgentFromDate");
     const reportToDate = document.getElementById("viewAgentToDate");
-    if (!reportFromDate.value) reportFromDate.value = reportToday;
-    if (!reportToDate.value) reportToDate.value = reportToday;
-    document.getElementById("viewAgentFilter").addEventListener("change", renderAgentWiseView);
-    document.getElementById("viewAgentFromDate").addEventListener("change", renderAgentWiseView);
-    document.getElementById("viewAgentToDate").addEventListener("change", renderAgentWiseView);
-    document.getElementById("viewAgentTodayBtn").addEventListener("click", () => {
-      const today = todayDateKey();
-      document.getElementById("viewAgentFromDate").value = today;
-      document.getElementById("viewAgentToDate").value = today;
-      renderAgentWiseView();
-    });
+    const reportAssociateFilter = document.getElementById("viewAgentFilter");
+    const reportTodayButton = document.getElementById("viewAgentTodayBtn");
+    // Bind legacy Associate-view controls only when the complete control set exists.
+    if (reportFromDate && reportToDate && reportAssociateFilter && reportTodayButton) {
+      if (!reportFromDate.value) reportFromDate.value = reportToday;
+      if (!reportToDate.value) reportToDate.value = reportToday;
+      reportAssociateFilter.addEventListener("change", renderAgentWiseView);
+      reportFromDate.addEventListener("change", renderAgentWiseView);
+      reportToDate.addEventListener("change", renderAgentWiseView);
+      reportTodayButton.addEventListener("click", () => {
+        const today = todayDateKey();
+        reportFromDate.value = today;
+        reportToDate.value = today;
+        renderAgentWiseView();
+      });
+    }
 
 
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
