@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v82-view-bottom-gap";
+const CACHE_NAME = "as-aadhaar-desk-v85-footer-size";
 const ASSETS = [
   './',
   './index.html',
