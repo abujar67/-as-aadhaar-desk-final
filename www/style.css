@@ -8197,3 +8197,8 @@ svg text{fill:currentColor}
 #tabDashboard #weeklyEntryTrend .weekly-vertical-bar.bank{background:linear-gradient(180deg,#b6dcff,#3d78b6)}
 #tabDashboard #weeklyEntryTrend .weekly-vertical-day small{font-size:10px;color:#e2d2b2;font-weight:850}
 @media(max-width:380px){#tabDashboard #weeklyEntryTrend .weekly-vertical-chart{gap:2px}#tabDashboard #weeklyEntryTrend .weekly-vertical-track{gap:2px}#tabDashboard #weeklyEntryTrend .weekly-vertical-bar{flex-basis:11px;width:11px}}
+
+
+/* Dashboard Associate chart: compact initials with tap-to-expand name */
+.dashboard-associate-code{display:inline-block;max-width:100%;margin:4px 0 0;padding:3px 6px;border:1px solid rgba(212,175,55,.55);border-radius:7px;background:rgba(212,175,55,.10);color:var(--gold,#d4af37);font:700 11px/1.2 inherit;letter-spacing:.4px;cursor:pointer;overflow-wrap:anywhere;}
+.dashboard-associate-code.is-expanded{font-size:10px;letter-spacing:0;white-space:normal;}
