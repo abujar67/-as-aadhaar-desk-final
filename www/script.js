@@ -4649,14 +4649,24 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const items = config[groupName] || [];
     nav.dataset.group = groupName;
     nav.innerHTML = items.map(item => '<button type="button" class="admin-sub-nav-item" role="tab" data-admin-subtab="' + item.id + '" aria-selected="' + (item.id === activeTab) + '">' + item.label + '</button>').join("");
-    nav.classList.toggle("hidden", items.length === 0);
-    if (items.length) switchAdminSubTab(activeTab || items[0].id);
+    const visible = items.length > 0;
+    nav.classList.toggle("hidden", !visible);
+    nav.style.setProperty("display", visible ? "flex" : "none", "important");
+    if (visible) switchAdminSubTab(activeTab || items[0].id);
   }
 
   function switchAdminSubTab(tabName) {
     const nav = document.getElementById("adminSubNav");
     if (!nav) return;
     const group = nav.dataset.group || "";
+    const allowed = {
+      management:["staff","associate"],
+      finance:["payment","salary","investment"],
+      reports:["logs","reports"]
+    };
+    if (!allowed[group] || !allowed[group].includes(tabName)) return;
+    nav.style.setProperty("display", "flex", "important");
+    nav.classList.remove("hidden");
     nav.querySelectorAll("[data-admin-subtab]").forEach(button => {
       const active = button.dataset.adminSubtab === tabName;
       button.classList.toggle("active", active);
@@ -4665,45 +4675,31 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (group === "management") {
       const staff = document.getElementById("adminTabStaff");
       const associate = document.getElementById("adminTabRates");
-      // Keep Associate panel in the same DOM position as Staff, directly below the two tabs.
-      if (nav.parentNode && associate && associate.previousElementSibling !== nav) {
-        nav.insertAdjacentElement("afterend", associate);
-      }
+      if (nav.parentNode && associate && associate.previousElementSibling !== nav) nav.insertAdjacentElement("afterend", associate);
       [staff, associate].forEach(panel => {
         if (!panel) return;
         const active = (panel === staff && tabName === "staff") || (panel === associate && tabName === "associate");
         panel.classList.toggle("hidden", !active);
         panel.style.setProperty("display", active ? "block" : "none", "important");
-        panel.style.setProperty("width", "100%", "important");
-        panel.style.setProperty("max-width", "100%", "important");
-        panel.style.setProperty("min-width", "0", "important");
-        panel.style.setProperty("float", "none", "important");
-        panel.style.setProperty("clear", "both", "important");
-        panel.style.setProperty("position", "static", "important");
-        panel.style.setProperty("transform", "none", "important");
       });
       if (tabName === "staff") renderAdminStaffList();
       if (tabName === "associate") { renderAdminAgentRatesTab(); refreshCloudAgents(true); }
     } else if (group === "finance") {
+      const paymentHost = document.getElementById("adminFinancePaymentHost");
       const salary = document.getElementById("adminTabSalary");
       const salaryContent = document.getElementById("adminSalaryContent");
       const investment = document.getElementById("adminTabInvestment");
-      salary?.classList.toggle("hidden", tabName === "investment");
-      investment?.classList.toggle("hidden", tabName !== "investment");
-      document.getElementById("adminFinancePaymentHost")?.classList.toggle("hidden", tabName !== "payment");
-      salaryContent?.classList.toggle("hidden", tabName !== "salary");
+      if (paymentHost) { paymentHost.classList.toggle("hidden", tabName !== "payment"); paymentHost.style.setProperty("display", tabName === "payment" ? "block" : "none", "important"); }
+      if (salary) { salary.classList.toggle("hidden", tabName !== "salary"); salary.style.setProperty("display", tabName === "salary" ? "block" : "none", "important"); }
+      if (salaryContent) salaryContent.classList.toggle("hidden", tabName !== "salary");
+      if (investment) { investment.classList.toggle("hidden", tabName !== "investment"); investment.style.setProperty("display", tabName === "investment" ? "block" : "none", "important"); }
       if (tabName === "payment") { mountAdminFinancePayment(); renderPaymentTab(); }
       if (tabName === "salary") renderStaffSalaryTab();
     } else if (group === "reports") {
       const logPanel = document.getElementById("tabLogs");
-      logPanel?.classList.remove("hidden");
-      if (tabName === "logs") {
-        document.querySelectorAll("#adminTabReports .logs-tab-btn").forEach(button => button.classList.remove("hidden"));
-        switchLogsView("daily");
-      } else {
-        document.querySelectorAll("#adminTabReports .logs-tab-btn").forEach(button => button.classList.add("hidden"));
-        switchLogsView("reports");
-      }
+      if (logPanel) { logPanel.classList.remove("hidden"); logPanel.style.removeProperty("display"); }
+      document.querySelectorAll("#adminTabReports .logs-tab-btn").forEach(button => button.classList.toggle("hidden", tabName !== "logs"));
+      switchLogsView(tabName === "logs" ? "daily" : "reports");
     }
     const card = document.querySelector("#adminPanelModal>.modal-card");
     if (card) card.scrollTop = 0;
@@ -4717,7 +4713,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === tabName));
     document.getElementById("adminHomeWelcome")?.classList.add("hidden");
     document.getElementById("managementChoiceScreen")?.classList.add("hidden");
-    document.getElementById("adminSubNav")?.classList.add("hidden");
+    const adminSubNav = document.getElementById("adminSubNav");
+    if (adminSubNav) {
+      adminSubNav.classList.add("hidden");
+      adminSubNav.style.setProperty("display", "none", "important");
+      adminSubNav.dataset.group = "";
+      adminSubNav.innerHTML = "";
+    }
     restoreAdminViewDesk();
     ["viewdesk","staff","rates","salary","investment","reports","settings"].forEach(name => {
       const panel = document.getElementById("adminTab"+name[0].toUpperCase()+name.slice(1));
@@ -4755,7 +4757,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     ["viewdesk","staff","rates","salary","investment","reports","settings"].forEach(name => document.getElementById("adminTab"+name[0].toUpperCase()+name.slice(1))?.classList.add("hidden"));
     document.getElementById("tabLogs")?.classList.add("hidden");
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.remove("active"));
-    document.getElementById("adminSubNav")?.classList.add("hidden");
+    const homeSubNav = document.getElementById("adminSubNav");
+    if (homeSubNav) { homeSubNav.classList.add("hidden"); homeSubNav.style.setProperty("display", "none", "important"); homeSubNav.dataset.group = ""; homeSubNav.innerHTML = ""; }
     document.getElementById("adminHomeWelcome")?.classList.remove("hidden");
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.setAttribute("aria-current", "false"));
     const adminScrollCard = document.querySelector("#adminPanelModal .modal-card");
