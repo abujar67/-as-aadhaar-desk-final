@@ -9558,3 +9558,18 @@ svg text{fill:currentColor}
 
 /* V108: consistent inline SVG icons for Settings tiles */
 #adminTabSettings .settings-launch-icon svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+
+/* V109: Cloud Sync counters and action — blue/yellow cloud tiles, existing black-gold action */
+#adminTabSettings .cloud-sync-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 12px}
+#adminTabSettings .cloud-sync-metric{display:flex;align-items:center;gap:10px;min-height:76px;padding:12px;border-radius:14px;border:1px solid;box-sizing:border-box;box-shadow:0 5px 15px rgba(0,0,0,.18)}
+#adminTabSettings .cloud-sync-metric-synced{background:linear-gradient(145deg,rgba(18,75,132,.34),rgba(10,29,51,.96));border-color:rgba(72,160,255,.48);color:#8bc5ff}
+#adminTabSettings .cloud-sync-metric-pending{background:linear-gradient(145deg,rgba(145,103,16,.3),rgba(47,36,13,.96));border-color:rgba(242,190,65,.5);color:#ffd36b}
+#adminTabSettings .cloud-sync-metric-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:rgba(255,255,255,.08)}
+#adminTabSettings .cloud-sync-metric-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#adminTabSettings .cloud-sync-metric-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+#adminTabSettings .cloud-sync-metric-copy strong{font-size:23px;line-height:1;font-weight:850;color:currentColor;font-variant-numeric:tabular-nums}
+#adminTabSettings .cloud-sync-metric-copy small{font-size:11px;font-weight:800;letter-spacing:.35px;color:rgba(255,255,255,.82)}
+#adminTabSettings .admin-sync-state{margin:8px 0 12px;font-size:11px;line-height:1.5;color:#c9c2b5}
+#adminTabSettings .cloud-sync-now-btn{min-height:48px;border:1px solid rgba(221,185,111,.65);border-radius:12px;background:linear-gradient(110deg,#29251e,#101216);color:#f3d69c;font-weight:850;letter-spacing:.35px;box-shadow:0 7px 18px rgba(0,0,0,.24)}
+#adminTabSettings .cloud-sync-now-btn:disabled{opacity:.7}
