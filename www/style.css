@@ -8344,3 +8344,54 @@ svg text{fill:currentColor}
     grid-template-columns:repeat(4,minmax(0,1fr))!important;
   }
 }
+
+
+/* V48 — correct the host grid nesting: the host must not become a 3-column grid */
+@media(max-width:760px){
+  #tabDashboard #weeklyAccountingSummary,
+  #tabDashboard #monthlyAccountingCards,
+  #tabDashboard #allAccountingCards{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  #tabDashboard .dashboard-amount-host>.dashboard-amount-grid{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    width:100%!important;
+    max-width:100%!important;
+    gap:8px!important;
+  }
+  #tabDashboard .dashboard-amount-card{
+    min-height:78px!important;
+    padding:12px 10px!important;
+    align-items:flex-start!important;
+    justify-content:center!important;
+  }
+  #tabDashboard .dashboard-amount-card span{
+    font-size:.68rem!important;
+    line-height:1.25!important;
+  }
+  #tabDashboard .dashboard-amount-card strong{
+    font-size:1rem!important;
+    line-height:1.25!important;
+    white-space:nowrap!important;
+    overflow-wrap:normal!important;
+  }
+  #tabDashboard .dashboard-period-section,
+  #tabDashboard .dashboard-daily-section,
+  #tabDashboard .dashboard-analytics-section{
+    background:#111214!important;
+    color:#f1e7d2!important;
+  }
+}
+#tabDashboard .dashboard-period-section .dashboard-section-title,
+#tabDashboard .dashboard-period-section .dashboard-section-title span{
+  color:#e8c66a!important;
+}
+#tabDashboard .dashboard-period-section .period-toolbar{
+  background:linear-gradient(145deg,#211f1a,#111316)!important;
+  border:1px solid #554426!important;
+}
