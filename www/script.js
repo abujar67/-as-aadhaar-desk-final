@@ -4709,7 +4709,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (group === "management") {
       const staff = document.getElementById("adminTabStaff");
       const associate = document.getElementById("adminTabRates");
-      if (nav.parentNode && associate && associate.previousElementSibling !== nav) nav.insertAdjacentElement("afterend", associate);
+      const activePanel = tabName === "associate" ? associate : staff;
+      if (activePanel && activePanel.parentNode && activePanel.previousElementSibling !== nav) activePanel.parentNode.insertBefore(nav, activePanel);
       [staff, associate].forEach(panel => {
         if (!panel) return;
         const active = (panel === staff && tabName === "staff") || (panel === associate && tabName === "associate");
@@ -4724,6 +4725,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const salaryContent = document.getElementById("adminSalaryContent");
       const investment = document.getElementById("adminTabInvestment");
       const showSalaryShell = tabName === "payment" || tabName === "salary";
+      const activeFinancePanel = showSalaryShell ? salary : investment;
+      if (activeFinancePanel && activeFinancePanel.parentNode && activeFinancePanel.previousElementSibling !== nav) activeFinancePanel.parentNode.insertBefore(nav, activeFinancePanel);
       if (salary) { salary.classList.toggle("hidden", !showSalaryShell); salary.style.setProperty("display", showSalaryShell ? "block" : "none", "important"); }
       if (paymentHost) { paymentHost.classList.toggle("hidden", tabName !== "payment"); paymentHost.style.setProperty("display", tabName === "payment" ? "block" : "none", "important"); }
       if (salaryContent) salaryContent.classList.toggle("hidden", tabName !== "salary");
@@ -4733,9 +4736,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     } else if (group === "reports") {
       const reportsPanel = document.getElementById("adminTabReports");
       const logPanel = document.getElementById("tabLogs");
-      // Keep the Reports tab row directly before its own content, just like the Associate tab layout.
-      if (nav.parentNode && reportsPanel && reportsPanel.previousElementSibling !== nav) {
-        reportsPanel.insertAdjacentElement("beforebegin", nav);
+      // Keep the shared tab row directly above the active page content.
+      if (reportsPanel && reportsPanel.parentNode && reportsPanel.previousElementSibling !== nav) {
+        reportsPanel.parentNode.insertBefore(nav, reportsPanel);
       }
       if (reportsPanel) {
         reportsPanel.classList.remove("hidden");
