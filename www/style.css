@@ -9299,3 +9299,29 @@ svg text{fill:currentColor}
 #adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav>.admin-primary-item strong{
   font-size:clamp(8px,2.5vw,10px)!important;line-height:1.16!important;
 }
+
+
+/* V86 — Admin content card must end with its content, not stretch to the footer.
+   The fixed 76px navigation remains untouched; long pages scroll inside this card. */
+#adminPanelModal>.modal-card.modal-lg{
+  position:absolute!important;
+  top:0!important;
+  bottom:auto!important;
+  left:0!important;
+  right:0!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:calc(100dvh - 76px - env(safe-area-inset-bottom,0px))!important;
+  margin:0 auto!important;
+  padding-bottom:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  box-sizing:border-box!important;
+}
+@media(min-width:600px){
+  #adminPanelModal>.modal-card.modal-lg{
+    left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+  }
+}
