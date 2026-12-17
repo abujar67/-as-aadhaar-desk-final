@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v104-settings-control-center";
+const CACHE_NAME = "as-aadhaar-desk-v105-settings-panel-fix";
 const ASSETS = [
   './',
   './index.html',
