@@ -5553,9 +5553,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         if (name === "login" || name === "audit") switchSettingsHistory(name);
       }
     });
-    document.getElementById("settingsBackupJsonBtn")?.addEventListener("click", exportJsonBackup);
-    document.getElementById("settingsRestoreJsonBtn")?.addEventListener("click", () => document.getElementById("settingsRestoreJsonInput")?.click());
-    document.getElementById("settingsRestoreJsonInput")?.addEventListener("change", restoreJsonBackup);
     document.getElementById("adminStartPanelBtn").addEventListener("click", () => {
       document.getElementById("adminStartChoiceModal").classList.add("hidden");
       document.getElementById("adminPanelModal").classList.remove("hidden");
