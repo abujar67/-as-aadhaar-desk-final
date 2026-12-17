@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v102-ledger-scroll-staff";
+const CACHE_NAME = "as-aadhaar-desk-v104-settings-control-center";
 const ASSETS = [
   './',
   './index.html',
