@@ -3439,10 +3439,9 @@ function handleAgentEntrySubmit(e) {
     const select = document.getElementById("ledgerStaffSelect");
     if (!select) return "";
     const previous = select.value;
+    // Match Staff Management's source and archive rule exactly.
     const staffList = readJSON(STORAGE_KEYS.STAFF, [])
-      .filter((staff) => staff && staff.id != null &&
-        String(staff.role || "STAFF").toUpperCase() !== "ADMIN" &&
-        String(staff.status || "Active").toLowerCase() !== "deleted")
+      .filter((staff) => staff && staff.id != null && staff.status !== "Deleted")
       .slice()
       .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
     select.replaceChildren(new Option("Select staff", ""));
