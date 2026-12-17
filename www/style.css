@@ -9167,3 +9167,25 @@ svg text{fill:currentColor}
 /* V76 — Associate uses the exact same tab-to-content spacing as Staff */
 #adminPanelModal #adminTabRates{margin:0!important;padding:10px 10px 16px!important;}
 #adminPanelModal #adminTabRates.hidden{display:none!important}
+
+
+/* V78 — reserve a real row for Management tabs before Associate content */
+#adminPanelModal #adminSubNav.admin-sub-nav{
+  position:relative!important;inset:auto!important;display:flex!important;
+  flex:0 0 70px!important;width:100%!important;height:70px!important;
+  min-height:70px!important;max-height:70px!important;margin:0!important;
+  padding:10px 12px!important;align-items:center!important;justify-content:stretch!important;
+  gap:10px!important;box-sizing:border-box!important;overflow:visible!important;
+  z-index:3!important;transform:none!important;
+}
+#adminPanelModal #adminSubNav.admin-sub-nav>.admin-sub-nav-item{
+  flex:1 1 0!important;height:46px!important;min-height:46px!important;
+  max-height:46px!important;margin:0!important;align-self:center!important;
+  box-sizing:border-box!important;
+}
+#adminPanelModal #adminTabRates{
+  position:relative!important;display:block!important;float:none!important;clear:both!important;
+  width:100%!important;margin:12px 0 0!important;padding:10px 10px 16px!important;
+  transform:none!important;box-sizing:border-box!important;
+}
+#adminPanelModal #adminTabRates.hidden{display:none!important}
