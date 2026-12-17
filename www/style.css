@@ -10084,3 +10084,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .performance-bar-col i{display:block;width:70%;min-height:4px;border-radius:5px 5px 1px 1px;background:linear-gradient(180deg,#f1d38e,#85632c);box-shadow:0 0 10px rgba(225,190,112,.16)}
 .performance-bar-col small{font-size:7px;color:#b8aa8d;white-space:nowrap;overflow:hidden;max-width:100%}
 .performance-speed-graph>small{font-size:8px;color:#a99f8c}
+
+/* System Health Report */
+.system-health-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.system-health-heading h5{margin-bottom:3px}
+.system-health-overall{margin:10px 0;padding:11px;border-radius:10px;font-size:11px;font-weight:900;letter-spacing:.45px;background:rgba(255,255,255,.04);border:1px solid rgba(220,185,115,.2);color:#e8d4a5}
+.system-health-overall.health-good{border-color:rgba(91,190,133,.45);color:#8de0ae;background:rgba(45,130,80,.1)}
+.system-health-overall.health-warn{border-color:rgba(230,155,75,.5);color:#ffd18a;background:rgba(150,90,30,.12)}
+.system-health-overall.health-pending{color:#e9d39e}
+.system-health-checks{display:flex;flex-direction:column;gap:6px}
+.system-health-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 9px;border-radius:9px;background:rgba(255,255,255,.035);border:1px solid rgba(220,185,115,.1)}
+.system-health-row>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.system-health-row strong{font-size:10px;color:#f0dfbd}
+.system-health-row small{font-size:9px;line-height:1.4;color:#b8aa8d}
+.system-health-row>b{font-size:9px;flex-shrink:0}
+.health-pending-text{color:#e9d39e}
