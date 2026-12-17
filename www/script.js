@@ -153,7 +153,12 @@
         normalizeMobileNumber(item.staffMobileNumber || "") === normalizeMobileNumber(profile.mobileNumber || "");
       if (profile.role === "STAFF" || profile.role === "OPERATOR" || profile.role === "SUPERVISOR") {
         entries = entries.filter(belongsToProfile);
-        payments = payments.filter(belongsToProfile);
+        const sameBank = normalizeKey(profile.bankName || profile.bank || "");
+        const sameBranch = normalizeKey(profile.branchName || profile.branch || "");
+        payments = sameBank && sameBranch ? payments.filter((item) =>
+          normalizeKey(item.bankName || item.bank || "") === sameBank &&
+          normalizeKey(item.branchName || item.branch || "") === sameBranch
+        ) : [];
         salaryPayments = [];
         attendance = [];
       } else {
