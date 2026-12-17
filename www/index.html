@@ -552,6 +552,7 @@
         <span id="adminSectionTitle">Staff Management</span>
         <button type="button" id="closeAdminPanelBtn" class="admin-section-close" aria-label="Close Admin Panel" title="Close">Close</button>
       </div>
+      <div id="adminSubNav" class="admin-sub-nav hidden" role="tablist" aria-label="Section pages"></div>
       <section id="adminHomeWelcome" class="admin-home-welcome" aria-label="Admin welcome"><div class="admin-home-welcome-card"><img src="A.S.jpg" alt="AS Aadhaar Desk Logo" class="admin-home-welcome-logo"/><div class="admin-home-welcome-kicker">AS INFOTECH PRESENTS</div><h2>WELCOME, ADMIN</h2><div class="admin-home-welcome-brand">AS AADHAAR DESK</div><p>Manage your desk, team, finances and reports from one place.</p><div class="admin-home-welcome-note">Choose a section from the buttons below to continue.</div></div></section>
       <div id="managementChoiceScreen" class="management-choice-screen hidden" aria-label="Management options">
         <div class="admin-welcome-content">
@@ -655,7 +656,7 @@
         </div>
       </div>
       <div id="adminTabSalary" class="admin-tab-content hidden"><div id="adminFinancePaymentHost" class="admin-finance-payment-host"></div>
-        <div class="admin-form-box">
+        <div id="adminSalaryContent">
           <h4>Staff Salary</h4>
           <p class="hint">Daily rate is saved when adding staff. Select a staff member, enter working days and the amount actually paid. Due or advance is calculated automatically.</p>
           <form id="salaryPaymentForm">
@@ -705,6 +706,7 @@
           <button type="button" id="downloadSalaryPdfBtn" class="btn btn-primary btn-sm">Download PDF</button>
         </div>
         <div id="salarySlipCapture" class="salary-slip"></div>
+        </div>
       </div>
 
 <div id="adminTabReports" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Reports &amp; Logs</h4><p class="hint">View account ledgers, staff salary records and detailed reports.</p></div>
