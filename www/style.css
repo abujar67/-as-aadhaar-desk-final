@@ -8942,3 +8942,67 @@ svg text{fill:currentColor}
  #adminPanelModal #adminPrimaryNav>.admin-primary-item{min-height:50px!important}
  #adminPanelModal #adminPrimaryNav>.admin-primary-item strong{font-size:7px!important}
 }
+
+
+/* V67: single-source admin layout override */
+#adminPanelModal.modal-overlay{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+  padding:0!important;margin:0!important;overflow:hidden!important;
+  display:flex!important;align-items:stretch!important;justify-content:center!important;
+}
+#adminPanelModal.modal-overlay.hidden{display:none!important}
+#adminPanelModal>.modal-card.modal-lg{
+  position:relative!important;display:block!important;flex:1 1 auto!important;
+  width:100%!important;max-width:900px!important;height:100dvh!important;max-height:100dvh!important;
+  min-height:0!important;margin:0 auto!important;padding:0 0 calc(82px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#adminPanelModal #adminPrimaryNav{
+  position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
+  transform:none!important;width:100%!important;max-width:900px!important;margin:0 auto!important;
+  display:flex!important;flex-flow:row nowrap!important;justify-content:space-between!important;
+  align-items:stretch!important;gap:4px!important;min-height:0!important;height:auto!important;
+  padding:6px 5px calc(6px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important;
+  z-index:100000!important;background:linear-gradient(180deg,#1c1913,#090a0d)!important;
+}
+#adminPanelModal #adminPrimaryNav>.admin-primary-item{
+  display:flex!important;flex:1 1 0!important;width:auto!important;max-width:none!important;min-width:0!important;
+  min-height:52px!important;max-height:60px!important;margin:0!important;padding:5px 1px!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;overflow:hidden!important;
+}
+#adminPanelModal .admin-tab-content{
+  display:block!important;position:static!important;float:none!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  min-height:0!important;height:auto!important;margin:0!important;padding:10px 10px 16px!important;
+  box-sizing:border-box!important;clear:both!important;
+}
+#adminPanelModal .admin-tab-content.hidden{display:none!important}
+#adminPanelModal #adminTabStaff,
+#adminPanelModal #adminTabRates,
+#adminPanelModal #adminTabSalary,
+#adminPanelModal #adminTabInvestment,
+#adminPanelModal #adminTabReports,
+#adminPanelModal #adminTabSettings,
+#adminPanelModal #adminTabViewDesk{
+  display:block!important;position:static!important;float:none!important;clear:both!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important;
+  transform:none!important;box-sizing:border-box!important;
+}
+#adminPanelModal #adminTabStaff.hidden,
+#adminPanelModal #adminTabRates.hidden,
+#adminPanelModal #adminTabSalary.hidden,
+#adminPanelModal #adminTabInvestment.hidden,
+#adminPanelModal #adminTabReports.hidden,
+#adminPanelModal #adminTabSettings.hidden,
+#adminPanelModal #adminTabViewDesk.hidden{display:none!important}
+#adminPanelModal #adminAgentRatesList{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important}
+#adminPanelModal #adminAgentRatesList>*{max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#adminPanelModal .admin-sub-nav{position:relative!important;top:auto!important;display:flex!important;width:100%!important;box-sizing:border-box!important}
+#adminPanelModal .admin-sub-nav.hidden{display:none!important}
+@media(max-width:390px){
+ #adminPanelModal #adminPrimaryNav{gap:3px!important;padding-left:3px!important;padding-right:3px!important}
+ #adminPanelModal #adminPrimaryNav>.admin-primary-item{min-height:50px!important;padding:4px 1px!important}
+ #adminPanelModal #adminPrimaryNav>.admin-primary-item strong{font-size:7px!important}
+}
