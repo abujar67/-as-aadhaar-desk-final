@@ -8183,3 +8183,17 @@ svg text{fill:currentColor}
   background:linear-gradient(145deg,#9c722e,#e2c078)!important;color:#17120a!important;
 }
 #adminStartChoiceModal .admin-start-choice-card p{color:#c3b69d!important}
+
+/* Reliable mobile rendering for Weekly Associate vs Bank comparison */
+#tabDashboard #weeklyEntryTrend .weekly-vertical-chart{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:4px;height:154px;min-height:154px;padding:6px 2px 0;box-sizing:border-box}
+#tabDashboard #weeklyEntryTrend .weekly-vertical-day{display:flex!important;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;min-width:0}
+#tabDashboard #weeklyEntryTrend .weekly-vertical-values{display:flex;justify-content:center;gap:3px;width:100%;min-height:13px}
+#tabDashboard #weeklyEntryTrend .weekly-vertical-values strong{font-size:clamp(8px,2vw,10px);line-height:1.2;font-weight:900}
+#tabDashboard #weeklyEntryTrend .weekly-vertical-values .assoc-count{color:#e7c67e}
+#tabDashboard #weeklyEntryTrend .weekly-vertical-values .bank-count{color:#91c4f3}
+#tabDashboard #weeklyEntryTrend .weekly-vertical-track{height:92px;min-height:92px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid rgba(203,166,91,.35)}
+#tabDashboard #weeklyEntryTrend .weekly-vertical-bar{display:block!important;flex:0 1 14px;width:14px;min-height:0;border-radius:4px 4px 0 0}
+#tabDashboard #weeklyEntryTrend .weekly-vertical-bar.assoc{background:linear-gradient(180deg,#f2d58f,#a47a3d)}
+#tabDashboard #weeklyEntryTrend .weekly-vertical-bar.bank{background:linear-gradient(180deg,#b6dcff,#3d78b6)}
+#tabDashboard #weeklyEntryTrend .weekly-vertical-day small{font-size:10px;color:#e2d2b2;font-weight:850}
+@media(max-width:380px){#tabDashboard #weeklyEntryTrend .weekly-vertical-chart{gap:2px}#tabDashboard #weeklyEntryTrend .weekly-vertical-track{gap:2px}#tabDashboard #weeklyEntryTrend .weekly-vertical-bar{flex-basis:11px;width:11px}}
