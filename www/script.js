@@ -5027,18 +5027,23 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (!state || !button) return;
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const syncedIds = new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []));
-    const unuploadedEntries = entries.filter((entry) => !syncedIds.has(entry.id)).length;
+    const syncedCount = entries.filter((entry) => syncedIds.has(entry.id)).length;
+    const pendingCount = entries.filter((entry) => !syncedIds.has(entry.id)).length;
     const hasPendingChanges = localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1";
-    if (hasPendingChanges || unuploadedEntries > 0) {
-      const countText = unuploadedEntries > 0 ? `${unuploadedEntries} entry/entries` : "other desk data changes";
-      state.textContent = `Unuploaded: ${countText}. Automatic sync will retry when connection is available.`;
+    const syncedHost = document.getElementById("adminCloudSyncedCount");
+    const pendingHost = document.getElementById("adminCloudPendingCount");
+    if (syncedHost) syncedHost.textContent = String(syncedCount);
+    if (pendingHost) pendingHost.textContent = String(pendingCount);
+    if (hasPendingChanges || pendingCount > 0) {
+      state.textContent = pendingCount > 0
+        ? "Some entries are waiting to sync. Automatic sync will retry when the connection is available."
+        : "Other desk data changes are waiting to sync. Automatic sync will retry when the connection is available.";
       state.classList.add("error-msg");
-      button.classList.remove("hidden");
     } else {
       state.textContent = "All data is synced with the cloud.";
       state.classList.remove("error-msg");
-      button.classList.add("hidden");
     }
+    button.classList.remove("hidden");
   }
 
   function refreshAllViews() {
