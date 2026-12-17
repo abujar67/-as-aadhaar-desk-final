@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090a0d" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261218-performance-monitor-v1" />
+  <link rel="stylesheet" href="style.css?v=20261218-performance-monitor-v2" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -801,6 +801,13 @@
       </div>
       <div class="performance-detail-card"><h5>Recent Cloud Activity</h5><div id="perfApiHistory" class="performance-history-list"><p>No cloud API measurements yet.</p></div></div>
       <div class="performance-monitor-actions"><button type="button" id="refreshPerformanceBtn" class="btn btn-primary btn-sm">Refresh Measurements</button><button type="button" id="clearPerformanceHistoryBtn" class="btn btn-outline btn-sm">Clear Local History</button></div>
+
+      <div class="performance-detail-card performance-extra-card"><h5>Page-wise Speed Test</h5><p class="performance-subnote">Measures navigation response on this device as you open app pages.</p><div id="perfPageSpeed" class="performance-history-list"><p>No page navigation measurements yet.</p></div></div>
+      <div class="performance-detail-card performance-extra-card"><h5>Cloud Health</h5><div id="perfCloudHealth" class="performance-status-line">Waiting for cloud activity…</div><p class="performance-subnote">Based on the latest observed Cloud API request; this does not run a separate server test.</p></div>
+      <div class="performance-detail-card performance-extra-card"><h5>Database Statistics</h5><div id="perfDatabaseStats" class="performance-stat-grid"></div><p class="performance-subnote">Counts are read from this device's current app data cache, not a full server-side Sheets audit.</p></div>
+      <div class="performance-detail-card performance-extra-card"><h5>Error Monitor</h5><div id="perfErrorMonitor" class="performance-history-list"><p>No browser errors captured.</p></div></div>
+      <div class="performance-detail-card performance-extra-card"><h5>Speed History Graph</h5><div id="perfSpeedGraph" class="performance-speed-graph"><p>Cloud API timing history will appear here.</p></div></div>
+      <div class="performance-detail-card performance-extra-card"><h5>Storage Monitor</h5><div id="perfStorageMonitor" class="performance-stat-grid"><p>Checking local storage…</p></div></div>
       <p class="performance-monitor-note">Measurements are diagnostic estimates from this device, not Google server-side execution timings. Opening this page does not change business data.</p>
     </section>
     <section class="settings-detail-panel hidden" data-settings-panel="audit"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><div class="settings-history-box"><h4>Edit / Delete History</h4><p class="hint">Server-recorded changes to entries, including who made the change and when.</p><div class="card filter-card"><div class="filter-row"><input type="search" id="auditHistorySearch" placeholder="Search customer, associate, staff or record ID..." /><button type="button" id="refreshAuditHistoryBtn" class="btn btn-primary btn-sm">Refresh</button></div></div><div id="auditHistoryResults" class="entries-list"><div class="empty-state">Loading edit/delete history…</div></div></div></section>
@@ -829,7 +836,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261218-performance-monitor-v1"></script>
+  <script src="script.js?v=20261218-performance-monitor-v2"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
