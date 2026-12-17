@@ -5550,12 +5550,23 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
     const viewDateFilter = document.getElementById("filterEntryDate");
     if (!viewDateFilter.value) viewDateFilter.value = "";
-    document.getElementById("viewTodayEntryBtn").addEventListener("click", () => {
-      document.getElementById("filterEntryDate").value = todayDateKey();
+    const todayEntryButton = document.getElementById("viewTodayEntryBtn");
+    const allEntryButton = document.getElementById("viewAllEntryBtn");
+    const setEntryRangeActive = (range) => {
+      todayEntryButton.classList.toggle("active", range === "today");
+      allEntryButton.classList.toggle("active", range === "all");
+      todayEntryButton.setAttribute("aria-pressed", String(range === "today"));
+      allEntryButton.setAttribute("aria-pressed", String(range === "all"));
+    };
+    setEntryRangeActive(viewDateFilter.value ? "today" : "all");
+    todayEntryButton.addEventListener("click", () => {
+      viewDateFilter.value = todayDateKey();
+      setEntryRangeActive("today");
       renderTotalView();
     });
-    document.getElementById("viewAllEntryBtn").addEventListener("click", () => {
-      document.getElementById("filterEntryDate").value = "";
+    allEntryButton.addEventListener("click", () => {
+      viewDateFilter.value = "";
+      setEntryRangeActive("all");
       renderTotalView();
     });
     document.getElementById("searchViewEntriesBtn").addEventListener("click", renderTotalView);
