@@ -157,6 +157,40 @@
     if(navigator.storage&&navigator.storage.estimate){navigator.storage.estimate().then(x=>{const host=document.getElementById("perfStorageMonitor");if(host)host.innerHTML=storageHtml+'<div><small>Browser quota used</small><strong>'+((x.usage||0)/1048576).toFixed(2)+' MB</strong></div><div><small>Browser quota</small><strong>'+((x.quota||0)/1048576).toFixed(1)+' MB</strong></div>';}).catch(()=>{});}
     put("perfStorageMonitor",storageHtml+'<div><small>Browser quota</small><strong>Checking…</strong></div>');
   }
+
+  async function generateSystemHealthReport() {
+    const overall=document.getElementById("systemHealthOverall");
+    const checks=document.getElementById("systemHealthChecks");
+    const stamp=document.getElementById("systemHealthTimestamp");
+    if(!overall||!checks)return;
+    overall.textContent="Checking system…";
+    const rows=[];
+    const add=(name,status,detail)=>rows.push({name,status,detail});
+    add("App Interface","PASS","Core page is running in this browser.");
+    add("Internet Connection",navigator.onLine?"PASS":"WARN",navigator.onLine?"Browser reports online.":"Device is currently offline.");
+    const api=readPerformanceHistory(), latest=api[api.length-1];
+    add("Cloud API",!navigator.onLine?"WARN":!latest?"PENDING":latest.ok?"PASS":"WARN",!latest?"No recent Cloud API result is available yet.":(latest.ok?"Last observed request succeeded. ":"Last observed request failed. ")+(latest.durationMs/1000).toFixed(2)+"s · "+latest.action);
+    let parseIssues=0,checkedKeys=0;
+    Object.keys(STORAGE_KEYS||{}).forEach(k=>{checkedKeys++;try{const raw=localStorage.getItem(STORAGE_KEYS[k]);if(raw!==null)JSON.parse(raw);}catch(_e){parseIssues++;}});
+    add("Local Data Cache",parseIssues?"WARN":"PASS",checkedKeys+" storage categories checked; "+parseIssues+" invalid JSON value(s).");
+    const errors=readPerfList(PERFORMANCE_ERROR_KEY,30);
+    add("Browser Error Log",errors.length?"WARN":"PASS",errors.length?errors.length+" captured browser error(s) in local history.":"No captured browser errors in local history.");
+    let storageDetail="Browser storage estimate unavailable.",storageStatus="PENDING";
+    try{
+      if(navigator.storage&&navigator.storage.estimate){
+        const est=await navigator.storage.estimate();
+        const used=est.usage||0,quota=est.quota||0,ratio=quota?used/quota:0;
+        storageStatus=ratio>.9?"WARN":"PASS";
+        storageDetail="Browser storage used "+(used/1048576).toFixed(2)+" MB of "+(quota/1048576).toFixed(1)+" MB.";
+      }
+    }catch(_e){storageStatus="WARN";storageDetail="Could not read browser storage estimate.";}
+    add("Browser Storage",storageStatus,storageDetail);
+    const bad=rows.filter(x=>x.status==="WARN").length,pending=rows.filter(x=>x.status==="PENDING").length;
+    overall.className="system-health-overall "+(bad?"health-warn":pending?"health-pending":"health-good");
+    overall.textContent=bad?"ATTENTION REQUIRED · "+bad+" item(s)":pending?"PARTIAL REPORT · "+pending+" check(s) pending":"SYSTEM CHECK LOOKS GOOD";
+    checks.innerHTML=rows.map(x=>'<div class="system-health-row"><span><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(x.detail)+'</small></span><b class="'+(x.status==="PASS"?"is-good":x.status==="WARN"?"is-error":"health-pending-text")+'">'+x.status+'</b></div>').join("");
+    if(stamp)stamp.textContent="Generated: "+new Date().toLocaleString()+" · Device-side diagnostics only.";
+  }
   // Extra monitor panels are rendered alongside the core measurements.
   async function callCloudApi(action, data, credentials = {}) {
     const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
@@ -5701,9 +5735,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         if (name === "cloud") renderAdminCloudSyncStatus();
         if (name === "login" || name === "audit") switchSettingsHistory(name);
         if (name === "performance") renderPerformanceMonitor();
+        if (name === "performance") generateSystemHealthReport();
       }
     });
     document.getElementById("refreshPerformanceBtn")?.addEventListener("click", renderPerformanceMonitor);
+    document.getElementById("refreshSystemHealthBtn")?.addEventListener("click", generateSystemHealthReport);
     if (!window.__asPerfMonBound) {
       window.__asPerfMonBound = true;
       window.addEventListener("error", event => recordPerfError(event.message, event.filename));
