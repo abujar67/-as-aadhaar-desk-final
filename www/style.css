@@ -9428,3 +9428,33 @@ svg text{fill:currentColor}
   width:100%!important;margin:0!important;padding:0!important;
   transform:none!important;box-sizing:border-box!important;
 }
+
+
+/* V99 — one shared sub-navigation size and zero gap before every page's content. */
+#adminPanelModal #adminSubNav.admin-sub-nav[data-group]{
+  position:relative!important;inset:auto!important;display:flex!important;
+  flex:0 0 58px!important;width:100%!important;height:58px!important;
+  min-height:58px!important;max-height:58px!important;margin:0!important;
+  padding:10px 12px!important;align-items:center!important;justify-content:stretch!important;
+  gap:6px!important;box-sizing:border-box!important;overflow:visible!important;
+  clear:both!important;float:none!important;transform:none!important;z-index:5!important;
+}
+#adminPanelModal #adminSubNav.admin-sub-nav[data-group]>.admin-sub-nav-item{
+  position:relative!important;flex:1 1 0!important;min-width:0!important;width:auto!important;
+  height:38px!important;min-height:38px!important;max-height:38px!important;
+  margin:0!important;padding:5px 3px!important;align-self:center!important;
+  box-sizing:border-box!important;font-size:clamp(9px,2.6vw,11px)!important;
+  line-height:1.1!important;white-space:nowrap!important;text-align:center!important;
+}
+#adminPanelModal #adminTabStaff,
+#adminPanelModal #adminTabRates,
+#adminPanelModal #adminTabSalary,
+#adminPanelModal #adminTabInvestment,
+#adminPanelModal #adminTabReports{
+  margin-top:0!important;padding-top:0!important;
+}
+#adminPanelModal #adminTabReports>#tabLogs,
+#adminPanelModal #adminTabSalary>#adminFinancePaymentHost{
+  margin-top:0!important;padding-top:0!important;
+}
+#adminPanelModal #adminTabRates{padding-left:10px!important;padding-right:10px!important;padding-bottom:16px!important;}
