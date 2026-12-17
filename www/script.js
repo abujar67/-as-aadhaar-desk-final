@@ -323,6 +323,51 @@
     document.getElementById("confirmModal").classList.add("hidden");
   }
 
+  
+  // Reliable capture-phase handlers for Ledger and Reports export controls.
+  // These run before nested admin/report containers can swallow the click.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const button = target.closest("#printLedgerBtn, #exportLedgerBtn, #printReportBtn, #exportReportBtn, #downloadReportJpgBtn, #downloadReportPdfBtn, #backupJsonBtn, label[for='restoreJsonInput']");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    try {
+      switch (button.id || button.getAttribute("for")) {
+        case "printLedgerBtn": printAccountingView("ledger"); break;
+        case "exportLedgerBtn": exportLedgerCsv(); break;
+        case "printReportBtn": printAccountingView("reports"); break;
+        case "exportReportBtn": exportReportCsv(); break;
+        case "downloadReportJpgBtn":
+          exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.jpg`, "jpg");
+          break;
+        case "downloadReportPdfBtn":
+          exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.pdf`, "pdf");
+          break;
+        case "backupJsonBtn": exportJsonBackup(); break;
+        case "restoreJsonInput": {
+          const input = document.getElementById("restoreJsonInput");
+          if (input) input.click();
+          else showToast("Restore JSON input is unavailable.", "error");
+          break;
+        }
+      }
+    } catch (error) {
+      console.error("Report action failed:", error);
+      showToast("Could not complete this action: " + (error && error.message ? error.message : "Please try again."), "error");
+    }
+  }, true);
+
+  document.addEventListener("change", (event) => {
+    const target = event.target instanceof HTMLInputElement ? event.target : null;
+    if (!target || target.id !== "restoreJsonInput") return;
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    restoreJsonBackup(event);
+  }, true);
+
   // Direct PDF download; async work stays in the current app tab.
   document.addEventListener("click", async (event) => {
     const target = event.target instanceof Element ? event.target : null;
