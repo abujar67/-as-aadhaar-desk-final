@@ -110,7 +110,8 @@
     setText("perfAppLoad", appLoad ? (appLoad / 1000).toFixed(2) : "—");
     setText("perfApiTime", latest ? (latest.durationMs / 1000).toFixed(2) : "—");
     setText("perfApiCalls", String(performanceSession.apiCalls));
-    setText("perfEntryCount", String(Array.isArray(entries) ? entries.length : 0));\n    renderPerformanceExtras();
+    setText("perfEntryCount", String(Array.isArray(entries) ? entries.length : 0));
+    renderPerformanceExtras();
     const host = document.getElementById("perfApiHistory");
     if (host) host.innerHTML = history.length ? history.slice().reverse().map(item => {
       const time = new Date(item.at);
@@ -156,7 +157,8 @@
     if(navigator.storage&&navigator.storage.estimate){navigator.storage.estimate().then(x=>{const host=document.getElementById("perfStorageMonitor");if(host)host.innerHTML=storageHtml+'<div><small>Browser quota used</small><strong>'+((x.usage||0)/1048576).toFixed(2)+' MB</strong></div><div><small>Browser quota</small><strong>'+((x.quota||0)/1048576).toFixed(1)+' MB</strong></div>';}).catch(()=>{});}
     put("perfStorageMonitor",storageHtml+'<div><small>Browser quota</small><strong>Checking…</strong></div>');
   }
-  // Extra monitor panels are rendered alongside the core measurements.\n  async function callCloudApi(action, data, credentials = {}) {
+  // Extra monitor panels are rendered alongside the core measurements.
+  async function callCloudApi(action, data, credentials = {}) {
     const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
     if (action !== "login" && action !== "adminSync" && action !== "adminLoad" && !sessionToken) {
       throw new Error("Please log in again to sync shared data.");
