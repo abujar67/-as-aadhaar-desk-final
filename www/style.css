@@ -9209,3 +9209,27 @@ svg text{fill:currentColor}
 }
 #viewTotalPanel .view-count-card.active span,
 #viewTotalPanel .view-count-card.active strong{color:#17120a!important}
+
+
+/* V82 — remove excess trailing space after the final View Desk entry */
+#adminPanelModal #adminTabViewDesk{
+  min-height:0!important;height:auto!important;margin-bottom:0!important;
+  padding-bottom:0!important;box-sizing:border-box!important;
+}
+#adminPanelModal #adminViewDeskHost{
+  min-height:0!important;height:auto!important;margin:0!important;
+  padding:0!important;box-sizing:border-box!important;
+}
+#adminPanelModal #adminViewDeskHost>#tabView{
+  min-height:0!important;height:auto!important;margin:0!important;
+  padding-bottom:0!important;box-sizing:border-box!important;
+}
+#adminPanelModal #adminViewDeskHost #viewTotalPanel{
+  margin-bottom:0!important;padding-bottom:0!important;
+}
+#adminPanelModal #adminViewDeskHost #totalEntriesContainer{
+  margin-bottom:0!important;padding-bottom:0!important;
+}
+#adminPanelModal #adminViewDeskHost #totalEntriesContainer>.entry-item:last-child{
+  margin-bottom:0!important;
+}
