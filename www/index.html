@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090a0d" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261217-five-report-pages-v90" />
+  <link rel="stylesheet" href="style.css?v=20261217-three-logs-two-settings-v91" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -717,13 +717,6 @@
           <p>Review associate and staff payroll ledgers or build reports and backups.</p>
         </div>
       </div>
-      <div class="subtab-switcher reports-five-tabs">
-        <button type="button" class="logs-tab-btn active" data-logs="daily">Weekly Closing</button>
-        <button type="button" class="logs-tab-btn" data-logs="ledger">Ledger</button>
-        <button type="button" class="logs-tab-btn" data-logs="reports">Custom Reports</button>
-        <button type="button" class="logs-tab-btn" data-logs="login">Login Activity</button>
-        <button type="button" class="logs-tab-btn" data-logs="audit">Edit/Delete History</button>
-      </div>
       <div id="logsDailyView">
         <section class="tab-panel">
           <div class="page-heading"><div><h3>Weekly Closing</h3><p>Close the week on its last working day: Saturday, or Friday on the 2nd and 4th Saturdays.</p></div></div>
@@ -769,23 +762,31 @@
           <div id="reportSummaryCards" class="accounting-cards"></div><div id="reportResults" class="entries-list"></div>
         </section>
       </div>
-      <div id="logsLoginView" class="hidden">
+    </section>
+
+    </div>
+<div id="adminTabSettings" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Admin Settings</h4><p class="hint">App preferences and admin controls. Danger Zone is not included.</p><div class="admin-setting-row"><span>Admin PIN protection</span><strong>Enabled</strong></div><div class="admin-setting-row"><span>Staff access</span><strong>Admin managed</strong></div></div><div class="admin-form-box"><h4>Automatic Drive Backup</h4><p class="hint">A private JSON backup of the shared app data is saved to Google Drive every day around 2:00 AM.</p><div id="adminBackupStatus" class="admin-sync-state" role="status" aria-live="polite">Checking backup status…</div><div class="form-actions-row"><button type="button" id="refreshBackupStatusBtn" class="btn btn-outline btn-sm">Refresh Status</button><button type="button" id="runBackupNowBtn" class="btn btn-primary btn-sm">Backup Now</button></div></div><div class="admin-sync-settings"><div class="admin-form-box"><h4>Cloud Sync</h4><p class="hint">Staff, Entries, Associates, Payments, Salary and Attendance data sync automatically when changes are saved.</p><div id="adminCloudSyncState" class="admin-sync-state" role="status" aria-live="polite">Checking sync status…</div><button type="button" id="adminSyncDashboardBtn" class="btn btn-primary btn-block hidden">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note" role="status" aria-live="polite"></div></div></div>  <div class="admin-form-box settings-history-box">
+    <h4>Activity History</h4>
+    <p class="hint">View staff login attempts and edit/delete records.</p>
+    <div class="settings-history-tabs" role="tablist" aria-label="Activity history">
+      <button type="button" class="settings-history-btn active" data-settings-history="login" role="tab" aria-selected="true">Login Activity</button>
+      <button type="button" class="settings-history-btn" data-settings-history="audit" role="tab" aria-selected="false">Edit/Delete History</button>
+    </div>
+    <div id="logsLoginView" class="hidden">
         <section class="tab-panel">
           <div class="page-heading"><div><h3>Login Activity</h3><p>Successful and failed sign-in attempts with staff and device details.</p></div></div>
           <div class="card filter-card"><div class="filter-row"><input type="search" id="loginActivitySearch" placeholder="Search staff, mobile or device..." /><button type="button" id="refreshLoginActivityBtn" class="btn btn-primary btn-sm">Refresh</button></div></div>
           <div id="loginActivityResults" class="entries-list"><div class="empty-state">Loading login activity…</div></div>
         </section>
       </div>
-      <div id="logsAuditView" class="hidden">
+    <div id="logsAuditView" class="hidden">
         <section class="tab-panel">
           <div class="page-heading"><div><h3>Edit / Delete History</h3><p>Server-recorded changes to entries, including who made the change and when.</p></div></div>
           <div class="card filter-card"><div class="filter-row"><input type="search" id="auditHistorySearch" placeholder="Search customer, associate, staff or record ID..." /><button type="button" id="refreshAuditHistoryBtn" class="btn btn-primary btn-sm">Refresh</button></div></div>
           <div id="auditHistoryResults" class="entries-list"><div class="empty-state">Loading edit/delete history…</div></div>
         </section>
-      </div>    </section>
-
-    </div>
-<div id="adminTabSettings" class="admin-tab-content hidden"><div class="admin-form-box"><h4>Admin Settings</h4><p class="hint">App preferences and admin controls. Danger Zone is not included.</p><div class="admin-setting-row"><span>Admin PIN protection</span><strong>Enabled</strong></div><div class="admin-setting-row"><span>Staff access</span><strong>Admin managed</strong></div></div><div class="admin-form-box"><h4>Automatic Drive Backup</h4><p class="hint">A private JSON backup of the shared app data is saved to Google Drive every day around 2:00 AM.</p><div id="adminBackupStatus" class="admin-sync-state" role="status" aria-live="polite">Checking backup status…</div><div class="form-actions-row"><button type="button" id="refreshBackupStatusBtn" class="btn btn-outline btn-sm">Refresh Status</button><button type="button" id="runBackupNowBtn" class="btn btn-primary btn-sm">Backup Now</button></div></div><div class="admin-sync-settings"><div class="admin-form-box"><h4>Cloud Sync</h4><p class="hint">Staff, Entries, Associates, Payments, Salary and Attendance data sync automatically when changes are saved.</p><div id="adminCloudSyncState" class="admin-sync-state" role="status" aria-live="polite">Checking sync status…</div><button type="button" id="adminSyncDashboardBtn" class="btn btn-primary btn-block hidden">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note" role="status" aria-live="polite"></div></div></div>
+      </div>
+  </div>
 </div>
       <!-- Admin Tab 3: Associate Rates (Admin Only) -->
       <div id="adminTabRates" class="admin-tab-content hidden">
@@ -810,8 +811,8 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261217-five-report-pages-v90"></script>
+  <script src="script.js?v=20261217-three-logs-two-settings-v91"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js?v=20261217-five-report-pages-v90
+navigator.serviceWorker.register('./sw.js?v=20261217-three-logs-two-settings-v91
