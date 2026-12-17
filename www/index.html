@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090a0d" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261217-admin-panel-only-v61" />
+  <link rel="stylesheet" href="style.css?v=20261217-admin-five-bottom-welcome-v63" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -552,6 +552,7 @@
         <span id="adminSectionTitle">Staff Management</span>
         <button type="button" id="closeAdminPanelBtn" class="admin-section-close" aria-label="Close Admin Panel" title="Close">Close</button>
       </div>
+      <section id="adminHomeWelcome" class="admin-home-welcome" aria-label="Admin welcome"><div class="admin-home-welcome-card"><img src="A.S.jpg" alt="AS Aadhaar Desk Logo" class="admin-home-welcome-logo"/><div class="admin-home-welcome-kicker">AS INFOTECH PRESENTS</div><h2>WELCOME, ADMIN</h2><div class="admin-home-welcome-brand">AS AADHAAR DESK</div><p>Manage your desk, team, finances and reports from one place.</p><div class="admin-home-welcome-note">Choose a section from the buttons below to continue.</div></div></section>
       <div id="managementChoiceScreen" class="management-choice-screen hidden" aria-label="Management options">
         <div class="admin-welcome-content">
           <img src="A.S.jpg" alt="AS Aadhaar Desk Logo" class="admin-welcome-logo" />
@@ -572,13 +573,12 @@
         </div>
       </div>
       <div class="admin-primary-nav" id="adminPrimaryNav" aria-label="Admin sections">
-        <button type="button" class="admin-primary-item active" data-admingroup="viewdesk"><span>▣</span><strong>VIEW DESK</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="management"><span>♙</span><strong>MANAGEMENT</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="finance"><span>₹</span><strong>FINANCE</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="reports"><span>▥</span><strong>REPORTS</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="activity"><span>◷</span><strong>ACTIVITY LOGS</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="settings"><span>⚙</span><strong>SETTINGS</strong></button>
-      </div>
+<button type="button" class="admin-primary-item" data-admingroup="viewdesk"><span><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM7 9h10M7 13h6"/></svg></span><strong>VIEW DESK</strong></button>
+<button type="button" class="admin-primary-item" data-admingroup="management"><span><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 8a2.5 2.5 0 1 1 0 5M18 15a4 4 0 0 1 3 4v1"/></svg></span><strong>MANAGEMENT</strong></button>
+<button type="button" class="admin-primary-item" data-admingroup="finance"><span><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><strong>FINANCE</strong></button>
+<button type="button" class="admin-primary-item" data-admingroup="reports"><span><svg viewBox="0 0 24 24"><path d="M4 20V4m0 16h17M8 16v-5m5 5V7m5 9V3"/></svg></span><strong>LOGS &amp; REPORTS</strong></button>
+<button type="button" class="admin-primary-item" data-admingroup="settings"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l2-1-2-3-2 1-2-1V4h-4v2.5l-2 1-2-1-2 3 2 1v3l-2 1 2 3 2-1 2 1V20h4v-2.5l2-1 2 1 2-3z"/></svg></span><strong>SETTINGS</strong></button>
+</div>
       <div id="adminTabViewDesk" class="admin-tab-content hidden">
         <div class="admin-form-box"><h4>View Desk</h4><p class="hint">All entries and associate payments. Admin can review, edit and delete records here.</p></div>
         <div id="adminViewDeskHost" class="admin-view-desk-host"></div>
@@ -654,7 +654,7 @@
           <p class="hint">Investment records, receipt uploads and history will be set up here next.</p>
         </div>
       </div>
-      <div id="adminTabSalary" class="admin-tab-content hidden">
+      <div id="adminTabSalary" class="admin-tab-content hidden"><div id="adminFinancePaymentHost" class="admin-finance-payment-host"></div>
         <div class="admin-form-box">
           <h4>Staff Salary</h4>
           <p class="hint">Daily rate is saved when adding staff. Select a staff member, enter working days and the amount actually paid. Due or advance is calculated automatically.</p>
@@ -809,8 +809,8 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261217-admin-login-dashboard-fix-v62"></script>
+  <script src="script.js?v=20261217-admin-five-bottom-welcome-v63"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js?v=20261217-admin-login-dashboard-fix-v62
+navigator.serviceWorker.register('./sw.js?v=20261217-admin-five-bottom-welcome-v63
