@@ -664,6 +664,13 @@ function ensureAgentRegistered(agentName) {
   }
 
 
+  function dashboardAmountSummary(records,endDate){
+    const stats=getAgentStatsMap(),calc=arr=>arr.filter(e=>e.type==="agent"&&e.status!=="Rejected").reduce((s,e)=>s+getEntryAmount(e,stats),0);
+    const associateAmount=calc(records.entries),bankAmount=records.entries.filter(e=>e.type==="bank").reduce((s,e)=>s+getEntryAmount(e,stats),0),upto=accountingRecords("1900-01-01",endDate);
+    const earned=calc(upto.entries),paid=upto.payments.filter(p=>p.type!=="waiver").reduce((s,p)=>s+(Number(p.amount)||0),0),waived=upto.payments.filter(p=>p.type==="waiver").reduce((s,p)=>s+(Number(p.waivedAmount)||0),0);
+    return {associateAmount,bankAmount,totalAmount:associateAmount+bankAmount,associateDue:Math.max(0,earned-paid-waived)};
+  }
+  function renderDashboardAmountCards(x){return '<div class="dashboard-amount-grid">'+[['ASSOCIATE AMOUNT',x.associateAmount],['BANK AMOUNT',x.bankAmount],['TOTAL AMOUNT',x.totalAmount],['ASSOCIATE DUE',x.associateDue]].map((v,i)=>'<article class="dashboard-amount-card '+(i===3?'due':'')+'"><span>'+v[0]+'</span><strong>'+formatMoney(v[1])+'</strong></article>').join("")+'</div>';}
   function renderDashboard() {
     const today = todayDateKey();
     const todayDate = new Date(today + "T00:00:00");
@@ -698,11 +705,7 @@ function ensureAgentRegistered(agentName) {
     const fuel = expenseEntries.reduce((sum,e) => sum + (Number(e.fuel)||0),0);
     const stationery = expenseEntries.reduce((sum,e) => sum + (Number(e.stationery)||0),0);
     const expenseTotal = expenseEntries.reduce((sum,e) => sum + (Number(e.total)||0),0);
-    document.getElementById("dailyAccountingCards").innerHTML = [
-      '<section class="daily-info-box daily-entry-box"><h4>ENTRY</h4><div class="daily-metric-grid"><div><span>👥<br>Assoc.</span><strong>'+executedAgentEntries.length+'</strong></div><div><span>🏦<br>Bank</span><strong>'+bankEntries.length+'</strong></div><div><span>❌<br>Reject</span><strong>'+rejectedAgentEntries.length+'</strong></div><div><span>∑<br>Total</span><strong>'+(agentEntries.length+bankEntries.length)+'</strong></div></div></section>',
-      '<section class="daily-info-box daily-amount-box"><h4>AMOUNT</h4><div class="daily-metric-grid"><div><span>👤<br>Assoc. Amt</span><strong>'+formatMoney(agentAmount)+'</strong></div><div><span>✔<br>Assoc. Paid</span><strong class="amount-green">'+formatMoney(agentPaid)+'</strong></div><div><span>!<br>Assoc. Due</span><strong class="amount-red">'+formatMoney(agentDue)+'</strong></div><div><span>🏦<br>Bank Amt</span><strong>'+formatMoney(bankAmount)+'</strong></div></div></section>',
-      '<section class="daily-info-box daily-bgl-box"><h4>BGL / EXP.</h4><div class="daily-metric-grid"><div><span>▰<br>BGL Amt</span><strong>'+formatMoney(bglAmount)+'</strong></div><div><span>✔<br>BGL Dep</span><strong class="amount-green">'+formatMoney(bglDeposit)+'</strong></div><div><span>!<br>BGL Due</span><strong class="amount-red">'+formatMoney(bglDue)+'</strong></div><div><span>🧾<br>Total Exp.</span><strong>'+formatMoney(expenseTotal)+'</strong></div></div></section>'
-    ].join("");
+    document.getElementById("dailyAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(todayRecords,today));
 
     const quickStats = [
       {label:"TOTAL ENTRY",value:String(agentEntries.length + bankEntries.length),detail:"Associate + Bank",kind:"gold"},
@@ -763,11 +766,7 @@ function ensureAgentRegistered(agentName) {
       due: Math.max(0, row.amount - row.paid - row.waived)
     })).filter(row => row.due > 0).sort((x,y) => y.due-x.due);
     const weeklyBankAmount = week.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
-    document.getElementById("weeklyAccountingSummary").innerHTML = [
-      renderAccountingCard("Entries",week.entries.filter(e=>e.type==="agent"||e.type==="bank").length),
-      renderAccountingCard("Assoc. Amt",formatMoney(weeklyAgentAmount)),
-      renderAccountingCard("Bank Amount",formatMoney(weeklyBankAmount))
-    ].join("");
+    document.getElementById("weeklyAccountingSummary").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(week,weekEnd));
     document.getElementById("weeklyDueCount").textContent = String(dues.length);
     document.getElementById("weeklyDueAgents").innerHTML = dues.length
       ? '<div class="weekly-due-head"><span>Associate</span><span>Amount</span><span>Paid</span><span>Due</span></div>' + dues.map(row => '<div class="weekly-due-row"><strong>'+escapeHtml(row.name)+'</strong><span>'+formatMoney(row.amount)+'</span><span class="weekly-paid-value">'+formatMoney(row.paid)+'</span><span class="weekly-due-value">'+formatMoney(row.due)+'</span></div>').join("")
@@ -820,25 +819,9 @@ function ensureAgentRegistered(agentName) {
       });
       return Array.from(map.values()).map(row=>({...row,due:Math.max(0,row.amount-row.paid-row.waived)})).sort((a,b)=>b.amount-a.amount);
     };
-    const renderAgentBars = (rows) => {
-      if (!document.documentElement.dataset.associateCodeClickBound) {
-        document.addEventListener("click", (event) => {
-          const button = event.target.closest(".dashboard-associate-code");
-          if (!button) return;
-          const expanded = button.dataset.expanded === "true";
-          button.textContent = expanded ? button.dataset.shortCode : button.dataset.fullName;
-          button.dataset.expanded = expanded ? "false" : "true";
-          button.classList.toggle("is-expanded", !expanded);
-        });
-        document.documentElement.dataset.associateCodeClickBound = "true";
-      }
-      const max=Math.max(1,...rows.map(r=>r.amount),...rows.map(r=>r.paid),...rows.map(r=>r.due));
-      return rows.length ? rows.map((r)=> {
-        const fullName=String(r.name||"").trim();
-        const compactName=fullName.replace(/\s+/g,"");
-        const shortCode=compactName.length>1?(compactName[0]+compactName[compactName.length-1]).toLowerCase():compactName.toLowerCase();
-        return '<div class="dashboard-agent-column" title="'+escapeHtml(fullName)+' · '+formatMoney(r.amount)+'"><div class="dashboard-agent-bars"><i class="agent-amount-bar" style="height:'+Math.max(r.amount?3:0,r.amount/max*100)+'%"></i><i class="agent-paid-bar" style="height:'+Math.max(r.paid?3:0,r.paid/max*100)+'%"></i><i class="agent-due-bar" style="height:'+Math.max(r.due?3:0,r.due/max*100)+'%"></i></div><button type="button" class="dashboard-associate-code" data-short-code="'+escapeHtml(shortCode)+'" data-full-name="'+escapeHtml(fullName)+'" data-expanded="false">'+escapeHtml(shortCode)+'</button></div>';
-      }).join("") : '<p class="dashboard-empty">No associate entries for this period.</p>';
+    const renderAgentBars=(rows)=>{
+      if(!document.documentElement.dataset.associateCodeClickBound){document.addEventListener("click",event=>{const button=event.target.closest(".dashboard-associate-code");if(!button)return;const expanded=button.dataset.expanded==="true";button.textContent=expanded?button.dataset.shortCode:button.dataset.fullName;button.dataset.expanded=expanded?"false":"true";button.classList.toggle("is-expanded",!expanded);});document.documentElement.dataset.associateCodeClickBound="true";}
+      return rows.length?'<div class="dashboard-associate-list">'+rows.map(r=>{const name=String(r.name||"").trim(),compact=name.replace(/\\s+/g,""),code=compact.length>1?(compact[0]+compact[compact.length-1]).toLowerCase():compact.toLowerCase();return '<div class="dashboard-associate-row"><button type="button" class="dashboard-associate-code" data-short-code="'+escapeHtml(code)+'" data-full-name="'+escapeHtml(name)+'" data-expanded="false">'+escapeHtml(code)+'</button><span>'+r.entries+' entries</span><strong>'+formatMoney(r.amount)+'</strong></div>';}).join("")+'</div>':'<p class="dashboard-empty">No associate entries for this period.</p>';
     };
     const renderAgentTable = (rows) => rows.length ? '<table class="dashboard-data-table"><thead><tr><th>Associate</th><th>Entries</th><th>Amount</th><th>Paid</th><th>Due</th><th>Status</th></tr></thead><tbody>'+rows.slice(0,8).map(r=>{const waived=Number(r.waived)||0;const status=r.due<=0?(waived>0?'Waived':'Paid'):r.paid>0?'Partial':'Due';const statusClass=r.due<=0?'is-paid':r.paid>0?'is-partial':'is-due';return '<tr><td>'+escapeHtml(r.name)+'</td><td>'+r.entries+'</td><td>'+formatMoney(r.amount)+'</td><td>'+formatMoney(r.paid)+'</td><td>'+formatMoney(r.due)+'</td><td><span class="dashboard-status '+statusClass+'">'+status+'</span></td></tr>';}).join("")+'</tbody></table>' : '<p class="dashboard-empty">No associate entries for this period.</p>';
     const weeklyAgentRows=renderAgentDashboard(week);
@@ -864,8 +847,10 @@ function ensureAgentRegistered(agentName) {
     const monthTypeTotal = monthTypeCounts.reduce((sum,item)=>sum+item.value,0);
     let donutOffset=0;
     const donutStops=monthTypeCounts.map(item=>{const start=donutOffset;donutOffset+=monthTypeTotal?item.value/monthTypeTotal*100:0;return item.color+" "+start+"% "+donutOffset+"%";}).join(",");
-    document.getElementById("monthlyEntryTrend").innerHTML =
-      '<div class="monthly-donut-layout"><div class="monthly-donut" style="background:conic-gradient('+(monthTypeTotal?donutStops:"#45413a 0% 100%")+')"><div><strong>'+monthTypeTotal+'</strong><small>ENTRIES</small></div></div><div class="monthly-donut-legend">'+monthTypeCounts.map(item=>'<div><i style="background:'+item.color+'"></i><span>'+item.label+'</span><b>'+item.value+'</b></div>').join("")+'</div></div>';
+    const monthlyTrendDailyCounts=Array.from({length:monthDays},(_,i)=>{const key=dateKeyForDate(new Date(year,month,i+1)),rec=accountingRecords(key,key);return {day:i+1,assoc:rec.entries.filter(e=>e.type==="agent").length,bank:rec.entries.filter(e=>e.type==="bank").length};});
+    const monthlyTrendMax=Math.max(1,...monthlyTrendDailyCounts.map(x=>x.assoc),...monthlyTrendDailyCounts.map(x=>x.bank));
+    document.getElementById("monthlyEntryTrend").innerHTML='<div class="monthly-vertical-scroll"><div class="monthly-vertical-chart">'+monthlyTrendDailyCounts.map(item=>{const ah=item.assoc?Math.max(3,Math.round(item.assoc/monthlyTrendMax*88)):0,bh=item.bank?Math.max(3,Math.round(item.bank/monthlyTrendMax*88)):0;return '<div class="monthly-vertical-day"><div class="monthly-vertical-values"><b class="assoc-count">'+item.assoc+'</b><b class="bank-count">'+item.bank+'</b></div><div class="monthly-vertical-track"><i class="assoc" style="height:'+ah+'px"></i><i class="bank" style="height:'+bh+'px"></i></div><small>'+item.day+'</small></div>';}).join("")+'</div></div>';
+
     const monthlyDailyCounts=Array.from({length:monthDays},(_,i)=>{
       const key=dateKeyForDate(new Date(year,month,i+1)),rec=accountingRecords(key,key);
       return {day:i+1,total:rec.entries.filter(e=>["agent","bank","bgl","expense"].includes(e.type)).length};
@@ -885,11 +870,7 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("monthlyAgentTable").innerHTML=renderAgentTable(monthlyAgentRows);
     const monthlyAgentAmount=monthRecords.entries.filter(e=>e.type==="agent"&&e.status!=="Rejected").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
     const monthlyBankAmount=monthRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
-    document.getElementById("monthlyAccountingCards").innerHTML = [
-      renderAccountingCard("Entries",monthRecords.entries.filter(e=>e.type==="agent"||e.type==="bank").length),
-      renderAccountingCard("Assoc. Amt",formatMoney(monthlyAgentAmount)),
-      renderAccountingCard("Bank Amount",formatMoney(monthlyBankAmount))
-    ].join("");
+    document.getElementById("monthlyAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(monthRecords,range.end));
     const previousDate = new Date(year,month-1,1);
     const previousRange = monthRange(previousDate.getFullYear(),previousDate.getMonth());
     const previous = accountingRecords(previousRange.start,previousRange.end);
