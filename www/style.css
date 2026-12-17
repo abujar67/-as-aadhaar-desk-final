@@ -9189,3 +9189,23 @@ svg text{fill:currentColor}
   transform:none!important;box-sizing:border-box!important;
 }
 #adminPanelModal #adminTabRates.hidden{display:none!important}
+
+
+/* V79 — clearly indicate selected Today Entry / All Entry range */
+#viewTotalPanel .view-count-card{
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease!important;
+  border:1px solid rgba(207,174,112,.38)!important;
+  background:linear-gradient(145deg,#191713,#100f0d)!important;
+  color:#d8c59d!important;
+}
+#viewTotalPanel .view-count-card span{color:#d8c59d!important}
+#viewTotalPanel .view-count-card strong{color:#f0d18a!important}
+#viewTotalPanel .view-count-card.active{
+  background:linear-gradient(115deg,#a77b34,#e3c27a 54%,#b88b42)!important;
+  border:2px solid #f4d995!important;
+  color:#17120a!important;
+  box-shadow:0 0 0 2px rgba(226,190,112,.22),0 5px 16px rgba(207,166,85,.25)!important;
+  transform:translateY(-1px)!important;
+}
+#viewTotalPanel .view-count-card.active span,
+#viewTotalPanel .view-count-card.active strong{color:#17120a!important}
