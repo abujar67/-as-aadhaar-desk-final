@@ -537,8 +537,7 @@
         <p>Where would you like to go?</p>
       </div>
       <div class="admin-start-choice-actions">
-        <button type="button" id="adminStartDashboardBtn" class="btn btn-primary">▦ &nbsp; Dashboard</button>
-        <button type="button" id="adminStartPanelBtn" class="btn btn-outline">⚙ &nbsp; Admin Panel</button>
+        <button type="button" id="adminStartPanelBtn" class="btn btn-primary">⚙ &nbsp; Admin Panel</button>
       </div>
     </div>
   </div>
@@ -573,12 +572,16 @@
         </div>
       </div>
       <div class="admin-primary-nav" id="adminPrimaryNav" aria-label="Admin sections">
-        <button type="button" class="admin-primary-item active" data-admingroup="staff"><span>♙</span><strong>Staff</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="rates"><span>♧</span><strong>Associate</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="salary"><span>₹</span><strong>Salary</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="investment"><span>▤</span><strong>Investment</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="reports"><span>▥</span><strong>Logs</strong></button>
-        <button type="button" class="admin-primary-item" data-admingroup="settings"><span>⚙</span><strong>Setting</strong></button>
+        <button type="button" class="admin-primary-item active" data-admingroup="viewdesk"><span>▣</span><strong>VIEW DESK</strong></button>
+        <button type="button" class="admin-primary-item" data-admingroup="management"><span>♙</span><strong>MANAGEMENT</strong></button>
+        <button type="button" class="admin-primary-item" data-admingroup="finance"><span>₹</span><strong>FINANCE</strong></button>
+        <button type="button" class="admin-primary-item" data-admingroup="reports"><span>▥</span><strong>REPORTS</strong></button>
+        <button type="button" class="admin-primary-item" data-admingroup="activity"><span>◷</span><strong>ACTIVITY LOGS</strong></button>
+        <button type="button" class="admin-primary-item" data-admingroup="settings"><span>⚙</span><strong>SETTINGS</strong></button>
+      </div>
+      <div id="adminTabViewDesk" class="admin-tab-content hidden">
+        <div class="admin-form-box"><h4>View Desk</h4><p class="hint">All entries and associate payments. Admin can review, edit and delete records here.</p></div>
+        <div id="adminViewDeskHost" class="admin-view-desk-host"></div>
       </div>
 <!-- Admin Tab 1: Staff Management -->
       <div id="adminTabStaff" class="admin-tab-content">
@@ -806,8 +809,8 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261217-associate-due-scope-v57"></script>
+  <script src="script.js?v=20261217-admin-six-sections-v59"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js?v=20261217-associate-due-scope-v57
+navigator.serviceWorker.register('./sw.js?v=20261217-admin-six-sections-v59
