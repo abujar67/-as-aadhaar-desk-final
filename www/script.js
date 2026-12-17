@@ -781,7 +781,7 @@ function ensureAgentRegistered(agentName) {
       const assocCount = dayRecords.entries.filter(e=>e.type==="agent").length;
       const bankCount = dayRecords.entries.filter(e=>e.type==="bank").length;
       const assocAmount = dayRecords.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
-      return {key,label:date.toLocaleString("en-IN",{weekday:"short"}),assocCount,bankCount,assocAmount,bankAmount:dayRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0),amount:assocAmount,paid:dayRecords.paid};
+      return {key,label:["Mon","Tue","Wed","Thu","Fri","Sat"][i],assocCount,bankCount,assocAmount,bankAmount:dayRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0),amount:assocAmount,paid:dayRecords.paid};
     });
     const maxAmount = Math.max(1,...days.map(d=>d.amount),...days.map(d=>d.paid));
     const maxDue = Math.max(1,...days.map(d=>Math.max(0,d.amount-d.paid)));
@@ -850,9 +850,9 @@ function ensureAgentRegistered(agentName) {
     const monthTypeTotal = monthTypeCounts.reduce((sum,item)=>sum+item.value,0);
     let donutOffset=0;
     const donutStops=monthTypeCounts.map(item=>{const start=donutOffset;donutOffset+=monthTypeTotal?item.value/monthTypeTotal*100:0;return item.color+" "+start+"% "+donutOffset+"%";}).join(",");
-    const monthlyTrendDailyCounts=Array.from({length:monthDays},(_,i)=>{const key=dateKeyForDate(new Date(year,month,i+1)),rec=accountingRecords(key,key);return {day:i+1,assoc:rec.entries.filter(e=>e.type==="agent").length,bank:rec.entries.filter(e=>e.type==="bank").length};});
+    const monthlyTrendDailyCounts=Array.from({length:monthDays},(_,i)=>{const key=dateKeyForDate(new Date(year,month,i+1)),rec=accountingRecords(key,key);return {day:i+1,assoc:rec.entries.filter(e=>e.type==="agent").length,bank:rec.entries.filter(e=>e.type==="bank").length};}).filter(item=>item.assoc>0||item.bank>0);
     const monthlyTrendMax=Math.max(1,...monthlyTrendDailyCounts.map(x=>x.assoc),...monthlyTrendDailyCounts.map(x=>x.bank));
-    document.getElementById("monthlyEntryTrend").innerHTML='<div class="monthly-vertical-scroll"><div class="monthly-vertical-chart">'+monthlyTrendDailyCounts.map(item=>{const ah=item.assoc?Math.max(3,Math.round(item.assoc/monthlyTrendMax*88)):0,bh=item.bank?Math.max(3,Math.round(item.bank/monthlyTrendMax*88)):0;return '<div class="monthly-vertical-day"><div class="monthly-vertical-values"><b class="assoc-count">'+item.assoc+'</b><b class="bank-count">'+item.bank+'</b></div><div class="monthly-vertical-track"><i class="assoc" style="height:'+ah+'px"></i><i class="bank" style="height:'+bh+'px"></i></div><small>'+item.day+'</small></div>';}).join("")+'</div></div>';
+    document.getElementById("monthlyEntryTrend").innerHTML=monthlyTrendDailyCounts.length?'<div class="monthly-vertical-chart">'+monthlyTrendDailyCounts.map(item=>{const ah=item.assoc?Math.max(3,Math.round(item.assoc/monthlyTrendMax*48)):0,bh=item.bank?Math.max(3,Math.round(item.bank/monthlyTrendMax*48)):0;return '<div class="monthly-vertical-day"><div class="monthly-vertical-values"><b class="assoc-count">'+item.assoc+'</b><b class="bank-count">'+item.bank+'</b></div><div class="monthly-vertical-track"><i class="assoc" style="height:'+ah+'px"></i><i class="bank" style="height:'+bh+'px"></i></div><small>'+item.day+'</small></div>';}).join("")+'</div>':'<p class="dashboard-empty">No Associate or Bank entries this month.</p>';
 
     const monthlyDailyCounts=Array.from({length:monthDays},(_,i)=>{
       const key=dateKeyForDate(new Date(year,month,i+1)),rec=accountingRecords(key,key);
