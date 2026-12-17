@@ -8897,3 +8897,48 @@ svg text{fill:currentColor}
   #adminPanelModal #adminPrimaryNav{gap:2px!important;padding-left:3px!important;padding-right:3px!important}
   #adminPanelModal #adminPrimaryNav>.admin-primary-item strong{font-size:7.4px!important}
 }
+
+
+/* V66: compact page flow, true full-width five-button footer, stacked sub-pages */
+#adminPanelModal #adminPrimaryNav{
+  position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
+  transform:none!important;width:100vw!important;max-width:none!important;
+  display:flex!important;flex-direction:row!important;align-items:stretch!important;
+  justify-content:space-between!important;gap:4px!important;
+  padding:6px 5px calc(6px + env(safe-area-inset-bottom))!important;
+  min-height:0!important;height:auto!important;box-sizing:border-box!important;
+  z-index:99999!important;
+}
+#adminPanelModal #adminPrimaryNav>.admin-primary-item{
+  display:flex!important;flex:1 1 20%!important;width:20%!important;max-width:20%!important;
+  min-width:0!important;margin:0!important;padding:5px 1px!important;
+  align-items:center!important;justify-content:center!important;box-sizing:border-box!important;
+}
+#adminPanelModal>.modal-card.modal-lg{
+  padding-bottom:calc(76px + env(safe-area-inset-bottom))!important;
+  min-height:0!important;
+}
+#adminPanelModal .admin-tab-content{
+  min-height:0!important;height:auto!important;
+  padding:10px 10px 16px!important;margin:0!important;
+}
+#adminPanelModal #adminTabStaff,
+#adminPanelModal #adminTabRates,
+#adminPanelModal #adminTabSalary,
+#adminPanelModal #adminTabInvestment,
+#adminPanelModal #adminTabReports,
+#adminPanelModal #adminTabSettings,
+#adminPanelModal #adminTabViewDesk{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  float:none!important;position:static!important;box-sizing:border-box!important;
+}
+#adminPanelModal #adminHomeWelcome{min-height:0!important;padding:18px 12px!important}
+#adminPanelModal #adminHomeWelcome .admin-home-welcome-card{margin:0 auto!important}
+#adminPanelModal .admin-sub-nav{position:relative!important;top:auto!important;padding:7px 10px!important}
+#adminPanelModal .admin-form-box{margin:0 0 10px!important;padding:12px!important}
+#adminPanelModal .admin-tab-content .section-subtitle{margin:12px 0 8px!important}
+@media(max-width:390px){
+ #adminPanelModal #adminPrimaryNav{gap:3px!important;padding-left:3px!important;padding-right:3px!important}
+ #adminPanelModal #adminPrimaryNav>.admin-primary-item{min-height:50px!important}
+ #adminPanelModal #adminPrimaryNav>.admin-primary-item strong{font-size:7px!important}
+}
