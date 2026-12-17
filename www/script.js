@@ -4671,8 +4671,12 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         panel.classList.toggle("hidden", !active);
         panel.style.setProperty("display", active ? "block" : "none", "important");
         panel.style.setProperty("width", "100%", "important");
+        panel.style.setProperty("max-width", "100%", "important");
+        panel.style.setProperty("min-width", "0", "important");
         panel.style.setProperty("float", "none", "important");
+        panel.style.setProperty("clear", "both", "important");
         panel.style.setProperty("position", "static", "important");
+        panel.style.setProperty("transform", "none", "important");
       });
       if (tabName === "staff") renderAdminStaffList();
       if (tabName === "associate") { renderAdminAgentRatesTab(); refreshCloudAgents(true); }
