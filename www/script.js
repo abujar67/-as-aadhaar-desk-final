@@ -4669,7 +4669,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         if (!panel) return;
         const active = (panel === staff && tabName === "staff") || (panel === associate && tabName === "associate");
         panel.classList.toggle("hidden", !active);
-        panel.style.setProperty("display", active ? "block" : "none", "important");
+        panel.style.removeProperty("display");
         panel.style.setProperty("width", "100%", "important");
         panel.style.setProperty("max-width", "100%", "important");
         panel.style.setProperty("min-width", "0", "important");
