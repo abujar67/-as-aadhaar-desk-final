@@ -9653,3 +9653,207 @@ svg text{fill:currentColor}
   #loginSection .login-role-card-copy small{font-size:9px!important}
   #loginSection .login-role-card-arrow{display:none!important}
 }
+
+
+/* V111 — App-wide Black & Gold Glass 3D theme.
+   Visual-only overrides: preserve layout, IDs, states, scrolling and app behavior. */
+:root{
+  --primary:#d4ad62;--primary-light:#e8c77f;--accent:#f0d79e;
+  --success:#36b98a;--danger:#ef7777;--warning:#e9bd55;
+  --bg:#08090c;--surface:rgba(24,23,21,.78);--text:#f4ead6;
+  --muted:#b8ad99;--border:rgba(220,184,111,.27);
+  --shadow:0 12px 28px rgba(0,0,0,.42);
+  --shadow-raised:0 18px 38px rgba(0,0,0,.52);
+}
+html,body{
+  background:#08090c!important;color:#f4ead6!important;
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(193,151,73,.16),transparent 34rem),
+    radial-gradient(ellipse at 92% 18%,rgba(123,91,39,.12),transparent 30rem),
+    linear-gradient(155deg,#11100e 0%,#08090c 48%,#11100e 100%)!important;
+  color:#f4ead6!important;
+}
+.app-container,.screen-section,.main-app,
+#loginSection,#staffApp,#adminApp,.admin-tab-content,
+.tab-panel,.settings-control-center{
+  color:#f4ead6;
+}
+.app-header{
+  background:linear-gradient(115deg,rgba(14,14,15,.94),rgba(43,35,22,.91),rgba(13,15,18,.96))!important;
+  border:1px solid rgba(225,190,119,.38)!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.12)!important;
+  backdrop-filter:blur(18px) saturate(140%)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(140%)!important;
+}
+.brand-text h1,.page-heading h2,.card-header h2,.form-title,
+.section-subtitle,.modal-header h3,.admin-form-box h4,
+.admin-form-box h5,.settings-detail-panel h4{
+  color:#f1d59b!important;
+}
+.brand-text p,.subtitle,.page-heading p,.hint,.helper-note,
+.eyebrow,.entry-meta,.counter-label,.summary-card .s-label{
+  color:#bdb29f!important;
+}
+.staff-badge,.btn-header{
+  background:rgba(255,255,255,.075)!important;
+  border:1px solid rgba(232,199,127,.32)!important;
+  color:#f6e5c2!important;
+  backdrop-filter:blur(14px)!important;
+  -webkit-backdrop-filter:blur(14px)!important;
+}
+.btn-logout{background:rgba(112,37,31,.48)!important;color:#ffe0d8!important}
+.card,.login-card,.counter-box,.summary-card,.entry-item,.agent-card,
+.admin-item,.empty-state,.snapshot-box,.metric-pill,.admin-form-box,
+.filter-card,.modal-card,.admin-setting-row,.settings-detail-panel,
+.settings-control-header,.settings-launch-btn,.salary-slip,
+.accounting-card,.accounting-cards>*{
+  color:#f4ead6!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035) 42%,rgba(8,9,12,.54))!important;
+  border:1px solid rgba(222,185,111,.28)!important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.16),
+    inset 1px 0 rgba(255,255,255,.045),
+    0 4px 0 rgba(103,78,37,.24),
+    0 12px 26px rgba(0,0,0,.38),
+    5px 8px 15px rgba(0,0,0,.2)!important;
+  backdrop-filter:blur(16px) saturate(135%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(135%)!important;
+}
+.card:hover,.counter-box:hover,.summary-card:hover,.entry-item:hover,
+.agent-card:hover,.admin-item:hover,.settings-launch-btn:hover{
+  border-color:rgba(241,207,139,.52)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.19),0 16px 30px rgba(0,0,0,.48)!important;
+}
+.login-card{background:rgba(18,17,15,.76)!important}
+.card-header{color:#f4ead6}
+.heading-mark,.counter-icon,.login-role-card-icon,.settings-launch-icon{
+  background:linear-gradient(145deg,rgba(239,205,137,.24),rgba(255,255,255,.055))!important;
+  border:1px solid rgba(232,196,122,.4)!important;
+  color:#f0cf8a!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.2),0 6px 14px rgba(0,0,0,.3)!important;
+}
+.counter-val,.summary-card .s-val,.metric-pill strong{color:#f2d394!important}
+.mode-switcher,.subtab-switcher,.admin-tabs{
+  background:rgba(255,255,255,.045)!important;
+  border:1px solid rgba(221,184,109,.24)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 8px 18px rgba(0,0,0,.22)!important;
+  backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;
+}
+.mode-btn,.subtab-btn,.admin-tab-btn,.chip-btn,.status-btn{
+  background:rgba(255,255,255,.055)!important;
+  border:1px solid rgba(221,184,109,.22)!important;
+  color:#e8dcc5!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.09),0 4px 9px rgba(0,0,0,.2)!important;
+}
+.mode-btn.active,.subtab-btn.active,.admin-tab-btn.active,
+.chip-btn.selected,.status-btn.active{
+  background:linear-gradient(135deg,#9c7738,#d8b66f 55%,#8d692f)!important;
+  border-color:#f0d18d!important;color:#17130c!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.38),0 5px 13px rgba(0,0,0,.35)!important;
+}
+.btn,.settings-back-btn,.nav-item,.tag-chip{
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease!important;
+}
+.btn-primary,.btn-success,.btn-danger,.btn-warning,.btn-outline,
+.form-actions-row .btn,.report-actions .btn{
+  border:1px solid rgba(236,199,125,.48)!important;
+  border-radius:12px!important;
+  background:linear-gradient(145deg,#3a3325,#171715 58%,#0d0f12)!important;
+  color:#f4dca9!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.2),0 4px 0 rgba(95,72,36,.52),0 9px 17px rgba(0,0,0,.35)!important;
+}
+.btn:active,.settings-back-btn:active{
+  transform:translateY(2px)!important;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.35),0 2px 5px rgba(0,0,0,.25)!important;
+}
+.btn-danger{background:linear-gradient(145deg,#542923,#211311)!important;color:#ffd8d0!important;border-color:rgba(230,124,104,.5)!important}
+.btn-success{background:linear-gradient(145deg,#25483a,#101b17)!important;color:#c7f3dc!important;border-color:rgba(95,199,151,.42)!important}
+.btn-warning{background:linear-gradient(145deg,#60491e,#211a0d)!important;color:#ffe4a5!important}
+.btn-outline{background:rgba(255,255,255,.06)!important}
+input[type="text"],input[type="password"],input[type="number"],
+input[type="date"],input[type="file"],input[type="search"],
+select,textarea,.form-control{
+  background:rgba(8,10,13,.72)!important;
+  color:#f5ead5!important;
+  border:1px solid rgba(222,185,111,.32)!important;
+  border-radius:11px!important;
+  box-shadow:inset 0 2px 7px rgba(0,0,0,.3),0 3px 9px rgba(0,0,0,.15)!important;
+  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+}
+input::placeholder,textarea::placeholder{color:#938977!important;opacity:1}
+select option{background:#171613!important;color:#f4ead6!important}
+input:focus,select:focus,textarea:focus{
+  border-color:#e4c27d!important;
+  box-shadow:0 0 0 3px rgba(219,179,99,.16),inset 0 2px 7px rgba(0,0,0,.28)!important;
+  outline:none!important;
+}
+.form-group label{color:#e7d7b8!important}
+.form-title{border-bottom-color:rgba(221,184,109,.24)!important}
+.error-msg{background:rgba(115,34,34,.3)!important;color:#ffd4d0!important;border-color:rgba(239,119,119,.4)!important}
+.badge-agent,.badge-bank,.badge-bgl,.badge-active,.badge-executed,
+.badge-blocked,.badge-rejected{box-shadow:0 3px 8px rgba(0,0,0,.2)!important}
+.metric-pill{background:rgba(255,255,255,.045)!important;border-color:rgba(221,184,109,.18)!important}
+.due-highlight{color:#ff9a91!important}
+.empty-state{border-style:dashed!important}
+.bottom-nav{
+  background:rgba(13,14,16,.88)!important;
+  border-top:1px solid rgba(226,190,116,.35)!important;
+  box-shadow:0 -10px 26px rgba(0,0,0,.42)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+}
+.nav-item{color:#b9ad97!important;background:transparent!important;border-top-color:transparent!important}
+.nav-item.active{color:#f1d18f!important;background:rgba(220,183,108,.10)!important;border-top-color:#d8b56f!important}
+.modal-overlay{background:rgba(0,0,0,.72)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important}
+.modal-card{background:linear-gradient(145deg,rgba(34,31,25,.94),rgba(11,13,16,.96))!important;border-color:rgba(224,187,112,.38)!important}
+.modal-header{border-bottom-color:rgba(221,184,109,.22)!important}
+.btn-close{color:#e8d2a7!important}
+.tag-chip{background:rgba(219,181,103,.13)!important;border:1px solid rgba(221,184,109,.25)!important;color:#f1dfbd!important}
+.tag-chip button{color:#ff9b91!important}
+#adminPanelModal .modal-card,
+#adminPanelModal .admin-tab-content,
+#adminPanelModal .tab-panel{color:#f4ead6!important}
+#adminPanelModal .page-heading h2,
+#adminPanelModal h2,#adminPanelModal h3,#adminPanelModal h4,
+#adminPanelModal h5{color:#f1d59b}
+#adminPanelModal .admin-form-box,
+#adminPanelModal .settings-detail-panel,
+#adminPanelModal .settings-control-header,
+#adminPanelModal .settings-launch-btn,
+#adminPanelModal .settings-history-box,
+#adminPanelModal .filter-card{
+  background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035) 45%,rgba(8,9,12,.58))!important;
+  border-color:rgba(222,185,111,.28)!important;
+  backdrop-filter:blur(16px) saturate(135%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(135%)!important;
+}
+#adminPanelModal .settings-launch-btn strong{color:#f5dfb0!important}
+#adminPanelModal .settings-launch-btn small{color:#c4b79e!important}
+#adminPanelModal .settings-back-btn{
+  background:rgba(255,255,255,.06)!important;border:1px solid rgba(220,185,115,.32)!important;color:#f0d9aa!important;
+}
+table{color:#f2e6cf!important}
+th,td{border-color:rgba(221,184,109,.2)!important}
+th{background:rgba(209,169,91,.14)!important;color:#f0d69f!important}
+tr:nth-child(even){background:rgba(255,255,255,.025)!important}
+.toast{background:rgba(20,19,16,.94)!important;border:1px solid rgba(225,188,111,.38)!important;box-shadow:0 12px 28px rgba(0,0,0,.45)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+.toast.toast-success{background:rgba(17,65,48,.94)!important}
+.toast.toast-error{background:rgba(83,27,25,.94)!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid rgba(238,204,132,.72)!important;outline-offset:2px!important;
+}
+@media(max-width:700px){
+  .app-container{width:100%!important}
+  .main-app{padding-left:14px!important;padding-right:14px!important}
+  .card,.counter-box,.summary-card,.entry-item,.agent-card,.admin-item,
+  .admin-form-box,.settings-detail-panel,.modal-card{
+    backdrop-filter:blur(13px) saturate(130%)!important;
+    -webkit-backdrop-filter:blur(13px) saturate(130%)!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .btn,.card,.counter-box,.summary-card,.entry-item,.agent-card,.admin-item{
+    transition:none!important;
+  }
+}
