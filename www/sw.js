@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v70-admin-layout";
+const CACHE_NAME = "as-aadhaar-desk-v71-admin-bottom";
 const ASSETS = [
   './',
   './index.html',
