@@ -1207,8 +1207,8 @@ function ensureAgentRegistered(agentName) {
   function switchLogsView(view) {
     const allowed = ["daily", "ledger", "reports", "login", "audit"];
     if (!allowed.includes(view)) view = "daily";
-    document.querySelectorAll("#adminTabReports .logs-tab-btn").forEach((button) => {
-      const active = button.dataset.logs === view;
+    document.querySelectorAll("#adminSubNav [data-admin-subtab]").forEach((button) => {
+      const active = button.dataset.adminSubtab === view;
       button.classList.toggle("active", active);
       button.setAttribute("aria-selected", String(active));
     });
@@ -4659,7 +4659,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const config = {
       management: [{id:"staff",label:"Staff"},{id:"associate",label:"Associate"}],
       finance: [{id:"payment",label:"Payment"},{id:"salary",label:"Salary"},{id:"investment",label:"Investment"}],
-      reports: [{id:"logs",label:"Logs"},{id:"reports",label:"Reports"}]
+      reports: [{id:"daily",label:"Weekly Closing"},{id:"ledger",label:"Ledger"},{id:"reports",label:"Custom Reports"},{id:"login",label:"Login Activity"},{id:"audit",label:"Edit/Delete History"}]
     };
     const items = config[groupName] || [];
     nav.dataset.group = groupName;
@@ -4677,7 +4677,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const allowed = {
       management:["staff","associate"],
       finance:["payment","salary","investment"],
-      reports:["logs","reports"]
+      reports:["daily","ledger","reports","login","audit"]
     };
     if (!allowed[group] || !allowed[group].includes(tabName)) return;
     nav.style.setProperty("display", "flex", "important");
@@ -4713,8 +4713,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     } else if (group === "reports") {
       const logPanel = document.getElementById("tabLogs");
       if (logPanel) { logPanel.classList.remove("hidden"); logPanel.style.removeProperty("display"); }
-      document.querySelectorAll("#adminTabReports .logs-tab-btn").forEach(button => button.classList.toggle("hidden", tabName !== "logs"));
-      switchLogsView(tabName === "logs" ? "daily" : "reports");
+      switchLogsView(tabName);
     }
     const card = document.querySelector("#adminPanelModal>.modal-card");
     if (card) card.scrollTop = 0;
@@ -4764,8 +4763,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const reportsPanel = document.getElementById("adminTabReports");
       if (reportsPanel) { reportsPanel.classList.remove("hidden"); reportsPanel.style.setProperty("display", "block", "important"); }
       if (logPanel) { logPanel.classList.remove("hidden"); logPanel.style.setProperty("display", "block", "important"); }
-      renderAdminSubNav("reports", "logs");
-      switchLogsView("daily");
+      renderAdminSubNav("reports", "daily");
     } else if (tabName === "settings") {
       const settingsPanel = document.getElementById("adminTabSettings");
       if (settingsPanel) { settingsPanel.classList.remove("hidden"); settingsPanel.style.setProperty("display", "block", "important"); }
