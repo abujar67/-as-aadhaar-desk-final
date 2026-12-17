@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090a0d" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261218-performance-monitor-v2" />
+  <link rel="stylesheet" href="style.css?v=20261218-system-health-v1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -808,6 +808,12 @@
       <div class="performance-detail-card performance-extra-card"><h5>Error Monitor</h5><div id="perfErrorMonitor" class="performance-history-list"><p>No browser errors captured.</p></div></div>
       <div class="performance-detail-card performance-extra-card"><h5>Speed History Graph</h5><div id="perfSpeedGraph" class="performance-speed-graph"><p>Cloud API timing history will appear here.</p></div></div>
       <div class="performance-detail-card performance-extra-card"><h5>Storage Monitor</h5><div id="perfStorageMonitor" class="performance-stat-grid"><p>Checking local storage…</p></div></div>
+      <div class="performance-detail-card performance-extra-card system-health-card">
+        <div class="system-health-heading"><div><h5>System Health Report</h5><p class="performance-subnote">Overall status of this app session and its available local diagnostics.</p></div><button type="button" id="refreshSystemHealthBtn" class="btn btn-outline btn-sm">Run Report</button></div>
+        <div id="systemHealthOverall" class="system-health-overall">Report not generated yet.</div>
+        <div id="systemHealthChecks" class="system-health-checks"><p>Tap Run Report to check the system.</p></div>
+        <p id="systemHealthTimestamp" class="performance-subnote"></p>
+      </div>
       <p class="performance-monitor-note">Measurements are diagnostic estimates from this device, not Google server-side execution timings. Opening this page does not change business data.</p>
     </section>
     <section class="settings-detail-panel hidden" data-settings-panel="audit"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><div class="settings-history-box"><h4>Edit / Delete History</h4><p class="hint">Server-recorded changes to entries, including who made the change and when.</p><div class="card filter-card"><div class="filter-row"><input type="search" id="auditHistorySearch" placeholder="Search customer, associate, staff or record ID..." /><button type="button" id="refreshAuditHistoryBtn" class="btn btn-primary btn-sm">Refresh</button></div></div><div id="auditHistoryResults" class="entries-list"><div class="empty-state">Loading edit/delete history…</div></div></div></section>
@@ -836,7 +842,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261218-performance-monitor-v2"></script>
+  <script src="script.js?v=20261218-system-health-v1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
