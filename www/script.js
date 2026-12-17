@@ -5323,6 +5323,19 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
     document.querySelectorAll(".nav-item").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === "entry"));
     updateAuthUI();
+    // Restore the Admin-only workspace after a page refresh when the cloud session is still valid.
+    const startupProfile = getCurrentStaff();
+    if (startupProfile && startupProfile.role === "ADMIN" && sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+      adminUnlocked = true;
+      adminSessionPin = "SESSION";
+      document.getElementById("staffWelcomeScreen")?.classList.add("hidden");
+      document.querySelectorAll("#mainApp .tab-panel").forEach(panel => panel.classList.add("hidden"));
+      document.getElementById("tabDashboard")?.classList.add("hidden");
+      document.getElementById("bottomNav")?.classList.add("hidden");
+      document.getElementById("adminStartChoiceModal")?.classList.add("hidden");
+      document.getElementById("adminPanelModal")?.classList.remove("hidden");
+      showAdminHome();
+    }
     // Resume any offline changes as soon as the connection returns.
     window.addEventListener("online", () => {
       if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY)) queueCloudAutoSync(300);
