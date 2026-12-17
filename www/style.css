@@ -7988,3 +7988,198 @@ svg text{fill:currentColor}
   .app-header{border-radius:0 0 16px 16px!important}
   .login-card{background:linear-gradient(145deg,rgba(39,34,25,.97),rgba(17,18,20,.99))!important}
 }
+
+
+/* ADMIN PANEL — dedicated BLACK GOLD GLASS override */
+#adminPanelModal,
+#adminPanelModal.modal-overlay{
+  background:rgba(4,5,7,.94)!important;
+  color:#f1e7d2!important;
+}
+#adminPanelModal .modal-card.modal-lg,
+#adminPanelModal .modal-card,
+#adminPanelModal .modal-content{
+  background:linear-gradient(180deg,#111214 0%,#090a0c 100%)!important;
+  color:#f1e7d2!important;
+  border:1px solid rgba(203,166,91,.42)!important;
+  box-shadow:0 22px 65px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,226,164,.06)!important;
+}
+#adminPanelModal .modal-header{
+  background:linear-gradient(110deg,#090a0c 0%,#282116 55%,#111214 100%)!important;
+  color:#f1e7d2!important;
+  border-bottom:1px solid rgba(203,166,91,.42)!important;
+  box-shadow:0 7px 22px rgba(0,0,0,.34)!important;
+}
+#adminPanelModal .modal-header h3,
+#adminPanelModal .modal-header h3:before{color:#e4c47b!important}
+#adminPanelModal .admin-section-top{
+  background:linear-gradient(145deg,#201c16,#111214)!important;
+  color:#e4c47b!important;
+  border-bottom:1px solid rgba(203,166,91,.32)!important;
+}
+#adminPanelModal .admin-section-top:before{
+  background:linear-gradient(145deg,#49371e,#191713)!important;
+  color:#e4c47b!important;
+  border:1px solid rgba(203,166,91,.32)!important;
+}
+#adminPanelModal .admin-primary-nav{
+  background:linear-gradient(180deg,#111214,#0c0d0f)!important;
+  border-color:rgba(203,166,91,.30)!important;
+  box-shadow:0 8px 20px rgba(0,0,0,.32)!important;
+}
+#adminPanelModal .admin-primary-item{
+  background:linear-gradient(145deg,rgba(48,39,25,.76),rgba(17,18,20,.97))!important;
+  color:#e8ca88!important;
+  border:1px solid rgba(203,166,91,.36)!important;
+  box-shadow:inset 0 1px 0 rgba(255,226,164,.05),0 5px 15px rgba(0,0,0,.25)!important;
+}
+#adminPanelModal .admin-primary-item>span{
+  background:linear-gradient(145deg,#49371e,#191713)!important;
+  color:#e4c47b!important;
+}
+#adminPanelModal .admin-primary-item.active{
+  background:linear-gradient(110deg,#9c722e,#e2c078 52%,#a67b37)!important;
+  color:#17120a!important;
+  border-color:#f0d18a!important;
+}
+#adminPanelModal .admin-primary-item.active>span{
+  background:rgba(20,15,7,.16)!important;color:#17120a!important;
+}
+#adminPanelModal .admin-bottom-nav{
+  background:rgba(13,14,16,.98)!important;
+  border-top:1px solid rgba(203,166,91,.34)!important;
+  border-bottom:1px solid rgba(203,166,91,.28)!important;
+  box-shadow:0 7px 18px rgba(0,0,0,.25)!important;
+}
+#adminPanelModal .admin-nav-item{
+  background:linear-gradient(145deg,#292318,#141517)!important;
+  color:#c9b78f!important;
+  border:1px solid rgba(203,166,91,.30)!important;
+}
+#adminPanelModal .admin-nav-item.active{
+  background:linear-gradient(110deg,#9c722e,#e2c078 52%,#a67b37)!important;
+  color:#17120a!important;border-color:#f0d18a!important;
+}
+#adminPanelModal .admin-tab-content{
+  background:linear-gradient(180deg,#101113 0%,#090a0c 100%)!important;
+  color:#f1e7d2!important;
+}
+#adminPanelModal .admin-form-box,
+#adminPanelModal .admin-tab-content>.card,
+#adminPanelModal .admin-tab-content .card,
+#adminPanelModal .admin-list>*,
+#adminPanelModal .admin-item,
+#adminPanelModal .admin-control-card,
+#adminPanelModal .admin-setting-row,
+#adminPanelModal .admin-report-shortcuts>div,
+#adminPanelModal .admin-support-card,
+#adminPanelModal .admin-waive-card,
+#adminPanelModal .admin-sync-state,
+#adminPanelModal .associate-discount-preview,
+#adminPanelModal .admin-master-select,
+#adminPanelModal .staff-management-panel,
+#adminPanelModal .salary-slip,
+#adminPanelModal .associate-ledger-panel,
+#adminPanelModal .associate-slip-card{
+  background:linear-gradient(145deg,rgba(39,34,25,.97),rgba(17,18,20,.99) 65%,rgba(25,23,19,.98))!important;
+  color:#f1e7d2!important;
+  border:1px solid rgba(203,166,91,.32)!important;
+  box-shadow:inset 0 1px 0 rgba(255,226,164,.045),0 7px 20px rgba(0,0,0,.27)!important;
+}
+#adminPanelModal .admin-form-box h4,
+#adminPanelModal .admin-tab-content>.section-subtitle,
+#adminPanelModal .section-subtitle,
+#adminPanelModal .admin-welcome-content h2,
+#adminPanelModal .admin-welcome-kicker,
+#adminPanelModal .admin-welcome-subtitle{
+  color:#e4c47b!important;
+}
+#adminPanelModal .admin-tab-content label,
+#adminPanelModal .admin-tab-content .form-group label,
+#adminPanelModal .admin-setting-row span,
+#adminPanelModal .admin-report-shortcuts span,
+#adminPanelModal .admin-control-card small,
+#adminPanelModal .admin-tab-content .hint,
+#adminPanelModal .admin-welcome-description,
+#adminPanelModal .admin-welcome-points span,
+#adminPanelModal .staff-management-tab{
+  color:#c3b69d!important;
+}
+#adminPanelModal .admin-setting-row strong,
+#adminPanelModal .admin-report-shortcuts strong,
+#adminPanelModal .admin-control-card strong,
+#adminPanelModal .admin-tab-content strong{
+  color:#f0d28b!important;
+}
+#adminPanelModal input:not([type="checkbox"]):not([type="radio"]),
+#adminPanelModal select,
+#adminPanelModal textarea,
+#adminPanelModal .admin-tab-content input:not([type=file]),
+#adminPanelModal .admin-tab-content select,
+#adminPanelModal .admin-tab-content textarea,
+#adminPanelModal .admin-master-select select{
+  background:#0b0c0e!important;
+  color:#f5ead4!important;
+  border:1px solid rgba(203,166,91,.42)!important;
+  color-scheme:dark!important;
+}
+#adminPanelModal .btn-primary,
+#adminPanelModal .admin-tab-content .btn-primary{
+  background:linear-gradient(110deg,#9c722e,#e2c078 52%,#a67b37)!important;
+  border:1px solid #e4c47b!important;color:#17120a!important;
+}
+#adminPanelModal .btn-outline,
+#adminPanelModal .admin-tab-content .btn-outline,
+#adminPanelModal .admin-back-btn,
+#adminPanelModal .staff-view-back{
+  background:rgba(196,153,72,.10)!important;
+  color:#e8ca88!important;
+  border:1px solid rgba(203,166,91,.38)!important;
+}
+#adminPanelModal .staff-management-switch{
+  background:linear-gradient(145deg,#292318,#141517)!important;
+  border:1px solid rgba(203,166,91,.34)!important;
+}
+#adminPanelModal .staff-management-tab.active{
+  background:linear-gradient(110deg,#9c722e,#e2c078 52%,#a67b37)!important;
+  color:#17120a!important;
+}
+#adminPanelModal table,
+#adminPanelModal thead,
+#adminPanelModal tbody{background:#131416!important;color:#eee2ca!important}
+#adminPanelModal th{background:#302719!important;color:#f0d28b!important}
+#adminPanelModal td{background:rgba(18,19,21,.92)!important;color:#e8dfcc!important;border-color:rgba(203,166,91,.20)!important}
+#adminPanelModal .admin-welcome-content,
+#adminPanelModal #managementChoiceScreen.management-choice-screen{
+  background:transparent!important;color:#f1e7d2!important;
+}
+#adminPanelModal .admin-welcome-points span{
+  background:rgba(196,153,72,.10)!important;
+  border:1px solid rgba(203,166,91,.28)!important;
+}
+#adminPanelModal .management-choice-btn{
+  background:linear-gradient(145deg,rgba(48,39,25,.82),rgba(17,18,20,.97))!important;
+  color:#e8ca88!important;border:1px solid rgba(203,166,91,.38)!important;
+}
+#adminPanelModal .management-choice-btn .management-choice-icon{
+  background:linear-gradient(145deg,#49371e,#191713)!important;
+  color:#e4c47b!important;border:1px solid rgba(203,166,91,.28)!important;
+}
+#adminPanelModal .management-choice-btn small{color:#c3b69d!important}
+#adminPanelModal .management-choice-btn.active{
+  background:linear-gradient(110deg,#9c722e,#e2c078 52%,#a67b37)!important;
+  color:#17120a!important;
+}
+#adminStartChoiceModal,
+#adminStartChoiceModal.modal-overlay{
+  background:rgba(4,5,7,.96)!important;
+}
+#adminStartChoiceModal .admin-start-choice-card{
+  background:linear-gradient(145deg,#201c16,#090a0c 72%)!important;
+  color:#f1e7d2!important;border:1px solid rgba(203,166,91,.38)!important;
+}
+#adminStartChoiceModal .admin-start-choice-heading h3{color:#e4c47b!important}
+#adminStartChoiceModal .admin-start-choice-icon{
+  background:linear-gradient(145deg,#9c722e,#e2c078)!important;color:#17120a!important;
+}
+#adminStartChoiceModal .admin-start-choice-card p{color:#c3b69d!important}
