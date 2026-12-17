@@ -8559,3 +8559,19 @@ svg text{fill:currentColor}
   #tabDashboard .dashboard-associate-compact-table th,
   #tabDashboard .dashboard-associate-compact-table td{padding:5px 2px!important}
 }
+
+
+/* Ensure Reports & Logs sub-tabs stay above overlapping admin layout layers. */
+#adminPanelModal #adminTabReports .reports-five-tabs {
+  position: relative !important;
+  z-index: 100 !important;
+  isolation: isolate !important;
+  pointer-events: auto !important;
+}
+#adminPanelModal #adminTabReports .reports-five-tabs > .logs-tab-btn {
+  position: relative !important;
+  z-index: 101 !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  cursor: pointer !important;
+}
