@@ -8678,3 +8678,43 @@ svg text{fill:currentColor}
 
 /* Keep the six dashboard KPIs in a fixed 3-by-2 mobile grid, not a sideways scroller. */
 #tabDashboard .dashboard-quick-kpis{grid-auto-flow:row!important;grid-auto-columns:unset!important;overflow:visible!important;scroll-snap-type:none!important;padding:0!important}
+
+
+/* Fix daily four amount cards: use the full available dashboard width evenly. */
+#tabDashboard .dashboard-daily-section,
+#tabDashboard #dailyAccountingCards{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+#tabDashboard #dailyAccountingCards>.dashboard-amount-grid{
+  display:grid!important;
+  width:100%!important;
+  max-width:100%!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
+#tabDashboard #dailyAccountingCards .dashboard-amount-card{
+  display:flex!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:68px!important;
+  padding:9px 10px!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+}
+@media(max-width:760px){
+  #tabDashboard #dailyAccountingCards>.dashboard-amount-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:6px!important;
+  }
+  #tabDashboard #dailyAccountingCards .dashboard-amount-card{
+    min-height:62px!important;
+    padding:7px 8px!important;
+  }
+}
