@@ -9162,3 +9162,8 @@ svg text{fill:currentColor}
   padding-top:14px!important;
 }
 #adminPanelModal #adminTabRates.hidden{display:none!important}
+
+
+/* V76 — Associate uses the exact same tab-to-content spacing as Staff */
+#adminPanelModal #adminTabRates{margin:0!important;padding:10px 10px 16px!important;}
+#adminPanelModal #adminTabRates.hidden{display:none!important}
