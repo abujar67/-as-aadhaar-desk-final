@@ -9332,3 +9332,19 @@ svg text{fill:currentColor}
 #adminPanelModal #adminSubNav.admin-sub-nav[style*="display: none"]{
   display:none!important;
 }
+
+
+/* V88 — visibility is tied to the active primary Admin section.
+   This guards against legacy display:flex!important rules on the shared subnav. */
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="viewdesk"].active) #adminSubNav,
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="settings"].active) #adminSubNav,
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="viewdesk"][aria-current="page"]) #adminSubNav,
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="settings"][aria-current="page"]) #adminSubNav{
+  display:none!important;
+}
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="management"].active) #adminSubNav,
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="finance"].active) #adminSubNav,
+#adminPanelModal:has(#adminPrimaryNav [data-admingroup="reports"].active) #adminSubNav{
+  display:flex!important;
+}
+#adminPanelModal #adminSubNav.hidden{display:none!important}
