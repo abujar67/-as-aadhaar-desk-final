@@ -5531,9 +5531,31 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (button) switchAdminSubTab(button.dataset.adminSubtab);
     });
     document.getElementById("adminTabSettings")?.addEventListener("click", event => {
-      const button = event.target.closest("[data-settings-history]");
-      if (button) switchSettingsHistory(button.dataset.settingsHistory);
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const openButton = target.closest("[data-settings-open]");
+      const backButton = target.closest("[data-settings-back]");
+      const staffButton = target.closest("[data-settings-open-staff-management]");
+      const root = document.getElementById("adminTabSettings");
+      const showPanel = (name) => {
+        root.querySelectorAll("[data-settings-panel]").forEach(panel => panel.classList.toggle("hidden", panel.dataset.settingsPanel !== name));
+        root.querySelector(".settings-launch-grid")?.classList.toggle("hidden", Boolean(name));
+      };
+      if (backButton) { event.preventDefault(); showPanel(""); return; }
+      if (staffButton) { event.preventDefault(); switchAdminTab("management"); return; }
+      if (openButton) {
+        event.preventDefault();
+        const name = openButton.dataset.settingsOpen;
+        if (!["app","staff","backup","cloud","login","audit"].includes(name)) return;
+        showPanel(name);
+        if (name === "backup") refreshAdminBackupStatus();
+        if (name === "cloud") renderAdminCloudSyncStatus();
+        if (name === "login" || name === "audit") switchSettingsHistory(name);
+      }
     });
+    document.getElementById("settingsBackupJsonBtn")?.addEventListener("click", exportJsonBackup);
+    document.getElementById("settingsRestoreJsonBtn")?.addEventListener("click", () => document.getElementById("settingsRestoreJsonInput")?.click());
+    document.getElementById("settingsRestoreJsonInput")?.addEventListener("change", restoreJsonBackup);
     document.getElementById("adminStartPanelBtn").addEventListener("click", () => {
       document.getElementById("adminStartChoiceModal").classList.add("hidden");
       document.getElementById("adminPanelModal").classList.remove("hidden");
