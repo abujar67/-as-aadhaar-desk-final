@@ -3440,11 +3440,18 @@ function handleAgentEntrySubmit(e) {
     if (!select) return "";
     const previous = select.value;
     const staffList = readJSON(STORAGE_KEYS.STAFF, [])
-      .filter((staff) => staff && staff.id != null && String(staff.status || "").toLowerCase() !== "deleted")
+      .filter((staff) => staff && staff.id != null &&
+        String(staff.role || "STAFF").toUpperCase() !== "ADMIN" &&
+        String(staff.status || "Active").toLowerCase() !== "deleted")
       .slice()
       .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
-    select.innerHTML = `<option value="">Select staff</option>` +
-      staffList.map((staff) => `<option value="${escapeHtml(String(staff.id))}">${escapeHtml(staff.name || "Unnamed staff")} (${escapeHtml(staff.mobileNumber || staff.id)})</option>`).join("");
+    select.replaceChildren(new Option("Select staff", ""));
+    staffList.forEach((staff) => {
+      select.add(new Option(
+        `${staff.name || "Unnamed staff"} (${staff.mobileNumber || staff.id})`,
+        String(staff.id)
+      ));
+    });
     if (staffList.some((staff) => normalizeKey(staff.id) === normalizeKey(previous))) select.value = previous;
     return select.value;
   }
@@ -5726,7 +5733,14 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("salaryStaffSelect").addEventListener("change", renderStaffSalaryTab);
     document.getElementById("salaryWorkedDays").addEventListener("input", updateSalaryCalculatedAmount);
     document.getElementById("salaryPaidAmount").addEventListener("input", updateSalaryCalculatedAmount);
-    document.getElementById("ledgerTypeSelect").addEventListener("change", renderLedgerTab);
+    document.getElementById("ledgerTypeSelect").addEventListener("change", async () => {
+      renderLedgerTab();
+      if (document.getElementById("ledgerTypeSelect").value === "staff") {
+        // Staff profiles are cloud-authoritative; refresh them before rebuilding this selector.
+        await refreshCloudSharedData(true);
+        renderLedgerTab();
+      }
+    });
     document.getElementById("salaryStaffSummaryList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-salary-staff]");
       if (!button) return;
