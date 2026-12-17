@@ -805,11 +805,14 @@ function ensureAgentRegistered(agentName) {
     const renderAgentDashboard = (records) => {
       const map=new Map();
       records.entries.forEach(entry=>{
-        if(entry.type!=="agent" || entry.status==="Rejected") return;
+        if(entry.type!=="agent") return;
         const key=normalizeKey(entry.agentName), stat=allStats[key];
         if(!stat) return;
-        const row=map.get(key)||{name:stat.name||entry.agentName,amount:0,paid:0,waived:0,entries:0};
-        row.amount+=getEntryAmount(entry,allStats); row.entries++; map.set(key,row);
+        const row=map.get(key)||{name:stat.name||entry.agentName,amount:0,paid:0,waived:0,entries:0,rejected:0};
+        row.entries++;
+        if(entry.status==="Rejected") row.rejected++;
+        else row.amount+=getEntryAmount(entry,allStats);
+        map.set(key,row);
       });
       records.payments.forEach(payment=>{
         const key=payment.agentKey||normalizeKey(payment.agentName), row=map.get(key);
@@ -818,11 +821,10 @@ function ensureAgentRegistered(agentName) {
           else row.paid+=Number(payment.amount)||0;
         }
       });
-      return Array.from(map.values()).map(row=>({...row,due:Math.max(0,row.amount-row.paid-row.waived)})).sort((a,b)=>b.amount-a.amount);
+      return Array.from(map.values()).map(row=>({...row,due:Math.max(0,row.amount-row.paid-row.waived)})).sort((a,b)=>b.amount-a.amount||b.entries-a.entries);
     };
     const renderAgentBars=(rows)=>{
-      if(!document.documentElement.dataset.associateCodeClickBound){document.addEventListener("click",event=>{const button=event.target.closest(".dashboard-associate-code");if(!button)return;const expanded=button.dataset.expanded==="true";button.textContent=expanded?button.dataset.shortCode:button.dataset.fullName;button.dataset.expanded=expanded?"false":"true";button.classList.toggle("is-expanded",!expanded);});document.documentElement.dataset.associateCodeClickBound="true";}
-      return rows.length?'<div class="dashboard-associate-list">'+rows.map(r=>{const name=String(r.name||"").trim(),compact=name.replace(/\\s+/g,""),code=compact.length>1?(compact[0]+compact[compact.length-1]).toLowerCase():compact.toLowerCase();return '<div class="dashboard-associate-row"><button type="button" class="dashboard-associate-code" data-short-code="'+escapeHtml(code)+'" data-full-name="'+escapeHtml(name)+'" data-expanded="false">'+escapeHtml(code)+'</button><span>'+r.entries+' entries</span><strong>'+formatMoney(r.amount)+'</strong></div>';}).join("")+'</div>':'<p class="dashboard-empty">No associate entries for this period.</p>';
+      return rows.length?'<div class="dashboard-associate-list">'+rows.map(r=>'<div class="dashboard-associate-row"><strong class="dashboard-associate-name">'+escapeHtml(r.name)+'</strong><div class="dashboard-associate-metrics"><div><small>Total Entry</small><b>'+r.entries+'</b></div><div><small>Reject Entry</small><b>'+r.rejected+'</b></div><div><small>Amount</small><b>'+formatMoney(r.amount)+'</b></div><div><small>Due</small><b>'+formatMoney(r.due)+'</b></div></div></div>').join("")+'</div>':'<p class="dashboard-empty">No associate entries for this period.</p>';
     };
     const renderAgentTable = (rows) => rows.length ? '<table class="dashboard-data-table"><thead><tr><th>Associate</th><th>Entries</th><th>Amount</th><th>Paid</th><th>Due</th><th>Status</th></tr></thead><tbody>'+rows.slice(0,8).map(r=>{const waived=Number(r.waived)||0;const status=r.due<=0?(waived>0?'Waived':'Paid'):r.paid>0?'Partial':'Due';const statusClass=r.due<=0?'is-paid':r.paid>0?'is-partial':'is-due';return '<tr><td>'+escapeHtml(r.name)+'</td><td>'+r.entries+'</td><td>'+formatMoney(r.amount)+'</td><td>'+formatMoney(r.paid)+'</td><td>'+formatMoney(r.due)+'</td><td><span class="dashboard-status '+statusClass+'">'+status+'</span></td></tr>';}).join("")+'</tbody></table>' : '<p class="dashboard-empty">No associate entries for this period.</p>';
     const weeklyAgentRows=renderAgentDashboard(week);
