@@ -8675,3 +8675,6 @@ svg text{fill:currentColor}
   #tabDashboard .dashboard-quick-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
   #tabDashboard #dailyAccountingCards{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* Keep the six dashboard KPIs in a fixed 3-by-2 mobile grid, not a sideways scroller. */
+#tabDashboard .dashboard-quick-kpis{grid-auto-flow:row!important;grid-auto-columns:unset!important;overflow:visible!important;scroll-snap-type:none!important;padding:0!important}
