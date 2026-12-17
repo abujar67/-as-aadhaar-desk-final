@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v113-premium-black-gold-glass";
+const CACHE_NAME = "as-aadhaar-desk-weekly-fund-v1";
 const ASSETS = [
   './',
   './index.html',
