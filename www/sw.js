@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v37-black-gold-theme";
+const CACHE_NAME = "as-aadhaar-desk-v38-admin-black-gold-fix";
 const ASSETS = [
   './',
   './index.html',
