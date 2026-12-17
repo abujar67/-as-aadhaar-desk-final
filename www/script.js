@@ -4665,6 +4665,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (group === "management") {
       const staff = document.getElementById("adminTabStaff");
       const associate = document.getElementById("adminTabRates");
+      // Keep Associate panel in the same DOM position as Staff, directly below the two tabs.
+      if (nav.parentNode && associate && associate.previousElementSibling !== nav) {
+        nav.insertAdjacentElement("afterend", associate);
+      }
       [staff, associate].forEach(panel => {
         if (!panel) return;
         const active = (panel === staff && tabName === "staff") || (panel === associate && tabName === "associate");
