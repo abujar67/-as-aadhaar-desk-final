@@ -8228,3 +8228,13 @@ svg text{fill:currentColor}
 #tabDashboard .dashboard-all-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
 #tabDashboard .dashboard-all-count{padding:10px;border:1px solid #554426;border-radius:10px;background:#1b1b19;display:flex;justify-content:space-between;align-items:center;color:#cbbd9f;font-size:.7rem;font-weight:800}
 #tabDashboard .dashboard-all-count strong{color:#e8c66a;font-size:1rem}
+
+
+/* Dashboard compact spacing: keep KPI cards and charts visually connected */
+#tabDashboard .dashboard-topbar{margin-bottom:5px;padding:9px 12px}
+#tabDashboard .period-toolbar{margin-bottom:5px;padding:6px 8px}
+#tabDashboard .dashboard-daily-section{margin-bottom:4px!important}
+#tabDashboard .dashboard-period-switch{margin:4px 0 6px!important;padding:4px}
+#tabDashboard .dashboard-analytics-section{margin-top:0!important}
+#tabDashboard .dashboard-section-title{margin:2px 2px 5px!important}
+#tabDashboard .dashboard-chart-panel{margin-bottom:6px;padding:8px}
