@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v57-associate-due-scope";
+const CACHE_NAME = "as-aadhaar-desk-v58-staff-payment-preserve";
 const ASSETS = [
   './',
   './index.html',
