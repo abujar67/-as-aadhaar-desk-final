@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-v108-settings-icons";
+const CACHE_NAME = "as-aadhaar-desk-v109-cloud-sync";
 const ASSETS = [
   './',
   './index.html',
