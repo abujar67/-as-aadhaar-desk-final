@@ -9154,3 +9154,11 @@ svg text{fill:currentColor}
 #adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav>.admin-primary-item.active{border-color:rgba(235,199,126,.72)!important;background:linear-gradient(145deg,rgba(190,145,65,.3),rgba(255,255,255,.06))!important;color:#ffe0a0!important}
 #adminPanelModal:has(#managementChoiceScreen.hidden)>.modal-card.modal-lg{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
 @media(max-width:380px){#adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav{gap:2px!important;padding-left:3px!important;padding-right:3px!important}#adminPanelModal:has(#managementChoiceScreen.hidden) #adminPrimaryNav>.admin-primary-item strong{font-size:7px!important}}
+
+
+/* V74 — Associate content starts clearly below Staff/Associate tabs */
+#adminPanelModal #adminTabRates{
+  margin-top:18px!important;
+  padding-top:14px!important;
+}
+#adminPanelModal #adminTabRates.hidden{display:none!important}
