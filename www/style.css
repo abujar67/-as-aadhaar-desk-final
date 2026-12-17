@@ -8727,3 +8727,34 @@ svg text{fill:currentColor}
 #adminTabViewDesk .admin-view-desk-host>.tab-panel.hidden{display:none!important}
 #adminTabReports .logs-tab-btn.hidden{display:none!important}
 @media(max-width:420px){#adminPrimaryNav{gap:6px}#adminPrimaryNav .admin-primary-item{padding:9px 4px}}
+
+
+/* V63 — Admin welcome page and fixed five-button bottom navigation */
+#adminPanelModal{align-items:stretch!important;justify-content:stretch!important;padding:0!important;overflow:hidden!important}
+#adminPanelModal .modal-card.modal-lg{position:relative!important;display:flex!important;flex-direction:column!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:0 0 calc(76px + env(safe-area-inset-bottom))!important;border:0!important;border-radius:0!important;overflow-y:auto!important;overflow-x:hidden!important;background:#090a0d!important;color:#f4e8ce!important}
+#adminPanelModal .modal-header{flex:0 0 auto!important;background:linear-gradient(110deg,#0b0c0f,#211a10 58%,#101114)!important;border-bottom:1px solid rgba(205,166,94,.28)!important}
+#adminPanelModal .modal-header h3{color:#e8c77f!important}
+#adminPanelModal .admin-section-top{position:relative!important;top:auto!important;z-index:2!important;flex:0 0 auto!important;background:#101114!important;color:#e8c77f!important;border-color:rgba(205,166,94,.22)!important}
+#adminPanelModal .admin-section-close{background:#242019!important;color:#e8c77f!important;border:1px solid #6e5933!important;border-radius:9px!important}
+#adminHomeWelcome{display:flex!important;min-height:calc(100dvh - 190px)!important;align-items:center!important;justify-content:center!important;padding:22px 18px 34px!important;background:radial-gradient(ellipse at 50% 28%,rgba(181,139,62,.14),transparent 58%),#090a0d!important}
+#adminHomeWelcome.hidden{display:none!important}
+#adminHomeWelcome .admin-home-welcome-card{width:min(100%,520px)!important;text-align:center!important;padding:26px 20px!important;border:1px solid rgba(205,166,94,.35)!important;border-radius:22px!important;background:linear-gradient(145deg,rgba(37,31,22,.97),rgba(13,14,17,.99))!important;box-shadow:0 14px 38px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.05)!important}
+#adminHomeWelcome .admin-home-welcome-logo{width:82px!important;height:82px!important;object-fit:contain!important;margin:0 auto 12px!important;border-radius:18px!important}
+#adminHomeWelcome .admin-home-welcome-kicker{color:#b89a62!important;font-size:.68rem!important;font-weight:800!important;letter-spacing:.18em!important}
+#adminHomeWelcome h2{margin:9px 0 5px!important;color:#f0d18b!important;font-size:clamp(1.35rem,5vw,2rem)!important;letter-spacing:.08em!important}
+#adminHomeWelcome .admin-home-welcome-brand{color:#d9b66f!important;font-size:.82rem!important;font-weight:850!important;letter-spacing:.16em!important}
+#adminHomeWelcome p{max-width:360px!important;margin:18px auto 10px!important;color:#d0c4ac!important;font-size:.9rem!important;line-height:1.6!important}
+#adminHomeWelcome .admin-home-welcome-note{margin-top:20px!important;color:#b89a62!important;font-size:.76rem!important;font-weight:700!important}
+#adminPanelModal #adminPrimaryNav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:1000!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;width:100%!important;margin:0!important;padding:8px 6px calc(8px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,#17140f,#08090b)!important;border-top:1px solid rgba(213,174,98,.48)!important;box-shadow:0 -8px 24px rgba(0,0,0,.45)!important}
+#adminPanelModal #adminPrimaryNav .admin-primary-item{display:flex!important;min-width:0!important;min-height:55px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 2px!important;border:1px solid rgba(205,166,94,.22)!important;border-radius:11px!important;background:#171613!important;color:#cbbd9f!important;text-align:center!important;box-shadow:none!important}
+#adminPanelModal #adminPrimaryNav .admin-primary-item>span{display:grid!important;place-items:center!important;flex:0 0 23px!important;width:23px!important;height:23px!important;background:transparent!important;color:#c9a45c!important;font-size:20px!important}
+#adminPanelModal #adminPrimaryNav .admin-primary-item>span svg{width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+#adminPanelModal #adminPrimaryNav .admin-primary-item strong{display:block!important;min-width:0!important;color:inherit!important;font-size:clamp(8px,2.35vw,10px)!important;line-height:1.15!important;letter-spacing:0!important;white-space:normal!important}
+#adminPanelModal #adminPrimaryNav .admin-primary-item.active{border-color:#c9a45c!important;background:linear-gradient(145deg,#49391e,#211a10)!important;color:#f3d58f!important;box-shadow:0 0 12px rgba(201,164,92,.16)!important}
+#adminPanelModal #adminPrimaryNav .admin-primary-item.active>span{color:#f3d58f!important}
+#adminPanelModal .admin-tab-content{background:#0d0e11!important;color:#eee2ca!important;padding:14px 12px 30px!important;min-height:calc(100dvh - 180px)!important}
+#adminPanelModal .admin-form-box,#adminPanelModal .admin-tab-content .card{background:linear-gradient(145deg,#211e18,#111216)!important;border-color:rgba(205,166,94,.25)!important;color:#eee2ca!important}
+#adminPanelModal .admin-form-box h4{color:#e8c77f!important}
+#adminPanelModal .admin-form-box .hint{color:#b9ad96!important}
+#adminFinancePaymentHost{display:block!important;width:100%!important}
+@media(max-width:390px){#adminPanelModal #adminPrimaryNav{gap:3px;padding-left:4px!important;padding-right:4px!important}#adminPanelModal #adminPrimaryNav .admin-primary-item{min-height:52px!important}#adminPanelModal #adminPrimaryNav .admin-primary-item strong{font-size:7.5px!important}}
