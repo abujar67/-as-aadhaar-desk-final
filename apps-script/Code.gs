@@ -140,7 +140,7 @@ function login_(request) {
       sendTelegramSafely_("🚫 FAILED STAFF LOGIN\nStaff ID: " + staffId + "\nMobile: " + mobileNumber + "\nSelected role: " + requestedRole + "\nTime: " + telegramNow_() + "\nDevice: " + safeTelegramText_(request.userAgent || "Not available", 180));
       throw new Error("Staff ID, mobile number or selected role is incorrect, or the account is inactive.");
     }
-    user = { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: storedRole, status: staff.status };
+    user = { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: storedRole, status: staff.status, bankName: String(staff.bankName || staff.bank || "").trim(), branchName: String(staff.branchName || staff.branch || "").trim() };
   }
 
   cache.remove(attemptsKey);
@@ -149,7 +149,7 @@ function login_(request) {
   const latestData = loadData_();
   logLoginActivity_({ status:"SUCCESS", staffId:user.role === "ADMIN" ? "ADMIN" : (staffId || user.id), staffName:user.name, mobileNumber:user.mobileNumber, role:user.role, device:request.userAgent, reason:"" });
   sendTelegramSafely_("✅ " + (user.role === "ADMIN" ? "ADMIN LOGIN" : "STAFF LOGIN") + "\nName: " + user.name + "\nStaff ID: " + (user.role === "ADMIN" ? "Admin" : staffId) + "\nMobile: " + user.mobileNumber + "\nTime: " + telegramNow_() + "\nDevice: " + safeTelegramText_(request.userAgent || "Not available", 180));
-  return { success: true, sessionToken: sessionToken, role: user.role, profile: { id: user.id, name: user.name, mobileNumber: user.mobileNumber, role: user.role }, data: dataForRole_(latestData, user) };
+  return { success: true, sessionToken: sessionToken, role: user.role, profile: { id: user.id, name: user.name, mobileNumber: user.mobileNumber, role: user.role, bankName: user.bankName || "", branchName: user.branchName || "" }, data: dataForRole_(latestData, user) };
 }
 
 function getSessionUser_(sessionToken, data) {
@@ -177,7 +177,7 @@ function getSessionUser_(sessionToken, data) {
     CacheService.getScriptCache().remove("desk_session_" + sessionToken);
     throw new Error("This staff account is inactive or its role changed. Log in again.");
   }
-  return { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: storedRole, status: staff.status };
+  return { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: storedRole, status: staff.status, bankName: String(staff.bankName || staff.bank || "").trim(), branchName: String(staff.branchName || staff.branch || "").trim() };
 }
 
 function requireRole_(user, requiredRole) {
@@ -188,9 +188,12 @@ function dataForRole_(data, user) {
   const safe = publicData_(data);
   if (user.role === "ADMIN") return safe;
   if (user.role === "STAFF" || user.role === "SUPERVISOR" || user.role === "OPERATOR") {
-    // Staff may see the shared staff directory, but never receive PINs.
-    // Their own private financial/attendance datasets remain restricted.
-    safe.payments = [];
+    // Staff can view Associate Payments only within the exact same Bank + Branch.
+    const bank = normalizeScopeValue_(user.bankName);
+    const branch = normalizeScopeValue_(user.branchName);
+    safe.payments = bank && branch ? safe.payments.filter(function (item) {
+      return normalizeScopeValue_(item.bankName || item.bank) === bank && normalizeScopeValue_(item.branchName || item.branch) === branch;
+    }) : [];
     safe.salaryPayments = [];
     safe.attendance = [];
     return safe;
@@ -200,6 +203,10 @@ function dataForRole_(data, user) {
   safe.salaryPayments = [];
   safe.attendance = [];
   return safe;
+}
+
+function normalizeScopeValue_(value) {
+  return String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 function recordBelongsTo_(record, user) {
@@ -229,7 +236,13 @@ function syncForRole_(payload, existing, user) {
     });
     const beforeEntries = merged.entries.slice();
     merged.entries = upsertOwnRecords_(merged.entries, ownIncoming, user);
+    const beforePayments = merged.payments.slice();
+    const ownPayments = incoming.payments.filter(function (item) { return recordBelongsTo_(item, user); }).map(function (item) {
+      return Object.assign({}, item, { bankName: user.bankName, branchName: user.branchName });
+    });
+    merged.payments = upsertOwnRecords_(merged.payments, ownPayments, user);
     notifyEntryChanges_(beforeEntries, merged.entries, user, false);
+    notifyPaymentChanges_(beforePayments, merged.payments, user, false);
   } else {
     const beforeEntries = merged.entries.slice();
     const beforePayments = merged.payments.slice();
