@@ -4669,7 +4669,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         if (!panel) return;
         const active = (panel === staff && tabName === "staff") || (panel === associate && tabName === "associate");
         panel.classList.toggle("hidden", !active);
-        panel.style.removeProperty("display");
+        panel.style.setProperty("display", active ? "block" : "none", "important");
         panel.style.setProperty("width", "100%", "important");
         panel.style.setProperty("max-width", "100%", "important");
         panel.style.setProperty("min-width", "0", "important");
@@ -4715,7 +4715,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("managementChoiceScreen")?.classList.add("hidden");
     document.getElementById("adminSubNav")?.classList.add("hidden");
     restoreAdminViewDesk();
-    ["viewdesk","staff","rates","salary","investment","reports","settings"].forEach(name => document.getElementById("adminTab"+name[0].toUpperCase()+name.slice(1))?.classList.add("hidden"));
+    ["viewdesk","staff","rates","salary","investment","reports","settings"].forEach(name => {
+      const panel = document.getElementById("adminTab"+name[0].toUpperCase()+name.slice(1));
+      if (panel) {
+        panel.classList.add("hidden");
+        panel.style.setProperty("display", "none", "important");
+      }
+    });
     const logPanel = document.getElementById("tabLogs");
     logPanel?.classList.add("hidden");
     const title = document.getElementById("adminSectionTitle");
@@ -4726,18 +4732,18 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const adminScrollCard = document.querySelector("#adminPanelModal .modal-card");
     if (adminScrollCard) adminScrollCard.scrollTop = 0;
     if (tabName === "viewdesk") {
-      document.getElementById("adminTabViewDesk")?.classList.remove("hidden"); mountAdminViewDesk();
+      document.getElementById("adminTabViewDesk")?.classList.remove("hidden"); document.getElementById("adminTabViewDesk")?.style.removeProperty("display"); mountAdminViewDesk();
     } else if (tabName === "management") {
       document.getElementById("adminTabStaff")?.classList.remove("hidden");
       renderAdminSubNav("management", "staff");
     } else if (tabName === "finance") {
-      document.getElementById("adminTabSalary")?.classList.remove("hidden");
+      document.getElementById("adminTabSalary")?.classList.remove("hidden"); document.getElementById("adminTabSalary")?.style.removeProperty("display");
       renderAdminSubNav("finance", "payment");
     } else if (tabName === "reports") {
-      document.getElementById("adminTabReports")?.classList.remove("hidden"); logPanel?.classList.remove("hidden");
+      document.getElementById("adminTabReports")?.classList.remove("hidden"); document.getElementById("adminTabReports")?.style.removeProperty("display"); logPanel?.classList.remove("hidden");
       renderAdminSubNav("reports", "logs");
     } else if (tabName === "settings") {
-      document.getElementById("adminTabSettings")?.classList.remove("hidden"); renderAdminCloudSyncStatus();
+      document.getElementById("adminTabSettings")?.classList.remove("hidden"); document.getElementById("adminTabSettings")?.style.removeProperty("display"); renderAdminCloudSyncStatus();
     }
   }
   function showAdminHome() {
