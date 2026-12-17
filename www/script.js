@@ -1103,8 +1103,17 @@ function ensureAgentRegistered(agentName) {
       if (staffWelcomeName && role === "ADMIN") staffWelcomeName.textContent = "Dulcis Puer Rex";
       const adminWelcomeName = document.getElementById("adminWelcomeName");
       if (adminWelcomeName) adminWelcomeName.textContent = "Dulcis Puer Rex";
-      switchMainTab(role === "ADMIN" ? "dashboard" : "entry", role !== "ADMIN");
-      updateAuthUI();
+      if (role === "ADMIN") {
+        // Admin goes straight to the Admin Panel; never land on the Staff Desk dashboard.
+        switchMainTab("dashboard");
+        updateAuthUI();
+        document.getElementById("adminStartChoiceModal")?.classList.add("hidden");
+        document.getElementById("adminPanelModal").classList.remove("hidden");
+        showAdminHome();
+      } else {
+        switchMainTab("entry", true);
+        updateAuthUI();
+      }
     } catch (error) {
       sessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
@@ -4694,11 +4703,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       event.preventDefault();
       event.stopImmediatePropagation();
       restoreAdminViewDesk();
-      modal.classList.add("hidden");
-      adminUnlocked = false;
-      adminSessionPin = "";
-      switchMainTab("dashboard", true);
-      refreshAllViews();
+      // Closing Admin Panel ends the Admin session instead of exposing the Staff dashboard.
+      handleLogout();
       return;
     }
     const tabButton = target.closest("#adminPanelModal .admin-tab-btn");
