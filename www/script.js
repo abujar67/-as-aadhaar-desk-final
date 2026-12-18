@@ -1141,9 +1141,9 @@ function ensureAgentRegistered(agentName) {
     if (current) {
       loginSection.classList.add("hidden");
       const isAdminAccount = String(current.role || "").toUpperCase() === "ADMIN";
-      // Admin sessions must not expose the Staff workspace or bottom navigation.
-      // The Admin Panel modal is a sibling of #mainApp, so it remains visible.
-      mainApp.classList.toggle("hidden", isAdminAccount);
+      // Keep the app shell visible so the Admin Panel modal can render normally.
+      // Admin sees the existing Admin Panel only; staff navigation remains hidden.
+      mainApp.classList.remove("hidden");
       bottomNav.classList.toggle("hidden", isAdminAccount);
       brandAction.setAttribute("aria-label", current.role === "ADMIN" ? "Open Admin Panel" : "AS Aadhaar Desk");
       brandAction.disabled = current.role !== "ADMIN";
