@@ -3336,8 +3336,9 @@ function handleAgentEntrySubmit(e) {
       agentSearch.classList.toggle("hidden", type !== "agent");
       agentSearch.placeholder = type === "agent" ? "Search associate name..." : "Search staff name...";
     }
-    agentSelect.classList.toggle("hidden", type !== "agent");
-    staffSelect.classList.toggle("hidden", type !== "staff");
+    // Keep both selectors visible side-by-side; the selected dropdown determines the active ledger.
+    agentSelect.classList.remove("hidden");
+    staffSelect.classList.remove("hidden");
 
     if (type === "agent") {
       renderLedgerAgentOptions();
@@ -5849,10 +5850,18 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("ledgerTypeSelect").addEventListener("change", async () => {
       renderLedgerTab();
       if (document.getElementById("ledgerTypeSelect").value === "staff") {
-        // Staff profiles are cloud-authoritative; refresh them before rebuilding this selector.
         await refreshCloudSharedData(true);
         renderLedgerTab();
       }
+    });
+    document.getElementById("ledgerAgentSelect").addEventListener("change", () => {
+      document.getElementById("ledgerTypeSelect").value = "agent";
+      renderLedgerTab();
+    });
+    document.getElementById("ledgerStaffSelect").addEventListener("change", async () => {
+      document.getElementById("ledgerTypeSelect").value = "staff";
+      await refreshCloudSharedData(true);
+      renderLedgerTab();
     });
     document.getElementById("salaryStaffSummaryList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-salary-staff]");
