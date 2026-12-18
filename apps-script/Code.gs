@@ -36,6 +36,56 @@ function doPost(event) {
       } finally { lock.releaseLock(); }
     }
 
+
+    if (action === "adminImportSuriDataset") {
+      const lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      try {
+        const current = loadData_();
+        const user = getSessionUser_(request.sessionToken, current);
+        requireRole_(user, "ADMIN");
+        const source = request.data;
+        if (!source || typeof source !== "object" || Array.isArray(source)) throw new Error("Invalid Suri dataset.");
+        if (Number(source.recordCount) !== 1293 || !Array.isArray(source.entries) || source.entries.length !== 1293) throw new Error("Import stopped: dataset must contain exactly 1,293 entries.");
+        if (!Array.isArray(source.associates) || source.associates.length !== 31) throw new Error("Import stopped: dataset must contain exactly 31 Associates.");
+        if (String(source.bankName || "").trim() !== "UNION BANK OF INDIA" || String(source.branchName || "").trim() !== "SURI BRANCH") throw new Error("Import stopped: Bank/Branch does not match SURI BRANCH.");
+        const counts = { agent: 0, bank: 0, bgl: 0 };
+        const ids = {};
+        source.entries.forEach(function (item) {
+          if (!item || !item.id || ids[String(item.id)]) throw new Error("Import stopped: an entry ID is missing or duplicated.");
+          ids[String(item.id)] = true;
+          if (String(item.bankName || "").trim() !== "UNION BANK OF INDIA" || String(item.branchName || "").trim() !== "SURI BRANCH") throw new Error("Import stopped: an entry has a different Bank/Branch.");
+          if (!Object.prototype.hasOwnProperty.call(counts, item.type)) throw new Error("Import stopped: unsupported entry type.");
+          counts[item.type]++;
+        });
+        if (counts.agent !== 1194 || counts.bank !== 56 || counts.bgl !== 43) throw new Error("Import stopped: entry type totals do not match the verified dataset.");
+        const agents = {};
+        source.associates.forEach(function (associate) {
+          const name = String(associate && associate.name || "").trim();
+          const rate = Number(associate && associate.rate);
+          const key = name.toLowerCase();
+          if (!name || Object.prototype.hasOwnProperty.call(agents, key) || !Number.isFinite(rate) || rate < 0) throw new Error("Import stopped: an Associate name/rate is invalid or duplicated.");
+          agents[key] = { name: name, rate: rate, testOnly: false, discountPercent: Math.max(0, (300 - rate) / 300 * 100) };
+        });
+        const replacement = {
+          version: 3,
+          syncedAt: new Date().toISOString(),
+          staff: [],
+          entries: source.entries,
+          agents: agents,
+          payments: [],
+          salaryPayments: [],
+          attendance: []
+        };
+        // Create a fresh Drive backup of the current cloud data before the destructive replacement.
+        const backup = createDailyDriveBackup_();
+        saveData_(replacement);
+        return jsonOutput_({ success: true, data: { backup: backup, counts: counts, totalEntries: replacement.entries.length, associateCount: Object.keys(agents).length } });
+      } finally {
+        lock.releaseLock();
+      }
+    }
+
     if (action === "weeklyFundAddEvent") {
       const lock = LockService.getScriptLock();
       lock.waitLock(30000);
