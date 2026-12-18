@@ -6072,6 +6072,46 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
     if (event.target?.id === "weeklyBranchSelect") renderDailyClosingTab();
   });
+  document.addEventListener("change", (event) => {
+    if (event.target?.id === "withdrawalBankFilter") {
+      const branch=document.getElementById("withdrawalBranchFilter");
+      if(branch) branch.value="ALL";
+      renderWeeklyWithdrawalLedger(document.getElementById("dailyClosingDate")?.value||todayDateKey());
+    } else if (event.target?.id === "withdrawalBranchFilter") {
+      renderWeeklyWithdrawalLedger(document.getElementById("dailyClosingDate")?.value||todayDateKey());
+    }
+  }, true);
+
+  document.addEventListener("click", async (event) => {
+    const button=event.target instanceof Element ? event.target.closest("#downloadWithdrawalPdfBtn") : null;
+    if(!button)return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    if(button.dataset.exporting==="1")return;
+    button.dataset.exporting="1";
+    button.disabled=true;
+    try {
+      const report=document.getElementById("weeklyWithdrawalReport");
+      if(!report||typeof window.html2canvas!=="function")throw new Error("PDF library or report is unavailable.");
+      const canvas=await window.html2canvas(report,{backgroundColor:"#ffffff",scale:Math.max(1,Math.min(2,30000/Math.max(report.scrollHeight||report.offsetHeight||1,report.scrollWidth||report.offsetWidth||1))),useCORS:false,allowTaint:false,logging:false});
+      const blob=createPdfBlob(canvas),url=URL.createObjectURL(blob),link=document.createElement("a");
+      link.href=url;
+      link.download="AS_Withdrawal_Ledger_"+(document.getElementById("dailyClosingDate")?.value||todayDateKey())+".pdf";
+      link.style.display="none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),5000);
+      showToast("Withdrawal Ledger PDF downloaded. Check your Downloads folder.");
+    } catch(error) {
+      showToast("Withdrawal PDF download failed. "+(error?.message||""),"error");
+    } finally {
+      button.disabled=false;
+      button.dataset.exporting="0";
+    }
+  }, true);
+
   // Handle FINAL CLOSE in capture phase so nested panels cannot swallow its click.
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
