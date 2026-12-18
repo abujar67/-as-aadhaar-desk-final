@@ -10562,3 +10562,37 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #logsWithdrawalView .withdrawal-summary-cards .accounting-card strong { font-size: clamp(9px, 2.5vw, 12px); }
   #logsWithdrawalView .withdrawal-summary-cards .accounting-detail { font-size: 6px; }
 }
+
+
+/* Associate entry: two compact horizontal information rows. */
+.associate-entry-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 9px;
+  width: 100%;
+}
+.associate-entry-cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.associate-entry-action {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+.associate-entry-action .btn {
+  white-space: nowrap;
+  min-width: 58px;
+}
+@media (max-width: 480px) {
+  .associate-entry-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) auto;
+    column-gap: 6px;
+    row-gap: 8px;
+    font-size: 12px;
+  }
+  .associate-entry-action .btn { min-width: 48px; padding: 5px 7px; }
+}
