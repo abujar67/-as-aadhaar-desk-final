@@ -294,6 +294,13 @@ function recordBelongsTo_(record, user) {
   return staffId === String(user.id || "") || staffId === user.mobileNumber || staffMobile === user.mobileNumber;
 }
 
+// New records may arrive without ownership fields from the app. Accept those
+// as new; upsertOwnRecords_ still blocks updates to records owned by others.
+function isNewOrOwnedRecord_(record, user) {
+  const hasOwner = !!(String(record && record.staffId || "").trim() || String(record && record.staffMobileNumber || "").trim());
+  return !hasOwner || recordBelongsTo_(record, user);
+}
+
 function syncForRole_(payload, existing, user) {
   const incoming = normalizeData_(payload);
   if (user.role === "ADMIN") {
@@ -323,12 +330,12 @@ function syncForRole_(payload, existing, user) {
     // Accept only records belonging to the authenticated staff member, and
     // preserve the original staff ownership when updating an existing entry.
     const ownIncoming = incoming.entries.filter(function (item) {
-      return recordBelongsTo_(item, user);
+      return isNewOrOwnedRecord_(item, user);
     });
     beforeEntries = merged.entries.slice();
     merged.entries = upsertOwnRecords_(merged.entries, ownIncoming, user);
     beforePayments = merged.payments.slice();
-    const ownPayments = incoming.payments.filter(function (item) { return recordBelongsTo_(item, user); }).map(function (item) {
+    const ownPayments = incoming.payments.filter(function (item) { return isNewOrOwnedRecord_(item, user); }).map(function (item) {
       return Object.assign({}, item, { bankName: user.bankName, branchName: user.branchName });
     });
     merged.payments = upsertOwnRecords_(merged.payments, ownPayments, user);
@@ -371,6 +378,7 @@ function notifyDataChanges_(before, after, user, includeDeletes) {
 function notifyEntryChanges_(before, after, user, includeDeletes) {
   const oldMap = new Map((before || []).map(function (x) { return [String(x.id || ""), x]; }));
   const newMap = new Map((after || []).map(function (x) { return [String(x.id || ""), x]; }));
+  console.log("Telegram entry check: staff=" + safeTelegramText_(user && user.name || "Unknown", 80) + ", before=" + oldMap.size + ", after=" + newMap.size);
   newMap.forEach(function (item, id) {
     if (!id) return;
     const prior = oldMap.get(id);
@@ -427,7 +435,8 @@ function sendTelegramSafely_(message) {
     return false;
   }
   try {
-    sendTelegramNotification(text);
+    const result = sendTelegramNotification(text);
+    console.log("Telegram delivered; message_id=" + (result && result.result && result.result.message_id || "unknown"));
     return true;
   } catch (error) {
     console.error("Telegram notification failed: " + (error && error.message ? error.message : error));
