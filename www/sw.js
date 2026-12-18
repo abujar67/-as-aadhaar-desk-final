@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-salary-investment-v1";
+const CACHE_NAME = "as-aadhaar-desk-entry-actions-v2";
 const ASSETS = [
   './',
   './index.html',
