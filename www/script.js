@@ -3323,12 +3323,7 @@ function handleAgentEntrySubmit(e) {
       else row.count++;
       branchMap.set(branch,row);
     });
-    document.getElementById("associateLedgerSummary").innerHTML=[
-      renderAccountingCard("Total Payment",formatMoney(totalPayment)),
-      renderAccountingCard("Paid",formatMoney(paid)),
-      renderAccountingCard("Waive",formatMoney(waived)),
-      renderAccountingCard("Due",formatMoney(due))
-    ].join("");
+    document.getElementById("associateLedgerSummary").innerHTML="";
     document.getElementById("associateLedgerBranchSummary").innerHTML=branchMap.size
       ? `<h4>Bank / Branch Work Summary</h4>${[...branchMap.entries()].map(([branch,row])=>
         `<div class="associate-ledger-branch-row"><strong>${escapeHtml(branch)}</strong><div class="associate-ledger-branch-metrics"><em><small>WORK</small><b>${row.count}</b></em><em><small>REJECTED</small><b>${row.rejected}</b></em></div></div>`).join("")}`
@@ -3379,8 +3374,12 @@ function handleAgentEntrySubmit(e) {
       pdf.text("A.S INFOTECH", pageW/2, y+21, {align:"center"});
       pdf.setFontSize(8); pdf.setTextColor(...muted);
       pdf.text("WORK LEDGER", pageW/2, y+26, {align:"center"});
+      pdf.setFillColor(37,211,102); pdf.circle(pageW/2-45, y+29.5, 2.5, "F");
+      pdf.setDrawColor(255,255,255); pdf.setLineWidth(0.65);
+      pdf.line(pageW/2-46.2,y+28.8,pageW/2-45.5,y+30.2);
+      pdf.line(pageW/2-45.5,y+30.2,pageW/2-44.2,y+28.8);
       pdf.setFontSize(8); pdf.setTextColor(22,135,76);
-      pdf.text("WHATSAPP HELP DESK: 9144607467", pageW/2, y+31, {align:"center"});
+      pdf.text("WHATSAPP HELP DESK: 9144607467", pageW/2+3, y+31, {align:"center"});
       pdf.setDrawColor(...navy); pdf.setLineWidth(0.45); pdf.line(left,y+35,pageW-right,y+35);
       pdf.setFont("helvetica","bold"); pdf.setFontSize(14); pdf.setTextColor(...navy);
       pdf.text(String(config.name || "—"), pageW/2, y+43, {align:"center"});
