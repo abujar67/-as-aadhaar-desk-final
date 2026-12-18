@@ -3683,98 +3683,37 @@ function handleAgentEntrySubmit(e) {
   }
 
   function getReportData() {
-    const start = document.getElementById("reportStartDate").value;
-    const end = document.getElementById("reportEndDate").value;
-    if (start && end && start > end) {
-      showToast("The start date must be on or before the end date.", "error");
-      return null;
-    }
-    const records = accountingRecords(start, end);
-    records.attendance = readJSON(STORAGE_KEYS.ATTENDANCE, [])
-      .filter((day) => dateInRange(day.dateKey || "", start, end));
-    records.salaryPayments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, [])
-      .filter((payment) => dateInRange(payment.dateKey || "", start, end));
-    const salaryStats = getStaffSalaryStats();
-    const salaryByStaff = new Map(salaryStats.map((item) => [normalizeKey(item.staff.id), item]));
-    records.salaryEarned = records.attendance.reduce((sum, day) =>
-      sum + (salaryByStaff.get(normalizeKey(day.staffId))?.dailyRate || 0), 0);
-    records.salaryPaid = records.salaryPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-    records.salaryDue = salaryStats.reduce((sum, item) => sum + Math.max(0, item.due), 0);
-    const groupBy = document.getElementById("reportGroupBy").value;
-    const groups = new Map();
-    const groupFor = (entry) => {
-      if (groupBy === "agent") return entry.agentName || "Non-associate entry";
-      if (groupBy === "bankBranch") return `${entry.bankName || "Unknown bank"} · ${entry.branchName || "Unknown branch"}`;
-      if (groupBy === "monthly") return (entry.dateKey || "").slice(0, 7) || "Unknown date";
-      return entry.dateKey || "Unknown date";
-    };
-    const ensureGroup = (key) => {
-      if (!groups.has(key)) groups.set(key, { label: key, entries: 0, amount: 0, paid: 0, workDays: 0, salaryEarned: 0, salaryPaid: 0 });
-      return groups.get(key);
-    };
-    records.entries.forEach((entry) => {
-      const group = ensureGroup(groupFor(entry));
-      group.entries += 1;
-      group.amount += getEntryAmount(entry, records.statsMap);
-    });
-    records.payments.forEach((payment) => {
-      const key = groupBy === "agent"
-        ? payment.agentName || "Unknown agent"
-        : groupBy === "bankBranch"
-          ? `${payment.bankName || "Payment location not recorded"} · ${payment.branchName || "Unassigned"}`
-          : groupBy === "monthly"
-            ? (payment.dateKey || "").slice(0, 7) || "Unknown date"
-            : payment.dateKey || "Unknown date";
-      ensureGroup(key).paid += Number(payment.amount) || 0;
-    });
-    records.attendance.forEach((day) => {
-      const staff = salaryByStaff.get(normalizeKey(day.staffId));
-      const key = groupBy === "monthly"
-        ? (day.dateKey || "").slice(0, 7) || "Unknown date"
-        : groupBy === "bankBranch"
-          ? `${day.bankName || "Unknown bank"} · ${day.branchName || "Unknown branch"}`
-          : day.dateKey || "Unknown date";
-      const group = ensureGroup(key);
-      group.workDays += 1;
-      group.salaryEarned += staff ? staff.dailyRate : 0;
-    });
-    records.salaryPayments.forEach((payment) => {
-      const key = groupBy === "monthly"
-        ? (payment.dateKey || "").slice(0, 7) || "Unknown date"
-        : groupBy === "bankBranch"
-          ? `${payment.bankName || "Payment location not recorded"} · ${payment.branchName || "Unassigned"}`
-          : payment.dateKey || "Unknown date";
-      ensureGroup(key).salaryPaid += Number(payment.amount) || 0;
-    });
-    return { ...records, groups: Array.from(groups.values()).sort((a, b) => a.label.localeCompare(b.label)), start, end, groupBy };
+    const start=document.getElementById("reportStartDate").value;
+    const end=document.getElementById("reportEndDate").value;
+    if(start&&end&&start>end){showToast("The start date must be on or before the end date.","error");return null;}
+    const records=accountingRecords(start,end);
+    const mode=document.getElementById("reportGroupBy").value;
+    const groups=new Map();
+    const weekRange=function(key){const d=new Date(String(key||"")+"T12:00:00");if(Number.isNaN(d.getTime()))return "Unknown date";const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const e=new Date(m);e.setDate(e.getDate()+6);return dateKeyForDate(m)+" - "+dateKeyForDate(e);};
+    const groupKey=function(e){if(mode==="agent")return e.type==="agent"?(e.agentName||"Unknown associate"):"OTHER ENTRIES";if(mode==="bankBranch")return (e.bankName||"Unknown bank")+" - "+(e.branchName||"Unknown branch");if(mode==="monthly")return (e.dateKey||"").slice(0,7)||"Unknown date";if(mode==="weekly")return weekRange(e.dateKey);return e.dateKey||"Unknown date";};
+    const ensure=function(key){if(!groups.has(key))groups.set(key,{label:key,entries:0,associateEntries:0,bankEntries:0,associateAmount:0,bankAmount:0,bglEntries:0,bglAmount:0,bglDeposit:0,expenseEntries:0,expenses:0});return groups.get(key);};
+    records.entries.forEach(function(e){const g=ensure(groupKey(e));g.entries++;if(e.type==="agent"){g.associateEntries++;g.associateAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bank"){g.bankEntries++;g.bankAmount+=getEntryAmount(e,records.statsMap);}else if(e.type==="bgl"){g.bglEntries++;g.bglAmount+=Number(e.bglAmount)||0;g.bglDeposit+=Number(e.bglDeposit)||0;}else if(e.type==="expense"){g.expenseEntries++;g.expenses+=Number(e.total)||0;}});
+    const list=Array.from(groups.values()).map(function(g){g.totalAmount=g.associateAmount+g.bankAmount;g.bglDue=Math.max(0,g.bglAmount-g.bglDeposit);return g;}).sort(function(x,y){return x.label.localeCompare(y.label);});
+    const totals={entries:0,associateEntries:0,bankEntries:0,associateAmount:0,bankAmount:0,totalAmount:0,bglAmount:0,bglDeposit:0,bglDue:0,expenses:0};
+    list.forEach(function(g){Object.keys(totals).forEach(function(k){if(k!=="bglDue")totals[k]+=g[k]||0;});});
+    totals.bglDue=Math.max(0,totals.bglAmount-totals.bglDeposit);
+    return {entries:records.entries,groups:list,totals:totals,start:start,end:end,groupBy:mode,statsMap:records.statsMap};
   }
 
   function renderReportsTab() {
-    const data = getReportData();
-    if (!data) return;
-    document.getElementById("reportSummaryCards").innerHTML = [
-      renderAccountingCard("Entries", data.entries.length),
-      renderAccountingCard("Work amount", formatMoney(data.amount)),
-      renderAccountingCard("Payments recorded", formatMoney(data.paid)),
-      renderAccountingCard("Current associate due", formatMoney(getCurrentDueTotal(data.statsMap))),
-      renderAccountingCard("Staff work days", data.attendance.length),
-      renderAccountingCard("Staff salary earned", formatMoney(data.salaryEarned)),
-      renderAccountingCard("Staff salary paid", formatMoney(data.salaryPaid)),
-      renderAccountingCard("Current staff salary due", formatMoney(data.salaryDue))
+    const data=getReportData();if(!data)return;const t=data.totals;
+    document.getElementById("reportSummaryCards").innerHTML=[
+      renderAccountingCard("TOTAL ENTRY",t.entries,"Associate "+t.associateEntries+" · Bank "+t.bankEntries),
+      renderAccountingCard("ASSOCIATE AMOUNT",formatMoney(t.associateAmount)),
+      renderAccountingCard("BANK AMOUNT",formatMoney(t.bankAmount)),
+      renderAccountingCard("TOTAL AMOUNT",formatMoney(t.totalAmount)),
+      renderAccountingCard("BGL AMOUNT",formatMoney(t.bglAmount)),
+      renderAccountingCard("NGL DEPOSIT",formatMoney(t.bglDeposit)),
+      renderAccountingCard("BGL DUE",formatMoney(t.bglDue)),
+      renderAccountingCard("TOTAL EXPENSES",formatMoney(t.expenses))
     ].join("");
-    const container = document.getElementById("reportResults");
-    container.innerHTML = data.groups.length ? data.groups.map((group) => `
-      <div class="entry-item">
-        <div class="entry-top"><strong>${escapeHtml(group.label)}</strong><span>${group.entries} entries</span></div>
-        <div class="agent-metrics">
-          <div class="metric-pill"><span>Work amount</span><strong>${formatMoney(group.amount)}</strong></div>
-          <div class="metric-pill"><span>Payments recorded</span><strong>${formatMoney(group.paid)}</strong></div>
-          <div class="metric-pill"><span>Period net</span><strong class="${group.amount - group.paid > 0 ? "due-highlight" : ""}">${formatMoney(group.amount - group.paid)}</strong></div>
-          <div class="metric-pill"><span>Staff work days</span><strong>${group.workDays}</strong></div>
-          <div class="metric-pill"><span>Staff earned / paid</span><strong>${formatMoney(group.salaryEarned)} / ${formatMoney(group.salaryPaid)}</strong></div>
-        </div>
-      </div>
-    `).join("") : `<div class="empty-state">No entries or payments in the selected date range.</div>`;
+    const container=document.getElementById("reportResults");
+    container.innerHTML=data.groups.length?data.groups.map(function(g){return '<div class="entry-item"><div class="entry-top"><strong>'+escapeHtml(g.label)+'</strong><span>'+g.entries+' TOTAL ENTRY</span></div><div class="agent-metrics"><div class="metric-pill"><span>ASSOCIATE ENTRY</span><strong>'+g.associateEntries+'</strong><small>'+formatMoney(g.associateAmount)+'</small></div><div class="metric-pill"><span>BANK ENTRY</span><strong>'+g.bankEntries+'</strong><small>'+formatMoney(g.bankAmount)+'</small></div><div class="metric-pill"><span>TOTAL ENTRY AMOUNT</span><strong>'+formatMoney(g.totalAmount)+'</strong></div><div class="metric-pill"><span>BGL AMOUNT</span><strong>'+formatMoney(g.bglAmount)+'</strong></div><div class="metric-pill"><span>NGL DEPOSIT</span><strong>'+formatMoney(g.bglDeposit)+'</strong></div><div class="metric-pill"><span>BGL DUE</span><strong>'+formatMoney(g.bglDue)+'</strong></div><div class="metric-pill"><span>TOTAL EXPENSES</span><strong>'+formatMoney(g.expenses)+'</strong></div></div></div>';}).join(""):'<div class="empty-state">No entries found in the selected date range.</div>';
   }
 
   function downloadCsv(filename, rows) {
@@ -5870,9 +5809,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       document.getElementById("reportEndDate").value = "";
       renderReportsTab();
     });
-    document.getElementById("exportReportBtn").addEventListener("click", exportReportCsv);
-    document.getElementById("printReportBtn").addEventListener("click", () => printAccountingView("reports"));
-    document.getElementById("downloadReportJpgBtn").addEventListener("click", () => exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.jpg`, "jpg"));
     document.getElementById("downloadReportPdfBtn").addEventListener("click", () => exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.jpg`, "pdf"));
     document.getElementById("backupJsonBtn").addEventListener("click", exportJsonBackup);
     document.getElementById("restoreJsonInput").addEventListener("change", restoreJsonBackup);
