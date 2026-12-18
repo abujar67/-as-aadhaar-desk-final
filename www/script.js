@@ -3306,61 +3306,53 @@ function handleAgentEntrySubmit(e) {
   }
 
   function renderAssociateLedger() {
-    const key = activeAssociateLedgerKey;
-    const stats = getAgentStatsMap()[key];
-    if (!stats) return;
-    const items = getAssociateLedgerItems(key);
-    const work = items.reduce((sum,item) => sum + item.debit, 0);
-    const paid = items.reduce((sum,item) => sum + item.credit, 0);
-    const waived = items.reduce((sum,item) => sum + (item.waived || 0), 0);
-    const due = Math.max(0, work - paid - waived);
-    document.getElementById("associateLedgerTitle").textContent = stats.name + " · Ledger";
-    const workEntries = items.filter(item => item.debit > 0);
-    const rejectedEntries = stats.entries.filter(entry => entry.status === "Rejected");
-    const branchMap = new Map();
-    stats.entries.forEach(entry => {
-      const branch = (entry.bankName || "Unknown bank") + " / " + (entry.branchName || "Unknown branch");
-      const row = branchMap.get(branch) || { count: 0, amount: 0, rejected: 0 };
-      if (entry.status === "Rejected") row.rejected++;
-      else { row.count++; row.amount += getEntryAmount(entry); }
-      branchMap.set(branch, row);
+    const key=activeAssociateLedgerKey;
+    const stats=getAgentStatsMap()[key];
+    if(!stats)return;
+    const items=getAssociateLedgerItems(key);
+    const totalPayment=items.reduce((s,x)=>s+(Number(x.totalPayment)||0),0);
+    const paid=items.reduce((s,x)=>s+(Number(x.paid)||0),0);
+    const waived=items.reduce((s,x)=>s+(Number(x.waived)||0),0);
+    const due=Math.max(0,totalPayment-paid-waived);
+    document.getElementById("associateLedgerTitle").textContent=stats.name;
+    const branchMap=new Map();
+    stats.entries.forEach(entry=>{
+      const branch=[formatLedgerBankName(entry.bankName),entry.branchName||"—"].filter(Boolean).join(" / ");
+      const row=branchMap.get(branch)||{count:0,rejected:0};
+      if(String(entry.status||"").toLowerCase()==="rejected"||String(entry.status||"").toLowerCase()==="reject")row.rejected++;
+      else row.count++;
+      branchMap.set(branch,row);
     });
-    document.getElementById("associateLedgerSummary").innerHTML = [
-      renderAccountingCard("Total work entries", workEntries.length),
-      renderAccountingCard("Rejected", rejectedEntries.length),
-      renderAccountingCard("Work amount", formatMoney(work)),
-      renderAccountingCard("Total paid", formatMoney(paid)),
-      renderAccountingCard("Waive amount", formatMoney(waived)),
-      renderAccountingCard("Current due", formatMoney(due))
+    document.getElementById("associateLedgerSummary").innerHTML=[
+      renderAccountingCard("Total Payment",formatMoney(totalPayment)),
+      renderAccountingCard("Paid",formatMoney(paid)),
+      renderAccountingCard("Waive",formatMoney(waived)),
+      renderAccountingCard("Due",formatMoney(due))
     ].join("");
-    document.getElementById("associateLedgerBranchSummary").innerHTML = branchMap.size
-      ? `<h4>Bank &amp; Branch Summary</h4>${[...branchMap.entries()].map(([branch,row]) =>
-          `<div class="associate-ledger-branch-row"><strong>${escapeHtml(branch)}</strong><div class="associate-ledger-branch-metrics"><em><small>WORK</small><b>${row.count}</b></em><em><small>REJECTED</small><b>${row.rejected}</b></em><em><small>AMOUNT</small><b>${formatMoney(row.amount)}</b></em></div></div>`).join("")}`
-      : '<div class="empty-state">No branch work recorded in this period.</div>';
-
-    let balance = 0;
-    const rows = items.map((item, index) => {
-      balance += item.debit - item.credit - (item.waived || 0);
+    document.getElementById("associateLedgerBranchSummary").innerHTML=branchMap.size
+      ? `<h4>Bank / Branch Work Summary</h4>${[...branchMap.entries()].map(([branch,row])=>
+        `<div class="associate-ledger-branch-row"><strong>${escapeHtml(branch)}</strong><div class="associate-ledger-branch-metrics"><em><small>WORK</small><b>${row.count}</b></em><em><small>REJECTED</small><b>${row.rejected}</b></em></div></div>`).join("")}`
+      : '<div class="empty-state">No branch work recorded.</div>';
+    let balance=0;
+    const rows=items.map((item,index)=>{
+      balance+=(Number(item.totalPayment)||0)-(Number(item.paid)||0)-(Number(item.waived)||0);
       return `<tr>
-        <td class="ledger-col-no" data-label="No.">${index + 1}</td>
-        <td class="ledger-col-date" data-label="Date">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}</td>
-        <td class="ledger-col-customer" data-label="Customer / Work">${escapeHtml(item.customerWork || item.label || "—")}</td>
-        <td class="ledger-col-details" data-label="Bank • Branch • Staff">${escapeHtml(item.bankBranchStaff || "—")}</td>
-        <td class="ledger-col-money" data-label="Debit">${item.debit ? formatMoney(item.debit) : "—"}</td>
-        <td class="ledger-col-money" data-label="Credit">${item.credit ? formatMoney(item.credit) : "—"}</td>
-        <td class="ledger-col-money" data-label="Waive Amount">${item.waived ? formatMoney(item.waived) : "—"}</td>
-        <td class="ledger-col-money ledger-balance" data-label="Balance">${formatMoney(balance)}</td>
+        <td>${index+1}</td><td>${escapeHtml(item.dateKey||"—")}</td>
+        <td>${escapeHtml(item.customerName||"—")}</td><td>${escapeHtml(item.bankBranch||"—")}</td>
+        <td>${escapeHtml(item.work||"—")}</td><td>${escapeHtml(item.status||"—")}</td>
+        <td>${item.totalPayment?formatMoney(item.totalPayment):"—"}</td>
+        <td>${item.paid?formatMoney(item.paid):"—"}</td>
+        <td>${item.waived?formatMoney(item.waived):"—"}</td>
+        <td>${formatMoney(Math.max(0,balance))}</td>
       </tr>`;
     }).join("");
-    document.getElementById("associateLedgerTransactions").innerHTML = items.length
-      ? `<div class="associate-ledger-table-wrap">
-          <table class="associate-ledger-table">
-            <thead><tr><th>No.</th><th>Date</th><th>Customer / Work</th><th>Bank • Branch • Staff</th><th>Debit</th><th>Credit</th><th>Waive Amount</th><th>Balance</th></tr></thead>
-            <tbody>${rows}</tbody>
-            <tfoot><tr><th colspan="4">TOTAL</th><th>${formatMoney(work)}</th><th>${formatMoney(paid)}</th><th>${formatMoney(waived)}</th><th>${formatMoney(due)}</th></tr></tfoot>
-          </table>
-        </div>`
-      : '<div class="empty-state">No transactions recorded for this Associate.</div>';
+    document.getElementById("associateLedgerTransactions").innerHTML=items.length
+      ? `<div class="associate-ledger-table-wrap"><table class="associate-ledger-table">
+        <thead><tr><th>SL</th><th>Date</th><th>Customer Name</th><th>Bank / Branch</th><th>Work</th><th>Status</th><th>Total Payment</th><th>Paid</th><th>Waive</th><th>Due</th></tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><th colspan="6">TOTAL</th><th>${formatMoney(totalPayment)}</th><th>${formatMoney(paid)}</th><th>${formatMoney(waived)}</th><th>${formatMoney(due)}</th></tr></tfoot>
+      </table></div>`
+      : '<div class="empty-state">No transactions recorded.</div>';
   }
 
   async function generateUnifiedLedgerPdf(config) {
@@ -3485,6 +3477,50 @@ function handleAgentEntrySubmit(e) {
   }
 
   
+
+  async function downloadAdminLedgerPdf() {
+    const button=document.getElementById("printLedgerBtn");
+    if(button&&button.dataset.exporting==="1")return;
+    if(button){button.dataset.exporting="1";button.disabled=true;button.textContent="Preparing PDF…";}
+    try{
+      const type=document.getElementById("ledgerTypeSelect")?.value||"agent";
+      if(type==="agent"){
+        const key=document.getElementById("ledgerAgentSelect")?.value||"";
+        if(!key)throw new Error("Please select a ledger name first.");
+        if(!getAgentStatsMap()[key])throw new Error("Ledger details are unavailable.");
+        activeAssociateLedgerKey=key;
+        await printAssociateLedgerPdf();
+        return;
+      }
+      const staffId=document.getElementById("ledgerStaffSelect")?.value||"";
+      if(!staffId)throw new Error("Please select a staff member first.");
+      const salary=getStaffSalaryStats().find(item=>normalizeKey(item.staff.id)===normalizeKey(staffId));
+      if(!salary)throw new Error("Staff ledger details are unavailable.");
+      const payments=readJSON(STORAGE_KEYS.SALARY_PAYMENTS,[]).filter(p=>normalizeKey(p.staffId)===normalizeKey(staffId));
+      const rows=[
+        ...salary.workDays.map(day=>({
+          dateKey:day.dateKey||"—",customerName:"—",
+          bankBranch:[day.bankName||salary.staff.bankName||salary.staff.bank||"",day.branchName||salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" / "),
+          work:"WORKDAY",status:"EXE",totalPayment:salary.dailyRate,paid:0,waived:0,sort:day.timestamp||day.dateKey||""
+        })),
+        ...payments.map(p=>({
+          dateKey:p.dateKey||"—",customerName:"—",
+          bankBranch:[salary.staff.bankName||salary.staff.bank||"",salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" / "),
+          work:"PAYMENT",status:"—",totalPayment:0,paid:Number(p.amount)||0,waived:0,sort:p.timestamp||p.dateKey||""
+        }))
+      ].sort((a,b)=>String(a.sort).localeCompare(String(b.sort)));
+      const branchLabel=[salary.staff.bankName||salary.staff.bank||"",salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" / ")||"Staff";
+      await generateUnifiedLedgerPdf({
+        name:salary.staff.name,rows,totalPayment:salary.earned||0,paid:salary.paid||0,waived:0,due:Math.max(0,salary.due||0),
+        branchSummary:[{label:branchLabel,count:salary.workDays.length}]
+      });
+    }catch(error){
+      console.error("Ledger PDF export error:",error);
+      showToast("PDF export failed: "+(error&&error.message?error.message:"Please try again."),"error");
+    }finally{
+      if(button){button.disabled=false;button.textContent="Download PDF";delete button.dataset.exporting;}
+    }
+  }
 
   function getReportData() {
     const start = document.getElementById("reportStartDate").value;
