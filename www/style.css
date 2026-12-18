@@ -10099,3 +10099,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .system-health-row small{font-size:9px;line-height:1.4;color:#b8aa8d}
 .system-health-row>b{font-size:9px;flex-shrink:0}
 .health-pending-text{color:#e9d39e}
+
+
+/* Unified A4 Work Ledger header and compact single-table layout. */
+#associateLedgerPanel .associate-ledger-brand{flex-direction:column;align-items:center;text-align:center;gap:5px}
+#associateLedgerPanel .associate-ledger-brand>div{display:flex;flex-direction:column;align-items:center;gap:3px}
+#associateLedgerPanel .associate-ledger-brand strong{font-size:1.2rem;letter-spacing:.06em}
+#associateLedgerPanel .associate-ledger-brand span{font-size:.72rem;letter-spacing:.16em;font-weight:800;color:#173b70}
+#associateLedgerPanel .associate-ledger-help{display:inline-flex;align-items:center;justify-content:center;margin-top:3px;color:#12834a;font-size:.72rem;font-weight:800;text-decoration:none}
+#associateLedgerPanel .associate-ledger-table{min-width:1120px}
+#associateLedgerPanel .associate-ledger-table td{font-size:.72rem}
+#associateLedgerPanel .associate-ledger-table tfoot th{font-size:.72rem}
