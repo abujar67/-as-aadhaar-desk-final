@@ -556,7 +556,16 @@ function getDataSheet_() {
 
 function initializeStorage() {
   const sheet = getDataSheet_();
-  Logger.log("Shared data storage is ready: " + sheet.getParent().getUrl());
+  const spreadsheet = sheet.getParent();
+
+  // Recreate required support tabs after accidental sheet-tab deletion.
+  getOrCreateLogSheet_("LoginActivity", ["Timestamp","Status","Staff ID","Staff Name","Mobile","Role","Device / Browser","Reason"]);
+  getOrCreateLogSheet_("EditDeleteHistory", ["Timestamp","Action","Record Type","Record ID","Customer","Associate","Staff Name","Role","Summary"]);
+  getOrCreateLogSheet_("DailyClosings", ["Date","Opening Cash","Expected Cash","Actual Cash","Variance","Associate Payments","BGL Deposit","Expenses","Entries","Notes","Closed By","Timestamp","Snapshot"]);
+  getOrCreateLogSheet_("WeeklyFund", ["Date","Kind","Amount","Created By","Role","Timestamp"]);
+  getOrCreateLogSheet_("TelegramNotificationLog", ["Timestamp","Status","Event","Telegram Message ID","Error"]);
+
+  Logger.log("AS Aadhaar Desk storage and support tabs are ready: " + spreadsheet.getUrl());
 }
 
 function jsonOutput_(value) {
