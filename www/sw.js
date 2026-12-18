@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-withdrawal-ledger-separate-v3";
+const CACHE_NAME = "as-aadhaar-desk-withdrawal-subtab-v4";
 const ASSETS = [
   './',
   './index.html',
