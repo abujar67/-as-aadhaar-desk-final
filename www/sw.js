@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-final-close-native-confirm-v2";
+const CACHE_NAME = "as-aadhaar-desk-withdrawal-ledger-report-v1";
 const ASSETS = [
   './',
   './index.html',
