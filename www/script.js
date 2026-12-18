@@ -6113,11 +6113,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       activeAssociateLedgerKey = "";
     });
 
-    document.getElementById("ledgerAgentSearch").addEventListener("input", () => {
+    document.getElementById("ledgerAgentSearch")?.addEventListener("input", () => {
       renderLedgerAgentOptions();
       renderLedgerTab();
     });
-    document.getElementById("exportLedgerBtn").addEventListener("click", exportLedgerCsv);
+    document.getElementById("exportLedgerBtn")?.addEventListener("click", exportLedgerCsv);
     document.getElementById("reportGroupBy").addEventListener("change", renderReportsTab);
     document.getElementById("downloadReportPdfBtn").addEventListener("click", () => exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.jpg`, "pdf"));
     document.getElementById("backupJsonBtn").addEventListener("click", exportJsonBackup);
