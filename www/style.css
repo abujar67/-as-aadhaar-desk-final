@@ -10131,3 +10131,37 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #associateLedgerPanel .associate-ledger-table{min-width:1120px}
 #associateLedgerPanel .associate-ledger-table td{font-size:.72rem}
 #associateLedgerPanel .associate-ledger-table tfoot th{font-size:.72rem}
+
+
+/* REPORT summary: keep all six KPI cards on one horizontal line. */
+#tabReports #reportSummaryCards.accounting-cards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 1px 8px;
+}
+#tabReports #reportSummaryCards .accounting-card {
+  min-width: 0;
+  padding: 9px 8px;
+}
+#tabReports #reportSummaryCards .accounting-label {
+  font-size: clamp(8px, .68vw, 10px);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+#tabReports #reportSummaryCards .accounting-card strong {
+  font-size: clamp(11px, 1vw, 15px);
+  line-height: 1.3;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+#tabReports #reportSummaryCards .accounting-detail {
+  font-size: 9px;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  #tabReports #reportSummaryCards.accounting-cards {
+    grid-template-columns: repeat(6, minmax(132px, 1fr));
+  }
+}
