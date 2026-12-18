@@ -3308,6 +3308,130 @@ function handleAgentEntrySubmit(e) {
     ].sort((a,b) => new Date(a.timestamp || a.dateKey) - new Date(b.timestamp || b.dateKey));
   }
 
+  function renderLedgerAgentOptions() {
+    const select = document.getElementById("ledgerAgentSelect");
+    if (!select) return;
+    const search = normalizeKey(document.getElementById("ledgerAgentSearch")?.value || "");
+    const previous = select.value;
+    const stats = getAgentStatsMap();
+    const agents = Object.values(stats)
+      .filter(agent => agent && agent.testOnly === false && (!search || normalizeKey(agent.name).includes(search)))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    select.innerHTML = '<option value="">Select an associate</option>' +
+      agents.map(agent => '<option value="' + escapeHtml(agent.key) + '">' + escapeHtml(agent.name) + '</option>').join("");
+    if (agents.some(agent => agent.key === previous)) select.value = previous;
+  }
+
+  function renderLedgerTab() {
+    const typeSelect = document.getElementById("ledgerTypeSelect");
+    const agentSelect = document.getElementById("ledgerAgentSelect");
+    const staffSelect = document.getElementById("ledgerStaffSelect");
+    const summary = document.getElementById("ledgerSummary");
+    const transactions = document.getElementById("ledgerTransactions");
+    if (!typeSelect || !agentSelect || !staffSelect || !summary || !transactions) return;
+
+    const type = typeSelect.value || "agent";
+    const agentSearch = document.getElementById("ledgerAgentSearch");
+    if (agentSearch) {
+      agentSearch.classList.toggle("hidden", type !== "agent");
+      agentSearch.placeholder = type === "agent" ? "Search associate name..." : "Search staff name...";
+    }
+    agentSelect.classList.toggle("hidden", type !== "agent");
+    staffSelect.classList.toggle("hidden", type !== "staff");
+
+    if (type === "agent") {
+      renderLedgerAgentOptions();
+      const key = agentSelect.value;
+      const stats = key ? getAgentStatsMap()[key] : null;
+      if (!stats) {
+        summary.innerHTML = "";
+        transactions.innerHTML = '<div class="empty-state">Select an associate to view the complete work and payment ledger.</div>';
+        return;
+      }
+      const items = getAssociateLedgerItems(key);
+      const totalPayment = items.reduce((sum, item) => sum + (Number(item.totalPayment) || 0), 0);
+      const paid = items.reduce((sum, item) => sum + (Number(item.paid) || 0), 0);
+      const waived = items.reduce((sum, item) => sum + (Number(item.waived) || 0), 0);
+      const due = Math.max(0, totalPayment - paid - waived);
+      summary.innerHTML = [
+        renderAccountingCard("Associate", stats.name),
+        renderAccountingCard("Total Payment", formatMoney(totalPayment)),
+        renderAccountingCard("Paid", formatMoney(paid)),
+        renderAccountingCard("Waived", formatMoney(waived)),
+        renderAccountingCard("Due", formatMoney(due))
+      ].join("");
+      let balance = 0;
+      const rows = items.map((item, index) => {
+        balance += (Number(item.totalPayment) || 0) - (Number(item.paid) || 0) - (Number(item.waived) || 0);
+        return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(item.dateKey || "—") +
+          '</td><td>' + escapeHtml(item.customerName || "—") + '</td><td>' + escapeHtml(item.bankBranch || "—") +
+          '</td><td>' + escapeHtml(item.work || "—") + '</td><td>' + escapeHtml(item.status || "—") +
+          '</td><td>' + (item.totalPayment ? formatMoney(item.totalPayment) : "—") +
+          '</td><td>' + (item.paid ? formatMoney(item.paid) : "—") +
+          '</td><td>' + (item.waived ? formatMoney(item.waived) : "—") +
+          '</td><td>' + formatMoney(Math.max(0, balance)) + '</td></tr>';
+      }).join("");
+      transactions.innerHTML = items.length
+        ? '<div class="table-responsive"><table><thead><tr><th>SL</th><th>Date</th><th>Customer Name</th><th>Bank / Branch</th><th>Work</th><th>Status</th><th>Total Payment</th><th>Paid</th><th>Waive</th><th>Due</th></tr></thead><tbody>' +
+          rows + '</tbody><tfoot><tr><th colspan="6">TOTAL</th><th>' + formatMoney(totalPayment) +
+          '</th><th>' + formatMoney(paid) + '</th><th>' + formatMoney(waived) + '</th><th>' + formatMoney(due) +
+          '</th></tr></tfoot></table></div>'
+        : '<div class="empty-state">No transactions recorded for this associate.</div>';
+      return;
+    }
+
+    const salaries = getStaffSalaryStats();
+    const previousStaff = staffSelect.value;
+    staffSelect.innerHTML = '<option value="">Select staff</option>' + salaries.map(item =>
+      '<option value="' + escapeHtml(item.staff.id) + '">' + escapeHtml(item.staff.name) + '</option>'
+    ).join("");
+    if (salaries.some(item => normalizeKey(item.staff.id) === normalizeKey(previousStaff))) staffSelect.value = previousStaff;
+    const staffId = staffSelect.value;
+    const salary = salaries.find(item => normalizeKey(item.staff.id) === normalizeKey(staffId));
+    if (!salary) {
+      summary.innerHTML = "";
+      transactions.innerHTML = '<div class="empty-state">Select a staff member to view the salary ledger.</div>';
+      return;
+    }
+    const payments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, [])
+      .filter(payment => normalizeKey(payment.staffId) === normalizeKey(staffId));
+    const items = [
+      ...salary.workDays.map(day => ({
+        dateKey: day.dateKey || "—", customerName: "—",
+        bankBranch: [day.bankName || salary.staff.bankName || salary.staff.bank || "", day.branchName || salary.staff.branchName || salary.staff.branch || ""].filter(Boolean).join(" / "),
+        work: "WORKDAY", status: "EXE", earned: salary.dailyRate, paid: 0, sort: day.timestamp || day.dateKey || ""
+      })),
+      ...payments.map(payment => ({
+        dateKey: payment.dateKey || "—", customerName: "—",
+        bankBranch: [salary.staff.bankName || salary.staff.bank || "", salary.staff.branchName || salary.staff.branch || ""].filter(Boolean).join(" / "),
+        work: "PAYMENT", status: "—", earned: 0, paid: Number(payment.amount) || 0, sort: payment.timestamp || payment.dateKey || ""
+      }))
+    ].sort((a, b) => String(a.sort).localeCompare(String(b.sort)));
+    summary.innerHTML = [
+      renderAccountingCard("Staff", salary.staff.name),
+      renderAccountingCard("Earned", formatMoney(salary.earned)),
+      renderAccountingCard("Paid", formatMoney(salary.paid)),
+      renderAccountingCard("Due", formatMoney(salary.due)),
+      renderAccountingCard("Advance", formatMoney(salary.advance))
+    ].join("");
+    let balance = 0;
+    const rows = items.map((item, index) => {
+      balance += (Number(item.earned) || 0) - (Number(item.paid) || 0);
+      return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(item.dateKey) +
+        '</td><td>' + escapeHtml(item.customerName) + '</td><td>' + escapeHtml(item.bankBranch || "—") +
+        '</td><td>' + escapeHtml(item.work) + '</td><td>' + escapeHtml(item.status) +
+        '</td><td>' + (item.earned ? formatMoney(item.earned) : "—") +
+        '</td><td>' + (item.paid ? formatMoney(item.paid) : "—") +
+        '</td><td>—</td><td>' + formatMoney(balance) + '</td></tr>';
+    }).join("");
+    transactions.innerHTML = items.length
+      ? '<div class="table-responsive"><table><thead><tr><th>SL</th><th>Date</th><th>Customer Name</th><th>Bank / Branch</th><th>Work</th><th>Status</th><th>Total Payment</th><th>Paid</th><th>Waive</th><th>Due</th></tr></thead><tbody>' +
+        rows + '</tbody><tfoot><tr><th colspan="6">TOTAL</th><th>' + formatMoney(salary.earned) +
+        '</th><th>' + formatMoney(salary.paid) + '</th><th>—</th><th>' + formatMoney(salary.due) +
+        '</th></tr></tfoot></table></div>'
+      : '<div class="empty-state">No salary transactions recorded for this staff member.</div>';
+  }
+
   function renderAssociateLedger() {
     const key=activeAssociateLedgerKey;
     const stats=getAgentStatsMap()[key];
