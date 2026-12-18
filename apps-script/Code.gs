@@ -667,7 +667,7 @@ function initializeStorage() {
 }
 
 function jsonOutput_(value) {
-  return ContentService.createTextOutput(JSON.stringify(value)).setMimeType("application/json");
+  return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function sendTelegramSlip_(dataUrl, fileName, caption) {
