@@ -5208,25 +5208,33 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const state = document.getElementById("adminCloudSyncState");
     const button = document.getElementById("adminSyncDashboardBtn");
     if (!state || !button) return;
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const syncedIds = new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []));
-    const syncedCount = entries.filter((entry) => syncedIds.has(entry.id)).length;
-    const pendingCount = entries.filter((entry) => !syncedIds.has(entry.id)).length;
-    const hasPendingChanges = localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1";
-    const syncedHost = document.getElementById("adminCloudSyncedCount");
-    const pendingHost = document.getElementById("adminCloudPendingCount");
-    if (syncedHost) syncedHost.textContent = String(syncedCount);
-    if (pendingHost) pendingHost.textContent = String(pendingCount);
-    if (hasPendingChanges || pendingCount > 0) {
-      state.textContent = pendingCount > 0
-        ? "Some entries are waiting to sync. Automatic sync will retry when the connection is available."
-        : "Other desk data changes are waiting to sync. Automatic sync will retry when the connection is available.";
+    button.classList.remove("hidden");
+    if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") {
+      state.textContent = "Changes are waiting. Press Sync Now to synchronize.";
       state.classList.add("error-msg");
     } else {
-      state.textContent = "All data is synced with the cloud.";
+      state.textContent = "Press Sync Now to check and synchronize all data.";
       state.classList.remove("error-msg");
     }
-    button.classList.remove("hidden");
+  }
+
+  function renderAdminSyncResult() {
+    const host = document.getElementById("adminSyncDashboardStatus");
+    if (!host) return;
+    const groups = [
+      ["Staff", readJSON(STORAGE_KEYS.STAFF, []).length],
+      ["Entries / View Management", readJSON(STORAGE_KEYS.ENTRIES, []).length],
+      ["Associates", Object.keys(readJSON(STORAGE_KEYS.AGENTS, {})).length],
+      ["Payments", readJSON(STORAGE_KEYS.PAYMENTS, []).length],
+      ["Staff Salary", readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []).length],
+      ["Attendance", readJSON(STORAGE_KEYS.ATTENDANCE, []).length],
+      ["Investments", readJSON(STORAGE_KEYS.INVESTMENTS, []).length],
+      ["Weekly Fund", readJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, []).length],
+      ["Weekly Closing", readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, []).length]
+    ];
+    host.innerHTML = '<div class="cloud-sync-result-title">SYNC DETAILS</div>' +
+      groups.map(([name, count]) => '<div class="cloud-sync-result-row"><span>' + escapeHtml(name) + '</span><strong>' + Number(count).toLocaleString() + ' records · Synced</strong></div>').join("") +
+      '<div class="cloud-sync-already">✓ Already Synced</div>';
   }
 
   function refreshAllViews() {
@@ -6134,7 +6142,23 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       refreshAllViews();
     });
 
-    document.getElementById("adminSyncDashboardBtn").addEventListener("click", async () => { const button=document.getElementById("adminSyncDashboardBtn"); const status=document.getElementById("adminSyncDashboardStatus"); button.disabled=true; button.textContent="Syncing…"; status.textContent=""; try { await syncAppData(); status.textContent="All pending data synced successfully."; } catch(error) { status.textContent=error.message||"Sync failed. It will retry automatically."; } finally { button.disabled=false; button.textContent="Sync Now"; renderAdminCloudSyncStatus(); } });
+    document.getElementById("adminSyncDashboardBtn").addEventListener("click", async () => {
+      const button = document.getElementById("adminSyncDashboardBtn");
+      const status = document.getElementById("adminSyncDashboardStatus");
+      button.disabled = true;
+      button.textContent = "Syncing…";
+      status.innerHTML = '<div class="cloud-sync-progress">Syncing data to cloud…</div>';
+      try {
+        await syncAppData();
+        renderAdminSyncResult();
+      } catch (error) {
+        status.innerHTML = '<div class="cloud-sync-failed">✕ Sync Failed: ' + escapeHtml(error.message || "Please try again.") + '</div>';
+      } finally {
+        button.disabled = false;
+        button.textContent = "Sync Now";
+        renderAdminCloudSyncStatus();
+      }
+    });
 
     document.getElementById("staffNameInput").addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
     document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
