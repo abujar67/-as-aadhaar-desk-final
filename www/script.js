@@ -2403,6 +2403,30 @@ function handleAgentEntrySubmit(e) {
     } else {
       container.innerHTML = filtered.map(renderEntryCardHTML).join("");
     }
+
+    // Bind actions directly to each freshly rendered button as a fallback to
+    // document delegation. This remains reliable when View is moved into Admin.
+    container.querySelectorAll("[data-edit-entry]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        editEntryRecord(button.getAttribute("data-edit-entry"));
+      });
+    });
+    container.querySelectorAll("[data-delete-entry]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        deleteEntryRecord(button.getAttribute("data-delete-entry"));
+      });
+    });
+    container.querySelectorAll("[data-download-slip]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        downloadBglSlip(button.getAttribute("data-download-slip"));
+      });
+    });
   }
 
   function renderAgentWiseView() {
