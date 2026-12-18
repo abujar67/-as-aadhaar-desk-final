@@ -11060,3 +11060,53 @@ html body [role="button"]:hover,
   box-shadow: inset 0 1px 0 rgba(255,255,255,.58),
               0 8px 20px rgba(17,55,99,.22) !important;
 }
+
+
+/* V105 — EXTRA-STRONG premium frosted glass finish for every app button. */
+html body button,
+html body .btn,
+html body a.btn,
+html body input[type="button"],
+html body input[type="submit"],
+html body input[type="reset"],
+html body [role="button"] {
+  -webkit-backdrop-filter: blur(26px) saturate(220%) brightness(1.12) !important;
+  backdrop-filter: blur(26px) saturate(220%) brightness(1.12) !important;
+  background: linear-gradient(145deg,
+    rgba(255,255,255,.62) 0%,
+    rgba(225,241,255,.34) 42%,
+    rgba(255,255,255,.20) 100%) !important;
+  border: 1.5px solid rgba(255,255,255,.92) !important;
+  outline: 1px solid rgba(150,205,255,.24) !important;
+  box-shadow:
+    inset 0 2px 2px rgba(255,255,255,.88),
+    inset 0 -2px 5px rgba(66,130,190,.16),
+    inset 2px 0 4px rgba(255,255,255,.34),
+    0 7px 20px rgba(25,75,125,.22),
+    0 2px 5px rgba(255,255,255,.34) !important;
+  text-shadow: 0 1px 1px rgba(255,255,255,.22);
+  background-clip: padding-box !important;
+}
+html body button:hover,
+html body .btn:hover,
+html body a.btn:hover,
+html body input[type="button"]:hover,
+html body input[type="submit"]:hover,
+html body input[type="reset"]:hover,
+html body [role="button"]:hover {
+  background: linear-gradient(145deg,
+    rgba(255,255,255,.76) 0%,
+    rgba(225,241,255,.48) 48%,
+    rgba(255,255,255,.30) 100%) !important;
+  border-color: rgba(255,255,255,1) !important;
+  box-shadow:
+    inset 0 2px 3px rgba(255,255,255,.96),
+    inset 0 -2px 6px rgba(66,130,190,.18),
+    0 10px 25px rgba(25,75,125,.28) !important;
+  transform: translateY(-1px);
+}
+html body button:active,
+html body .btn:active,
+html body a.btn:active {
+  transform: translateY(1px) scale(.985);
+}
