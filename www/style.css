@@ -10497,3 +10497,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #tabPayments .payment-field-wrap > select,
   #tabPayments .payment-field-wrap > input { padding-left:32px !important; }
 }
+
+
+/* Payment fields: remove decorative icon tiles and restore clean text alignment. */
+#tabPayments .payment-field-wrap {
+  display:block !important;
+  position:relative !important;
+  min-width:0 !important;
+  padding:0 !important;
+  margin:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+#tabPayments .payment-field-wrap > .payment-field-icon { display:none !important; }
+#tabPayments .payment-field-wrap > select,
+#tabPayments .payment-field-wrap > input {
+  display:block !important;
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  padding:0 12px !important;
+  text-indent:0 !important;
+  margin:0 !important;
+}
