@@ -3707,13 +3707,11 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("ASSOCIATE AMOUNT",formatMoney(t.associateAmount)),
       renderAccountingCard("BANK AMOUNT",formatMoney(t.bankAmount)),
       renderAccountingCard("TOTAL AMOUNT",formatMoney(t.totalAmount)),
-      renderAccountingCard("BGL AMOUNT",formatMoney(t.bglAmount)),
-      renderAccountingCard("NGL DEPOSIT",formatMoney(t.bglDeposit)),
-      renderAccountingCard("BGL DUE",formatMoney(t.bglDue)),
+      renderAccountingCard("BGL DETAILS · AMOUNT / DEPOSIT / DUE",formatMoney(t.bglAmount)+"  ·  "+formatMoney(t.bglDeposit)+"  ·  "+formatMoney(t.bglDue)),
       renderAccountingCard("TOTAL EXPENSES",formatMoney(t.expenses))
     ].join("");
     const container=document.getElementById("reportResults");
-    container.innerHTML=data.groups.length?data.groups.map(function(g){return '<div class="entry-item"><div class="entry-top"><strong>'+escapeHtml(g.label)+'</strong><span>'+g.entries+' TOTAL ENTRY</span></div><div class="agent-metrics"><div class="metric-pill"><span>ASSOCIATE ENTRY</span><strong>'+g.associateEntries+'</strong><small>'+formatMoney(g.associateAmount)+'</small></div><div class="metric-pill"><span>BANK ENTRY</span><strong>'+g.bankEntries+'</strong><small>'+formatMoney(g.bankAmount)+'</small></div><div class="metric-pill"><span>TOTAL ENTRY AMOUNT</span><strong>'+formatMoney(g.totalAmount)+'</strong></div><div class="metric-pill"><span>BGL AMOUNT</span><strong>'+formatMoney(g.bglAmount)+'</strong></div><div class="metric-pill"><span>NGL DEPOSIT</span><strong>'+formatMoney(g.bglDeposit)+'</strong></div><div class="metric-pill"><span>BGL DUE</span><strong>'+formatMoney(g.bglDue)+'</strong></div><div class="metric-pill"><span>TOTAL EXPENSES</span><strong>'+formatMoney(g.expenses)+'</strong></div></div></div>';}).join(""):'<div class="empty-state">No entries found in the selected date range.</div>';
+    container.innerHTML=data.groups.length?data.groups.map(function(g){return '<div class="entry-item"><div class="entry-top"><strong>'+escapeHtml(g.label)+'</strong><span>'+g.entries+' TOTAL ENTRY</span></div><div class="agent-metrics"><div class="metric-pill"><span>ASSOCIATE ENTRY</span><strong>'+g.associateEntries+'</strong><small>'+formatMoney(g.associateAmount)+'</small></div><div class="metric-pill"><span>BANK ENTRY</span><strong>'+g.bankEntries+'</strong><small>'+formatMoney(g.bankAmount)+'</small></div><div class="metric-pill"><span>TOTAL ENTRY AMOUNT</span><strong>'+formatMoney(g.totalAmount)+'</strong></div><div class="metric-pill" style="display:flex;flex-direction:row;align-items:center;gap:10px;flex-wrap:nowrap;white-space:nowrap"><span>BGL DETAILS</span><strong>Amount '+formatMoney(g.bglAmount)+' · Deposit '+formatMoney(g.bglDeposit)+' · Due '+formatMoney(g.bglDue)+'</strong></div><div class="metric-pill"><span>TOTAL EXPENSES</span><strong>'+formatMoney(g.expenses)+'</strong></div></div></div>';}).join(""):'<div class="empty-state">No entries found in the selected date range.</div>';
   }
 
   function downloadCsv(filename, rows) {
