@@ -11170,3 +11170,79 @@ html body input:disabled {
   -webkit-text-fill-color: rgba(244, 210, 122, .52) !important;
   border-color: rgba(218, 177, 83, .28) !important;
 }
+
+
+/* V107 — matching obsidian crystal + liquid gold treatment for headings and icons. */
+html body :is(h1,h2,h3,h4,h5,h6,
+  .page-heading,.section-heading,.section-header,.dashboard-section-title,
+  .form-title,.finance-page-heading,.weekly-report-heading,
+  .system-health-heading,.performance-monitor-heading,
+  .settings-control-header,.associate-tool-heading,
+  .associate-ledger-section-title,.admin-start-choice-heading,
+  .login-role-picker-heading,.admin-section-top) {
+  color: #F4D27A !important;
+  text-shadow: 0 1px 0 rgba(255,239,190,.16), 0 0 12px rgba(218,177,83,.16) !important;
+}
+html body :is(.page-heading,.section-heading,.section-header,
+  .dashboard-section-title,.form-title,.admin-section-top,
+  .finance-page-heading,.weekly-report-heading,
+  .system-health-heading,.performance-monitor-heading,
+  .settings-control-header,.associate-tool-heading,
+  .associate-ledger-section-title,.admin-start-choice-heading,
+  .login-role-picker-heading) {
+  position: relative;
+}
+html body :is(.page-heading,.section-heading,.section-header,
+  .dashboard-section-title,.form-title,.admin-section-top,
+  .finance-page-heading,.weekly-report-heading,
+  .system-health-heading,.performance-monitor-heading,
+  .settings-control-header,.associate-tool-heading,
+  .associate-ledger-section-title,.admin-start-choice-heading,
+  .login-role-picker-heading) :is(p,.subtitle,.hint,small) {
+  color: rgba(245,225,177,.76) !important;
+}
+html body :is(.nav-icon,.dashboard-topbar-icon,.heading-mark,
+  .counter-icon,.entry-type-icon,.expense-category-icon,
+  .login-role-card-icon,.admin-start-choice-icon,
+  .management-choice-icon,.settings-launch-icon,
+  .associate-tool-icon,.ui-icon,.admin-control-icon) {
+  color: #F4D27A !important;
+  background: linear-gradient(145deg,rgba(255,238,190,.20),rgba(13,13,14,.82) 58%,rgba(121,86,28,.22)) !important;
+  border: 1px solid rgba(226,190,108,.72) !important;
+  box-shadow: inset 0 1px 0 rgba(255,244,211,.34),
+              inset 0 -2px 5px rgba(0,0,0,.42),
+              0 4px 14px rgba(0,0,0,.28),
+              0 0 9px rgba(218,177,83,.13) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  backdrop-filter: blur(18px) saturate(145%) !important;
+}
+html body :is(.nav-icon,.dashboard-topbar-icon,.heading-mark,
+  .counter-icon,.entry-type-icon,.expense-category-icon,
+  .login-role-card-icon,.admin-start-choice-icon,
+  .management-choice-icon,.settings-launch-icon,
+  .associate-tool-icon,.ui-icon,.admin-control-icon) svg {
+  color: #F4D27A !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 0 4px rgba(218,177,83,.28));
+}
+html body :is(.nav-item.active,.bottom-nav .nav-item.active) .nav-icon {
+  color: #FFE8A5 !important;
+  border-color: rgba(255,224,148,.95) !important;
+  box-shadow: inset 0 1px 0 rgba(255,248,224,.48),
+              0 0 14px rgba(218,177,83,.28) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html body :is(.nav-icon,.dashboard-topbar-icon,.heading-mark,
+    .counter-icon,.entry-type-icon,.expense-category-icon,
+    .login-role-card-icon,.admin-start-choice-icon,
+    .management-choice-icon,.settings-launch-icon,
+    .associate-tool-icon,.ui-icon,.admin-control-icon) {
+    transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease !important;
+  }
+  html body :is(.nav-item:hover,.admin-control-card:hover) :is(.nav-icon,.admin-control-icon) {
+    border-color: #F4D27A !important;
+    box-shadow: inset 0 1px 0 rgba(255,248,224,.5),
+                0 0 15px rgba(218,177,83,.25) !important;
+    transform: translateY(-1px);
+  }
+}
