@@ -3236,19 +3236,13 @@ function handleAgentEntrySubmit(e) {
     const branchContainer = document.getElementById("bankBranchDueList");
     if (!select) return;
     try {
-      const registered = readJSON(STORAGE_KEYS.AGENTS, {});
       const deletedKeys = new Set(readJSON("as_deleted_associate_keys", []).map(normalizeKey));
-      const registeredNames = new Set(
-        Object.values(registered && typeof registered === "object" ? registered : {})
-          .map((associate) => normalizeKey(associate && associate.name))
-          .filter((key) => key && !deletedKeys.has(key))
-      );
       const statsMap = getAgentStatsMap();
+      // The live registry can temporarily be empty/stale after cloud refresh.
+      // Build the picker from the merged stats map so historical Associates remain selectable.
       const agents = Object.values(statsMap)
-        // Test/legacy placeholder Associates must never appear in the real Ledger picker.
-        // Current Associates are explicitly saved with testOnly:false by Admin.
-        .filter((agent) => agent && agent.testOnly === false &&
-          registeredNames.has(normalizeKey(agent.name)) &&
+        .filter((agent) => agent && agent.name &&
+          agent.testOnly !== true &&
           !deletedKeys.has(normalizeKey(agent.name)))
         .sort((a, b) => a.name.localeCompare(b.name));
       const previous = select.value;
@@ -3321,7 +3315,7 @@ function handleAgentEntrySubmit(e) {
     const previous = select.value;
     const stats = getAgentStatsMap();
     const agents = Object.values(stats)
-      .filter(agent => agent && agent.testOnly === false && (!search || normalizeKey(agent.name).includes(search)))
+      .filter(agent => agent && agent.name && agent.testOnly !== true && (!search || normalizeKey(agent.name).includes(search)))
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
     select.innerHTML = '<option value="">Select an associate</option>' +
       agents.map(agent => '<option value="' + escapeHtml(agent.key) + '">' + escapeHtml(agent.name) + '</option>').join("");
