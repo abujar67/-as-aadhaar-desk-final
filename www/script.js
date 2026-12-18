@@ -3683,10 +3683,7 @@ function handleAgentEntrySubmit(e) {
   }
 
   function getReportData() {
-    const start=document.getElementById("reportStartDate").value;
-    const end=document.getElementById("reportEndDate").value;
-    if(start&&end&&start>end){showToast("The start date must be on or before the end date.","error");return null;}
-    const records=accountingRecords(start,end);
+    const records=accountingRecords();
     const mode=document.getElementById("reportGroupBy").value;
     const groups=new Map();
     const weekRange=function(key){const d=new Date(String(key||"")+"T12:00:00");if(Number.isNaN(d.getTime()))return "Unknown date";const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const e=new Date(m);e.setDate(e.getDate()+6);return dateKeyForDate(m)+" - "+dateKeyForDate(e);};
@@ -3697,7 +3694,7 @@ function handleAgentEntrySubmit(e) {
     const totals={entries:0,associateEntries:0,bankEntries:0,associateAmount:0,bankAmount:0,totalAmount:0,bglAmount:0,bglDeposit:0,bglDue:0,expenses:0};
     list.forEach(function(g){Object.keys(totals).forEach(function(k){if(k!=="bglDue")totals[k]+=g[k]||0;});});
     totals.bglDue=Math.max(0,totals.bglAmount-totals.bglDeposit);
-    return {entries:records.entries,groups:list,totals:totals,start:start,end:end,groupBy:mode,statsMap:records.statsMap};
+    return {entries:records.entries,groups:list,totals:totals,groupBy:mode,statsMap:records.statsMap};
   }
 
   function renderReportsTab() {
@@ -5799,14 +5796,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       renderLedgerTab();
     });
     document.getElementById("exportLedgerBtn").addEventListener("click", exportLedgerCsv);
-    ["reportStartDate", "reportEndDate", "reportGroupBy"].forEach((id) =>
-      document.getElementById(id).addEventListener("change", renderReportsTab)
-    );
-    document.getElementById("clearReportDatesBtn").addEventListener("click", () => {
-      document.getElementById("reportStartDate").value = "";
-      document.getElementById("reportEndDate").value = "";
-      renderReportsTab();
-    });
+    document.getElementById("reportGroupBy").addEventListener("change", renderReportsTab);
     document.getElementById("downloadReportPdfBtn").addEventListener("click", () => exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.jpg`, "pdf"));
     document.getElementById("backupJsonBtn").addEventListener("click", exportJsonBackup);
     document.getElementById("restoreJsonInput").addEventListener("change", restoreJsonBackup);
