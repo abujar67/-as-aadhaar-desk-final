@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090a0d" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261218-withdrawal-four-cards-1" />
+  <link rel="stylesheet" href="style.css?v=20261218-auto-closing-date-1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -724,7 +724,7 @@
               <div class="form-group"><label for="weeklyBankSelect">BANK NAME</label><select id="weeklyBankSelect"><option value="">Select Bank</option></select></div>
               <div class="form-group"><label for="weeklyBranchSelect">BRANCH NAME</label><select id="weeklyBranchSelect" disabled><option value="">Select Branch</option></select></div>
             </div>
-            <div class="form-group"><label for="dailyClosingDate">WEEK CLOSING DATE</label><input type="date" id="dailyClosingDate" /></div>
+            <input type="hidden" id="dailyClosingDate" />
           </div>
           <div class="card filter-card weekly-action-card">
             <div class="report-actions weekly-closing-actions">
@@ -857,7 +857,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261218-withdrawal-four-cards-1"></script>
+  <script src="script.js?v=20261218-auto-closing-date-1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
