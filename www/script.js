@@ -708,14 +708,22 @@ function ensureAgentRegistered(agentName) {
 
     const deletedAssociateKeys = new Set(readJSON("as_deleted_associate_keys", []).map(normalizeKey));
     const stats = {};
+    const fallbackAssociateRate = (name) => {
+      const normalized = normalizeKey(name);
+      if (normalized === normalizeKey("Pranab")) return 230;
+      if (normalized === normalizeKey("Munna P")) return 200;
+      return 250;
+    };
     Object.keys(agents).forEach((key) => {
       if (deletedAssociateKeys.has(normalizeKey(key))) return;
       const savedAgent = agents[key] && typeof agents[key] === "object" ? agents[key] : {};
+      const savedName = String(savedAgent.name || savedAgent.agentName || key);
+      const savedRate = Number(savedAgent.rate);
       stats[key] = {
         key,
-        name: String(savedAgent.name || savedAgent.agentName || key),
+        name: savedName,
         testOnly: savedAgent.testOnly !== false,
-        rate: Number(savedAgent.rate) || 0,
+        rate: Number.isFinite(savedRate) && savedRate > 0 ? savedRate : fallbackAssociateRate(savedName),
         totalEntries: 0,
         rejectedCount: 0,
         validCount: 0,
@@ -736,7 +744,7 @@ function ensureAgentRegistered(agentName) {
           key,
           name: entry.agentName,
           testOnly: false,
-          rate: 0,
+          rate: fallbackAssociateRate(entry.agentName),
           totalEntries: 0,
           rejectedCount: 0,
           validCount: 0,
@@ -3098,11 +3106,9 @@ function handleAgentEntrySubmit(e) {
     // Payment UI must list only currently registered Associates. Historical
     // entries/payments for deleted test Associates remain stored for audit,
     // but their names are hidden from active Payment selections and summaries.
-    const registeredAssociateKeys = new Set(
-      Object.values(readJSON(STORAGE_KEYS.AGENTS, {}) || {})
-        .filter((associate) => associate && String(associate.name || "").trim())
-        .map((associate) => normalizeKey(associate.name))
-    );
+    // Include associates recovered from historical entries as well as the current registry.
+    // This prevents a temporarily empty/stale registry from hiding all Payment choices.
+    const registeredAssociateKeys = new Set(Object.values(statsMap).map((associate) => normalizeKey(associate.name)));
     const sorted = Object.values(statsMap)
       .filter((associate) => registeredAssociateKeys.has(normalizeKey(associate.name)))
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -4505,7 +4511,15 @@ function handleAgentEntrySubmit(e) {
 function associateDiscountPercent(rate){const n=Number(rate);return Number.isFinite(n)&&n>=0?Math.max(0,(300-n)/300*100):0;}
   function renderAdminAgentRatesTab(){
     const agents=readJSON(STORAGE_KEYS.AGENTS,{}), deleted=new Set(readJSON("as_deleted_associate_keys",[]).map(normalizeKey));
-    const sorted=Object.entries(agents).filter(([k,v])=>v&&!deleted.has(normalizeKey(k))).sort((a,b)=>String(a[1].name||a[0]).localeCompare(String(b[1].name||b[0])));
+    // Rebuild missing registry rows from retained historical entries without deleting or changing entries.
+    const recovered={};
+    readJSON(STORAGE_KEYS.ENTRIES,[]).forEach(entry=>{
+      if(!entry||entry.type!=="agent")return;
+      const name=String(entry.agentName||"").trim(),key=normalizeKey(name);
+      if(name&&key&&!deleted.has(key)&&!agents[key]) recovered[key]={name,rate:key===normalizeKey("Pranab")?230:key===normalizeKey("Munna P")?200:250};
+    });
+    const activeAgents={...agents,...recovered};
+    const sorted=Object.entries(activeAgents).filter(([k,v])=>v&&!deleted.has(normalizeKey(k))).sort((a,b)=>String(a[1].name||a[0]).localeCompare(String(b[1].name||b[0])));
     const box=document.getElementById("adminAgentRatesList"), prior=box.querySelector("[data-associate-select]")?.value||"", chosen=sorted.find(([k])=>k===prior), editing=box.dataset.editingAssociate==="1"&&!!chosen, item=editing?chosen[1]:{};
     box.innerHTML=`<div class="admin-item admin-master-select"><label for="adminAssociateSelect">Select Associate</label><select id="adminAssociateSelect" data-associate-select><option value="">-- Select Associate --</option>${sorted.map(([k,v])=>`<option value="${escapeHtml(k)}" ${chosen&&chosen[0]===k?"selected":""}>${escapeHtml(v.name||k)}</option>`).join("")}</select></div>
     <button type="button" class="btn btn-outline btn-block admin-edit-master-btn" id="adminEditAssociateBtn" disabled>Edit Associate</button>
