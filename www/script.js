@@ -1,6 +1,27 @@
 (() => {
   "use strict";
 
+  // Single capture-phase delegation for dynamically rendered View actions.
+  // This works even when the View panel is moved into the Admin workspace.
+  document.addEventListener("click", function (event) {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const edit = target.closest("button[data-edit-entry]");
+    const del = target.closest("button[data-delete-entry]");
+    const slip = target.closest("button[data-download-slip]");
+    if (!edit && !del && !slip) return;
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      if (edit) editEntryRecord(edit.getAttribute("data-edit-entry"));
+      else if (del) deleteEntryRecord(del.getAttribute("data-delete-entry"));
+      else downloadBglSlip(slip.getAttribute("data-download-slip"));
+    } catch (error) {
+      console.error("Entry action error:", error);
+      showToast("Could not complete action: " + (error && error.message ? error.message : "Please try again."), "error");
+    }
+  }, true);
+
   // View action buttons use direct listeners after each render.
   // Avoid a document capture listener here: it can stop the event before
   // the buttons' own click handlers receive it.
@@ -2073,8 +2094,10 @@ function handleAgentEntrySubmit(e) {
     const canEdit = current && ["STAFF", "ADMIN"].includes(String(current.role || "").toUpperCase());
     const canDelete = current && String(current.role || "").toUpperCase() === "ADMIN";
     let bodyHtml = "";
+    let associateBylineHtml = "";
     if (e.type === "agent") {
       const stClass = e.status === "Rejected" ? "badge-rejected" : "badge-executed";
+      associateBylineHtml = `<div class="associate-entry-byline">By: ${escapeHtml(e.staffName)} (${escapeHtml((readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(e.staffId)) || {}).customId || e.staffId)}) • ${escapeHtml(e.bankName)} - ${escapeHtml(e.branchName)}</div>`;
       bodyHtml = `
         <div class="associate-entry-grid">
           <div class="associate-entry-cell"><strong>Customer:</strong> ${escapeHtml(e.customerName)}</div>
@@ -2113,13 +2136,14 @@ function handleAgentEntrySubmit(e) {
 
     return `
       <div class="entry-item ${e.type === "agent" ? "associate-entry-card" : ""}">
-        <div class="entry-top">
+        <div class="entry-top ${e.type === "agent" ? "associate-entry-top" : ""}">
           <span class="badge ${badgeClass}">${typeLabel}</span>
           <span class="entry-meta">${escapeHtml(formatDateTime(e.timestamp))}</span>
         </div>
+        ${associateBylineHtml}
         <div class="entry-body">
           ${bodyHtml}
-          <div class="entry-meta">By: ${escapeHtml(e.staffName)} (${escapeHtml((readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(e.staffId)) || {}).customId || e.staffId)}) &bull; ${escapeHtml(e.bankName)} - ${escapeHtml(e.branchName)}</div>
+          ${e.type === "agent" ? "" : `<div class="entry-meta">By: ${escapeHtml(e.staffName)} (${escapeHtml((readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(e.staffId)) || {}).customId || e.staffId)}) &bull; ${escapeHtml(e.bankName)} - ${escapeHtml(e.branchName)}</div>`}
           ${renderEntryHistoryHTML(e)}
           ${actionHtml}
         </div>
@@ -2390,29 +2414,7 @@ function handleAgentEntrySubmit(e) {
       container.innerHTML = filtered.map(renderEntryCardHTML).join("");
     }
 
-    // Bind actions directly to each freshly rendered button as a fallback to
-    // document delegation. This remains reliable when View is moved into Admin.
-    container.querySelectorAll("[data-edit-entry]").forEach((button) => {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        editEntryRecord(button.getAttribute("data-edit-entry"));
-      });
-    });
-    container.querySelectorAll("[data-delete-entry]").forEach((button) => {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        deleteEntryRecord(button.getAttribute("data-delete-entry"));
-      });
-    });
-    container.querySelectorAll("[data-download-slip]").forEach((button) => {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        downloadBglSlip(button.getAttribute("data-download-slip"));
-      });
-    });
+    // Actions are handled by the single document-level capture delegate.
   }
 
   function renderAgentWiseView() {
