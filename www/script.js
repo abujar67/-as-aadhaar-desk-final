@@ -221,11 +221,18 @@
       throw apiError;
     }
     if (!response.ok) throw new Error(`Apps Script returned HTTP ${response.status}.`);
+    let responseText = "";
+    try {
+      responseText = await response.text();
+    } catch (_error) {
+      throw new Error("Could not read the Apps Script response. Check deployment and access settings.");
+    }
     let result;
     try {
-      result = await response.json();
+      result = JSON.parse(responseText);
     } catch (_error) {
-      throw new Error("Apps Script returned an unreadable response. Check its deployment and access settings.");
+      const preview = String(responseText || "").replace(/\\s+/g, " ").slice(0, 240);
+      throw new Error("Apps Script returned non-JSON (HTTP " + response.status + "): " + (preview || "empty response"));
     }
     if (!result || result.success !== true) {
       throw new Error(result && result.message ? result.message : "Apps Script rejected the request.");
