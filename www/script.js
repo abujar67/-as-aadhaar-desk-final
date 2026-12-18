@@ -825,7 +825,7 @@ function ensureAgentRegistered(agentName) {
   const WEEKLY_CLOSINGS_KEY = STORAGE_KEYS.WEEKLY_CLOSINGS;
   function weeklyRead(key) { return readJSON(key, []); }
   function weeklyCanonicalBranch(value) {
-    return String(value || "").trim().replace(/\\s+branch\\s*$/i, "").trim();
+    return String(value || "").trim().replace(/\s+branch\s*$/i, "").trim();
   }
   function weeklyScope(item, bank, branch) {
     const itemBank=String(item.bankName||item.bank||"").trim();
