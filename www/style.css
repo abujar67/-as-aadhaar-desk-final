@@ -11110,3 +11110,63 @@ html body .btn:active,
 html body a.btn:active {
   transform: translateY(1px) scale(.985);
 }
+
+
+/* V106 — Black obsidian glass buttons with premium gold typography. */
+html body button,
+html body .btn,
+html body a.btn,
+html body input[type="button"],
+html body input[type="submit"],
+html body input[type="reset"],
+html body [role="button"] {
+  color: #F4D27A !important;
+  -webkit-text-fill-color: #F4D27A !important;
+  -webkit-backdrop-filter: blur(22px) saturate(135%) !important;
+  backdrop-filter: blur(22px) saturate(135%) !important;
+  background: linear-gradient(145deg,
+    rgba(42, 39, 31, .88) 0%,
+    rgba(12, 13, 15, .94) 52%,
+    rgba(31, 27, 19, .90) 100%) !important;
+  border: 1px solid rgba(218, 177, 83, .78) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 174, .22),
+    inset 0 -1px 0 rgba(0, 0, 0, .55),
+    0 5px 16px rgba(0, 0, 0, .30),
+    0 0 8px rgba(218, 177, 83, .10) !important;
+  text-shadow: 0 1px 5px rgba(218, 177, 83, .18) !important;
+  transition: background .18s ease, border-color .18s ease,
+              box-shadow .18s ease, transform .18s ease !important;
+}
+html body button:hover,
+html body .btn:hover,
+html body a.btn:hover,
+html body input[type="button"]:hover,
+html body input[type="submit"]:hover,
+html body input[type="reset"]:hover,
+html body [role="button"]:hover {
+  color: #FFE6A3 !important;
+  -webkit-text-fill-color: #FFE6A3 !important;
+  background: linear-gradient(145deg,
+    rgba(61, 52, 34, .96),
+    rgba(18, 18, 18, .98),
+    rgba(48, 39, 22, .96)) !important;
+  border-color: #F2CF79 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 195, .32),
+    0 7px 20px rgba(0, 0, 0, .38),
+    0 0 12px rgba(218, 177, 83, .20) !important;
+  transform: translateY(-1px);
+}
+html body button:active,
+html body .btn:active,
+html body a.btn:active {
+  transform: translateY(1px) scale(.985);
+}
+html body button:disabled,
+html body .btn:disabled,
+html body input:disabled {
+  color: rgba(244, 210, 122, .52) !important;
+  -webkit-text-fill-color: rgba(244, 210, 122, .52) !important;
+  border-color: rgba(218, 177, 83, .28) !important;
+}
