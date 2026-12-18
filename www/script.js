@@ -3704,7 +3704,9 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("ASSOCIATE AMOUNT",formatMoney(t.associateAmount)),
       renderAccountingCard("BANK AMOUNT",formatMoney(t.bankAmount)),
       renderAccountingCard("TOTAL AMOUNT",formatMoney(t.totalAmount)),
-      renderAccountingCard("BGL DETAILS · AMOUNT / DEPOSIT / DUE",formatMoney(t.bglAmount)+"  ·  "+formatMoney(t.bglDeposit)+"  ·  "+formatMoney(t.bglDue)),
+      renderAccountingCard("BGL AMOUNT",formatMoney(t.bglAmount)),
+      renderAccountingCard("NGL DEPOSIT",formatMoney(t.bglDeposit)),
+      renderAccountingCard("BGL DUE",formatMoney(t.bglDue)),
       renderAccountingCard("TOTAL EXPENSES",formatMoney(t.expenses))
     ].join("");
     const container=document.getElementById("reportResults");
