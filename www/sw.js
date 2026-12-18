@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-suri-import-verify-v1";
+const CACHE_NAME = "as-aadhaar-desk-final-close-native-confirm-v2";
 const ASSETS = [
   './',
   './index.html',
