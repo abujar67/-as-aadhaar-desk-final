@@ -1,6 +1,29 @@
 (() => {
   "use strict";
 
+  // Bind View actions before any other document-level click handlers.
+  // The View desk is moved into Admin dynamically, so do not depend on a
+  // particular parent/container or on bubbling listeners.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const editButton = target.closest("[data-edit-entry]");
+    const deleteButton = target.closest("[data-delete-entry]");
+    const slipButton = target.closest("[data-download-slip]");
+    if (!editButton && !deleteButton && !slipButton) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    try {
+      if (editButton) editEntryRecord(editButton.getAttribute("data-edit-entry"));
+      else if (deleteButton) deleteEntryRecord(deleteButton.getAttribute("data-delete-entry"));
+      else downloadBglSlip(slipButton.dataset.downloadSlip);
+    } catch (error) {
+      console.error("View entry action failed:", error);
+      showToast("Action failed: " + (error && error.message ? error.message : "Please try again."), "error");
+    }
+  }, true);
+
   // Render all canvas-exported text in uppercase without changing stored data.
   if (typeof CanvasRenderingContext2D !== "undefined" &&
       !CanvasRenderingContext2D.prototype.__asUppercaseText) {
@@ -1329,7 +1352,7 @@ function ensureAgentRegistered(agentName) {
 
     if (current) {
       loginSection.classList.add("hidden");
-      const isAdminAccount = String(current.role || "").toUpperCase() === "ADMIN";
+      const isAdminAccount = String(current.role || "").trim().toUpperCase() === "ADMIN";
       // Keep the app shell visible so the Admin Panel modal can render normally.
       // Admin sees the existing Admin Panel only; staff navigation remains hidden.
       mainApp.classList.remove("hidden");
@@ -5894,35 +5917,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("bglSlipFile").addEventListener("change", handleBglFileChange);
     document.getElementById("formBglEntry").addEventListener("submit", handleBglEntrySubmit);
     document.getElementById("formExpenseEntry").addEventListener("submit", handleExpenseEntrySubmit);
-    // Capture entry actions at document level so View cards remain actionable
-    // even when nested panels or other delegated listeners intercept bubbling clicks.
-    if (!document.documentElement.dataset.viewEntryActionsBound) {
-      document.documentElement.dataset.viewEntryActionsBound = "1";
-      document.addEventListener("click", (event) => {
-        const target = event.target instanceof Element ? event.target : null;
-        if (!target) return;
-        const editButton = target.closest("#tabView [data-edit-entry]");
-        if (editButton) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          editEntryRecord(editButton.getAttribute("data-edit-entry"));
-          return;
-        }
-        const deleteButton = target.closest("#tabView [data-delete-entry]");
-        if (deleteButton) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          deleteEntryRecord(deleteButton.getAttribute("data-delete-entry"));
-          return;
-        }
-        const slipButton = target.closest("#tabView [data-download-slip]");
-        if (slipButton) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          downloadBglSlip(slipButton.dataset.downloadSlip);
-        }
-      }, true);
-    }
+    // View entry actions are handled by the early document capture listener above.
 
     document.querySelectorAll(".subtab-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchViewSubtab(btn.dataset.view));
