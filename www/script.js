@@ -5400,6 +5400,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         writeJSON(STORAGE_KEYS.PAYMENTS, data.payments || []);
         writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, data.salaryPayments || []);
         writeJSON(STORAGE_KEYS.ATTENDANCE, data.attendance || []);
+        localStorage.removeItem("as_deleted_associate_keys");
         writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, (data.entries || []).map(item => String(item.id || "")).filter(Boolean));
         localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
         pendingSuriImport = null;
