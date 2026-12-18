@@ -5439,6 +5439,85 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const suriImportInput = document.getElementById("suriImportJsonInput");
     const suriImportPreview = document.getElementById("suriImportPreview");
     const suriImportButton = document.getElementById("suriImportStartBtn");
+    // One-click recovery path: package records already present in this browser.
+    if (suriImportButton && !document.getElementById("suriLocalTransferBtn")) {
+      const localTransferButton = document.createElement("button");
+      localTransferButton.id = "suriLocalTransferBtn";
+      localTransferButton.type = "button";
+      localTransferButton.className = suriImportButton.className || "btn btn-primary";
+      localTransferButton.textContent = "Transfer Existing App Data to Google Sheet";
+      localTransferButton.style.marginTop = "10px";
+      suriImportButton.insertAdjacentElement("afterend", localTransferButton);
+      localTransferButton.addEventListener("click", async () => {
+        localTransferButton.disabled = true;
+        const originalLabel = localTransferButton.textContent;
+        localTransferButton.textContent = "Checking local records…";
+        try {
+          const localEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
+          const localAgents = readJSON(STORAGE_KEYS.AGENTS, {});
+          if (!Array.isArray(localEntries) || localEntries.length !== 1293) {
+            throw new Error("এই ব্রাউজারে ১,২৯৩টি সম্পূর্ণ Entry নেই। পাওয়া গেছে: " + (Array.isArray(localEntries) ? localEntries.length : 0) + "।");
+          }
+          const counts = { agent: 0, bank: 0, bgl: 0 };
+          const seen = new Set();
+          const entries = localEntries.map((entry) => {
+            if (!entry || !entry.id || seen.has(String(entry.id))) throw new Error("Entry ID অনুপস্থিত বা duplicate—transfer বন্ধ করা হয়েছে।");
+            seen.add(String(entry.id));
+            const type = String(entry.type || "").toLowerCase();
+            if (!Object.prototype.hasOwnProperty.call(counts, type)) throw new Error("Entry type যাচাই করা যায়নি—transfer বন্ধ।");
+            counts[type]++;
+            if (String(entry.bankName || "").trim() !== "UNION BANK OF INDIA" ||
+                String(entry.branchName || "").trim() !== "SURI BRANCH") {
+              throw new Error("সব Entry-তে UNION BANK OF INDIA / SURI BRANCH নিশ্চিত নয়—কোনো ডেটা পাঠানো হয়নি।");
+            }
+            return entry;
+          });
+          if (counts.agent !== 1194 || counts.bank !== 56 || counts.bgl !== 43) {
+            throw new Error("Entry breakdown মেলেনি: Agent " + counts.agent + ", Bank " + counts.bank + ", BGL " + counts.bgl + "।");
+          }
+          const associates = Object.entries(localAgents && typeof localAgents === "object" ? localAgents : {})
+            .map(([key, value]) => ({ name: String(value && value.name || key).trim(), rate: Number(value && value.rate) }))
+            .filter((item) => item.name && Number.isFinite(item.rate) && item.rate >= 0);
+          if (associates.length !== 31) throw new Error("৩১টি Associate rate পাওয়া যায়নি। পাওয়া গেছে: " + associates.length + "।");
+          const confirmed = window.confirm("১,২৯৩টি local Entry এবং ৩১টি Associate rate যাচাই হয়েছে। প্রথমে বর্তমান Cloud data backup নিয়ে তারপর Google Sheet-এ পাঠানো হবে। এগোবেন?");
+          if (!confirmed) return;
+          localTransferButton.textContent = "Creating cloud backup…";
+          await callCloudApi("adminBackupNow");
+          localTransferButton.textContent = "Transferring 1,293 records…";
+          await callCloudApi("adminImportSuriDataset", {
+            recordCount: 1293, bankName: "UNION BANK OF INDIA", branchName: "SURI BRANCH",
+            entries, associates
+          });
+          const cloud = await callCloudApi("adminLoad");
+          const data = cloud.data || {};
+          const importedEntries = Array.isArray(data.entries) ? data.entries : [];
+          const importedAssociates = data.agents && typeof data.agents === "object" ? Object.keys(data.agents) : [];
+          if (importedEntries.length !== 1293 || importedAssociates.length !== 31) {
+            throw new Error("Cloud verification failed: " + importedEntries.length + " entries, " + importedAssociates.length + " associates.");
+          }
+          applyingCloudData = true;
+          try {
+            writeJSON(STORAGE_KEYS.STAFF, data.staff || []);
+            writeJSON(STORAGE_KEYS.ENTRIES, importedEntries);
+            writeJSON(STORAGE_KEYS.AGENTS, data.agents || {});
+            writeJSON(STORAGE_KEYS.PAYMENTS, data.payments || []);
+            writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, data.salaryPayments || []);
+            writeJSON(STORAGE_KEYS.ATTENDANCE, data.attendance || []);
+          } finally { applyingCloudData = false; }
+          writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, importedEntries.map(item => String(item.id || "")).filter(Boolean));
+          localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
+          if (suriImportPreview) suriImportPreview.textContent = "SUCCESS: Cloud verification confirms 1,293 entries (1,194 Agent, 56 Bank, 43 BGL) and 31 Associates.";
+          localTransferButton.textContent = "Transfer Successful · 1,293 Records";
+          showToast("1,293 records verified in cloud.", "success");
+          refreshAllViews();
+        } catch (error) {
+          if (suriImportPreview) suriImportPreview.textContent = "Transfer stopped: " + (error.message || String(error));
+          localTransferButton.disabled = false;
+          localTransferButton.textContent = originalLabel;
+          showToast("Transfer not completed: " + (error.message || String(error)), "error");
+        }
+      });
+    }
     suriImportInput?.addEventListener("change", async () => {
       pendingSuriImport = null;
       if (suriImportButton) suriImportButton.disabled = true;
