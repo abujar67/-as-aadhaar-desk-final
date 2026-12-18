@@ -10522,3 +10522,43 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   text-indent:0 !important;
   margin:0 !important;
 }
+
+
+/* Withdrawal report: four compact summary cards in a single row. */
+#logsWithdrawalView .withdrawal-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin: 12px 0 14px;
+}
+#logsWithdrawalView .withdrawal-summary-cards .accounting-card {
+  min-width: 0;
+  padding: 9px 7px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+#logsWithdrawalView .withdrawal-summary-cards .accounting-label {
+  font-size: clamp(7px, .72vw, 10px);
+  line-height: 1.2;
+  white-space: nowrap;
+  letter-spacing: -.2px;
+}
+#logsWithdrawalView .withdrawal-summary-cards .accounting-card strong {
+  font-size: clamp(10px, 1.1vw, 15px);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+#logsWithdrawalView .withdrawal-summary-cards .accounting-detail {
+  font-size: 8px;
+  line-height: 1.15;
+}
+@media (max-width: 700px) {
+  #logsWithdrawalView .withdrawal-summary-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  #logsWithdrawalView .withdrawal-summary-cards .accounting-card { padding: 7px 3px; }
+  #logsWithdrawalView .withdrawal-summary-cards .accounting-label { font-size: 6.5px; letter-spacing: -.35px; }
+  #logsWithdrawalView .withdrawal-summary-cards .accounting-card strong { font-size: clamp(9px, 2.5vw, 12px); }
+  #logsWithdrawalView .withdrawal-summary-cards .accounting-detail { font-size: 6px; }
+}
