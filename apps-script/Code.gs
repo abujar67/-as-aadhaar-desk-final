@@ -8,6 +8,17 @@ const SESSION_TTL_SECONDS = 21600;
 const LOGIN_ATTEMPT_TTL_SECONDS = 900;
 const MAX_LOGIN_ATTEMPTS = 5;
 
+function notifyLoginSafely_(user,request,status,reason) {
+  // Login must never fail because optional Telegram notifications are unavailable.
+  try {
+    if (typeof telegramNotifyLogin_ === "function") {
+      telegramNotifyLogin_(user,request,status,reason);
+    }
+  } catch (error) {
+    console.warn("Telegram login notification skipped: " + error.message);
+  }
+}
+
 function doGet() {
   return jsonOutput_({ success: false, message: "Use the staff login in the app to access shared data." });
 }
@@ -184,7 +195,7 @@ function login_(request) {
     if (mobileNumber !== adminMobile || pin !== adminPin) {
       cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
       logLoginActivity_({ status:"FAILED", staffId:"ADMIN", mobileNumber:mobileNumber, role:"ADMIN", device:request.userAgent, reason:"Incorrect admin mobile number or PIN" });
-      telegramNotifyLogin_({name:"ADMIN",role:"ADMIN",mobileNumber:mobileNumber},request,"FAILED","Incorrect admin mobile number or PIN");
+      notifyLoginSafely_({name:"ADMIN",role:"ADMIN",mobileNumber:mobileNumber},request,"FAILED","Incorrect admin mobile number or PIN");
       throw new Error("Admin mobile number or PIN is incorrect.");
     }
     user = { id: adminMobile, mobileNumber: adminMobile, name: "ADMIN", role: "ADMIN", status: "Active" };
@@ -197,7 +208,7 @@ function login_(request) {
     if (!staff || staff.status !== "Active" || storedRole !== requestedRole) {
       cache.put(attemptsKey, String(attempts + 1), LOGIN_ATTEMPT_TTL_SECONDS);
       logLoginActivity_({ status:"FAILED", staffId:staffId, staffName:staff ? staff.name : "", mobileNumber:staff ? normalizeMobile_(staff.mobileNumber || staff.id) : mobileNumber, role:requestedRole, device:request.userAgent, reason:"Invalid ID/mobile, role mismatch or inactive account" });
-      telegramNotifyLogin_({name:staff ? staff.name : "Unknown",id:staff ? (staff.customId || staff.id) : staffId,role:requestedRole,mobileNumber:staff ? normalizeMobile_(staff.mobileNumber || staff.id) : mobileNumber},request,"FAILED","Invalid ID/mobile, role mismatch or inactive account");
+      notifyLoginSafely_({name:staff ? staff.name : "Unknown",id:staff ? (staff.customId || staff.id) : staffId,role:requestedRole,mobileNumber:staff ? normalizeMobile_(staff.mobileNumber || staff.id) : mobileNumber},request,"FAILED","Invalid ID/mobile, role mismatch or inactive account");
       throw new Error("Staff ID, mobile number or selected role is incorrect, or the account is inactive.");
     }
     user = { id: staff.id, mobileNumber: mobileNumber, name: staff.name, role: storedRole, status: staff.status, bankName: String(staff.bankName || staff.bank || "").trim(), branchName: String(staff.branchName || staff.branch || "").trim() };
@@ -208,7 +219,7 @@ function login_(request) {
   cache.put("desk_session_" + sessionToken, JSON.stringify({ mobileNumber: user.mobileNumber, role: user.role }), SESSION_TTL_SECONDS);
   const latestData = loadData_();
   logLoginActivity_({ status:"SUCCESS", staffId:user.role === "ADMIN" ? "ADMIN" : (staffId || user.id), staffName:user.name, mobileNumber:user.mobileNumber, role:user.role, device:request.userAgent, reason:"" });
-  telegramNotifyLogin_(user,request,"SUCCESS","");
+  notifyLoginSafely_(user,request,"SUCCESS","");
   return { success: true, sessionToken: sessionToken, role: user.role, profile: { id: user.id, name: user.name, mobileNumber: user.mobileNumber, role: user.role, bankName: user.bankName || "", branchName: user.branchName || "" }, data: dataForRole_(latestData, user) };
 }
 
