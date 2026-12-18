@@ -11256,3 +11256,10 @@ html body :is(.nav-item.active,.bottom-nav .nav-item.active) .nav-icon {
 #adminPanelModal .luxury-icon-nav .admin-primary-item.active,#adminPanelModal .luxury-icon-nav .admin-primary-item[aria-selected="true"]{border-color:#ffe6a0!important;box-shadow:inset 0 0 18px rgba(255,194,60,.16),0 0 17px rgba(255,190,53,.35)!important}
 #adminPanelModal .luxury-icon-nav .admin-primary-item:active{transform:scale(.96)!important}
 @media(max-width:420px){#adminPanelModal .admin-primary-nav.luxury-icon-nav{gap:5px!important;padding:10px 5px!important}#adminPanelModal .luxury-icon-nav .admin-primary-item{min-height:82px!important;border-radius:13px!important;gap:6px!important}#adminPanelModal .luxury-icon-nav .luxury-nav-icon{width:37px!important;height:37px!important;flex-basis:37px!important}#adminPanelModal .luxury-icon-nav .luxury-nav-icon svg{width:27px!important;height:27px!important}}
+
+/* Withdrawal ledger: bank and branch on row one, full-width PDF action on row two */
+#logsWithdrawalView .withdrawal-filter-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;align-items:end!important}
+#logsWithdrawalView .withdrawal-filter-row>.form-group{min-width:0!important;width:100%!important}
+#logsWithdrawalView .withdrawal-filter-row select{width:100%!important;min-width:0!important}
+#logsWithdrawalView .withdrawal-download-wrap{grid-column:1/-1!important}
+#logsWithdrawalView .withdrawal-download-btn{width:100%!important;min-height:46px!important}
