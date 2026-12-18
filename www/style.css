@@ -10934,3 +10934,39 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 /* Dedicated Finance Salary and Investment workspaces */
 .finance-page-heading{margin:4px 0 16px}.finance-page-heading h3{margin:4px 0;color:#173c67}.finance-page-heading p{margin:0;color:#718096;font-size:.88rem}.investment-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.investment-stat{padding:14px;border:1px solid #e1e9f3;border-radius:12px;background:#f7faff;display:grid;gap:6px}.investment-stat span{font-size:.76rem;color:#64748b}.investment-stat strong{font-size:1.2rem;color:#153e6b}.investment-form-box{padding:16px;border-radius:14px}.investment-form-box h4{margin:0 0 14px}.investment-history-head{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}.investment-history-head h4{margin:0}.investment-history-head span{font-size:.76rem;color:#718096}.investment-history-list{display:grid;gap:8px}.investment-history-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px;border:1px solid #e5ebf3;border-radius:11px;background:#fff}.investment-history-main{display:grid;gap:4px;min-width:0}.investment-history-main strong{color:#233f60}.investment-history-main span,.investment-history-main small{font-size:.78rem;color:#718096;overflow-wrap:anywhere}.investment-amount{white-space:nowrap;color:#174b7e}#adminSalaryContent{padding-top:12px}#adminSalaryContent>h4:first-child{font-size:1.25rem;color:#173c67;margin:4px 0 5px}#adminSalaryContent>p.hint{margin:0 0 16px;line-height:1.5}#salaryPaymentForm{padding:16px;border:1px solid #e1e9f3;border-radius:14px;background:#fff}#salaryPaymentForm .btn{min-height:42px}#salaryStaffSummaryList{display:grid;gap:10px}#salarySlipCapture{margin-top:12px}@media(max-width:560px){.investment-summary-grid{gap:7px}.investment-stat{padding:10px}.investment-stat strong{font-size:1rem}.investment-history-item{grid-template-columns:minmax(0,1fr) auto;gap:8px}.investment-history-item .btn{grid-column:1/-1;justify-self:end}.investment-form-box{padding:12px}}
+
+
+/* V102 — restore reliable pointer hit-testing for View entry actions. */
+#adminPanelModal #adminViewDeskHost,
+#adminPanelModal #adminViewDeskHost #tabView,
+#adminPanelModal #adminViewDeskHost #viewTotalPanel,
+#adminPanelModal #adminViewDeskHost #viewAgentPanel,
+#adminPanelModal #adminViewDeskHost #totalEntriesContainer,
+#adminPanelModal #adminViewDeskHost #agentWiseEntriesContainer {
+  position: relative !important;
+  pointer-events: auto !important;
+}
+#adminPanelModal #adminViewDeskHost .entry-item,
+#adminPanelModal #adminViewDeskHost .entry-item .entry-body,
+#adminPanelModal #adminViewDeskHost .entry-item .entry-actions,
+#adminPanelModal #adminViewDeskHost .entry-item .associate-entry-grid,
+#adminPanelModal #adminViewDeskHost .entry-item .associate-entry-action {
+  position: relative !important;
+  pointer-events: auto !important;
+}
+#adminPanelModal #adminViewDeskHost .entry-item {
+  z-index: 2 !important;
+  isolation: isolate !important;
+}
+#adminPanelModal #adminViewDeskHost .entry-item button[data-edit-entry],
+#adminPanelModal #adminViewDeskHost .entry-item button[data-delete-entry],
+#adminPanelModal #adminViewDeskHost .entry-item button[data-download-slip] {
+  position: relative !important;
+  z-index: 20 !important;
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  cursor: pointer !important;
+}
