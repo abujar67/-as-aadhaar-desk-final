@@ -10388,3 +10388,60 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #tabPayments .payment-inline-save,
   #tabPayments .admin-waive-controls .btn { min-height: 41px; }
 }
+
+
+/* Payment field icon correction: small glyphs, no oversized icon tiles. */
+#tabPayments .payment-field-wrap > .payment-field-icon {
+  box-sizing: border-box !important;
+  position: absolute !important;
+  left: 10px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  max-width: 16px !important;
+  max-height: 16px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #dfbd76 !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
+}
+#tabPayments .payment-field-wrap > .payment-field-icon.rupee {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+#tabPayments .payment-inline-form select,
+#tabPayments .payment-inline-form input,
+#tabPayments .admin-waive-controls select,
+#tabPayments .admin-waive-controls input {
+  padding-left: 35px !important;
+  text-indent: 0 !important;
+}
+@media (max-width: 520px) {
+  #tabPayments .payment-field-wrap > .payment-field-icon {
+    left: 9px !important;
+    width: 15px !important;
+    height: 15px !important;
+    min-width: 15px !important;
+    min-height: 15px !important;
+    max-width: 15px !important;
+    max-height: 15px !important;
+    font-size: 12px !important;
+  }
+  #tabPayments .payment-inline-form select,
+  #tabPayments .payment-inline-form input,
+  #tabPayments .admin-waive-controls select,
+  #tabPayments .admin-waive-controls input {
+    padding-left: 31px !important;
+  }
+}
