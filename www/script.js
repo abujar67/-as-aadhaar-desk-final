@@ -22,6 +22,7 @@
     AGENTS: "as_agents",
     PAYMENTS: "as_payments",
     SALARY_PAYMENTS: "as_salary_payments",
+    INVESTMENTS: "as_business_investments",
     ATTENDANCE: "as_staff_attendance",
     WEEKLY_FUND_EVENTS: "as_weekly_fund_events",
     WEEKLY_CLOSINGS: "as_weekly_closings",
@@ -385,6 +386,7 @@
     if (!Array.isArray(readJSON(STORAGE_KEYS.SALARY_PAYMENTS, null))) {
       writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
     }
+    if (!Array.isArray(readJSON(STORAGE_KEYS.INVESTMENTS, null))) writeJSON(STORAGE_KEYS.INVESTMENTS, []);
     if (!Array.isArray(readJSON(STORAGE_KEYS.ATTENDANCE, null))) {
       writeJSON(STORAGE_KEYS.ATTENDANCE, []);
     }
@@ -4419,6 +4421,37 @@ function handleAgentEntrySubmit(e) {
       : "Advance carried forward: " + formatMoney(Math.abs(balance));
   }
 
+  function renderInvestmentTab() {
+    const records = readJSON(STORAGE_KEYS.INVESTMENTS, []).slice().sort((a,b) => String(b.dateKey||"").localeCompare(String(a.dateKey||"")) || String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
+    const monthKey = todayDateKey().slice(0,7);
+    const total = records.reduce((sum,item)=>sum+(Number(item.amount)||0),0);
+    const monthTotal = records.filter(item=>String(item.dateKey||"").slice(0,7)===monthKey).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
+    document.getElementById("investmentTotal").textContent = formatMoney(total);
+    document.getElementById("investmentMonthTotal").textContent = formatMoney(monthTotal);
+    document.getElementById("investmentCount").textContent = String(records.length);
+    const host = document.getElementById("investmentHistoryList");
+    host.innerHTML = records.length ? records.map(item=>`<article class="investment-history-item"><div class="investment-history-main"><strong>${escapeHtml(item.category)}</strong><span>${escapeHtml(item.dateKey)} · ${escapeHtml(item.paymentMode||"Other")}</span>${item.note?`<small>${escapeHtml(item.note)}</small>`:""}</div><strong class="investment-amount">${formatMoney(item.amount)}</strong><button type="button" class="btn btn-danger btn-xs" data-delete-investment="${escapeHtml(item.id)}">Delete</button></article>`).join("") : '<div class="empty-state">No investment records yet. Add your first investment above.</div>';
+  }
+
+  function handleInvestmentSubmit(event) {
+    event.preventDefault();
+    if (!adminUnlocked) { showToast("Unlock Admin before recording an investment.", "error"); return; }
+    const dateKey=document.getElementById("investmentDate").value, category=document.getElementById("investmentCategory").value, amount=Number(document.getElementById("investmentAmount").value), paymentMode=document.getElementById("investmentMode").value, note=document.getElementById("investmentNote").value.trim();
+    if(!dateKey||!category||!Number.isFinite(amount)||amount<=0||!paymentMode){showToast("Enter a valid date, category, amount and payment mode.","error");return;}
+    const records=readJSON(STORAGE_KEYS.INVESTMENTS,[]);
+    records.unshift({id:uid(),dateKey,category,amount,paymentMode,note,timestamp:new Date().toISOString(),recordedBy:(getCurrentStaff()||{}).name||"Admin"});
+    try{writeJSON(STORAGE_KEYS.INVESTMENTS,records);}catch(error){showToast("Could not save investment: "+(error.message||String(error)),"error");return;}
+    document.getElementById("investmentForm").reset();document.getElementById("investmentDate").value=todayDateKey();renderInvestmentTab();showToast("Investment saved successfully.");
+  }
+
+  function deleteInvestmentRecord(id) {
+    const records=readJSON(STORAGE_KEYS.INVESTMENTS,[]), item=records.find(record=>record.id===id);
+    if(!item){showToast("Investment record not found.","error");return;}
+    openConfirm("Delete this investment record of "+formatMoney(item.amount)+"?",()=>{
+      writeJSON(STORAGE_KEYS.INVESTMENTS,records.filter(record=>record.id!==id));renderInvestmentTab();showToast("Investment record deleted.");
+    });
+  }
+
   function renderStaffSalaryTab() {
     const staffList = readJSON(STORAGE_KEYS.STAFF, []);
     const staffSelect = document.getElementById("salaryStaffSelect");
@@ -4829,6 +4862,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (investment) { investment.classList.toggle("hidden", tabName !== "investment"); investment.style.setProperty("display", tabName === "investment" ? "block" : "none", "important"); }
       if (tabName === "payment") { mountAdminFinancePayment(); renderPaymentTab(); }
       if (tabName === "salary") renderStaffSalaryTab();
+      if (tabName === "investment") { const date = document.getElementById("investmentDate"); if (date && !date.value) date.value = todayDateKey(); renderInvestmentTab(); }
     } else if (group === "reports") {
       const reportsPanel = document.getElementById("adminTabReports");
       const logPanel = document.getElementById("tabLogs");
@@ -6034,6 +6068,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("staffNameInput").addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
     document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
     document.getElementById("salaryPaymentForm").addEventListener("submit", handleStaffSalaryPaymentSubmit);
+    document.getElementById("investmentForm").addEventListener("submit", handleInvestmentSubmit);
+    document.getElementById("investmentHistoryList").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-delete-investment]");
+      if (button) deleteInvestmentRecord(button.dataset.deleteInvestment);
+    });
     document.getElementById("salaryStaffSelect").addEventListener("change", renderStaffSalaryTab);
     document.getElementById("salaryWorkedDays").addEventListener("input", updateSalaryCalculatedAmount);
     document.getElementById("salaryPaidAmount").addEventListener("input", updateSalaryCalculatedAmount);
