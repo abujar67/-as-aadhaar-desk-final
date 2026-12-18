@@ -749,4 +749,102 @@
           <button type="button" id="refreshDailyClosingBtn" class="hidden">Refresh</button>
         </section>
       </div>
-2
+      <div id="logsLedgerView" class="hidden">
+        <section id="tabLedger" class="tab-panel">
+          <div class="page-heading"><div><h3>Account Ledger</h3><p>Associate work, payments, staff attendance and running balances.</p></div></div>
+          <div class="card filter-card">
+            <div class="filter-row ledger-kind-buttons" style="display:flex;gap:10px">
+              <button type="button" id="ledgerAssociateModeBtn" class="btn btn-primary btn-sm" style="flex:1" aria-pressed="true">Associate</button>
+              <button type="button" id="ledgerStaffModeBtn" class="btn btn-outline btn-sm" style="flex:1" aria-pressed="false">Staff</button>
+              <select id="ledgerTypeSelect" class="hidden" aria-hidden="true" tabindex="-1"><option value="agent">Associate</option><option value="staff">Staff salary</option></select>
+            </div>
+            <div class="filter-row ledger-picker-download-row" style="display:flex;align-items:flex-end;gap:10px">
+              <div id="ledgerAssociatePicker" class="form-group" style="flex:1;min-width:0"><select id="ledgerAgentSelect" aria-label="Select associate"><option value="">Select an associate</option></select></div>
+              <div id="ledgerStaffPicker" class="form-group hidden" style="flex:1;min-width:0"><label for="ledgerStaffSelect">Select Staff</label><select id="ledgerStaffSelect" aria-label="Select staff member"><option value="">Select staff</option></select></div>
+              <div class="form-group" style="flex:1;min-width:0"><button type="button" id="printLedgerBtn" class="btn btn-primary btn-sm" style="width:100%">Download PDF</button></div>
+            </div>
+          </div>
+          <div id="ledgerSummary"></div><div id="ledgerTransactions" class="entries-list"></div>
+        </section>
+      </div>
+      <div id="logsReportsView" class="hidden">
+        <section id="tabReports" class="tab-panel">
+          <div class="page-heading"><div><span class="eyebrow">ACCOUNT SUMMARY</span><h2>REPORT</h2></div></div>
+          <div class="card filter-card">
+            <div class="filter-row report-filter-download-row" style="display:flex;align-items:center;gap:10px">
+              <select id="reportGroupBy" aria-label="Group report by" style="flex:1;min-width:0"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="agent">Associate-wise</option><option value="bankBranch">Bank &amp; branch-wise</option></select>
+              <button type="button" id="downloadReportPdfBtn" class="btn btn-primary btn-sm" style="flex:1;white-space:nowrap">Download PDF</button>
+            </div>
+          </div>
+          <div id="reportSummaryCards" class="accounting-cards"></div><div id="reportResults" class="entries-list"></div>
+        </section>
+      </div>
+    </section>
+</div>
+
+<div id="adminTabSettings" class="admin-tab-content hidden">
+  <section class="settings-control-center">
+    <header class="settings-control-header"><span class="settings-control-kicker">ADMIN CONTROL CENTER</span><h3>SETTINGS</h3><p>Backup, cloud synchronization, login and record history, performance and system health.</p></header>
+    <div class="settings-launch-grid" role="group" aria-label="Settings options">
+      <button type="button" class="settings-launch-btn" data-settings-open="backup"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8m-8 4h8m-8 4h5"/></svg></span><span><strong>Backup &amp; Restore</strong><small>Drive backup and local JSON backup</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="cloud"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 16.2A4.5 4.5 0 0 0 18 7.5a6 6 0 0 0-11.5 1.8A4 4 0 0 0 7 17h3m2-3 2.5 2.5L17 14m-2.5 2.5V10"/></svg></span><span><strong>Cloud Sync</strong><small>Check sync status and sync now</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="login"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span><span><strong>Login Activity</strong><small>Successful and failed login attempts</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="performance"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 6-7"/><path d="M16 7h4v4"/></svg></span><span><strong>Performance Monitor</strong><small>Page speed and cloud API timing</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="health"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3Z"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><span><strong>System Health Report</strong><small>Run app, internet, cloud and browser checks</small></span><span class="settings-launch-arrow">›</span></button>
+      <button type="button" class="settings-launch-btn" data-settings-open="audit"><span class="settings-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h5m-1-8-2 2-1-1"/></svg></span><span><strong>Edit/Delete History</strong><small>Server-recorded record changes</small></span><span class="settings-launch-arrow">›</span></button>
+    </div>
+    <section class="settings-detail-panel hidden" data-settings-panel="backup"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><h4>Backup &amp; Restore</h4><p class="hint">Create a server-side Google Drive backup or download/restore a local JSON backup. Restore replaces current local app data, so confirm carefully.</p><div class="admin-form-box"><h5>Google Drive Backup</h5><div id="adminBackupStatus" class="admin-sync-state" role="status" aria-live="polite">Checking backup status…</div><div class="form-actions-row"><button type="button" id="refreshBackupStatusBtn" class="btn btn-outline btn-sm">Refresh Status</button><button type="button" id="runBackupNowBtn" class="btn btn-primary btn-sm">Backup Now</button></div></div><div class="admin-form-box"><h5>Local JSON Backup</h5><div class="form-actions-row"><button type="button" id="backupJsonBtn" class="btn btn-outline btn-sm">Download JSON Backup</button><label class="btn btn-outline btn-sm" for="restoreJsonInput">Restore JSON</label><input type="file" id="restoreJsonInput" accept="application/json,.json" class="hidden" /></div></div><div class="admin-form-box"><h5>Suri Branch Historical Data Import</h5><p class="hint">Admin only. Select the verified SURI_1293_ASSOCIATE_NAMES_MERGED.json file. This replaces current test data after creating a fresh Drive backup. Admin login credentials are not changed.</p><input type="file" id="suriImportJsonInput" accept="application/json,.json" /><div id="suriImportPreview" class="admin-sync-state" role="status" aria-live="polite">No dataset selected.</div><button type="button" id="suriImportStartBtn" class="btn btn-primary btn-sm" disabled>Validate &amp; Import 1,293 Entries</button></div></section>
+    <section class="settings-detail-panel hidden" data-settings-panel="cloud"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><h4>Cloud Sync</h4><p class="hint">Staff, Entries, Associates, Payments, Salary and Attendance data sync automatically when changes are saved.</p><div class="cloud-sync-metrics" aria-label="Cloud sync counts"><div class="cloud-sync-metric cloud-sync-metric-synced"><span class="cloud-sync-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.5 18.5h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.6-1.2A4.5 4.5 0 0 0 7.5 18.5Z"/><path d="m9 13 2 2 4-4"/></svg></span><span class="cloud-sync-metric-copy"><strong id="adminCloudSyncedCount">0</strong><small>Synced</small></span></div><div class="cloud-sync-metric cloud-sync-metric-pending"><span class="cloud-sync-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.5 18.5h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.6-1.2A4.5 4.5 0 0 0 7.5 18.5Z"/><path d="M12 10v4m0 3h.01"/></svg></span><span class="cloud-sync-metric-copy"><strong id="adminCloudPendingCount">0</strong><small>Pending</small></span></div></div><div id="adminCloudSyncState" class="admin-sync-state" role="status" aria-live="polite">Checking sync status…</div><button type="button" id="adminSyncDashboardBtn" class="btn btn-block cloud-sync-now-btn">Sync Now</button><div id="adminSyncDashboardStatus" class="helper-note" role="status" aria-live="polite"></div></section>
+    <section class="settings-detail-panel hidden" data-settings-panel="login"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><div class="settings-history-box"><h4>Login Activity</h4><p class="hint">Successful and failed sign-in attempts with staff and device details.</p><div class="card filter-card"><div class="filter-row"><input type="search" id="loginActivitySearch" placeholder="Search staff, mobile or device..." /><button type="button" id="refreshLoginActivityBtn" class="btn btn-primary btn-sm">Refresh</button></div></div><div id="loginActivityResults" class="entries-list"><div class="empty-state">Loading login activity…</div></div></div></section>
+    <section class="settings-detail-panel hidden performance-monitor-panel" data-settings-panel="performance">
+      <button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button>
+      <div class="performance-monitor-heading"><span class="performance-monitor-kicker">AS AADHAAR DESK · SYSTEM HEALTH</span><h4>PERFORMANCE MONITOR</h4><p>Live measurements from this device. Values are recorded when the app and cloud API are used.</p></div>
+      <div class="performance-metric-grid">
+        <article class="performance-metric-card"><small>App Load</small><strong id="perfAppLoad">—</strong><span>seconds</span></article>
+        <article class="performance-metric-card"><small>Last Cloud API</small><strong id="perfApiTime">—</strong><span>seconds</span></article>
+        <article class="performance-metric-card"><small>Cloud API Calls</small><strong id="perfApiCalls">0</strong><span>this session</span></article>
+        <article class="performance-metric-card"><small>Entries on Device</small><strong id="perfEntryCount">—</strong><span>local app data</span></article>
+      </div>
+      <div class="performance-detail-card"><h5>Recent Cloud Activity</h5><div id="perfApiHistory" class="performance-history-list"><p>No cloud API measurements yet.</p></div></div>
+      <div class="performance-monitor-actions"><button type="button" id="refreshPerformanceBtn" class="btn btn-primary btn-sm">Refresh Measurements</button><button type="button" id="clearPerformanceHistoryBtn" class="btn btn-outline btn-sm">Clear Local History</button></div>
+
+      <div class="performance-detail-card performance-extra-card"><h5>Page-wise Speed Test</h5><p class="performance-subnote">Measures navigation response on this device as you open app pages.</p><div id="perfPageSpeed" class="performance-history-list"><p>No page navigation measurements yet.</p></div></div>
+      <div class="performance-detail-card performance-extra-card"><h5>Cloud Health</h5><div id="perfCloudHealth" class="performance-status-line">Waiting for cloud activity…</div><p class="performance-subnote">Based on the latest observed Cloud API request; this does not run a separate server test.</p></div>
+      <div class="performance-detail-card performance-extra-card"><h5>Database Statistics</h5><div id="perfDatabaseStats" class="performance-stat-grid"></div><p class="performance-subnote">Counts are read from this device's current app data cache, not a full server-side Sheets audit.</p></div>
+      <div class="performance-detail-card performance-extra-card"><h5>Error Monitor</h5><div id="perfErrorMonitor" class="performance-history-list"><p>No browser errors captured.</p></div></div>
+      <div class="performance-detail-card performance-extra-card"><h5>Speed History Graph</h5><div id="perfSpeedGraph" class="performance-speed-graph"><p>Cloud API timing history will appear here.</p></div></div>
+      <div class="performance-detail-card performance-extra-card"><h5>Storage Monitor</h5><div id="perfStorageMonitor" class="performance-stat-grid"><p>Checking local storage…</p></div></div>
+      <p class="performance-monitor-note">Measurements are diagnostic estimates from this device, not Google server-side execution timings. Opening this page does not change business data.</p>
+    </section>
+    <section class="settings-detail-panel hidden" data-settings-panel="health"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><div class="settings-history-box"><div class="system-health-heading"><div><h4>System Health Report</h4><p class="performance-subnote">Overall status of this app session and its available diagnostics.</p></div><button type="button" id="refreshSystemHealthBtn" class="btn btn-outline btn-sm">Run Report</button></div><div id="systemHealthOverall" class="system-health-overall">Report not generated yet.</div><div id="systemHealthChecks" class="system-health-checks"><p>Tap Run Report to check the system.</p></div><p id="systemHealthTimestamp" class="performance-subnote"></p></div></section>
+    <section class="settings-detail-panel hidden" data-settings-panel="audit"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><div class="settings-history-box"><h4>Edit / Delete History</h4><p class="hint">Server-recorded changes to entries, including who made the change and when.</p><div class="card filter-card"><div class="filter-row"><input type="search" id="auditHistorySearch" placeholder="Search customer, associate, staff or record ID..." /><button type="button" id="refreshAuditHistoryBtn" class="btn btn-primary btn-sm">Refresh</button></div></div><div id="auditHistoryResults" class="entries-list"><div class="empty-state">Loading edit/delete history…</div></div></div></section>
+  </section>
+</div>
+      <!-- Admin Tab 3: Associate Rates (Admin Only) -->
+      <div id="adminTabRates" class="admin-tab-content hidden">
+        <div class="admin-form-box"><h4>Associate Management</h4><p class="hint">Select an Associate to edit all details. Default rate ₹300; discount is calculated automatically.</p></div>
+        <div id="adminAgentRatesList" class="admin-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="confirmModal" class="modal-overlay hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Confirm Action</h3>
+      </div>
+      <p id="confirmMessage" class="confirm-text"></p>
+      <div class="form-actions-row">
+        <button type="button" id="confirmYesBtn" class="btn btn-danger">Confirm</button>
+        <button type="button" id="confirmNoBtn" class="btn btn-outline">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js?v=20261218-weekly-closing-v1"></script>
+<script>
+if ('serviceWorker' in navigator) {
+window.addEventListener('load', () => {
+navigator.serviceWorker.register('./sw.js?v=20261218-admin-panel-restructure-2
