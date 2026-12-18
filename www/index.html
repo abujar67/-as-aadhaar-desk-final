@@ -765,10 +765,11 @@
       </div>
       <div id="logsReportsView" class="hidden">
         <section id="tabReports" class="tab-panel">
+          <div class="page-heading"><div><span class="eyebrow">ACCOUNT SUMMARY</span><h2>REPORT</h2></div></div>
           <div class="card filter-card">
             <div class="filter-row"><div class="form-group"><label for="reportStartDate">From</label><input type="date" id="reportStartDate" /></div><div class="form-group"><label for="reportEndDate">To</label><input type="date" id="reportEndDate" /></div></div>
-            <div class="filter-row"><select id="reportGroupBy" aria-label="Group report by"><option value="daily">Daily</option><option value="monthly">Monthly</option><option value="agent">Associate-wise</option><option value="bankBranch">Bank &amp; branch-wise</option></select><button type="button" id="clearReportDatesBtn" class="btn btn-outline btn-sm">Clear dates</button></div>
-            <div class="report-actions"><button type="button" id="downloadReportJpgBtn" class="btn btn-success btn-sm">Download JPG</button><button type="button" id="downloadReportPdfBtn" class="btn btn-primary btn-sm">Download PDF</button><button type="button" id="printReportBtn" class="btn btn-outline btn-sm">Print</button><button type="button" id="exportReportBtn" class="btn btn-outline btn-sm">Export CSV</button></div>
+            <div class="filter-row"><select id="reportGroupBy" aria-label="Group report by"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="agent">Associate-wise</option><option value="bankBranch">Bank &amp; branch-wise</option></select><button type="button" id="clearReportDatesBtn" class="btn btn-outline btn-sm">Clear dates</button></div>
+            <div class="report-actions"><button type="button" id="downloadReportPdfBtn" class="btn btn-primary btn-sm">Download PDF</button></div>
           </div>
           <div id="reportSummaryCards" class="accounting-cards"></div><div id="reportResults" class="entries-list"></div>
         </section>
