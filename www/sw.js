@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-login-hard-refresh-v5";
+const CACHE_NAME = "as-aadhaar-desk-suri-import-verify-v1";
 const ASSETS = [
   './',
   './index.html',
