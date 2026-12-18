@@ -11654,3 +11654,191 @@ html body #loginSection .error-msg{color:#b42318!important}
  html body #loginSection.screen-section{padding:14px 10px!important}
  html body #loginSection.screen-section>.login-card{padding:20px 15px 16px!important}
 }
+
+
+/* V114 — STAFF WORKSPACE DEEP CRYSTAL GLASS 3D.
+   Scoped to the authenticated staff workspace and staff login only.
+   No application logic, data, forms, or Admin Panel styling is changed. */
+html body #mainApp{
+  --staff-glass-ink:#153a70;
+  --staff-glass-muted:#607795;
+  --staff-glass-blue:#0879d8;
+  --staff-glass-line:rgba(111,174,232,.52);
+  color:var(--staff-glass-ink)!important;
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.98) 0,rgba(255,255,255,0) 36%),
+    radial-gradient(ellipse at 94% 18%,rgba(100,178,255,.18) 0,rgba(100,178,255,0) 34%),
+    linear-gradient(145deg,#f7fbff 0%,#e8f2ff 48%,#f4f8ff 100%)!important;
+  border-radius:24px 24px 0 0;
+  padding:14px 12px 24px!important;
+}
+html body #mainApp .tab-panel{background:transparent!important;color:#153a70!important}
+html body #mainApp .page-heading,
+html body #mainApp .section-header,
+html body #mainApp .dashboard-topbar,
+html body #mainApp .entry-picker-heading,
+html body #mainApp .dashboard-section-title{
+  color:#153a70!important;
+}
+html body #mainApp .page-heading h2,
+html body #mainApp .section-header h2,
+html body #mainApp .entry-picker-heading h3,
+html body #mainApp .dashboard-topbar strong{color:#123d78!important;text-shadow:0 1px 0 #fff!important}
+html body #mainApp .page-heading p,
+html body #mainApp .section-header p,
+html body #mainApp .dashboard-topbar small,
+html body #mainApp .hint,
+html body #mainApp .muted{color:#607795!important}
+html body #mainApp .card,
+html body #mainApp .view-records-panel,
+html body #mainApp .filter-card,
+html body #mainApp .payment-summary-card,
+html body #mainApp .salary-slip,
+html body #mainApp .associate-slip-card,
+html body #mainApp .dashboard-period-section,
+html body #mainApp .dashboard-chart-card,
+html body #mainApp .dashboard-amount-host,
+html body #mainApp .dashboard-quick-kpis,
+html body #mainApp .dashboard-outstanding-strip,
+html body #mainApp .weekly-closing-report{
+  background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(224,239,255,.82))!important;
+  color:#173b70!important;
+  border:1px solid rgba(115,177,232,.48)!important;
+  border-radius:22px!important;
+  box-shadow:12px 14px 28px rgba(48,103,163,.16),-7px -7px 18px rgba(255,255,255,.98),inset 1px 1px 0 rgba(255,255,255,.95)!important;
+  backdrop-filter:blur(14px) saturate(145%);
+  -webkit-backdrop-filter:blur(14px) saturate(145%);
+}
+html body #mainApp .form-group label,
+html body #mainApp label{color:#234d80!important;font-weight:700}
+html body #mainApp input:not([type=checkbox]):not([type=radio]),
+html body #mainApp select,
+html body #mainApp textarea{
+  color:#193d70!important;
+  -webkit-text-fill-color:#193d70!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(225,239,255,.88))!important;
+  border:1px solid rgba(104,164,222,.62)!important;
+  border-radius:14px!important;
+  box-shadow:inset 4px 4px 9px rgba(72,123,177,.12),inset -4px -4px 9px rgba(255,255,255,.98),0 3px 8px rgba(44,105,169,.07)!important;
+  color-scheme:light!important;
+}
+html body #mainApp input::placeholder,
+html body #mainApp textarea::placeholder{color:#8195b0!important;-webkit-text-fill-color:#8195b0!important;opacity:1!important}
+html body #mainApp input:focus,
+html body #mainApp select:focus,
+html body #mainApp textarea:focus{
+  outline:0!important;border-color:#3296e8!important;
+  box-shadow:0 0 0 3px rgba(50,150,232,.14),inset 3px 3px 7px rgba(72,123,177,.10)!important;
+}
+html body #mainApp .btn,
+html body #mainApp button.primary-btn,
+html body #mainApp button.secondary-btn,
+html body #mainApp .primary-btn,
+html body #mainApp .secondary-btn{
+  border-radius:15px!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:7px 8px 15px rgba(32,92,154,.20),-4px -4px 10px rgba(255,255,255,.94),inset 1px 1px 0 rgba(255,255,255,.55)!important;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+html body #mainApp .btn-primary,
+html body #mainApp .primary-btn{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:linear-gradient(145deg,#42b2ff 0%,#087bd9 52%,#0754a7 100%)!important;
+}
+html body #mainApp .btn-secondary,
+html body #mainApp .secondary-btn{
+  color:#174a83!important;-webkit-text-fill-color:#174a83!important;
+  background:linear-gradient(145deg,#fff,#dcecff)!important;border-color:#a9cbed!important;
+}
+html body #mainApp .btn:active,
+html body #mainApp button.primary-btn:active,
+html body #mainApp button.secondary-btn:active{
+  transform:translateY(2px) scale(.99)!important;
+  box-shadow:inset 3px 3px 8px rgba(20,73,130,.18),inset -2px -2px 5px rgba(255,255,255,.55)!important;
+}
+html body #mainApp .entry-type-card,
+html body #mainApp .view-count-card,
+html body #mainApp .dashboard-period-tab,
+html body #mainApp .nav-item,
+html body #mainApp .agent-summary-card,
+html body #mainApp .entry-card,
+html body #mainApp .payment-history-card,
+html body #mainApp .accounting-card,
+html body #mainApp .quick-kpi-card,
+html body #mainApp .outstanding-card,
+html body #mainApp .profile-details,
+html body #mainApp .snapshot-box,
+html body #mainApp .admin-list-item{
+  color:#173e72!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(222,238,255,.86))!important;
+  border:1px solid rgba(112,174,229,.48)!important;
+  border-radius:18px!important;
+  box-shadow:8px 9px 18px rgba(43,98,155,.14),-5px -5px 12px rgba(255,255,255,.95),inset 1px 1px 0 #fff!important;
+}
+html body #mainApp .entry-type-name,
+html body #mainApp .entry-type-note,
+html body #mainApp .view-count-card *,
+html body #mainApp .profile-details *,
+html body #mainApp .snapshot-box *,
+html body #mainApp .entry-card *,
+html body #mainApp .agent-summary-card *{color:#244a78}
+html body #mainApp .chips-group .chip,
+html body #mainApp .status-toggle button,
+html body #mainApp .entry-type-picker button,
+html body #mainApp .dashboard-period-tab{
+  border-radius:13px!important;
+}
+html body #mainApp .chips-group .chip{
+  background:linear-gradient(145deg,#fff,#e4f0ff)!important;
+  color:#1b4d83!important;border:1px solid #b6d4f1!important;
+  box-shadow:4px 5px 10px rgba(43,98,155,.12),-3px -3px 8px #fff!important;
+}
+html body #mainApp .chips-group .chip.active,
+html body #mainApp .chips-group .chip.selected,
+html body #mainApp .status-toggle button.active{
+  background:linear-gradient(145deg,#48b4ff,#0877d1)!important;color:#fff!important;
+  border-color:#1684dc!important;
+}
+html body #mainApp table,
+html body #mainApp .table-wrap{
+  color:#173e72!important;background:rgba(255,255,255,.72)!important;
+  border-radius:16px!important;overflow:hidden;
+}
+html body #mainApp th{background:linear-gradient(145deg,#d9ecff,#c2ddf8)!important;color:#16477f!important}
+html body #mainApp td{color:#284a72!important;border-color:rgba(111,166,218,.28)!important}
+html body #mainApp .bottom-nav{
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(218,235,255,.94))!important;
+  border:1px solid rgba(112,174,229,.58)!important;border-radius:22px 22px 0 0!important;
+  box-shadow:0 -8px 24px rgba(35,94,153,.15),inset 0 1px 0 #fff!important;
+  backdrop-filter:blur(18px) saturate(150%);
+}
+html body #mainApp .bottom-nav .nav-item{
+  background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(225,239,255,.88))!important;
+  color:#31577f!important;border:1px solid rgba(112,174,229,.38)!important;
+  box-shadow:4px 5px 10px rgba(43,98,155,.11),-3px -3px 8px #fff!important;
+}
+html body #mainApp .bottom-nav .nav-item.active{
+  background:linear-gradient(145deg,#43b2ff,#0875cf 62%,#0756a6)!important;
+  color:#fff!important;border-color:#72c8ff!important;
+  box-shadow:inset 2px 2px 5px rgba(0,49,104,.20),0 5px 13px rgba(0,93,173,.25)!important;
+}
+html body #mainApp .bottom-nav .nav-item.active *{color:#fff!important;fill:currentColor!important;stroke:currentColor!important}
+html body #mainApp .bottom-nav .nav-item:not(.active) *{color:#31577f!important;fill:currentColor!important;stroke:currentColor!important}
+html body #mainApp .staff-welcome-content{
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(221,239,255,.88))!important;
+  color:#173e72!important;border:1px solid rgba(112,174,229,.55)!important;border-radius:28px!important;
+  box-shadow:14px 16px 32px rgba(43,98,155,.18),-8px -8px 20px #fff,inset 1px 1px 0 #fff!important;
+}
+html body #mainApp .staff-welcome-word,
+html body #mainApp .staff-welcome-name,
+html body #mainApp .staff-welcome-brand{color:#164b88!important}
+html body #mainApp .staff-welcome-description,
+html body #mainApp .staff-welcome-note{color:#607795!important}
+html body #mainApp .error-msg{color:#b42318!important}
+html body #mainApp .success-msg{color:#087747!important}
+@media(max-width:520px){
+  html body #mainApp{padding:10px 9px 20px!important}
+  html body #mainApp .card,
+  html body #mainApp .view-records-panel,
+  html body #mainApp .filter-card{border-radius:18px!important}
+}
