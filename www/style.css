@@ -10970,3 +10970,51 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   touch-action: manipulation !important;
   cursor: pointer !important;
 }
+
+
+/* V103 — app-wide glass button system; preserves existing button actions and markup. */
+button,
+.btn,
+a.btn,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+[role="button"] {
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  backdrop-filter: blur(14px) saturate(155%);
+  background-color: rgba(255, 255, 255, 0.13) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28),
+              0 4px 14px rgba(15, 23, 42, .13) !important;
+  transition: background-color .18s ease, border-color .18s ease,
+              box-shadow .18s ease, transform .18s ease;
+}
+button:hover,
+.btn:hover,
+a.btn:hover,
+input[type="button"]:hover,
+input[type="submit"]:hover,
+input[type="reset"]:hover,
+[role="button"]:hover {
+  background-color: rgba(255, 255, 255, 0.23) !important;
+  border-color: rgba(255, 255, 255, 0.58) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38),
+              0 7px 18px rgba(15, 23, 42, .18) !important;
+}
+button:active,
+.btn:active,
+a.btn:active,
+input[type="button"]:active,
+input[type="submit"]:active,
+input[type="reset"]:active,
+[role="button"]:active {
+  transform: translateY(1px);
+}
+button:disabled,
+.btn:disabled,
+input:disabled,
+[role="button"][aria-disabled="true"] {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
