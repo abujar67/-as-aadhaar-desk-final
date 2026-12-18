@@ -740,15 +740,15 @@
             <div id="dailyClosingSummary" class="weekly-closing-table-wrap"></div>
             <div id="weeklyFundAssociates" class="weekly-closing-table-wrap"></div>
             <div id="dailyAssociateDueList" class="weekly-closing-table-wrap"></div>
-            <div class="weekly-closing-table-wrap">
-              <h4 class="weekly-table-title">WITHDRAWAL LEDGER BOOK ENTRY REPORTS</h4>
-              <div class="filter-row" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
-                <div class="form-group" style="flex:1;min-width:130px"><label for="withdrawalBankFilter">Bank</label><select id="withdrawalBankFilter"><option value="ALL">All Bank</option></select></div>
-                <div class="form-group" style="flex:1;min-width:130px"><label for="withdrawalBranchFilter">Branch</label><select id="withdrawalBranchFilter"><option value="ALL">All Branch</option></select></div>
-                <div class="form-group" style="flex:1;min-width:130px"><button type="button" id="downloadWithdrawalPdfBtn" class="btn btn-primary" style="width:100%">Download PDF</button></div>
-              </div>
-              <div id="weeklyWithdrawalReport"></div>
+          </div>
+          <div class="card filter-card weekly-withdrawal-ledger-card" style="margin-top:16px">
+            <div class="weekly-report-heading"><strong>A.S INFOTECH</strong><span>WITHDRAWAL LEDGER BOOK ENTRY REPORTS</span><small>All bank and branch withdrawal records</small></div>
+            <div class="filter-row" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+              <div class="form-group" style="flex:1;min-width:130px"><label for="withdrawalBankFilter">BANK</label><select id="withdrawalBankFilter"><option value="ALL">All Bank</option></select></div>
+              <div class="form-group" style="flex:1;min-width:130px"><label for="withdrawalBranchFilter">BRANCH</label><select id="withdrawalBranchFilter"><option value="ALL">All Branch</option></select></div>
+              <div class="form-group" style="flex:1;min-width:130px"><button type="button" id="downloadWithdrawalPdfBtn" class="btn btn-primary" style="width:100%">Download PDF</button></div>
             </div>
+            <div id="weeklyWithdrawalReport"></div>
           </div>
           <div class="card filter-card weekly-closing-history-card"><h4>WEEKLY CLOSING HISTORY</h4><div id="dailyClosingHistory" class="entries-list"></div></div>
           <input type="hidden" id="dailyOpeningCash" value="0" />
@@ -852,7 +852,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261218-withdrawal-ledger-filters-pdf-1"></script>
+  <script src="script.js?v=20261218-withdrawal-ledger-separate-2"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
