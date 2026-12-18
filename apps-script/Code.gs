@@ -88,7 +88,10 @@ function doPost(event) {
           agents: agents,
           payments: current.payments || [],
           salaryPayments: current.salaryPayments || [],
-          attendance: current.attendance || []
+          attendance: current.attendance || [],
+          investments: current.investments || [],
+          weeklyFundEvents: current.weeklyFundEvents || [],
+          weeklyClosings: current.weeklyClosings || []
         };
         saveData_(replacement);
         return jsonOutput_({ success: true, data: { counts: counts, totalEntries: replacement.entries.length, associateCount: Object.keys(agents).length, preserved: { staff: replacement.staff.length, payments: replacement.payments.length, salaryPayments: replacement.salaryPayments.length, attendance: replacement.attendance.length } } });
@@ -150,6 +153,9 @@ function doPost(event) {
         if (action === "sync") return jsonOutput_(syncForRole_(request.data, data, user));
         requireRole_(user, "ADMIN");
         const incoming = normalizeData_(request.data);
+        ["investments", "weeklyFundEvents", "weeklyClosings"].forEach(function (key) {
+          if (!Object.prototype.hasOwnProperty.call(request.data || {}, key)) incoming[key] = data[key] || [];
+        });
         incoming.staff = preserveStoredPins_(incoming.staff, data.staff);
         recordEntryAuditChanges_(data.entries, incoming.entries, user, "Entry");
         recordEntryAuditChanges_(data.payments, incoming.payments, user, "Associate Payment");
@@ -289,12 +295,18 @@ function dataForRole_(data, user) {
     safe.payments = bank && branch ? safe.payments.filter(recordScope_) : [];
     safe.salaryPayments = [];
     safe.attendance = [];
+    safe.investments = [];
+    safe.weeklyFundEvents = [];
+    safe.weeklyClosings = [];
     return safe;
   }
   safe.entries = safe.entries.filter(function (item) { return recordBelongsTo_(item, user); });
   safe.payments = safe.payments.filter(function (item) { return recordBelongsTo_(item, user); });
   safe.salaryPayments = [];
   safe.attendance = [];
+  safe.investments = [];
+  safe.weeklyFundEvents = [];
+  safe.weeklyClosings = [];
   return safe;
 }
 
@@ -317,6 +329,11 @@ function isNewOrOwnedRecord_(record, user) {
 
 function syncForRole_(payload, existing, user) {
   const incoming = normalizeData_(payload);
+  // Backward compatibility: older app builds do not send these collections.
+  // Preserve cloud copies rather than silently clearing them on an old-client sync.
+  ["investments", "weeklyFundEvents", "weeklyClosings"].forEach(function (key) {
+    if (!Object.prototype.hasOwnProperty.call(payload || {}, key)) incoming[key] = existing[key] || [];
+  });
   if (user.role === "ADMIN") {
     incoming.staff = preserveStoredPins_(incoming.staff, existing.staff);
     // Keep Staff-created Associate Payments that are absent from an older
@@ -510,7 +527,10 @@ function normalizeData_(data) {
     agents: data.agents && typeof data.agents === "object" && !Array.isArray(data.agents) ? data.agents : {},
     payments: Array.isArray(data.payments) ? data.payments : [],
     salaryPayments: Array.isArray(data.salaryPayments) ? data.salaryPayments : [],
-    attendance: Array.isArray(data.attendance) ? data.attendance : []
+    attendance: Array.isArray(data.attendance) ? data.attendance : [],
+    investments: Array.isArray(data.investments) ? data.investments : [],
+    weeklyFundEvents: Array.isArray(data.weeklyFundEvents) ? data.weeklyFundEvents : [],
+    weeklyClosings: Array.isArray(data.weeklyClosings) ? data.weeklyClosings : []
   };
 }
 
