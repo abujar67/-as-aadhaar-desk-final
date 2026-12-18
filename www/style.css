@@ -465,6 +465,27 @@ select:focus {
   font-weight: 500;
 }
 
+/* Compact Account Ledger controls */
+.ledger-kind-buttons,
+.ledger-picker-download-row {
+  gap: 4px !important;
+  margin: 0 !important;
+  align-items: center !important;
+}
+.ledger-kind-buttons .btn,
+.ledger-picker-download-row .btn {
+  min-height: 34px;
+  padding: 5px 7px;
+  line-height: 1.15;
+}
+.ledger-picker-download-row .form-group {
+  margin: 0 !important;
+}
+.ledger-picker-download-row select {
+  min-height: 34px;
+  padding: 6px 8px;
+}
+
 /* View Filters & Summary */
 .filter-card {
   display: flex;
