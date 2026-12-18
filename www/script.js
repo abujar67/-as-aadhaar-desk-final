@@ -5467,21 +5467,26 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       suriImportButton.textContent = "Importing…";
       if (suriImportPreview) suriImportPreview.textContent = "Replacing test entries with validated historical records…";
       try {
-        const result = await callCloudApi("adminImportSuriDataset", pendingSuriImport);
+        await callCloudApi("adminImportSuriDataset", pendingSuriImport);
         const cloud = await callCloudApi("adminLoad");
         const data = cloud.data || {};
+        const importedEntries = Array.isArray(data.entries) ? data.entries : [];
+        const importedAssociates = data.agents && typeof data.agents === "object" ? Object.keys(data.agents) : [];
+        if (importedEntries.length !== 1293 || importedAssociates.length !== 31) {
+          throw new Error("Import request completed, but cloud verification found " + importedEntries.length + " entries and " + importedAssociates.length + " Associates. Expected 1,293 entries and 31 Associates. Please do not retry until the Apps Script deployment is checked.");
+        }
         writeJSON(STORAGE_KEYS.STAFF, data.staff || []);
-        writeJSON(STORAGE_KEYS.ENTRIES, data.entries || []);
+        writeJSON(STORAGE_KEYS.ENTRIES, importedEntries);
         writeJSON(STORAGE_KEYS.AGENTS, data.agents || {});
         writeJSON(STORAGE_KEYS.PAYMENTS, data.payments || []);
         writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, data.salaryPayments || []);
         writeJSON(STORAGE_KEYS.ATTENDANCE, data.attendance || []);
         localStorage.removeItem("as_deleted_associate_keys");
-        writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, (data.entries || []).map(item => String(item.id || "")).filter(Boolean));
+        writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, importedEntries.map(item => String(item.id || "")).filter(Boolean));
         localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
         pendingSuriImport = null;
         suriImportInput.value = "";
-        if (suriImportPreview) suriImportPreview.textContent = "Import successful. " + result.data.totalEntries + " historical entries and " + result.data.associateCount + " Associates loaded. Staff: " + result.data.preserved.staff + ", Payments: " + result.data.preserved.payments + ", Salary payments: " + result.data.preserved.salaryPayments + ", Attendance: " + result.data.preserved.attendance + " preserved.";
+        if (suriImportPreview) suriImportPreview.textContent = "Import successful. " + importedEntries.length + " historical entries and " + importedAssociates.length + " Associates loaded. Existing staff accounts, payments, salary payments, and attendance were preserved.";
         refreshAllViews();
         showToast("Suri Branch data imported successfully.");
       } catch (error) {
