@@ -2092,9 +2092,14 @@ function handleAgentEntrySubmit(e) {
     if (e.type === "agent") {
       const stClass = e.status === "Rejected" ? "badge-rejected" : "badge-executed";
       bodyHtml = `
-        <div><strong>Customer:</strong> ${escapeHtml(e.customerName)}</div>
-        <div><strong>Associate:</strong> ${escapeHtml(e.agentName)} &nbsp;|&nbsp; <span class="badge ${stClass}">${escapeHtml(e.status)}</span></div>
-        <div><strong>Work:</strong> ${escapeHtml((e.workDetails || []).join(", "))}</div>
+        <div class="associate-entry-grid">
+          <div class="associate-entry-cell"><strong>Customer:</strong> ${escapeHtml(e.customerName)}</div>
+          <div class="associate-entry-cell"><strong>Work:</strong> ${escapeHtml((e.workDetails || []).join(", "))}</div>
+          <div class="associate-entry-action">${canEditEntryForCard(e) ? `<button type="button" class="btn btn-outline btn-xs" data-edit-entry="${escapeHtml(e.id)}">Edit</button>` : ""}</div>
+          <div class="associate-entry-cell"><strong>Associate:</strong> ${escapeHtml(e.agentName)}</div>
+          <div class="associate-entry-cell"><strong>Status:</strong> <span class="badge ${stClass}">${escapeHtml(e.status)}</span></div>
+          <div class="associate-entry-action">${canDeleteEntryForCard(e) ? `<button type="button" class="btn btn-outline btn-xs" data-delete-entry="${escapeHtml(e.id)}">Delete</button>` : ""}</div>
+        </div>
       `;
     } else if (e.type === "bank") {
       bodyHtml = `
@@ -2119,7 +2124,9 @@ function handleAgentEntrySubmit(e) {
     const current = getCurrentStaff();
     const canEdit = current && ["STAFF", "ADMIN"].includes(String(current.role || "").toUpperCase());
     const canDelete = current && String(current.role || "").toUpperCase() === "ADMIN";
-    const actionHtml = canEdit ? `
+    const canEditEntryForCard = () => canEdit;
+    const canDeleteEntryForCard = () => canDelete;
+    const actionHtml = e.type !== "agent" && canEdit ? `
       <div class="entry-actions">
         <button type="button" class="btn btn-outline btn-xs" data-edit-entry="${escapeHtml(e.id)}">Edit</button>
         ${canDelete ? `<button type="button" class="btn btn-outline btn-xs" data-delete-entry="${escapeHtml(e.id)}">Delete</button>` : ""}
