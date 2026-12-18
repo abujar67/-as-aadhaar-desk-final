@@ -2136,11 +2136,13 @@ function handleAgentEntrySubmit(e) {
 
     return `
       <div class="entry-item ${e.type === "agent" ? "associate-entry-card" : ""}">
-        <div class="entry-top ${e.type === "agent" ? "associate-entry-top" : ""}">
-          <span class="badge ${badgeClass}">${typeLabel}</span>
-          <span class="entry-meta">${escapeHtml(formatDateTime(e.timestamp))}</span>
-        </div>
-        ${associateBylineHtml}
+        ${e.type === "agent" ? `
+          <div class="entry-top associate-entry-top"><span class="entry-meta">${escapeHtml(formatDateTime(e.timestamp))}</span></div>
+          ${associateBylineHtml}
+          <div class="associate-entry-caption"><span class="badge ${badgeClass}">${typeLabel}</span></div>
+        ` : `
+          <div class="entry-top"><span class="badge ${badgeClass}">${typeLabel}</span><span class="entry-meta">${escapeHtml(formatDateTime(e.timestamp))}</span></div>
+        `}
         <div class="entry-body">
           ${bodyHtml}
           ${e.type === "agent" ? "" : `<div class="entry-meta">By: ${escapeHtml(e.staffName)} (${escapeHtml((readJSON(STORAGE_KEYS.STAFF, []).find((member) => normalizeKey(member.id) === normalizeKey(e.staffId)) || {}).customId || e.staffId)}) &bull; ${escapeHtml(e.bankName)} - ${escapeHtml(e.branchName)}</div>`}
