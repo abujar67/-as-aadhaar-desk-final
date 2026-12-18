@@ -5894,20 +5894,35 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("bglSlipFile").addEventListener("change", handleBglFileChange);
     document.getElementById("formBglEntry").addEventListener("submit", handleBglEntrySubmit);
     document.getElementById("formExpenseEntry").addEventListener("submit", handleExpenseEntrySubmit);
-    document.getElementById("totalEntriesContainer").addEventListener("click", (event) => {
-      const editButton = event.target.closest("[data-edit-entry]");
-      if (editButton) {
-        editEntryRecord(editButton.getAttribute("data-edit-entry"));
-        return;
-      }
-      const deleteButton = event.target.closest("[data-delete-entry]");
-      if (deleteButton) {
-        deleteEntryRecord(deleteButton.getAttribute("data-delete-entry"));
-        return;
-      }
-      const slipButton = event.target.closest("[data-download-slip]");
-      if (slipButton) downloadBglSlip(slipButton.dataset.downloadSlip);
-    });
+    // Capture entry actions at document level so View cards remain actionable
+    // even when nested panels or other delegated listeners intercept bubbling clicks.
+    if (!document.documentElement.dataset.viewEntryActionsBound) {
+      document.documentElement.dataset.viewEntryActionsBound = "1";
+      document.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+        const editButton = target.closest("#tabView [data-edit-entry]");
+        if (editButton) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          editEntryRecord(editButton.getAttribute("data-edit-entry"));
+          return;
+        }
+        const deleteButton = target.closest("#tabView [data-delete-entry]");
+        if (deleteButton) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          deleteEntryRecord(deleteButton.getAttribute("data-delete-entry"));
+          return;
+        }
+        const slipButton = target.closest("#tabView [data-download-slip]");
+        if (slipButton) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          downloadBglSlip(slipButton.dataset.downloadSlip);
+        }
+      }, true);
+    }
 
     document.querySelectorAll(".subtab-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchViewSubtab(btn.dataset.view));
