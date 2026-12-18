@@ -140,10 +140,10 @@ function doPost(event) {
         requireRole_(user, "ADMIN");
         const incoming = normalizeData_(request.data);
         incoming.staff = preserveStoredPins_(incoming.staff, data.staff);
-        notifyDataChanges_(data, incoming, user, true);
         recordEntryAuditChanges_(data.entries, incoming.entries, user, "Entry");
         recordEntryAuditChanges_(data.payments, incoming.payments, user, "Associate Payment");
         saveData_(incoming);
+        notifyDataChanges_(data, incoming, user, true);
         return jsonOutput_({ success: true, syncedAt: new Date().toISOString() });
       } finally {
         lock.releaseLock();
@@ -328,8 +328,7 @@ function syncForRole_(payload, existing, user) {
       return Object.assign({}, item, { bankName: user.bankName, branchName: user.branchName });
     });
     merged.payments = upsertOwnRecords_(merged.payments, ownPayments, user);
-    notifyEntryChanges_(beforeEntries, merged.entries, user, false);
-    notifyPaymentChanges_(beforePayments, merged.payments, user, false);
+    // Notifications are sent after the cloud data has been saved.
   } else {
     const beforeEntries = merged.entries.slice();
     const beforePayments = merged.payments.slice();
@@ -337,12 +336,13 @@ function syncForRole_(payload, existing, user) {
     merged.entries = upsertOwnRecords_(merged.entries, ownIncoming, user);
     const ownPayments = incoming.payments.filter(function (item) { return recordBelongsTo_(item, user); });
     merged.payments = upsertOwnRecords_(merged.payments, ownPayments, user);
-    notifyEntryChanges_(beforeEntries, merged.entries, user, false);
-    notifyPaymentChanges_(beforePayments, merged.payments, user, false);
+    // Notifications are sent after the cloud data has been saved.
   }
   recordEntryAuditChanges_(existing.entries, merged.entries, user, "Entry");
   recordEntryAuditChanges_(existing.payments, merged.payments, user, "Associate Payment");
   saveData_(merged);
+  notifyEntryChanges_(beforeEntries, merged.entries, user, false);
+  notifyPaymentChanges_(beforePayments, merged.payments, user, false);
   return { success: true, role: user.role, syncedAt: new Date().toISOString() };
 }
 
@@ -417,8 +417,18 @@ function telegramNow_() {
   return new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 }
 function sendTelegramSafely_(message) {
-  try { sendTelegramNotification(message); }
-  catch (error) { console.error("Telegram notification failed: " + (error && error.message ? error.message : error)); }
+  const text = String(message == null ? "" : message).replace(/\\n/g, "\n").trim();
+  if (!text) {
+    console.warn("Telegram notification skipped: empty message.");
+    return false;
+  }
+  try {
+    sendTelegramNotification(text);
+    return true;
+  } catch (error) {
+    console.error("Telegram notification failed: " + (error && error.message ? error.message : error));
+    return false;
+  }
 }
 function sendDailyTelegramReport() {
   const data = loadData_();
@@ -705,13 +715,15 @@ function sendTelegramSlip_(dataUrl, fileName, caption) {
 }
 
 function sendTelegramNotification(message) {
+  const text = String(message == null ? "" : message).trim();
+  if (!text) throw new Error("Telegram message is empty.");
   const token = PropertiesService.getScriptProperties().getProperty(TELEGRAM_BOT_TOKEN_PROPERTY);
   const chatId = PropertiesService.getScriptProperties().getProperty(TELEGRAM_ADMIN_CHAT_ID_PROPERTY);
   if (!token || !chatId) throw new Error("Telegram settings missing");
   const response = UrlFetchApp.fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
     method: "post",
     contentType: "application/json",
-    payload: JSON.stringify({ chat_id: chatId, text: message }),
+    payload: JSON.stringify({ chat_id: chatId, text: text }),
     muteHttpExceptions: true
   });
   const result = JSON.parse(response.getContentText());
