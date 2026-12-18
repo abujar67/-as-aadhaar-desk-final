@@ -11396,3 +11396,66 @@ html body :is(button,.btn,input,select,textarea):disabled{opacity:.58!important}
 hr,.divider,.section-divider{border-color:#dce2ec!important}
 @media(prefers-reduced-motion:no-preference){html body .card,html body .entry-type-card,html body .nav-item,html body .btn{transition:transform .18s ease,box-shadow .18s ease!important}html body .entry-type-card:hover,html body .card:hover{transform:translateY(-1px)}}
 @media(prefers-color-scheme:dark){html,body{color-scheme:light!important}}
+
+
+/* V111 — Pearl 3D contrast correction: remove legacy dark panels and restore readable dark text. */
+html body{color:#26364e!important}
+html body :is(.card,.filter-card,.summary-card,.modal-card,.login-card,.weekly-card,.ledger-card,.report-card,.payment-card,.associate-tool-card,.expense-card,.history-card,.list-card,.data-card,.stat-card,.accounting-card,.accounting-cards>*,.settings-history-box,.admin-form-box,.settings-control-header,.settings-detail-panel,.performance-monitor-panel,.performance-detail-card,.performance-metric-card,.performance-history-row,.performance-stat-grid>div,.system-health-overall,.system-health-row,.settings-launch-btn,.settings-back-btn,.settings-history-btn,.admin-sub-nav,.admin-sub-nav-item,.mode-switcher,.subtab-switcher,.admin-tabs,.login-role-cards,.dashboard-period-switch,.metric-pill,.tag-chip,.badge,.staff-badge,.status-badge,.empty-state,.payment-inline-form,.admin-waive-fields,.filter-row,.table-responsive){
+ background:linear-gradient(145deg,#ffffff 0%,#f2f4f9 65%,#e9edf5 100%)!important;
+ color:#26364e!important;border-color:#dce2ec!important;
+ box-shadow:6px 6px 14px rgba(158,169,190,.24),-5px -5px 12px rgba(255,255,255,.92)!important;
+}
+html body :is(.settings-control-header,.settings-detail-panel,.performance-monitor-panel,.performance-detail-card,.performance-metric-card,.performance-history-row,.performance-stat-grid>div,.cloud-sync-metric,.cloud-sync-metric-synced,.cloud-sync-metric-pending,.admin-form-box,.settings-history-box,.settings-launch-btn,.settings-back-btn,.settings-history-btn,.admin-sub-nav-item,.mode-btn,.subtab-btn,.admin-tab-btn,.status-btn,.dashboard-period-btn,.login-role-card,.login-role-option,.login-role-cards,.login-card,.accounting-card,.accounting-cards>*){
+ color:#26364e!important;
+}
+html body :is(.settings-control-header,.settings-control-header h3,.settings-control-header h4,.settings-control-header p,.settings-launch-btn strong,.settings-launch-btn small,.settings-launch-arrow,.settings-detail-panel h4,.settings-back-btn,.settings-history-btn,.performance-monitor-heading,.performance-monitor-heading h4,.performance-monitor-heading p,.performance-monitor-note,.performance-metric-card strong,.performance-metric-card span,.performance-detail-card h5,.performance-history-list>p,.performance-history-row>span,.performance-stat-grid>div,.system-health-overall,.system-health-row,.cloud-sync-metric-copy small,.admin-sync-state,.admin-sub-nav-item,.settings-history-box,.admin-form-box,.login-card,.login-role-card,.login-role-card strong,.login-role-card small,.login-role-option,.login-role-option span,.accounting-card,.accounting-cards>*){
+ color:#34445d!important;text-shadow:none!important;
+}
+html body :is(.weekly-card,.ledger-card,.report-card,.payment-card,.associate-tool-card,.expense-card,.history-card,.list-card,.data-card,.stat-card,.accounting-card,.accounting-cards>*) :is(h1,h2,h3,h4,h5,h6,strong,b,span,p,small,label,div){
+ color:#34445d!important;text-shadow:none!important;
+}
+html body :is(.settings-control-header,.settings-detail-panel,.performance-monitor-panel,.performance-detail-card,.performance-metric-card,.performance-history-row,.performance-stat-grid>div,.cloud-sync-metric,.admin-form-box,.settings-history-box,.login-card,.accounting-card,.accounting-cards>*) :is(h1,h2,h3,h4,h5,h6,strong,b,span,p,small,label){
+ color:#34445d!important;text-shadow:none!important;
+}
+html body #adminPanelModal #adminPrimaryNav,
+html body #adminPanelModal .admin-primary-nav,
+html body #adminPanelModal .admin-primary-nav.luxury-icon-nav{
+ background:linear-gradient(145deg,#f8f9fc,#e8edf5)!important;
+ border:1px solid #dce2ec!important;box-shadow:var(--as-shadow)!important;
+}
+html body #adminPanelModal #adminPrimaryNav>.admin-primary-item,
+html body #adminPanelModal .admin-primary-nav .admin-primary-item,
+html body #adminPanelModal .luxury-icon-nav .admin-primary-item{
+ background:linear-gradient(145deg,#fff,#e9edf5)!important;color:#234b83!important;
+ border:1px solid #d8dfeb!important;box-shadow:4px 4px 9px rgba(166,177,197,.28),-3px -3px 8px #fff!important;
+}
+html body #adminPanelModal #adminPrimaryNav>.admin-primary-item strong,
+html body #adminPanelModal .admin-primary-nav .admin-primary-item strong,
+html body #adminPanelModal .luxury-icon-nav .admin-primary-item strong{color:#234b83!important;text-shadow:none!important}
+html body #adminPanelModal #adminPrimaryNav>.admin-primary-item.active,
+html body #adminPanelModal .admin-primary-nav .admin-primary-item.active,
+html body #adminPanelModal .luxury-icon-nav .admin-primary-item.active{
+ background:linear-gradient(145deg,#ffedbd,#eac76c)!important;color:#263247!important;
+}
+html body #adminPanelModal #adminPrimaryNav>.admin-primary-item.active strong,
+html body #adminPanelModal .admin-primary-nav .admin-primary-item.active strong{color:#263247!important}
+html body #adminPanelModal .admin-sub-nav-item,
+html body #adminPanelModal .settings-history-btn,
+html body #adminPanelModal .settings-back-btn{background:linear-gradient(145deg,#fff,#edf0f6)!important;color:#234b83!important}
+html body #adminPanelModal .admin-sub-nav-item.active,
+html body #adminPanelModal .settings-history-btn.active{background:linear-gradient(145deg,#ffedbd,#eac76c)!important;color:#263247!important}
+html body :is(.settings-launch-icon,.performance-monitor-icon,.cloud-sync-metric-icon,.nav-icon,.ui-icon,.admin-control-icon) {background:linear-gradient(145deg,#fff,#e9edf5)!important;color:#234b83!important;border-color:#d8dfeb!important;box-shadow:var(--as-shadow)!important}
+html body :is(.settings-launch-icon,.performance-monitor-icon,.cloud-sync-metric-icon,.nav-icon,.ui-icon,.admin-control-icon) svg{stroke:#234b83!important;filter:none!important}
+html body input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]),
+html body textarea,html body select,html body .form-control{
+ color:#26364e!important;-webkit-text-fill-color:#26364e!important;
+ background:linear-gradient(145deg,#fff,#f0f3f8)!important;border:1px solid #d5dce8!important;
+}
+html body input::placeholder,html body textarea::placeholder{color:#8792a4!important;-webkit-text-fill-color:#8792a4!important}
+html body select option,html body select optgroup{background:#f7f8fb!important;color:#26364e!important}
+html body table,html body table tr,html body table td{color:#34445d!important;background-color:transparent!important}
+html body table th{background:#e9edf5!important;color:#234b83!important}
+html body .toast,html body .toast.toast-success,html body .toast.toast-error{background:linear-gradient(145deg,#fff,#edf1f7)!important;color:#26364e!important;border:1px solid #dce2ec!important}
+html body .btn-success,html body .btn-danger,html body .btn-warning{background:linear-gradient(145deg,#fff,#edf0f6)!important;color:#234b83!important;border:1px solid #d5dce8!important}
+html body .btn-success:active,html body .btn-danger:active,html body .btn-warning:active{background:linear-gradient(145deg,#ffedbd,#eac76c)!important;color:#263247!important}
+html body .modal-overlay{background:rgba(45,58,78,.34)!important;backdrop-filter:blur(7px)!important}
