@@ -5905,16 +5905,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.querySelectorAll(".logs-tab-btn").forEach((button) => {
       button.addEventListener("click", () => switchLogsView(button.dataset.logs));
     });
-    document.getElementById("dailyClosingDate")?.addEventListener("change", renderDailyClosingTab);
-    document.getElementById("weeklyBankSelect")?.addEventListener("change", () => { document.getElementById("weeklyBranchSelect").value=""; renderDailyClosingTab(); });
-    document.getElementById("weeklyBranchSelect")?.addEventListener("change", renderDailyClosingTab);
-    document.getElementById("downloadWeeklyClosingPdfBtn")?.addEventListener("click", () => exportHtmlCanvas(document.getElementById("weeklyClosingReport"), "AS_Weekly_Closing_"+(document.getElementById("dailyClosingDate").value||todayDateKey())+".pdf", "pdf"));
     document.getElementById("dailyOpeningCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("dailyActualCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("refreshDailyClosingBtn")?.addEventListener("click", () => loadAdminReportLogs("daily"));
-    document.getElementById("saveDailyClosingBtn")?.addEventListener("click", saveDailyClosingRecord);
-    document.getElementById("addWeeklyOpeningBtn")?.addEventListener("click", () => addWeeklyFundEvent("OPENING"));
-    document.getElementById("addWeeklyWithdrawalBtn")?.addEventListener("click", () => addWeeklyFundEvent("WITHDRAWAL"));
     document.getElementById("loginActivitySearch")?.addEventListener("input", renderLoginActivityTab);
     document.getElementById("auditHistorySearch")?.addEventListener("input", renderAuditHistoryTab);
     document.getElementById("refreshLoginActivityBtn")?.addEventListener("click", () => loadAdminReportLogs("login"));
@@ -5986,5 +5979,28 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         if (!document.getElementById("adminTabSalary").classList.contains("hidden")) renderStaffSalaryTab();
       }
     });
+  });
+
+  // Weekly Closing controls use document-level delegation so they remain active
+  // even if another optional Admin binding fails during initialization.
+  document.addEventListener("change", (event) => {
+    if (event.target?.id === "dailyClosingDate") renderDailyClosingTab();
+    if (event.target?.id === "weeklyBankSelect") {
+      const branch = document.getElementById("weeklyBranchSelect");
+      if (branch) branch.value = "";
+      renderDailyClosingTab();
+    }
+    if (event.target?.id === "weeklyBranchSelect") renderDailyClosingTab();
+  });
+  document.addEventListener("click", (event) => {
+    const button = event.target?.closest?.("#addWeeklyOpeningBtn, #addWeeklyWithdrawalBtn, #downloadWeeklyClosingPdfBtn, #saveDailyClosingBtn");
+    if (!button) return;
+    event.preventDefault();
+    if (button.id === "addWeeklyOpeningBtn") addWeeklyFundEvent("OPENING");
+    else if (button.id === "addWeeklyWithdrawalBtn") addWeeklyFundEvent("WITHDRAWAL");
+    else if (button.id === "downloadWeeklyClosingPdfBtn") {
+      const report = document.getElementById("weeklyClosingReport");
+      if (report) exportHtmlCanvas(report, "AS_Weekly_Closing_" + (document.getElementById("dailyClosingDate")?.value || todayDateKey()) + ".pdf", "pdf");
+    } else if (button.id === "saveDailyClosingBtn") saveDailyClosingRecord();
   });
 })();
