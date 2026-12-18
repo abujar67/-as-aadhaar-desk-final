@@ -1520,14 +1520,14 @@ function ensureAgentRegistered(agentName) {
   }
 
   function switchLogsView(view) {
-    const allowed = ["daily", "ledger", "reports"];
+    const allowed = ["daily", "ledger", "reports", "withdrawal"];
     if (!allowed.includes(view)) view = "daily";
     document.querySelectorAll("#adminSubNav [data-admin-subtab]").forEach((button) => {
       const active = button.dataset.adminSubtab === view;
       button.classList.toggle("active", active);
       button.setAttribute("aria-selected", String(active));
     });
-    const views = { daily:"logsDailyView", ledger:"logsLedgerView", reports:"logsReportsView" };
+    const views = { daily:"logsDailyView", ledger:"logsLedgerView", reports:"logsReportsView", withdrawal:"logsWithdrawalView" };
     Object.entries(views).forEach(([key,id]) => {
       const panel = document.getElementById(id);
       if (!panel) return;
@@ -1543,6 +1543,7 @@ function ensureAgentRegistered(agentName) {
     if (view === "daily") { renderDailyClosingTab(); loadAdminReportLogs("daily"); }
     else if (view === "ledger") renderLedgerTab();
     else if (view === "reports") renderReportsTab();
+    else if (view === "withdrawal") renderWeeklyWithdrawalLedger(document.getElementById("dailyClosingDate")?.value || todayDateKey());
   }
 
   function switchSettingsHistory(view) {
@@ -4732,7 +4733,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const config = {
       management: [{id:"staff",label:"Staff"},{id:"associate",label:"Associate"}],
       finance: [{id:"payment",label:"Payment"},{id:"salary",label:"Salary"},{id:"investment",label:"Investment"}],
-      reports: [{id:"daily",label:"Weekly Closing"},{id:"ledger",label:"Ledger Book"},{id:"reports",label:"Entry Reports"}]
+      reports: [{id:"daily",label:"Weekly Closing"},{id:"ledger",label:"Ledger Book"},{id:"reports",label:"Entry Reports"},{id:"withdrawal",label:"Withdrawal"}]
     };
     const items = config[groupName] || [];
     nav.dataset.group = groupName;
@@ -4750,7 +4751,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const allowed = {
       management:["staff","associate"],
       finance:["payment","salary","investment"],
-      reports:["daily","ledger","reports"]
+      reports:["daily","ledger","reports","withdrawal"]
     };
     if (!allowed[group] || !allowed[group].includes(tabName)) return;
     nav.style.setProperty("display", "flex", "important");
