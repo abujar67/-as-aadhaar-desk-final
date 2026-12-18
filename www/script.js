@@ -4452,7 +4452,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const config = {
       management: [{id:"staff",label:"Staff"},{id:"associate",label:"Associate"}],
       finance: [{id:"payment",label:"Payment"},{id:"salary",label:"Salary"},{id:"investment",label:"Investment"}],
-      reports: [{id:"daily",label:"Weekly Closing"},{id:"ledger",label:"Ledger"},{id:"reports",label:"Report"}]
+      reports: [{id:"daily",label:"Weekly Closing"},{id:"ledger",label:"Ledger Book"},{id:"reports",label:"Entry Reports"}]
     };
     const items = config[groupName] || [];
     nav.dataset.group = groupName;
@@ -4527,7 +4527,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
   function switchAdminGroup(groupName) { switchAdminTab(groupName); }
   function switchAdminTab(tabName) {
-    const titles = {viewdesk:"VIEW DESK",management:"MANAGEMENT",finance:"FINANCE",reports:"LOGS & REPORTS",settings:"SETTINGS"};
+    const titles = {viewdesk:"VIEW",management:"MANAGEMENT",finance:"PAYMENT",reports:"REPORT",settings:"SETTING"};
     const allowed = ["viewdesk","management","finance","reports","settings"];
     if (!allowed.includes(tabName)) tabName = "viewdesk";
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === tabName));
@@ -4572,9 +4572,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       renderAdminSubNav("reports", "daily");
     } else if (tabName === "settings") {
       const settingsPanel = document.getElementById("adminTabSettings");
-      if (settingsPanel) { settingsPanel.classList.remove("hidden"); settingsPanel.style.setProperty("display", "block", "important"); }
+      if (settingsPanel) {
+        settingsPanel.classList.remove("hidden");
+        settingsPanel.style.setProperty("display", "block", "important");
+        settingsPanel.querySelectorAll("[data-settings-panel]").forEach(panel => panel.classList.add("hidden"));
+        settingsPanel.querySelector(".settings-launch-grid")?.classList.remove("hidden");
+      }
       renderAdminCloudSyncStatus();
-      switchSettingsHistory("login");
     }
   }
   function showAdminHome() {
@@ -5459,13 +5463,13 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (openButton) {
         event.preventDefault();
         const name = openButton.dataset.settingsOpen;
-        if (!["app","staff","backup","cloud","login","audit","performance"].includes(name)) return;
+        if (!["backup","cloud","login","audit","performance","health"].includes(name)) return;
         showPanel(name);
         if (name === "backup") refreshAdminBackupStatus();
         if (name === "cloud") renderAdminCloudSyncStatus();
         if (name === "login" || name === "audit") switchSettingsHistory(name);
         if (name === "performance") renderPerformanceMonitor();
-        if (name === "performance") generateSystemHealthReport();
+        if (name === "health") generateSystemHealthReport();
       }
     });
     document.getElementById("refreshPerformanceBtn")?.addEventListener("click", renderPerformanceMonitor);
