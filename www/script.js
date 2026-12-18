@@ -44,7 +44,8 @@
   const CLOUD_SYNC_PENDING_KEY = "as_cloud_sync_pending";
   const CLOUD_SYNC_DATA_KEYS = new Set([
     STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
-    STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE
+    STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE,
+    STORAGE_KEYS.INVESTMENTS, STORAGE_KEYS.WEEKLY_FUND_EVENTS, STORAGE_KEYS.WEEKLY_CLOSINGS
   ]);
   let cloudAutoSyncTimer = null;
   let cloudAutoSyncInFlight = false;
@@ -265,6 +266,9 @@
     const localPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
     const localSalaryPayments = readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []);
     const localAttendance = readJSON(STORAGE_KEYS.ATTENDANCE, []);
+    const localInvestments = readJSON(STORAGE_KEYS.INVESTMENTS, []);
+    const localWeeklyFundEvents = readJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, []);
+    const localWeeklyClosings = readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, []);
     const localAgents = readJSON(STORAGE_KEYS.AGENTS, {});
 
     // The cloud is authoritative for shared master lists. This makes Admin
@@ -275,6 +279,17 @@
     let payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
     let salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
     let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
+    // Financial/admin-only collections are merged only on Admin devices.
+    // Staff refreshes must never overwrite or receive these private datasets.
+    let investments = profile && profile.role === "ADMIN"
+      ? mergeCloudRecords(remoteData.investments, localInvestments, (item) => String(item.id || ""))
+      : localInvestments;
+    let weeklyFundEvents = profile && profile.role === "ADMIN"
+      ? mergeCloudRecords(remoteData.weeklyFundEvents, localWeeklyFundEvents, (item) => String(item.id || ""))
+      : localWeeklyFundEvents;
+    let weeklyClosings = profile && profile.role === "ADMIN"
+      ? mergeCloudRecords(remoteData.weeklyClosings, localWeeklyClosings, (item) => String(item.id || ""))
+      : localWeeklyClosings;
 
     if (profile && profile.role !== "ADMIN") {
       const belongsToProfile = (item) =>
@@ -324,11 +339,16 @@
       writeJSON(STORAGE_KEYS.PAYMENTS, payments);
       writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, salaryPayments);
       writeJSON(STORAGE_KEYS.ATTENDANCE, attendance);
+      if (profile && profile.role === "ADMIN") {
+        writeJSON(STORAGE_KEYS.INVESTMENTS, investments);
+        writeJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, weeklyFundEvents);
+        writeJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, weeklyClosings);
+      }
       writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, entries.map((entry) => entry.id));
     } finally {
       applyingCloudData = false;
     }
-    return { staff, entries, agents, payments, salaryPayments, attendance };
+    return { staff, entries, agents, payments, salaryPayments, attendance, investments, weeklyFundEvents, weeklyClosings };
   }
 
   function downloadBglSlip(entryId) {
@@ -5216,7 +5236,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         agents: readJSON(STORAGE_KEYS.AGENTS, {}),
         payments: readJSON(STORAGE_KEYS.PAYMENTS, []),
         salaryPayments: readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []),
-        attendance: readJSON(STORAGE_KEYS.ATTENDANCE, [])
+        attendance: readJSON(STORAGE_KEYS.ATTENDANCE, []),
+        investments: readJSON(STORAGE_KEYS.INVESTMENTS, []),
+        weeklyFundEvents: readJSON(STORAGE_KEYS.WEEKLY_FUND_EVENTS, []),
+        weeklyClosings: readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, [])
       };
       await callCloudApi("sync", payload);
       writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, readJSON(STORAGE_KEYS.ENTRIES, []).map((entry) => entry.id));
