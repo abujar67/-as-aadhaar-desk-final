@@ -777,9 +777,9 @@
           <div class="page-heading"><div><h3>Account Ledger</h3><p>Associate work, payments, staff attendance and running balances.</p></div></div>
           <div class="card filter-card">
             <div class="filter-row ledger-picker-top-row">
-              <div class="form-group ledger-type-picker"><label for="ledgerTypeSelect">TYPE</label><select id="ledgerTypeSelect" aria-label="Select ledger type"><option value="agent">Associate</option><option value="staff">Staff</option></select></div>
               <div id="ledgerAssociatePicker" class="form-group ledger-name-picker"><label for="ledgerAgentSelect">ASSOCIATE</label><select id="ledgerAgentSelect" aria-label="Select associate"><option value="">Select an associate</option></select></div>
-              <div id="ledgerStaffPicker" class="form-group ledger-name-picker hidden"><label for="ledgerStaffSelect">STAFF</label><select id="ledgerStaffSelect" aria-label="Select staff member"><option value="">Select staff</option></select></div>
+              <div id="ledgerStaffPicker" class="form-group ledger-name-picker"><label for="ledgerStaffSelect">STAFF</label><select id="ledgerStaffSelect" aria-label="Select staff member"><option value="">Select staff</option></select></div>
+              <select id="ledgerTypeSelect" class="hidden" aria-hidden="true" tabindex="-1"><option value="agent">Associate</option><option value="staff">Staff</option></select>
             </div>
             <div class="filter-row ledger-picker-download-row">
               <button type="button" id="printLedgerBtn" class="btn btn-primary btn-sm ledger-download-btn">Download PDF</button>
