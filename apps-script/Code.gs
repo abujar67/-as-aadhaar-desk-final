@@ -549,6 +549,12 @@ function saveData_(data) {
   }
 }
 
+function refreshEntriesTable() {
+  const data = loadData_();
+  updateEntriesTable_(data.entries || []);
+  Logger.log("Sheet2 updated with " + (data.entries || []).length + " entry records.");
+}
+
 function updateEntriesTable_(entries) {
   const spreadsheet = getDataSheet_().getParent();
   let table = spreadsheet.getSheetByName("Sheet2");
