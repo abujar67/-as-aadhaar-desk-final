@@ -818,6 +818,99 @@ function ensureAgentRegistered(agentName) {
     return { start, end };
   }
 
+
+  const WEEKLY_FUND_EVENTS_KEY = "as_weekly_fund_events";
+  const WEEKLY_CLOSINGS_KEY = "as_weekly_closings";
+  function weeklyRead(key) { return readJSON(key, []); }
+  function weeklyScope(item, bank, branch) {
+    const itemBank=String(item.bankName||item.bank||"").trim();
+    const itemBranch=String(item.branchName||item.branch||"").trim();
+    return normalizeKey(itemBank)===normalizeKey(bank) && normalizeKey(itemBranch)===normalizeKey(branch);
+  }
+  function weeklyDateRange(dateKey) {
+    const d=new Date((dateKey||todayDateKey())+"T12:00:00");
+    const day=(d.getDay()+6)%7;
+    const start=new Date(d); start.setDate(d.getDate()-day);
+    const end=new Date(start); end.setDate(start.getDate()+6);
+    return {start:dateKeyForDate(start),end:dateKeyForDate(end)};
+  }
+  function weeklyMoney(value) { return formatMoney(Number(value)||0); }
+  function weeklyTable(title, headers, rows) {
+    return '<h4 class="weekly-table-title">'+escapeHtml(title)+'</h4><div class="table-wrap"><table class="weekly-closing-table"><thead><tr>'+headers.map(x=>'<th>'+escapeHtml(x)+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'">No records for this week</td></tr>')+'</tbody></table></div>';
+  }
+  function renderWeeklyFund() { renderDailyClosingTab(); }
+  function renderDailyClosingTab() {
+    const bankSelect=document.getElementById("weeklyBankSelect"), branchSelect=document.getElementById("weeklyBranchSelect");
+    if(!bankSelect||!branchSelect)return;
+    const entries=readJSON(STORAGE_KEYS.ENTRIES,[]), staff=readJSON(STORAGE_KEYS.STAFF,[]);
+    const currentBank=bankSelect.value, currentBranch=branchSelect.value;
+    const pairs=[];
+    [...entries,...staff].forEach(item=>{const bank=String(item.bankName||item.bank||"").trim(),branch=String(item.branchName||item.branch||"").trim();if(bank&&branch&&!pairs.some(p=>normalizeKey(p.bank)===normalizeKey(bank)&&normalizeKey(p.branch)===normalizeKey(branch)))pairs.push({bank,branch});});
+    const banks=[...new Set(pairs.map(p=>p.bank))].sort((a,b)=>a.localeCompare(b));
+    bankSelect.innerHTML='<option value="">Select Bank</option>'+banks.map(b=>'<option value="'+escapeHtml(b)+'">'+escapeHtml(b)+'</option>').join('');
+    if(banks.includes(currentBank))bankSelect.value=currentBank;
+    const branches=pairs.filter(p=>normalizeKey(p.bank)===normalizeKey(bankSelect.value)).map(p=>p.branch).sort((a,b)=>a.localeCompare(b));
+    branchSelect.innerHTML='<option value="">Select Branch</option>'+branches.map(b=>'<option value="'+escapeHtml(b)+'">'+escapeHtml(b)+'</option>').join('');
+    branchSelect.disabled=!bankSelect.value;
+    if(branches.includes(currentBranch))branchSelect.value=currentBranch;
+    const dateInput=document.getElementById("dailyClosingDate");if(!dateInput.value)dateInput.value=todayDateKey();
+    const range=weeklyDateRange(dateInput.value),bank=bankSelect.value,branch=branchSelect.value;
+    const period=document.getElementById("weeklyClosingPeriod");
+    period.textContent=bank&&branch?(range.start+" to "+range.end+" · "+bank+" / "+branch):"Select Bank and Branch";
+    const summary=document.getElementById("weeklyFundSummary"),detail=document.getElementById("dailyClosingSummary"),assocHost=document.getElementById("weeklyFundAssociates"),otherHost=document.getElementById("dailyAssociateDueList");
+    if(!bank||!branch){summary.innerHTML="";detail.innerHTML='<div class="empty-state">প্রথমে Bank Name ও Branch Name নির্বাচন করুন।</div>';assocHost.innerHTML="";otherHost.innerHTML="";renderWeeklyClosingHistory();return;}
+    const scoped=entries.filter(e=>weeklyScope(e,bank,branch)&&dateInRange(e.dateKey||"",range.start,range.end));
+    const stats=getAgentStatsMap();
+    const agentEntries=scoped.filter(e=>e.type==="agent"),bankEntries=scoped.filter(e=>e.type==="bank"),bglEntries=scoped.filter(e=>e.type==="bgl"),expenses=scoped.filter(e=>e.type==="expense");
+    const associateAmount=agentEntries.reduce((s,e)=>s+getEntryAmount(e,stats),0),bankAmount=bankEntries.reduce((s,e)=>s+getEntryAmount(e,stats),0),bglAmount=bglEntries.reduce((s,e)=>s+(Number(e.bglAmount)||0),0),bglDeposit=bglEntries.reduce((s,e)=>s+(Number(e.bglDeposit)||0),0),expenseAmount=expenses.reduce((s,e)=>s+(Number(e.total??e.amount)||0),0);
+    const salaries=readJSON(STORAGE_KEYS.SALARY_PAYMENTS,[]).filter(p=>dateInRange(p.dateKey||"",range.start,range.end)&&staff.some(s=>normalizeKey(s.id)===normalizeKey(p.staffId)&&weeklyScope(s,bank,branch)));
+    const salaryTotal=salaries.reduce((s,p)=>s+(Number(p.amount)||0),0);
+    const events=weeklyRead(WEEKLY_FUND_EVENTS_KEY).filter(e=>e.bank===bank&&e.branch===branch&&dateInRange(e.dateKey,range.start,range.end));
+    const opening=events.filter(e=>e.type==="OPENING").reduce((s,e)=>s+e.amount,0),withdrawal=events.filter(e=>e.type==="WITHDRAWAL").reduce((s,e)=>s+e.amount,0);
+    const prevClosings=weeklyRead(WEEKLY_CLOSINGS_KEY).filter(x=>x.bank===bank&&x.branch===branch&&x.weekEnd<range.start).sort((a,b)=>b.weekEnd.localeCompare(a.weekEnd));
+    const carry=prevClosings.length?Number(prevClosings[0].closingBalance)||0:0;
+    const openingBalance=opening||carry, totalEntryAmount=associateAmount+bankAmount, closingBalance=openingBalance+bglDeposit+withdrawal*-1-salaryTotal-expenseAmount;
+    summary.innerHTML=[renderAccountingCard("OPENING BALANCE",weeklyMoney(openingBalance)),renderAccountingCard("ASSOCIATE AMOUNT",weeklyMoney(associateAmount)),renderAccountingCard("BANK AMOUNT",weeklyMoney(bankAmount)),renderAccountingCard("BGL DEPOSIT",weeklyMoney(bglDeposit)),renderAccountingCard("WITHDRAWAL",weeklyMoney(withdrawal)),renderAccountingCard("STAFF SALARY",weeklyMoney(salaryTotal)),renderAccountingCard("EXPENSES",weeklyMoney(expenseAmount)),renderAccountingCard("CLOSING BALANCE",weeklyMoney(closingBalance))].join("");
+    const rows=[["Opening Balance",weeklyMoney(openingBalance)],["Associate Entry",String(agentEntries.length)],["Associate Amount",weeklyMoney(associateAmount)],["Bank Entry",String(bankEntries.length)],["Bank Amount",weeklyMoney(bankAmount)],["Total Entry & Amount",agentEntries.length+bankEntries.length+" · "+weeklyMoney(totalEntryAmount)],["BGL Amount",weeklyMoney(bglAmount)],["BGL Deposit",weeklyMoney(bglDeposit)],["BGL Due",weeklyMoney(Math.max(0,bglAmount-bglDeposit))],["Withdrawal",weeklyMoney(withdrawal)],["Staff Salary",weeklyMoney(salaryTotal)],["Other Expenses",weeklyMoney(expenseAmount)],["Closing Balance","<strong>"+weeklyMoney(closingBalance)+"</strong>"]];
+    detail.innerHTML=weeklyTable("WEEKLY ACCOUNT SUMMARY",["DETAILS","AMOUNT / COUNT"],rows.map(r=>r.map(v=>v)));
+    const agentMap={};agentEntries.forEach(e=>{const name=String(e.agentName||"Unknown").trim();if(!agentMap[name])agentMap[name]={count:0,amount:0};agentMap[name].count++;agentMap[name].amount+=getEntryAmount(e,stats);});
+    assocHost.innerHTML=weeklyTable("ASSOCIATE-WISE COLLECTION",["ASSOCIATE NAME","ENTRY","AMOUNT"],Object.entries(agentMap).sort((a,b)=>a[0].localeCompare(b[0])).map(([name,v])=>[escapeHtml(name),String(v.count),weeklyMoney(v.amount)]));
+    const staffMap={};salaries.forEach(p=>{const name=p.staffName||staff.find(s=>normalizeKey(s.id)===normalizeKey(p.staffId))?.name||"Staff";staffMap[name]=(staffMap[name]||0)+(Number(p.amount)||0);});
+    otherHost.innerHTML=weeklyTable("STAFF-WISE SALARY",["STAFF NAME","SALARY PAID"],Object.entries(staffMap).sort((a,b)=>a[0].localeCompare(b[0])).map(([name,amount])=>[escapeHtml(name),weeklyMoney(amount)]));
+    document.getElementById("dailyOpeningCash").value=String(openingBalance);
+    document.getElementById("dailyActualCash").value=String(closingBalance);
+    document.getElementById("dailyClosingVariance").value="0";
+    renderWeeklyClosingHistory();
+  }
+  function addWeeklyFundEvent(type) {
+    const bank=document.getElementById("weeklyBankSelect")?.value,branch=document.getElementById("weeklyBranchSelect")?.value;
+    if(!bank||!branch){showToast("Select Bank and Branch first.","error");return;}
+    const raw=window.prompt(type==="OPENING"?"Enter opening balance (₹):":"Enter withdrawal amount (₹):");
+    if(raw===null)return;const amount=Number(raw);
+    if(!Number.isFinite(amount)||amount<=0){showToast("Enter a valid amount.","error");return;}
+    const dateKey=document.getElementById("dailyClosingDate").value||todayDateKey(),list=weeklyRead(WEEKLY_FUND_EVENTS_KEY);
+    list.unshift({id:uid(),type,bank,branch,amount,dateKey,timestamp:new Date().toISOString(),recordedBy:(getCurrentStaff()||{}).name||"Admin"});
+    writeJSON(WEEKLY_FUND_EVENTS_KEY,list);renderDailyClosingTab();showToast(type==="OPENING"?"Opening balance saved.":"Withdrawal saved.");
+  }
+  function renderWeeklyClosingHistory() {
+    const host=document.getElementById("dailyClosingHistory");if(!host)return;
+    const bank=document.getElementById("weeklyBankSelect")?.value,branch=document.getElementById("weeklyBranchSelect")?.value;
+    const list=weeklyRead(WEEKLY_CLOSINGS_KEY).filter(x=>x.bank===bank&&x.branch===branch).sort((a,b)=>b.weekEnd.localeCompare(a.weekEnd));
+    host.innerHTML=list.length?list.map(x=>'<div class="entry-item"><div class="entry-top"><strong>'+escapeHtml(x.weekStart+' to '+x.weekEnd)+'</strong><strong>'+weeklyMoney(x.closingBalance)+'</strong></div><small>'+escapeHtml(x.bank+' / '+x.branch)+' · Closed '+escapeHtml(x.closedAt||"")+'</small></div>').join(""):'<div class="empty-state">No weekly closing history yet.</div>';
+  }
+  function saveDailyClosingRecord() {
+    if(!adminUnlocked){showToast("Unlock Admin before closing the week.","error");return;}
+    const bank=document.getElementById("weeklyBankSelect")?.value,branch=document.getElementById("weeklyBranchSelect")?.value;
+    if(!bank||!branch){showToast("Select Bank and Branch first.","error");return;}
+    const dateKey=document.getElementById("dailyClosingDate").value||todayDateKey(),range=weeklyDateRange(dateKey);
+    const existing=weeklyRead(WEEKLY_CLOSINGS_KEY).find(x=>x.bank===bank&&x.branch===branch&&x.weekStart===range.start&&x.weekEnd===range.end);
+    if(existing){showToast("This week is already closed for this Branch.","error");return;}
+    const closing=Number(document.getElementById("dailyActualCash").value)||0;
+    openConfirm("FINAL CLOSE "+bank+" / "+branch+" for "+range.start+" to "+range.end+"? This saves a permanent weekly snapshot.",()=>{
+      const list=weeklyRead(WEEKLY_CLOSINGS_KEY);list.unshift({id:uid(),bank,branch,weekStart:range.start,weekEnd:range.end,closingBalance:closing,closedAt:new Date().toLocaleString("en-IN"),timestamp:new Date().toISOString()});writeJSON(WEEKLY_CLOSINGS_KEY,list);renderDailyClosingTab();showToast("Weekly closing saved.");
+    });
+  }
+
   function getCurrentDueTotal(statsMap = getAgentStatsMap()) {
     return Object.values(statsMap).reduce((sum, agent) => sum + Math.max(0, agent.dueAmount), 0);
   }
@@ -5807,7 +5900,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.querySelectorAll(".logs-tab-btn").forEach((button) => {
       button.addEventListener("click", () => switchLogsView(button.dataset.logs));
     });
-    document.getElementById("dailyClosingDate")?.addEventListener("change", () => { delete document.getElementById("dailyClosingDate").dataset.loadedDate; renderDailyClosingTab(); renderWeeklyFund(); });
+    document.getElementById("dailyClosingDate")?.addEventListener("change", renderDailyClosingTab);
+    document.getElementById("weeklyBankSelect")?.addEventListener("change", () => { document.getElementById("weeklyBranchSelect").value=""; renderDailyClosingTab(); });
+    document.getElementById("weeklyBranchSelect")?.addEventListener("change", renderDailyClosingTab);
+    document.getElementById("downloadWeeklyClosingPdfBtn")?.addEventListener("click", () => exportHtmlCanvas(document.getElementById("weeklyClosingReport"), "AS_Weekly_Closing_"+(document.getElementById("dailyClosingDate").value||todayDateKey())+".pdf", "pdf");
     document.getElementById("dailyOpeningCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("dailyActualCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("refreshDailyClosingBtn")?.addEventListener("click", () => loadAdminReportLogs("daily"));
