@@ -843,6 +843,25 @@ function ensureAgentRegistered(agentName) {
   function weeklyTable(title, headers, rows) {
     return '<h4 class="weekly-table-title">'+escapeHtml(title)+'</h4><div class="table-wrap"><table class="weekly-closing-table"><thead><tr>'+headers.map(x=>'<th>'+escapeHtml(x)+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'">No records for this week</td></tr>')+'</tbody></table></div>';
   }
+  function renderWeeklyWithdrawalLedger(dateKey) {
+    const host=document.getElementById("weeklyWithdrawalReport"), bankSelect=document.getElementById("withdrawalBankFilter"), branchSelect=document.getElementById("withdrawalBranchFilter");
+    if(!host||!bankSelect||!branchSelect)return;
+    const events=weeklyRead(WEEKLY_FUND_EVENTS_KEY).filter(e=>e.type==="WITHDRAWAL");
+    const oldBank=bankSelect.value||"ALL", oldBranch=branchSelect.value||"ALL";
+    const banks=[...new Set(events.map(e=>String(e.bank||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    bankSelect.innerHTML='<option value="ALL">All Bank</option>'+banks.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join("");
+    bankSelect.value=banks.some(v=>normalizeKey(v)===normalizeKey(oldBank))?banks.find(v=>normalizeKey(v)===normalizeKey(oldBank)):"ALL";
+    const branches=[...new Set(events.filter(e=>bankSelect.value==="ALL"||normalizeKey(e.bank)===normalizeKey(bankSelect.value)).map(e=>weeklyCanonicalBranch(e.branch)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    branchSelect.innerHTML='<option value="ALL">All Branch</option>'+branches.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join("");
+    branchSelect.value=branches.some(v=>normalizeKey(v)===normalizeKey(oldBranch))?branches.find(v=>normalizeKey(v)===normalizeKey(oldBranch)):"ALL";
+    const filtered=events.filter(e=>(bankSelect.value==="ALL"||normalizeKey(e.bank)===normalizeKey(bankSelect.value))&&(branchSelect.value==="ALL"||normalizeKey(weeklyCanonicalBranch(e.branch))===normalizeKey(branchSelect.value))).sort((a,b)=>String(b.dateKey||"").localeCompare(String(a.dateKey||""))||String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
+    const total=filtered.reduce((sum,e)=>sum+(Number(e.amount)||0),0), selectedDate=dateKey||todayDateKey(), week=weeklyDateRange(selectedDate), month=monthRange(Number(selectedDate.slice(0,4)),Number(selectedDate.slice(5,7))-1);
+    const weeklyTotal=filtered.filter(e=>dateInRange(e.dateKey,week.start,week.end)).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
+    const monthlyTotal=filtered.filter(e=>dateInRange(e.dateKey,month.start,month.end)).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
+    const rows=filtered.map(e=>[escapeHtml(e.dateKey||"—"),escapeHtml(e.bank||"—"),escapeHtml(weeklyCanonicalBranch(e.branch)||"—"),weeklyMoney(e.amount)]);
+    rows.push(["<strong>TOTAL WITHDRAWAL</strong>","","","<strong>"+weeklyMoney(total)+"</strong>"]);
+    host.innerHTML='<div class="accounting-cards">'+renderAccountingCard("TOTAL WITHDRAWAL",weeklyMoney(total))+renderAccountingCard("WEEKLY WITHDRAWAL",weeklyMoney(weeklyTotal),week.start+" to "+week.end)+renderAccountingCard("MONTHLY WITHDRAWAL",weeklyMoney(monthlyTotal),month.start+" to "+month.end)+'</div>'+weeklyTable("WITHDRAWAL DETAILS",["DATE","BANK","BRANCH","WITHDRAWAL AMOUNT"],rows);
+  }
   function renderWeeklyFund() { renderDailyClosingTab(); }
   function renderDailyClosingTab() {
     const bankSelect=document.getElementById("weeklyBankSelect"), branchSelect=document.getElementById("weeklyBranchSelect");
@@ -868,6 +887,7 @@ function ensureAgentRegistered(agentName) {
     branchSelect.disabled=!bankSelect.value;
     if(branches.some(b=>normalizeKey(b)===normalizeKey(weeklyCanonicalBranch(currentBranch))))branchSelect.value=branches.find(b=>normalizeKey(b)===normalizeKey(weeklyCanonicalBranch(currentBranch)))||"";
     const dateInput=document.getElementById("dailyClosingDate");if(!dateInput.value)dateInput.value=todayDateKey();
+    renderWeeklyWithdrawalLedger(dateInput.value);
     const range=weeklyDateRange(dateInput.value),bank=bankSelect.value,branch=branchSelect.value;
     const period=document.getElementById("weeklyClosingPeriod");
     period.textContent=bank&&branch?(range.start+" to "+range.end+" · "+bank+" / "+branch):"Select Bank and Branch";
@@ -894,10 +914,6 @@ function ensureAgentRegistered(agentName) {
     summary.innerHTML=[renderAccountingCard("OPENING BALANCE",weeklyMoney(openingBalance)),renderAccountingCard("ASSOCIATE AMOUNT",weeklyMoney(associateWorkAmount)),renderAccountingCard("BANK AMOUNT",weeklyMoney(bankAmount)),renderAccountingCard("TOTAL AMOUNT",weeklyMoney(totalEntryAmount)),renderAccountingCard("BGL AMOUNT",weeklyMoney(bglAmount)),renderAccountingCard("BGL DEPOSIT (-)",weeklyMoney(bglDeposit)),renderAccountingCard("WITHDRAWAL (-)",weeklyMoney(withdrawal)),renderAccountingCard("STAFF SALARY (-)",weeklyMoney(salaryTotal)),renderAccountingCard("EXPENSES (-)",weeklyMoney(expenseAmount)),renderAccountingCard("CLOSING BALANCE",weeklyMoney(closingBalance))].join("");
     const rows=[["Opening Balance",weeklyMoney(openingBalance)],["Associate Entry",String(agentEntries.length)],["Associate Amount",weeklyMoney(associateWorkAmount)],["Bank Entry",String(bankEntries.length)],["Bank Amount",weeklyMoney(bankAmount)],["Total Entry & Amount",agentEntries.length+bankEntries.length+" · "+weeklyMoney(totalEntryAmount)],["BGL Amount",weeklyMoney(bglAmount)],["BGL Deposit (-)",weeklyMoney(bglDeposit)],["BGL Due",weeklyMoney(Math.max(0,bglAmount-bglDeposit))],["Withdrawal (-)",weeklyMoney(withdrawal)],["Staff Salary (-)",weeklyMoney(salaryTotal)],["Other Expenses (-)",weeklyMoney(expenseAmount)],["Closing Balance","<strong>"+weeklyMoney(closingBalance)+"</strong>"]];
     detail.innerHTML=weeklyTable("WEEKLY ACCOUNT SUMMARY",["DETAILS","AMOUNT / COUNT"],rows.map(r=>r.map(v=>v)));
-    const withdrawalRows=withdrawalEvents.map(e=>[escapeHtml(e.dateKey||"—"),escapeHtml(e.bank||bank),escapeHtml(weeklyCanonicalBranch(e.branch||branch)),weeklyMoney(e.amount)]);
-    withdrawalRows.push(["<strong>WEEKLY TOTAL</strong>","","","<strong>"+weeklyMoney(withdrawal)+"</strong>"]);
-    const withdrawalHost=document.getElementById("weeklyWithdrawalReport");
-    if(withdrawalHost) withdrawalHost.innerHTML='<div class="accounting-cards">'+renderAccountingCard("WEEKLY TOTAL WITHDRAWAL",weeklyMoney(withdrawal))+renderAccountingCard("MONTHLY TOTAL WITHDRAWAL",weeklyMoney(monthlyWithdrawal),selectedMonth.start+" to "+selectedMonth.end)+'</div>'+weeklyTable("WITHDRAWAL REPORT",["DATE","BANK","BRANCH","WITHDRAWAL AMOUNT"],withdrawalRows);
     const agentMap={};
     const allScopedAgentEntries=entries.filter(e=>e.type==="agent"&&weeklyScope(e,bank,branch)&&e.status!=="Rejected");
     const allScopedAssociatePayments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(p=>p.type!=="waiver"&&weeklyScope(p,bank,branch));
