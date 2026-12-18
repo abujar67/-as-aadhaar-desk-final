@@ -3621,7 +3621,7 @@ function handleAgentEntrySubmit(e) {
     const due=Math.max(0,totalPayment-paid-waived);
     const branches=new Map();
     stats.entries.forEach(e=>{
-      const label=[formatLedgerBankName(e.bankName),e.branchName||"—"].filter(Boolean).join(" / ");
+      const label=[formatLedgerBankName(e.bankName),e.branchName||"—"].filter(Boolean).join(" - ");
       const row=branches.get(label)||{label,count:0};
       if(String(e.status||"").toLowerCase()!=="rejected"&&String(e.status||"").toLowerCase()!=="reject")row.count++;
       branches.set(label,row);
@@ -3667,7 +3667,7 @@ function handleAgentEntrySubmit(e) {
           work:"PAYMENT",status:"—",totalPayment:0,paid:Number(p.amount)||0,waived:0,sort:p.timestamp||p.dateKey||""
         }))
       ].sort((a,b)=>String(a.sort).localeCompare(String(b.sort)));
-      const branchLabel=[salary.staff.bankName||salary.staff.bank||"",salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" / ")||"Staff";
+      const branchLabel=[salary.staff.bankName||salary.staff.bank||"",salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" - ")||"Staff";
       await generateUnifiedLedgerPdf({
         name:salary.staff.name,rows,totalPayment:salary.earned||0,paid:salary.paid||0,waived:0,due:Math.max(0,salary.due||0),
         branchSummary:[{label:branchLabel,count:salary.workDays.length}]
