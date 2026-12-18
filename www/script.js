@@ -2131,7 +2131,7 @@ function handleAgentEntrySubmit(e) {
       </div>` : "";
 
     return `
-      <div class="entry-item">
+      <div class="entry-item ${e.type === "agent" ? "associate-entry-card" : ""}">
         <div class="entry-top">
           <span class="badge ${badgeClass}">${typeLabel}</span>
           <span class="entry-meta">${escapeHtml(formatDateTime(e.timestamp))}</span>
