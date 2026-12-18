@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-withdrawal-four-cards-v5";
+const CACHE_NAME = "as-aadhaar-desk-auto-closing-date-v6";
 const ASSETS = [
   './',
   './index.html',
