@@ -3498,11 +3498,11 @@ function handleAgentEntrySubmit(e) {
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
     const pageW=210,pageH=297,left=7,right=7,usableW=pageW-left-right;
-    const navy=[23,55,95],muted=[91,105,123],border=[190,204,219],pale=[235,242,249];
+    const navy=[23,55,95],gold=[212,175,55],black=[12,15,20],muted=[91,105,123],border=[190,204,219],pale=[235,242,249];
     const moneyNumber=value=>(Number(value)||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
     const safe=String(config.name||"Ledger").replace(/[^a-z0-9_-]+/gi,"_");
     let y=7,pageNo=1,balance=0,rowNo=0;
-    const titles=["SL","Date","Customer Name","Bank / Branch","Work","Status","Total Payment","Paid","Waive","Due"];
+    const titles=["SL","Date","Customer Name","Bank - Location","Work","Status","Total Payment","Paid","Waive","Due"];
     const widths=[8,16,29,30,12,12,24,20,18,20];
     const scale=usableW/widths.reduce((a,b)=>a+b,0);
     config.columns=widths.map((w,i)=>({title:titles[i],w:w*scale}));
@@ -3537,7 +3537,7 @@ function handleAgentEntrySubmit(e) {
       if(pageNo===1&&config.branchSummary&&config.branchSummary.length){
         const summary=config.branchSummary.slice(0,5),boxH=Math.max(10,4+summary.length*4);
         pdf.setDrawColor(...border);pdf.setFillColor(245,248,252);pdf.roundedRect(left,y,usableW,boxH,1,1,"FD");
-        pdf.setFont("helvetica","bold");pdf.setFontSize(6.5);pdf.setTextColor(...navy);pdf.text("BANK / BRANCH WORK SUMMARY",left+2,y+3.5);
+        pdf.setFont("helvetica","bold");pdf.setFontSize(6.5);pdf.setTextColor(...navy);pdf.text("BANK - LOCATION WORK SUMMARY",left+2,y+3.5);
         summary.forEach((item,i)=>{pdf.setFont("helvetica","normal");pdf.setFontSize(6.2);pdf.setTextColor(...muted);pdf.text(String(item.label||"—").slice(0,75),left+2,y+7+i*4);pdf.setFont("helvetica","bold");pdf.setTextColor(...navy);pdf.text(String(item.count||0)+" WORKS",pageW-right-2,y+7+i*4,{align:"right"});});
         y+=boxH+2;
       }
@@ -3545,34 +3545,45 @@ function handleAgentEntrySubmit(e) {
       drawTableHeader();
     };
     const drawTableHeader=()=>{
-      pdf.setFillColor(...navy);pdf.setDrawColor(...border);let x=left;
+      let x=left;
       config.columns.forEach((col)=>{
-        pdf.rect(x,y,col.w,8,"FD");pdf.setFont("helvetica","bold");pdf.setFontSize(5.5);pdf.setTextColor(255,255,255);
-        const lines=pdf.splitTextToSize(col.title,col.w-1.4).slice(0,2);
-        pdf.text(lines,x+col.w/2,y+(lines.length>1?2.6:4.7),{align:"center"});x+=col.w;
+        pdf.setFillColor(...black);pdf.setDrawColor(...gold);pdf.setLineWidth(.35);
+        pdf.rect(x,y,col.w,8,"F");pdf.rect(x,y,col.w,8,"S");
+        pdf.setFont("helvetica","bolditalic");pdf.setFontSize(5.8);pdf.setTextColor(...gold);
+        const lines=pdf.splitTextToSize(String(col.title).toUpperCase(),col.w-1.4).slice(0,2);
+        const lineH=2.4, textY=y+(8-lines.length*lineH)/2+1.7;
+        pdf.text(lines,x+col.w/2,textY,{align:"center"});x+=col.w;
       });
       y+=8;
     };
-    const drawMoneyImage=(value,x,yTop,w,h)=>{
+    const drawMoneyImage=(value,x,yTop,w,h,color="#17375f")=>{
       const canvas=document.createElement("canvas");canvas.width=420;canvas.height=54;
-      const ctx=canvas.getContext("2d");ctx.clearRect(0,0,420,54);ctx.fillStyle="#17375f";
-      ctx.font="26px Arial, sans-serif";ctx.textAlign="right";ctx.textBaseline="middle";
-      ctx.fillText("₹"+moneyNumber(value),414,27);
+      const ctx=canvas.getContext("2d");ctx.clearRect(0,0,420,54);ctx.fillStyle=color;
+      ctx.font="bold 27px Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText("₹"+moneyNumber(value),210,27);
       pdf.addImage(canvas.toDataURL("image/png"),"PNG",x+1,yTop+1,w-2,h-2);
     };
-    const drawRow=(cells,total=false)=>{
+    const drawRow=(cells,total=false,rowStatus="")=>{
       const wrapped=cells.map((v,i)=>pdf.splitTextToSize(String(v==null||v===""?"—":v),config.columns[i].w-1.8));
       const lineCount=Math.max(1,...wrapped.map(a=>a.length));
       const height=Math.max(6.4,Math.min(10,lineCount*2.35+2.6));
       if(y+height>pageH-13){pdf.addPage();pageNo++;drawHeader();}
+      const rejected=["rejected","reject","rej"].includes(String(rowStatus||"").toLowerCase());
+      const rowColor=total?navy:(rejected?[190,35,45]:[20,125,65]);
+      const moneyColor=total?"#17375f":(rejected?"#be232d":"#147d41");
       let x=left;
       config.columns.forEach((col,i)=>{
-        pdf.setDrawColor(...border);pdf.setFillColor(...(total?[235,242,249]:[255,255,255]));pdf.rect(x,y,col.w,height,"FD");
+        pdf.setDrawColor(...border);pdf.setFillColor(...(total?[245,235,205]:[255,255,255]));pdf.rect(x,y,col.w,height,"FD");
         if(i>=6&&i<=9&&cells[i]!==""&&cells[i]!==null&&cells[i]!==undefined){
-          pdf.setFont("helvetica",total?"bold":"normal");drawMoneyImage(cells[i],x,y,col.w,height);
+          drawMoneyImage(cells[i],x,y,col.w,height,moneyColor);
         }else{
-          pdf.setFont("helvetica",total?"bold":"normal");pdf.setFontSize(i===2||i===3?5.5:5.7);pdf.setTextColor(...navy);
-          const lines=wrapped[i].slice(0,3);pdf.text(lines,x+.8,y+2.7);
+          const raw=String(cells[i]??"");
+          pdf.setFont("helvetica",total?"bolditalic":"bolditalic");
+          pdf.setFontSize(total?6.5:(i===2||i===3?6.2:6.4));
+          pdf.setTextColor(...(total?navy:rowColor));
+          const lines=pdf.splitTextToSize(raw.toUpperCase(),col.w-1.4).slice(0,3);
+          const lineH=2.5, textY=y+(height-lines.length*lineH)/2+1.8;
+          if(raw)pdf.text(lines,x+col.w/2,textY,{align:"center"});
         }
         x+=col.w;
       });
@@ -3585,12 +3596,13 @@ function handleAgentEntrySubmit(e) {
       const bank=String(item.bankName||"").trim(),branch=String(item.branchName||"").trim();
       const branchText=String(item.bankBranch||"").trim();
       const branchKey=(bank||branch)?(normalizeKey(bank)+"|"+normalizeKey(branch)):normalizeKey(branchText);
-      const displayBranch=branchKey&&branchKey===previousBranchKey?"Same":(branchText||"—");
+      const displayBranch=branchText||[bank,branch].filter(Boolean).join(" - ")||"—";
       if(branchKey)previousBranchKey=branchKey;
       const totalPayment=Number(item.totalPayment)||0,paid=Number(item.paid)||0,waived=Number(item.waived)||0;
       balance+=totalPayment-paid-waived;
       const workValue=Array.isArray(item.workDetails)?item.workDetails.join(", "):(item.work||"—");
-      drawRow([String(rowNo),item.dateKey||"—",item.customerName||"—",displayBranch,workValue||"—",item.status||"—",totalPayment?totalPayment:"",paid?paid:"",waived?waived:"",Math.max(0,balance)]);
+      const statusKey=String(item.status||"").toLowerCase();
+      drawRow([String(rowNo),item.dateKey||"—",item.customerName||"—",displayBranch.replace(/\s+\/\s+/g," - "),workValue||"—","",totalPayment?totalPayment:"",paid?paid:"",waived?waived:"",Math.max(0,balance)],false,statusKey);
     });
     drawRow(["","","","","","TOTAL",config.totalPayment,config.paid,config.waived,config.due],true);
     const pages=pdf.getNumberOfPages();
