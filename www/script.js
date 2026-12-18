@@ -3283,23 +3283,24 @@ function handleAgentEntrySubmit(e) {
     return [
       ...stats.entries.map((entry) => ({
         timestamp: entry.timestamp, dateKey: entry.dateKey,
-        label: entry.status === "Rejected" ? "Rejected" : "Work",
-        customerWork: [entry.customerName || "Customer", (entry.workDetails || []).join(", ") || "—", String(entry.status || "").trim().toLowerCase() === "rejected" || String(entry.status || "").trim().toLowerCase() === "reject" ? "REJ" : "EXE"].join(" • "),
-        bankBranchStaff: [formatLedgerBankName(entry.bankName), entry.branchName || "—", entry.staffName || "—"].join(" • "),
-        detail: `Customer: ${entry.customerName || "Customer"} · Work: ${(entry.workDetails || []).join(", ") || "—"} · Branch: ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"} · Entered by: ${entry.staffName || "Unknown"}`,
-        debit: getEntryAmount(entry, getAgentStatsMap()), credit: 0, waived: 0
+        customerName: entry.customerName || "—",
+        bankBranch: [formatLedgerBankName(entry.bankName), entry.branchName || "—"].filter(Boolean).join(" / "),
+        work: (entry.workDetails || []).join(", ") || "—",
+        status: String(entry.status || "").toLowerCase() === "rejected" || String(entry.status || "").toLowerCase() === "reject" ? "REJ" : "EXE",
+        totalPayment: getEntryAmount(entry, getAgentStatsMap()), paid: 0, waived: 0, rowType: "work"
       })),
       ...readJSON(STORAGE_KEYS.PAYMENTS, [])
         .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === key)
         .map((payment) => ({
           timestamp: payment.timestamp, dateKey: payment.dateKey,
-          label: payment.type === "waiver" ? "Waiver" : "Payment",
-          customerWork: payment.type === "waiver" ? "Due waived by Admin" : "Payment received",
-          bankBranchStaff: [formatLedgerBankName(payment.bankName), payment.branchName || "—", payment.staffName || "ADMIN"].join(" • "),
-          detail: [`Associate: ${payment.agentName || stats.name}`, payment.staffName ? `Recorded by: ${payment.staffName}` : "Recorded by: Unknown", payment.bankName || payment.branchName ? `Branch: ${payment.bankName || "—"} / ${payment.branchName || "—"}` : "", payment.note].filter(Boolean).join(" · "),
-          debit: 0,
-          credit: payment.type === "waiver" ? 0 : (Number(payment.amount) || 0),
-          waived: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : 0
+          customerName: "—",
+          bankBranch: [formatLedgerBankName(payment.bankName), payment.branchName || "—"].filter(Boolean).join(" / "),
+          work: payment.type === "waiver" ? "WAIVE" : "PAYMENT",
+          status: "—",
+          totalPayment: 0,
+          paid: payment.type === "waiver" ? 0 : (Number(payment.amount) || 0),
+          waived: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : 0,
+          rowType: payment.type === "waiver" ? "waive" : "payment"
         }))
     ].sort((a,b) => new Date(a.timestamp || a.dateKey) - new Date(b.timestamp || b.dateKey));
   }
@@ -3362,668 +3363,128 @@ function handleAgentEntrySubmit(e) {
       : '<div class="empty-state">No transactions recorded for this Associate.</div>';
   }
 
-  async function printAssociateLedgerPdf() {
-    const stats = getAgentStatsMap()[activeAssociateLedgerKey];
-    if (!stats) throw new Error("Associate Ledger details are unavailable.");
+  async function generateUnifiedLedgerPdf(config) {
     if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("PDF component did not load. Refresh the app and try again.");
-
-    const items = getAssociateLedgerItems(activeAssociateLedgerKey);
-    const work = items.reduce((sum, item) => sum + (Number(item.debit) || 0), 0);
-    const paid = items.reduce((sum, item) => sum + (Number(item.credit) || 0), 0);
-    const waived = items.reduce((sum, item) => sum + (Number(item.waived) || 0), 0);
-    const due = Math.max(0, work - paid - waived);
-    const workEntries = items.filter(item => item.debit > 0).length;
-    const rejectedEntries = stats.entries.filter(entry => String(entry.status || "").toLowerCase() === "rejected" || String(entry.status || "").toLowerCase() === "reject").length;
-
-    const branchMap = new Map();
-    stats.entries.forEach(entry => {
-      const branch = (entry.bankName || "Unknown bank") + " / " + (entry.branchName || "Unknown branch");
-      const row = branchMap.get(branch) || { count: 0, amount: 0, rejected: 0 };
-      if (String(entry.status || "").toLowerCase() === "rejected" || String(entry.status || "").toLowerCase() === "reject") row.rejected++;
-      else { row.count++; row.amount += getEntryAmount(entry); }
-      branchMap.set(branch, row);
-    });
-
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
     const pageW = 210, pageH = 297, left = 7, right = 7, usableW = pageW - left - right;
-    const navy = [23, 55, 95], muted = [91, 105, 123], border = [190, 204, 219], pale = [235, 242, 249];
-    let y = 9, pageNo = 1;
-    const money = value => {
-      try { return formatMoney(value); } catch (_) { return "₹" + (Number(value) || 0).toFixed(2); }
-    };
-    const addPage = () => { pdf.addPage(); pageNo++; y = 9; };
-    const ensure = height => { if (y + height > pageH - 13) addPage(); };
-    const writeWrapped = (text, x, top, width, fontSize, color, maxLines) => {
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(fontSize);
-      pdf.setTextColor.apply(pdf, color || navy);
-      let lines = pdf.splitTextToSize(String(text == null ? "" : text), width);
-      if (maxLines && lines.length > maxLines) {
-        lines = lines.slice(0, maxLines);
-        lines[maxLines - 1] = String(lines[maxLines - 1]).replace(/\s+$/, "") + "...";
+    const navy = [23,55,95], muted = [91,105,123], border = [190,204,219], pale = [235,242,249];
+    const money = value => formatMoney(Number(value) || 0);
+    let y = 8, pageNo = 1, balance = 0, rowNo = 0;
+    const safe = String(config.name || "Ledger").replace(/[^a-z0-9_-]+/gi, "_");
+    const drawHeader = () => {
+      y = 8;
+      const logo = document.querySelector("#brandLogo") || document.querySelector(".associate-ledger-brand img");
+      if (logo && logo.complete && logo.naturalWidth) {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = logo.naturalWidth; canvas.height = logo.naturalHeight;
+          canvas.getContext("2d").drawImage(logo, 0, 0);
+          pdf.addImage(canvas.toDataURL("image/png"), "PNG", pageW/2-8, y, 16, 16);
+        } catch (_) {}
       }
-      pdf.text(lines, x, top);
-      return lines.length;
-    };
-
-    // Brand header and logo.
-    const logo = document.querySelector("#associateLedgerPanel .associate-ledger-brand img");
-    if (logo && logo.complete && logo.naturalWidth) {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = logo.naturalWidth; canvas.height = logo.naturalHeight;
-        canvas.getContext("2d").drawImage(logo, 0, 0);
-        pdf.addImage(canvas.toDataURL("image/png"), "PNG", left + 3, y, 16, 16);
-      } catch (_) { /* Continue with text logo if the image cannot be embedded. */ }
-    }
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(20); pdf.setTextColor.apply(pdf, navy);
-    pdf.text("AS INFOTECH", pageW / 2, y + 7, { align: "center" });
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.setTextColor.apply(pdf, muted);
-    pdf.text("ASSOCIATE ACCOUNT LEDGER", pageW / 2, y + 12, { align: "center" });
-    pdf.setDrawColor.apply(pdf, navy); pdf.setLineWidth(0.6); pdf.line(left, y + 19, pageW - right, y + 19);
-    y += 25;
-
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(14); pdf.setTextColor.apply(pdf, navy);
-    pdf.text(String(stats.name || "Associate") + " - Ledger", pageW / 2, y + 4, { align: "center" });
-    y += 9;
-    pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor.apply(pdf, muted);
-    pdf.text("Work entries, payments and running due balance", pageW / 2, y + 2, { align: "center" });
-    y += 8;
-
-    // Six compact summary cards.
-    const summaries = [
-      ["Total work entries", String(workEntries)],
-      ["Rejected", String(rejectedEntries)],
-      ["Work amount", money(work)],
-      ["Total paid", money(paid)],
-      ["Waive amount", money(waived)],
-      ["Current due", money(due)]
-    ];
-    const gap = 1.5, cardW = (usableW - gap * 5) / 6, cardH = 17;
-    summaries.forEach((item, i) => {
-      const x = left + i * (cardW + gap);
-      pdf.setDrawColor.apply(pdf, border); pdf.setFillColor(248, 250, 253);
-      pdf.roundedRect(x, y, cardW, cardH, 1, 1, "FD");
-      pdf.setFont("helvetica", "normal"); pdf.setFontSize(5.5); pdf.setTextColor.apply(pdf, muted);
-      const labelLines = pdf.splitTextToSize(item[0], cardW - 2);
-      pdf.text(labelLines.slice(0, 2), x + cardW / 2, y + 5, { align: "center" });
-      pdf.setFont("helvetica", "bold"); pdf.setFontSize(7); pdf.setTextColor.apply(pdf, navy);
-      pdf.text(item[1], x + cardW / 2, y + 13, { align: "center" });
-    });
-    y += cardH + 6;
-
-    // Branch summary appears once at the start.
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(10); pdf.setTextColor.apply(pdf, navy);
-    pdf.text("Bank & Branch Summary", left, y + 3);
-    y += 6;
-    if (branchMap.size) {
-      branchMap.forEach((row, branch) => {
-        const lines = pdf.splitTextToSize(branch, 86);
-        const h = Math.max(8, lines.length * 3.2 + 3);
-        ensure(h + 1);
-        pdf.setDrawColor.apply(pdf, border); pdf.setFillColor(255, 255, 255);
-        pdf.roundedRect(left, y, usableW, h, 1, 1, "S");
-        pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor.apply(pdf, navy);
-        pdf.text(lines, left + 2, y + 4);
-        pdf.setFont("helvetica", "bold"); pdf.setFontSize(6.5); pdf.setTextColor.apply(pdf, muted);
-        pdf.text("WORK " + row.count + "   REJECTED " + row.rejected + "   AMOUNT " + money(row.amount), pageW - right - 2, y + 4, { align: "right" });
-        y += h + 1;
-      });
-    } else {
-      pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor.apply(pdf, muted);
-      pdf.text("No branch work recorded.", left, y + 3); y += 7;
-    }
-    y += 3;
-
-    const columns = [
-      { title: "No.", key: "no", w: 6 },
-      { title: "Date", key: "date", w: 22 },
-      { title: "Customer / Work", key: "customer", w: 42 },
-      { title: "Bank / Branch / Staff", key: "branch", w: 45 },
-      { title: "Debit", key: "debit", w: 19 },
-      { title: "Credit", key: "credit", w: 19 },
-      { title: "Waive", key: "waived", w: 19 },
-      { title: "Balance", key: "balance", w: 31 }
-    ];
-    // Fit columns exactly to the printable width.
-    const totalCol = columns.reduce((sum, col) => sum + col.w, 0);
-    columns.forEach(col => col.w = col.w * usableW / totalCol);
-    const drawTableHeader = () => {
-      ensure(10);
-      pdf.setFillColor.apply(pdf, pale); pdf.setDrawColor.apply(pdf, border);
-      let x = left;
-      columns.forEach(col => {
-        pdf.rect(x, y, col.w, 8, "FD");
-        pdf.setFont("helvetica", "bold"); pdf.setFontSize(6); pdf.setTextColor.apply(pdf, navy);
-        const lines = pdf.splitTextToSize(col.title, col.w - 1.5);
-        pdf.text(lines.slice(0, 2), x + col.w / 2, y + 3.2, { align: "center" });
-        x += col.w;
-      });
-      y += 8;
-    };
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(10); pdf.setTextColor.apply(pdf, navy);
-    pdf.text("Complete Work & Payment History", left, y + 3);
-    y += 6;
-    drawTableHeader();
-
-    let balance = 0;
-    const drawRow = (cells, isTotal) => {
-      const wrapped = cells.map((cell, i) => pdf.splitTextToSize(String(cell == null ? "—" : cell), columns[i].w - 2));
-      const maxLines = Math.max.apply(null, wrapped.map(lines => Math.max(1, lines.length)));
-      const rowH = Math.max(7, maxLines * 2.8 + 3);
-      if (y + rowH > pageH - 13) { addPage(); drawTableHeader(); }
-      let x = left;
-      columns.forEach((col, i) => {
-        pdf.setDrawColor.apply(pdf, border);
-        if (isTotal) pdf.setFillColor(239, 244, 250);
-        else pdf.setFillColor(255, 255, 255);
-        pdf.rect(x, y, col.w, rowH, "FD");
-        pdf.setFont("helvetica", isTotal ? "bold" : "normal");
-        pdf.setFontSize(6.2); pdf.setTextColor.apply(pdf, navy);
-        pdf.text(wrapped[i], x + (i < 4 ? 1 : col.w - 1), y + 3, { align: i < 4 ? "left" : "right" });
-        x += col.w;
-      });
-      y += rowH;
-    };
-
-    items.forEach((item, index) => {
-      balance += (Number(item.debit) || 0) - (Number(item.credit) || 0) - (Number(item.waived) || 0);
-      const dateText = item.dateKey || formatDateTime(item.timestamp);
-      drawRow([
-        String(index + 1), dateText, item.customerWork || item.label || "—",
-        item.bankBranchStaff || "—",
-        item.debit ? money(item.debit) : "—",
-        item.credit ? money(item.credit) : "—",
-        item.waived ? money(item.waived) : "—",
-        money(balance)
-      ], false);
-    });
-    drawRow(["", "", "", "TOTAL", money(work), money(paid), money(waived), money(due)], true);
-
-    const pages = pdf.getNumberOfPages();
-    for (let p = 1; p <= pages; p++) {
-      pdf.setPage(p);
-      pdf.setFont("helvetica", "normal"); pdf.setFontSize(7); pdf.setTextColor.apply(pdf, muted);
-      pdf.text("AS INFOTECH  |  " + String(stats.name || "Associate") + " Ledger", left, pageH - 5);
-      pdf.text("Page " + p + " of " + pages, pageW - right, pageH - 5, { align: "right" });
-    }
-    const safeName = (stats.name || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
-    pdf.save("AS_INFOTECH_" + safeName + "_Ledger.pdf");
-    showToast("Ledger PDF downloaded successfully.", "success");
-  }
-
-  async function downloadAdminLedgerPdf() {
-    const button = document.getElementById("printLedgerBtn");
-    if (button && button.dataset.exporting === "1") return;
-    if (button) { button.dataset.exporting = "1"; button.disabled = true; button.textContent = "Preparing PDF…"; }
-    try {
-      if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("PDF component did not load. Refresh the app and try again.");
-      const type = document.getElementById("ledgerTypeSelect")?.value || "agent";
-      if (type === "agent") {
-        const key = document.getElementById("ledgerAgentSelect")?.value || "";
-        if (!key) throw new Error("Please select an Associate first.");
-        const stats = getAgentStatsMap()[key];
-        if (!stats) throw new Error("Associate Ledger details are unavailable.");
-        activeAssociateLedgerKey = key;
-        await printAssociateLedgerPdf();
-        return;
-      }
-      const staffId = document.getElementById("ledgerStaffSelect")?.value || "";
-      if (!staffId) throw new Error("Please select a staff member first.");
-      const salary = getStaffSalaryStats().find(item => normalizeKey(item.staff.id) === normalizeKey(staffId));
-      if (!salary) throw new Error("Staff salary details are unavailable.");
-
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-      const pageW = 210, pageH = 297, left = 8, right = 8, usableW = pageW - left - right;
-      const navy = [23,55,95], muted = [91,105,123], border = [190,204,219], pale = [235,242,249];
-      let y = 10;
-      const money = value => formatMoney(Number(value) || 0);
-      const addPage = () => { pdf.addPage(); y = 10; };
-      pdf.setFont("helvetica","bold"); pdf.setFontSize(20); pdf.setTextColor(...navy);
-      pdf.text("AS INFOTECH", pageW/2, y+7, {align:"center"});
+      pdf.setFont("helvetica","bold"); pdf.setFontSize(15); pdf.setTextColor(...navy);
+      pdf.text("A.S INFOTECH", pageW/2, y+21, {align:"center"});
       pdf.setFontSize(8); pdf.setTextColor(...muted);
-      pdf.text("STAFF SALARY ACCOUNT LEDGER", pageW/2, y+13, {align:"center"});
-      pdf.setDrawColor(...navy); pdf.setLineWidth(0.6); pdf.line(left,y+19,pageW-right,y+19);
-      y += 27;
+      pdf.text("WORK LEDGER", pageW/2, y+26, {align:"center"});
+      pdf.setFontSize(8); pdf.setTextColor(22,135,76);
+      pdf.text("WHATSAPP HELP DESK: 9144607467", pageW/2, y+31, {align:"center"});
+      pdf.setDrawColor(...navy); pdf.setLineWidth(0.45); pdf.line(left,y+35,pageW-right,y+35);
       pdf.setFont("helvetica","bold"); pdf.setFontSize(14); pdf.setTextColor(...navy);
-      pdf.text(String(salary.staff.name || "Staff") + " - Ledger", pageW/2,y,{align:"center"});
-      y += 6;
-      pdf.setFont("helvetica","normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
-      pdf.text([salary.staff.bankName || salary.staff.bank || "", salary.staff.branchName || salary.staff.branch || "", salary.staff.mobileNumber || salary.staff.id || ""].filter(Boolean).join("  |  "),pageW/2,y,{align:"center"});
-      y += 8;
-      const summaries = [["Worked days",String(salary.workDays.length)],["Daily rate",money(salary.dailyRate)],["Salary earned",money(salary.earned)],["Paid / advances",money(salary.paid)],["Salary due",money(salary.due)],["Advance balance",money(salary.advance)]];
-      const gap=1.5, cardW=(usableW-gap*5)/6, cardH=17;
-      summaries.forEach((item,i)=>{const x=left+i*(cardW+gap);pdf.setDrawColor(...border);pdf.setFillColor(248,250,253);pdf.roundedRect(x,y,cardW,cardH,1,1,"FD");pdf.setFont("helvetica","normal");pdf.setFontSize(5.5);pdf.setTextColor(...muted);pdf.text(pdf.splitTextToSize(item[0],cardW-2).slice(0,2),x+cardW/2,y+5,{align:"center"});pdf.setFont("helvetica","bold");pdf.setFontSize(7);pdf.setTextColor(...navy);pdf.text(item[1],x+cardW/2,y+13,{align:"center"});});
-      y += cardH+8;
-      pdf.setFont("helvetica","bold");pdf.setFontSize(10);pdf.setTextColor(...navy);pdf.text("Complete Attendance & Payment History",left,y);y+=6;
-      const columns=[{t:"No.",w:12},{t:"Date",w:31},{t:"Description",w:68},{t:"Debit / Earned",w:38},{t:"Credit / Paid",w:38},{t:"Balance",w:15}];
-      const scale=usableW/columns.reduce((a,c)=>a+c.w,0);columns.forEach(c=>c.w*=scale);
-      let balance=0;
-      const header=()=>{pdf.setFillColor(...pale);pdf.setDrawColor(...border);let x=left;columns.forEach(c=>{pdf.rect(x,y,c.w,8,"FD");pdf.setFont("helvetica","bold");pdf.setFontSize(6);pdf.setTextColor(...navy);pdf.text(c.t,x+c.w/2,y+5,{align:"center"});x+=c.w;});y+=8;};
-      header();
-      const rows=[
-        ...salary.workDays.map(day=>({date:day.dateKey||"—",desc:day.fromSalaryRecord?"Salary period work days":"Attendance recorded",debit:salary.dailyRate,credit:0,sort:day.timestamp||day.dateKey||""})),
-        ...readJSON(STORAGE_KEYS.SALARY_PAYMENTS,[]).filter(p=>normalizeKey(p.staffId)===normalizeKey(staffId)).map(p=>({date:p.dateKey||"—",desc:["Salary payment / advance",p.paymentMode,p.note,p.recordedBy?"By "+p.recordedBy:""].filter(Boolean).join(" · "),debit:0,credit:Number(p.amount)||0,sort:p.timestamp||p.dateKey||""}))
-      ].sort((a,b)=>String(a.sort).localeCompare(String(b.sort)));
-      const draw=(cells,total=false)=>{const wrapped=cells.map((v,i)=>pdf.splitTextToSize(String(v??"—"),columns[i].w-2));const lines=Math.max(1,...wrapped.map(a=>a.length));const h=Math.max(7,lines*2.8+3);if(y+h>pageH-14){addPage();header();}let x=left;columns.forEach((c,i)=>{pdf.setDrawColor(...border);pdf.setFillColor(...(total?[239,244,250]:[255,255,255]));pdf.rect(x,y,c.w,h,"FD");pdf.setFont("helvetica",total?"bold":"normal");pdf.setFontSize(6.2);pdf.setTextColor(...navy);pdf.text(wrapped[i],x+(i===0||i===1||i===2?1:c.w-1),y+3,{align:i===0||i===1||i===2?"left":"right"});x+=c.w;});y+=h;};
-      rows.forEach((r,i)=>{balance+=r.debit-r.credit;draw([String(i+1),r.date,r.desc,r.debit?money(r.debit):"—",r.credit?money(r.credit):"—",money(balance)]);});
-      draw(["","","TOTAL",money(salary.earned),money(salary.paid),money(salary.due)],true);
-      const pages=pdf.getNumberOfPages();for(let p=1;p<=pages;p++){pdf.setPage(p);pdf.setFont("helvetica","normal");pdf.setFontSize(7);pdf.setTextColor(...muted);pdf.text("AS INFOTECH  |  "+String(salary.staff.name||"Staff")+" Salary Ledger",left,pageH-5);pdf.text("Page "+p+" of "+pages,pageW-right,pageH-5,{align:"right"});}
-      const safe=String(salary.staff.name||"Staff").replace(/[^a-z0-9_-]+/gi,"_");
-      pdf.save("AS_INFOTECH_"+safe+"_Salary_Ledger.pdf");
-      showToast("Ledger PDF downloaded successfully.","success");
-    } catch(error) {
-      console.error("Admin Ledger PDF export error:",error);
-      showToast("PDF export failed: "+(error&&error.message?error.message:"Please try again."),"error");
-    } finally {
-      if(button){button.disabled=false;button.textContent="Download PDF";delete button.dataset.exporting;}
-    }
-  }
-
-  function renderLedgerAgentOptions() {
-    const select = document.getElementById("ledgerAgentSelect");
-    const previous = select.value;
-    const search = document.getElementById("ledgerAgentSearch").value.trim().toLowerCase();
-    const agents = Object.values(getAgentStatsMap())
-      .filter((agent) => agent.name.toLowerCase().includes(search))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    select.innerHTML = `<option value="">Select an associate</option>` +
-      agents.map((agent) => `<option value="${escapeHtml(agent.key)}">${escapeHtml(agent.name)}</option>`).join("");
-    if (agents.some((agent) => agent.key === previous)) select.value = previous;
-    return select.value;
-  }
-
-  function renderLedgerStaffOptions() {
-    const select = document.getElementById("ledgerStaffSelect");
-    if (!select) return "";
-    const previous = select.value;
-    // Match Staff Management's source and archive rule exactly.
-    const staffList = readJSON(STORAGE_KEYS.STAFF, [])
-      .filter((staff) => staff && staff.id != null && staff.status !== "Deleted")
-      .slice()
-      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
-    select.replaceChildren(new Option("Select staff", ""));
-    staffList.forEach((staff) => {
-      select.add(new Option(
-        `${staff.name || "Unnamed staff"} (${staff.mobileNumber || staff.id})`,
-        String(staff.id)
-      ));
-    });
-    if (staffList.some((staff) => normalizeKey(staff.id) === normalizeKey(previous))) select.value = previous;
-    return select.value;
-  }
-
-  let adminReportLogsCache = { loginActivity: [], auditHistory: [], dailyClosings: [], weeklyFundEvents: [] };
-  async function loadAdminReportLogs(view) {
-    const targetId = view === "login" ? "loginActivityResults" : (view === "audit" ? "auditHistoryResults" : "dailyClosingHistory");
-    const target = document.getElementById(targetId);
-    if (target) target.innerHTML = '<div class="empty-state">Loading records…</div>';
-    try {
-      const result = await callCloudApi("adminReportsLoad");
-      adminReportLogsCache = result.data || adminReportLogsCache;
-      adminReportLogsCache.weeklyFundEvents = Array.isArray(result.data && result.data.weeklyFundEvents) ? result.data.weeklyFundEvents : (adminReportLogsCache.weeklyFundEvents || []);
-      if (view === "login") renderLoginActivityTab();
-      if (view === "audit") renderAuditHistoryTab();
-      if (view === "daily") {
-        const dateNode = document.getElementById("dailyClosingDate");
-        if (dateNode) delete dateNode.dataset.loadedDate;
-        renderDailyClosingTab();
-        renderDailyClosingHistory();
-        renderWeeklyFund();
+      pdf.text(String(config.name || "—"), pageW/2, y+43, {align:"center"});
+      y += 49;
+      if (config.branchSummary && config.branchSummary.length) {
+        const boxH = Math.max(12, 5 + config.branchSummary.length * 5);
+        pdf.setDrawColor(...border); pdf.setFillColor(245,248,252);
+        pdf.roundedRect(left,y,usableW,boxH,1,1,"FD");
+        pdf.setFont("helvetica","bold"); pdf.setFontSize(7); pdf.setTextColor(...navy);
+        pdf.text("BANK / BRANCH WORK SUMMARY",left+2,y+4);
+        config.branchSummary.forEach((item,i) => {
+          pdf.setFont("helvetica","normal"); pdf.setFontSize(6.5); pdf.setTextColor(...muted);
+          pdf.text(String(item.label || "—"),left+2,y+8+i*5);
+          pdf.setFont("helvetica","bold"); pdf.setTextColor(...navy);
+          pdf.text(String(item.count || 0)+" WORKS",pageW-right-2,y+8+i*5,{align:"right"});
+        });
+        y += boxH + 3;
       }
-    } catch (error) {
-      if (target) target.innerHTML = '<div class="empty-state">Could not load records: ' + escapeHtml(error.message || error) + '</div>';
-    }
-  }
-  function renderLoginActivityTab() {
-    const host = document.getElementById("loginActivityResults");
-    if (!host) return;
-    const q = normalizeKey(document.getElementById("loginActivitySearch")?.value || "");
-    const rows = (adminReportLogsCache.loginActivity || []).filter(x => !q || normalizeKey([x.staffName,x.staffId,x.mobileNumber,x.role,x.status,x.device,x.reason].join(" ")).includes(q));
-    host.innerHTML = rows.length ? rows.slice().reverse().map(x => '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml(x.staffName || x.staffId || "Unknown user") + '</strong><span class="' + (x.status === "SUCCESS" ? "amount-green" : "amount-red") + '">' + escapeHtml(x.status || "—") + '</span></div><div class="entry-meta">' + escapeHtml(x.timestamp || "—") + ' · ' + escapeHtml(x.role || "—") + '</div><div class="entry-meta">Staff ID: ' + escapeHtml(x.staffId || "—") + ' · Mobile: ' + escapeHtml(x.mobileNumber || "—") + '</div><div class="entry-meta">Device: ' + escapeHtml(x.device || "Not available") + '</div>' + (x.reason ? '<div class="entry-meta">Reason: ' + escapeHtml(x.reason) + '</div>' : '') + '</div>').join("") : '<div class="empty-state">No login activity found.</div>';
-  }
-  function renderAuditHistoryTab() {
-    const host = document.getElementById("auditHistoryResults");
-    if (!host) return;
-    const q = normalizeKey(document.getElementById("auditHistorySearch")?.value || "");
-    const rows = (adminReportLogsCache.auditHistory || []).filter(x => !q || normalizeKey([x.action,x.recordType,x.recordId,x.customerName,x.associateName,x.staffName,x.summary].join(" ")).includes(q));
-    host.innerHTML = rows.length ? rows.slice().reverse().map(x => '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml((x.action || "CHANGE") + " · " + (x.recordType || "Entry")) + '</strong><span class="entry-meta">' + escapeHtml(x.timestamp || "—") + '</span></div><div class="entry-meta">By: ' + escapeHtml(x.staffName || "Unknown") + ' (' + escapeHtml(x.role || "—") + ')</div><div class="entry-meta">Record: ' + escapeHtml(x.recordId || "—") + ' · Customer: ' + escapeHtml(x.customerName || "—") + ' · Associate: ' + escapeHtml(x.associateName || "—") + '</div><div class="entry-meta">' + escapeHtml(x.summary || "") + '</div></div>').join("") : '<div class="empty-state">No edit or delete history found.</div>';
-  }
-  function getDailyAssociateBalances(dateKey, periodStart = dateKey) {
-    const statsMap = getAgentStatsMap();
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
-      entry.type === "agent" && entry.status !== "Rejected" && (entry.dateKey || "") <= dateKey
-    );
-    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(payment => {
-      const key = payment.dateKey || (payment.timestamp ? dateKeyForDate(new Date(payment.timestamp)) : "");
-      return key && key <= dateKey;
+      const titles=["SL","Date","Customer Name","Bank / Branch","Work","Status","Total Payment","Paid","Waive","Due"];
+      const widths=[7,17,30,27,14,12,24,19,17,22];
+      const scale=usableW/widths.reduce((a,b)=>a+b,0);
+      config.columns=widths.map((w,i)=>({title:titles[i],w:w*scale}));
+      pdf.setFont("helvetica","bold"); pdf.setFontSize(9); pdf.setTextColor(...navy);
+      pdf.text("WORK & PAYMENT DETAILS",left,y+3); y+=6;
+      drawTableHeader();
+    };
+    const drawTableHeader = () => {
+      pdf.setFillColor(...pale); pdf.setDrawColor(...border);
+      let x=left;
+      config.columns.forEach(c=>{
+        pdf.rect(x,y,c.w,8,"FD");
+        pdf.setFont("helvetica","bold"); pdf.setFontSize(5.6); pdf.setTextColor(...navy);
+        pdf.text(pdf.splitTextToSize(c.title,c.w-1.2).slice(0,2),x+c.w/2,y+3.1,{align:"center"});
+        x+=c.w;
+      });
+      y+=8;
+    };
+    const drawRow = (cells,total=false) => {
+      const wrapped=cells.map((v,i)=>pdf.splitTextToSize(String(v==null||v===""?"—":v),config.columns[i].w-1.6));
+      const lineCount=Math.max(1,...wrapped.map(a=>a.length));
+      const h=Math.max(6.2,lineCount*2.5+2.5);
+      if(y+h>pageH-13){pdf.addPage();pageNo++;drawHeader();}
+      let x=left;
+      config.columns.forEach((c,i)=>{
+        pdf.setDrawColor(...border);pdf.setFillColor(...(total?[235,242,249]:[255,255,255]));pdf.rect(x,y,c.w,h,"FD");
+        pdf.setFont("helvetica",total?"bold":"normal");pdf.setFontSize(5.7);pdf.setTextColor(...navy);
+        const rightAlign=i>=6;
+        pdf.text(wrapped[i],x+(rightAlign?c.w-1:0.8),y+2.8,{align:rightAlign?"right":"left"});
+        x+=c.w;
+      });
+      y+=h;
+    };
+    drawHeader();
+    config.rows.forEach(item=>{
+      rowNo++;
+      const totalPayment=Number(item.totalPayment)||0, paid=Number(item.paid)||0, waived=Number(item.waived)||0;
+      balance += totalPayment-paid-waived;
+      drawRow([
+        String(rowNo),item.dateKey||"—",item.customerName||"—",item.bankBranch||"—",
+        item.work||"—",item.status||"—",totalPayment?money(totalPayment):"—",
+        paid?money(paid):"—",waived?money(waived):"—",money(Math.max(0,balance))
+      ]);
     });
-    const groups = new Map();
-    const events = [];
-    entries.forEach(entry => {
-      const key = normalizeKey(entry.agentName);
-      if (!key) return;
-      if (!groups.has(key)) groups.set(key, { key, name: entry.agentName || key, entries: [], due: 0, paidToday: 0, allocations: [], advance: 0 });
-      events.push({ kind: "work", key, dateKey: entry.dateKey || "", timestamp: entry.timestamp || "", entry, amount: getEntryAmount(entry, statsMap) });
+    drawRow(["","","","","","TOTAL",money(config.totalPayment),money(config.paid),money(config.waived),money(config.due)],true);
+    const pages=pdf.getNumberOfPages();
+    for(let p=1;p<=pages;p++){
+      pdf.setPage(p);pdf.setFont("helvetica","normal");pdf.setFontSize(6.5);pdf.setTextColor(...muted);
+      pdf.text("A.S INFOTECH  |  "+String(config.name||"")+"  |  WhatsApp 9144607467",left,pageH-5);
+      pdf.text("Page "+p+" of "+pages,pageW-right,pageH-5,{align:"right"});
+    }
+    pdf.save("AS_INFOTECH_"+safe+"_Work_Ledger.pdf");
+    showToast("Work Ledger PDF downloaded successfully.","success");
+  }
+
+  async function printAssociateLedgerPdf() {
+    const stats=getAgentStatsMap()[activeAssociateLedgerKey];
+    if(!stats) throw new Error("Ledger details are unavailable.");
+    const items=getAssociateLedgerItems(activeAssociateLedgerKey);
+    const totalPayment=items.reduce((s,x)=>s+(Number(x.totalPayment)||0),0);
+    const paid=items.reduce((s,x)=>s+(Number(x.paid)||0),0);
+    const waived=items.reduce((s,x)=>s+(Number(x.waived)||0),0);
+    const due=Math.max(0,totalPayment-paid-waived);
+    const branches=new Map();
+    stats.entries.forEach(e=>{
+      const label=[formatLedgerBankName(e.bankName),e.branchName||"—"].filter(Boolean).join(" / ");
+      const row=branches.get(label)||{label,count:0};
+      if(String(e.status||"").toLowerCase()!=="rejected"&&String(e.status||"").toLowerCase()!=="reject")row.count++;
+      branches.set(label,row);
     });
-    payments.forEach(payment => {
-      const key = payment.agentKey || normalizeKey(payment.agentName);
-      if (!key) return;
-      if (!groups.has(key)) groups.set(key, { key, name: payment.agentName || key, entries: [], due: 0, paidToday: 0, allocations: [], advance: 0 });
-      const paymentDate = payment.dateKey || (payment.timestamp ? dateKeyForDate(new Date(payment.timestamp)) : "");
-      events.push({ kind: payment.type === "waiver" ? "waiver" : "payment", key, dateKey: paymentDate, timestamp: payment.timestamp || "", payment, amount: payment.type === "waiver" ? (Number(payment.waivedAmount) || 0) : (Number(payment.amount) || 0) });
+    await generateUnifiedLedgerPdf({
+      name:stats.name,rows:items,totalPayment,paid,waived,due,
+      branchSummary:[...branches.values()]
     });
-    events.sort((a,b) => a.dateKey.localeCompare(b.dateKey) || String(a.timestamp).localeCompare(String(b.timestamp)) || (a.kind === b.kind ? 0 : (a.kind === "work" ? -1 : 1)));
-    events.forEach(event => {
-      const group = groups.get(event.key);
-      if (event.kind === "work") {
-        let workDue = event.amount;
-        const prepaid = Math.min(workDue, group.advance);
-        group.advance -= prepaid;
-        workDue -= prepaid;
-        if (workDue > 0) group.entries.push({ dateKey: event.dateKey, customerName: event.entry.customerName || "Customer", amount: workDue, remaining: workDue });
-        return;
-      }
-      if (event.kind === "payment" && event.dateKey >= periodStart && event.dateKey <= dateKey) group.paidToday += event.amount;
-      let remainingPayment = event.amount;
-      for (const work of group.entries) {
-        if (remainingPayment <= 0) break;
-        const applied = Math.min(work.remaining, remainingPayment);
-        if (applied > 0 && event.kind === "payment" && event.dateKey >= periodStart && event.dateKey <= dateKey) {
-          group.allocations.push({ dateKey: work.dateKey, customerName: work.customerName, amount: applied });
-        }
-        work.remaining -= applied;
-        remainingPayment -= applied;
-      }
-      if (event.kind === "payment" && remainingPayment > 0) group.advance += remainingPayment;
-    });
-    return Array.from(groups.values()).map(group => {
-      group.due = group.entries.reduce((sum, entry) => sum + entry.remaining, 0);
-      return group;
-    }).filter(group => group.entries.length || group.paidToday > 0 || group.advance > 0).sort((a,b) => a.name.localeCompare(b.name));
-  }
-  function getDailyClosingSnapshot(dateKey, periodStart = dateKey) {
-    const records = accountingRecords(periodStart, dateKey);
-    const entries = records.entries;
-    const agents = entries.filter(x => x.type === "agent");
-    const banks = entries.filter(x => x.type === "bank");
-    const bgl = entries.filter(x => x.type === "bgl");
-    const expenses = entries.filter(x => x.type === "expense");
-    const payments = records.payments.filter(x => x.type !== "waiver").reduce((s,x) => s + (Number(x.amount) || 0), 0);
-    const associateBalances = getDailyAssociateBalances(dateKey, periodStart);
-    const pendingAssociateDue = associateBalances.reduce((s,x) => s + x.due, 0);
-    const associateAmount = agents.reduce((s,x) => s + getEntryAmount(x, records.statsMap), 0);
-    const bankAmount = banks.reduce((s,x) => s + getEntryAmount(x, records.statsMap), 0);
-    const bglAmount = bgl.reduce((s,x) => s + (Number(x.bglAmount) || 0), 0);
-    const bglDeposit = bgl.reduce((s,x) => s + (Number(x.bglDeposit) || 0), 0);
-    const expenseTotal = expenses.reduce((s,x) => s + (Number(x.total) || 0), 0);
-    return { dateKey, weekStartDate: periodStart, weekEndDate: dateKey, totalEntries: entries.length, associateEntries: agents.length, bankEntries: banks.length, rejectedEntries: agents.filter(x => x.status === "Rejected").length, associateAmount, bankAmount, associatePayments: payments, pendingAssociateDue, associateBalances, bglAmount, bglDeposit, bglDue: Math.max(0,bglAmount-bglDeposit), expenses: expenseTotal };
-  }
-  function renderDailyAssociateBalances(rows) {
-    const host = document.getElementById("dailyAssociateDueList");
-    if (!host) return;
-    host.innerHTML = rows.length ? '<h4 class="section-subtitle">Associate-wise Due &amp; This Week&#39;s Payment</h4>' +
-      rows.map(row => {
-        const allocation = row.allocations.length
-          ? row.allocations.map(item => escapeHtml(item.dateKey + " · " + item.customerName + " · " + formatMoney(item.amount))).join("<br>")
-          : "No older due adjusted today";
-        return '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml(row.name) + '</strong><span class="due-highlight">Due: ' + formatMoney(row.due) + '</span></div>' +
-          '<div class="entry-meta">Payment received this week: <strong>' + formatMoney(row.paidToday) + '</strong> · Advance: <strong>' + formatMoney(row.advance) + '</strong></div>' +
-          '<div class="entry-meta">This week payment adjusted against oldest dues:<br>' + allocation + '</div></div>';
-      }).join("") : '<div class="empty-state">No Associate dues or payments found up to this date.</div>';
-  }
-  function getWeekStartDate(dateKey) {
-    const date = new Date(dateKey + "T12:00:00");
-    const day = date.getDay();
-    date.setDate(date.getDate() - (day === 0 ? 6 : day - 1));
-    return date.getFullYear() + "-" + String(date.getMonth()+1).padStart(2,"0") + "-" + String(date.getDate()).padStart(2,"0");
-  }
-  function isSecondOrFourthSaturday(dateKey) {
-    const date = new Date(dateKey + "T12:00:00");
-    return date.getDay() === 6 && Math.ceil(date.getDate() / 7) % 2 === 0;
-  }
-  function getCurrentWeekClosingDate() {
-    const today = todayDateKey(), date = new Date(today + "T12:00:00"), day = date.getDay();
-    const keyOf = value => value.getFullYear() + "-" + String(value.getMonth()+1).padStart(2,"0") + "-" + String(value.getDate()).padStart(2,"0");
-    if (day === 0) { const d = new Date(date); d.setDate(d.getDate()-1); if (isSecondOrFourthSaturday(keyOf(d))) d.setDate(d.getDate()-1); return keyOf(d); }
-    if (day === 6) { if (isSecondOrFourthSaturday(today)) date.setDate(date.getDate()-1); return keyOf(date); }
-    const d = new Date(date); d.setDate(d.getDate()+(6-day)); if (isSecondOrFourthSaturday(keyOf(d))) d.setDate(d.getDate()-1); return keyOf(d);
-  }
-  function weeklyFundRange() {
-    const end = document.getElementById("dailyClosingDate")?.value || getCurrentWeekClosingDate();
-    return { start: getWeekStartDate(end), end };
-  }
-  function getWeeklyFundPayments() {
-    const range = weeklyFundRange();
-    return readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => p.type !== "waiver" && (p.dateKey || (p.timestamp ? dateKeyForDate(new Date(p.timestamp)) : "")) >= range.start && (p.dateKey || (p.timestamp ? dateKeyForDate(new Date(p.timestamp)) : "")) <= range.end);
-  }
-  function renderWeeklyFund() {
-    const summary = document.getElementById("weeklyFundSummary"), host = document.getElementById("weeklyFundAssociates");
-    if (!summary || !host) return;
-    const range = weeklyFundRange(), events = adminReportLogsCache.weeklyFundEvents || [];
-    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => p.type !== "waiver");
-    const pDate = p => p.dateKey || (p.timestamp ? dateKeyForDate(new Date(p.timestamp)) : "");
-    const openingEvents = events.filter(e => e.kind === "OPENING" && e.dateKey < range.start);
-    const firstOpening = events.filter(e => e.kind === "OPENING").sort((a,b) => a.dateKey.localeCompare(b.dateKey))[0];
-    const seedDate = firstOpening ? firstOpening.dateKey : "9999-12-31";
-    const opening = events.filter(e => e.dateKey < range.start || (e.kind === "OPENING" && e.dateKey === range.start)).reduce((sum,e) => sum + (e.kind === "OPENING" ? Number(e.amount)||0 : e.kind === "WITHDRAWAL" ? -(Number(e.amount)||0) : 0), 0)
-      + payments.filter(p => pDate(p) >= seedDate && pDate(p) < range.start).reduce((sum,p)=>sum+(Number(p.amount)||0),0);
-    const weekPayments = payments.filter(p => pDate(p) >= range.start && pDate(p) <= range.end);
-    const deposits = weekPayments.reduce((sum,p)=>sum+(Number(p.amount)||0),0);
-    const withdrawals = events.filter(e => e.kind === "WITHDRAWAL" && e.dateKey >= range.start && e.dateKey <= range.end).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
-    const current = opening + deposits - withdrawals;
-    summary.innerHTML = [
-      renderAccountingCard("Opening Balance",formatMoney(opening),"Previous balance carried forward"),
-      renderAccountingCard("Weekly Deposit",formatMoney(deposits),"Associate payments received"),
-      renderAccountingCard("Withdrawal",formatMoney(withdrawals),"Admin withdrawals"),
-      renderAccountingCard("Current Balance",formatMoney(current),"Opening + deposits − withdrawals")
-    ].join("");
-    const groups = new Map();
-    weekPayments.forEach(p => {
-      const key = normalizeKey(p.agentKey || p.agentName || p.associateName || "unknown");
-      if (!groups.has(key)) groups.set(key,{name:p.agentName || p.associateName || "Associate",amount:0,items:[]});
-      const g = groups.get(key); g.amount += Number(p.amount)||0; g.items.push(p);
-    });
-    const rows = Array.from(groups.values()).sort((a,b)=>a.name.localeCompare(b.name));
-    host.innerHTML = '<h4 class="section-subtitle">Associate-wise Weekly Deposits</h4>' + (rows.length ? rows.map((g,i) => '<details class="entry-item"><summary class="entry-top"><strong>'+escapeHtml(g.name)+'</strong><span class="amount-green">'+formatMoney(g.amount)+'</span></summary><div class="entry-meta">'+g.items.length+' payment(s) · Tap to view details</div><div class="entry-meta">'+g.items.slice().sort((a,b)=>pDate(a).localeCompare(pDate(b))).map(p=>escapeHtml(pDate(p)+' · '+(p.bankName||p.bank||'')+' · '+formatMoney(Number(p.amount)||0))).join('<br>')+'</div></details>').join("") : '<div class="empty-state">No Associate deposits for this week.</div>');
-    const isAdmin = isAdminPaymentManager();
-    const openingBtn = document.getElementById("addWeeklyOpeningBtn"), withdrawalBtn = document.getElementById("addWeeklyWithdrawalBtn");
-    if (openingBtn) openingBtn.classList.toggle("hidden",!isAdmin || events.some(e => e.kind === "OPENING"));
-    if (withdrawalBtn) withdrawalBtn.classList.toggle("hidden",!isAdmin);
-  }
-  async function addWeeklyFundEvent(kind) {
-    if (!isAdminPaymentManager()) { showToast("Only Admin can change Opening Balance or Withdrawal.","error"); return; }
-    const label = kind === "OPENING" ? "Opening balance" : "Withdrawal";
-    const raw = window.prompt(label + " amount (₹):");
-    if (raw === null) return;
-    const amount = Number(raw);
-    if (!raw.trim() || !Number.isFinite(amount) || amount <= 0) { showToast("Enter a valid amount greater than zero.","error"); return; }
-    const range = weeklyFundRange();
-    try {
-      await callCloudApi("weeklyFundAddEvent",{kind,amount,dateKey:kind==="OPENING"?range.start:todayDateKey()});
-      await loadAdminReportLogs("daily");
-      showToast(label + " saved successfully.");
-    } catch(error) { showToast(error.message || "Could not save fund transaction.","error"); }
   }
 
-  function renderDailyClosingTab() {
-    const dateInput = document.getElementById("dailyClosingDate");
-    if (!dateInput) return;
-    if (!dateInput.value) dateInput.value = getCurrentWeekClosingDate();
-    const dateKey = dateInput.value;
-    const weekStart = getWeekStartDate(dateKey);
-    const saved = (adminReportLogsCache.dailyClosings || []).find(x => x.dateKey === dateKey);
-    if (dateInput.dataset.loadedDate !== dateKey) {
-      const priorClosing = (adminReportLogsCache.dailyClosings || []).filter(x => x.dateKey < weekStart && (new Date(x.dateKey + "T12:00:00").getDay() === 5 || (new Date(x.dateKey + "T12:00:00").getDay() === 6 && !isSecondOrFourthSaturday(x.dateKey)))).sort((a,b) => b.dateKey.localeCompare(a.dateKey))[0];
-      document.getElementById("dailyOpeningCash").value = saved ? String(saved.openingCash || 0) : String(priorClosing ? (Number(priorClosing.actualCash) || 0) : 0);
-      document.getElementById("dailyActualCash").value = saved ? String(saved.actualCash || 0) : "";
-      document.getElementById("dailyClosingNotes").value = saved ? (saved.notes || "") : "";
-      dateInput.dataset.loadedDate = dateKey;
-    }
-    const snap = getDailyClosingSnapshot(dateKey, weekStart);
-    const opening = Number(document.getElementById("dailyOpeningCash").value) || 0;
-    const expected = opening + snap.associatePayments - snap.bglDeposit - snap.expenses;
-    const actualText = document.getElementById("dailyActualCash").value;
-    const actual = actualText === "" ? null : Number(actualText);
-    const variance = actual === null ? null : actual - expected;
-    document.getElementById("dailyClosingSummary").innerHTML = [
-      renderAccountingCard("Entries", snap.totalEntries),
-      renderAccountingCard("Associate / Bank", snap.associateEntries + " / " + snap.bankEntries),
-      renderAccountingCard("Associate amount", formatMoney(snap.associateAmount)),
-      renderAccountingCard("Bank amount", formatMoney(snap.bankAmount)),
-      renderAccountingCard("Week collection", formatMoney(snap.associatePayments), "Payments actually received during this week"),
-      renderAccountingCard("Associate pending due", formatMoney(snap.pendingAssociateDue), "Outstanding carried forward up to week end"),
-      renderAccountingCard("BGL deposit", formatMoney(snap.bglDeposit)),
-      renderAccountingCard("Expenses", formatMoney(snap.expenses)),
-      renderAccountingCard("Expected cash", formatMoney(expected), "Week opening + collections − BGL deposit − expenses")
-    ].join("");
-    renderDailyAssociateBalances(snap.associateBalances || []);
-    document.getElementById("dailyClosingVariance").value = variance === null ? "—" : (variance >= 0 ? "+" : "−") + formatMoney(Math.abs(variance));
-    renderDailyClosingHistory();
-  }
-  function renderDailyClosingHistory() {
-    const host = document.getElementById("dailyClosingHistory");
-    if (!host) return;
-    const rows = adminReportLogsCache.dailyClosings || [];
-    host.innerHTML = rows.length ? '<h4 class="section-subtitle">Saved Weekly Closings</h4>' + rows.slice().reverse().slice(0,30).map(x => '<div class="entry-item"><div class="entry-top"><strong>' + escapeHtml(x.dateKey || "—") + '</strong><span>' + escapeHtml("Closed") + '</span></div><div class="entry-meta">Expected: ' + formatMoney(Number(x.expectedCash)||0) + ' · Counted: ' + formatMoney(Number(x.actualCash)||0) + ' · Difference: ' + formatMoney(Number(x.variance)||0) + '</div><div class="entry-meta">Closed by ' + escapeHtml(x.closedBy || "Admin") + ' · ' + escapeHtml(x.timestamp || "") + '</div></div>').join("") : '<div class="empty-state">No weekly closing has been saved yet.</div>';
-  }
-  async function saveDailyClosingRecord() {
-    const button = document.getElementById("saveDailyClosingBtn");
-    const dateKey = document.getElementById("dailyClosingDate").value;
-    const actualText = document.getElementById("dailyActualCash").value;
-    if (!dateKey || actualText === "" || !Number.isFinite(Number(actualText)) || Number(actualText) < 0) {
-      showToast("Select a date and enter the actual cash counted.", "error"); return;
-    }
-    const snap = getDailyClosingSnapshot(dateKey, getWeekStartDate(dateKey));
-    const openingCash = Number(document.getElementById("dailyOpeningCash").value) || 0;
-    if (openingCash < 0) { showToast("Opening cash cannot be negative.", "error"); return; }
-    const expectedCash = openingCash + snap.associatePayments - snap.bglDeposit - snap.expenses;
-    const payload = { ...snap, openingCash, expectedCash, actualCash:Number(actualText), variance:Number(actualText)-expectedCash, notes:document.getElementById("dailyClosingNotes").value.trim() };
-    button.disabled = true; button.textContent = "Saving…";
-    try {
-      await callCloudApi("saveDailyClosing", payload);
-      await loadAdminReportLogs("daily");
-      showToast("Weekly closing saved successfully.");
-    } catch (error) { showToast(error.message || "Could not save weekly closing.", "error"); }
-    finally { button.disabled = false; button.textContent = "Save Weekly Closing"; }
-  }
-
-  function renderLedgerTab() {
-    const type = document.getElementById("ledgerTypeSelect").value;
-    const agentSearch = document.getElementById("ledgerAgentSearch");
-    const agentSelect = document.getElementById("ledgerAgentSelect");
-    const staffSelect = document.getElementById("ledgerStaffSelect");
-    const showAssociate = type === "agent";
-    agentSearch.classList.toggle("hidden", !showAssociate);
-    agentSelect.classList.toggle("hidden", !showAssociate);
-    staffSelect.classList.toggle("hidden", showAssociate);
-    // Set explicit display as well as the hidden class so Admin theme/layout rules
-    // cannot leave the Associate selector visible over the Staff selector.
-    agentSearch.style.setProperty("display", showAssociate ? "" : "none", "important");
-    agentSelect.style.setProperty("display", showAssociate ? "" : "none", "important");
-    staffSelect.style.setProperty("display", showAssociate ? "none" : "block", "important");
-    const selectedKey = showAssociate ? renderLedgerAgentOptions() : renderLedgerStaffOptions();
-    const summary = document.getElementById("ledgerSummary");
-    const transactions = document.getElementById("ledgerTransactions");
-    if (!selectedKey) {
-      summary.innerHTML = "";
-      transactions.innerHTML = `<div class="empty-state">${type === "agent" ? "Search for and select an associate" : "Select a staff member"} to view the ledger.</div>`;
-      return;
-    }
-
-    if (type === "staff") {
-      const salary = getStaffSalaryStats().find((item) => normalizeKey(item.staff.id) === normalizeKey(selectedKey));
-      if (!salary) {
-        summary.innerHTML = "";
-        transactions.innerHTML = `<div class="empty-state">This staff account has no salary data.</div>`;
-        return;
-      }
-      summary.innerHTML = `<div class="accounting-cards ledger-summary">
-        ${renderAccountingCard("Worked days", salary.workDays.length)}
-        ${renderAccountingCard("Daily rate", formatMoney(salary.dailyRate))}
-        ${renderAccountingCard("Salary earned", formatMoney(salary.earned))}
-        ${renderAccountingCard("Salary paid / advances", formatMoney(salary.paid))}
-        ${renderAccountingCard("Remaining salary due", formatMoney(salary.due))}
-      </div>`;
-      const items = [
-        ...salary.workDays.map((day) => ({
-          timestamp: day.timestamp,
-          dateKey: day.dateKey,
-          label: "Work day recorded",
-          detail: `${day.staffName || salary.staff.name} · ${day.bankName || salary.staff.bank} / ${day.branchName || salary.staff.branch}`,
-          amount: salary.dailyRate,
-          kind: "work"
-        })),
-        ...readJSON(STORAGE_KEYS.SALARY_PAYMENTS, [])
-          .filter((payment) => normalizeKey(payment.staffId) === normalizeKey(selectedKey))
-          .map((payment) => ({
-            timestamp: payment.timestamp,
-            dateKey: payment.dateKey,
-            label: "Salary payment / advance",
-            detail: [payment.paymentMode, payment.note, payment.recordedBy ? `By ${payment.recordedBy}` : ""].filter(Boolean).join(" · "),
-            amount: -(Number(payment.amount) || 0),
-            kind: "payment"
-          }))
-      ].sort((a, b) => new Date(a.timestamp || a.dateKey) - new Date(b.timestamp || b.dateKey));
-      let balance = 0;
-      transactions.innerHTML = items.length ? items.map((item) => {
-        balance += item.amount;
-        return `<div class="entry-item ledger-transaction">
-          <div class="entry-top"><strong>${escapeHtml(item.label)}</strong><span class="${item.amount < 0 ? "ledger-credit" : "ledger-debit"}">${item.amount < 0 ? "−" : "+"}${formatMoney(Math.abs(item.amount))}</span></div>
-          <div class="entry-meta">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}${item.timestamp ? ` · ${escapeHtml(formatDateTime(item.timestamp))}` : ""}</div>
-          <div class="entry-meta">${escapeHtml(item.detail || "—")}</div>
-          <div class="ledger-running">Balance: ${formatMoney(balance)}</div>
-        </div>`;
-      }).join("") : `<div class="empty-state">No attendance or salary payments recorded for this staff member yet.</div>`;
-      return;
-    }
-
-    const stats = getAgentStatsMap()[selectedKey];
-    if (!stats) {
-      summary.innerHTML = "";
-      transactions.innerHTML = `<div class="empty-state">this associate has no account data.</div>`;
-      return;
-    }
-    summary.innerHTML = `<div class="accounting-cards ledger-summary">
-      ${renderAccountingCard("Total work amount", formatMoney(stats.totalAmount))}
-      ${renderAccountingCard("Total paid", formatMoney(stats.paidAmount))}
-      ${renderAccountingCard("Remaining due", formatMoney(Math.max(0, stats.dueAmount)))}
-    </div>`;
-
-    const items = [
-      ...stats.entries.map((entry) => ({
-        timestamp: entry.timestamp,
-        dateKey: entry.dateKey,
-        label: entry.status === "Rejected" ? "Rejected work (not payable)" : "Work entry",
-        detail: `${entry.customerName || "Customer"} · ${(entry.workDetails || []).join(", ")} · ${entry.bankName || "Unknown bank"} / ${entry.branchName || "Unknown branch"}`,
-        amount: getEntryAmount(entry, getAgentStatsMap()),
-        kind: "work"
-      })),
-      ...readJSON(STORAGE_KEYS.PAYMENTS, [])
-        .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === selectedKey)
-        .map((payment) => ({
-          timestamp: payment.timestamp,
-          dateKey: payment.dateKey,
-          label: payment.type === "waiver" ? "Remaining due waived by Admin" : "Payment recorded",
-          detail: [payment.note, payment.staffName ? `By ${payment.staffName}` : ""].filter(Boolean).join(" · "),
-          amount: payment.type === "waiver" ? -(Number(payment.waivedAmount) || 0) : -(Number(payment.amount) || 0),
-          kind: payment.type === "waiver" ? "waiver" : "payment"
-        }))
-    ].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
-
-    let balance = 0;
-    transactions.innerHTML = items.length ? items.map((item) => {
-      balance += item.amount;
-      return `<div class="entry-item ledger-transaction">
-        <div class="entry-top"><strong>${escapeHtml(item.label)}</strong><span class="${item.amount < 0 ? "ledger-credit" : item.kind === "work" ? "ledger-debit" : ""}">${item.amount < 0 ? "−" : item.amount > 0 ? "+" : ""}${formatMoney(Math.abs(item.amount))}</span></div>
-        <div class="entry-meta">${escapeHtml(item.dateKey || formatDateTime(item.timestamp))}${item.timestamp ? ` · ${escapeHtml(formatDateTime(item.timestamp))}` : ""}</div>
-        <div class="entry-meta">${escapeHtml(item.detail || "—")}</div>
-        <div class="ledger-running">Balance: ${formatMoney(balance)}</div>
-      </div>`;
-    }).join("") : `<div class="empty-state">No work or payments recorded for this associate yet.</div>`;
-  }
+  
 
   function getReportData() {
     const start = document.getElementById("reportStartDate").value;
