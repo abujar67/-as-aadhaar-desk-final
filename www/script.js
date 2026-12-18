@@ -23,6 +23,8 @@
     PAYMENTS: "as_payments",
     SALARY_PAYMENTS: "as_salary_payments",
     ATTENDANCE: "as_staff_attendance",
+    WEEKLY_FUND_EVENTS: "as_weekly_fund_events",
+    WEEKLY_CLOSINGS: "as_weekly_closings",
     SYNCED_ENTRY_IDS: "as_synced_entry_ids"
   };
 
@@ -819,8 +821,8 @@ function ensureAgentRegistered(agentName) {
   }
 
 
-  const WEEKLY_FUND_EVENTS_KEY = "as_weekly_fund_events";
-  const WEEKLY_CLOSINGS_KEY = "as_weekly_closings";
+  const WEEKLY_FUND_EVENTS_KEY = STORAGE_KEYS.WEEKLY_FUND_EVENTS;
+  const WEEKLY_CLOSINGS_KEY = STORAGE_KEYS.WEEKLY_CLOSINGS;
   function weeklyRead(key) { return readJSON(key, []); }
   function weeklyScope(item, bank, branch) {
     const itemBank=String(item.bankName||item.bank||"").trim();
