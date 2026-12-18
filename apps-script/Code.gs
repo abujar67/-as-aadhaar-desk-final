@@ -213,6 +213,9 @@ function login_(request) {
 }
 
 function getSessionUser_(sessionToken, data) {
+  // Always normalize the supplied data before reading staff; this also protects
+  // older/empty storage states during the historical Suri import.
+  data = normalizeData_(data || {});
   if (!sessionToken) throw new Error("Your session has expired. Log in again.");
   const cached = CacheService.getScriptCache().get("desk_session_" + sessionToken);
   if (!cached) throw new Error("Your session has expired. Log in again.");
