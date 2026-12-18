@@ -11318,3 +11318,14 @@ select option:hover {
   background: #d6ad52 !important;
 }
 /* Native dropdowns keep OS-specific popup rendering; selected value is styled consistently. */
+
+
+/* V109 — Unified black/gold controls: default black + gold; selected/active gold + black. */
+:root{--as-lux-gold:#d6ad52;--as-lux-gold-bright:#ffe6a0;--as-lux-black:#090909}
+html body :is(button,.btn,a.btn,input[type=button],input[type=submit],input[type=reset],[role=button],.nav-item,.admin-primary-item,.admin-control-card,.tab-btn,.tab-button,.filter-chip,.chip,.toggle-btn,.segmented-control button,.modal-tab){color:var(--as-lux-gold-bright)!important;-webkit-text-fill-color:var(--as-lux-gold-bright)!important;background:linear-gradient(145deg,#1b1914 0%,#08090b 55%,#17130a 100%)!important;border:1px solid rgba(214,173,82,.82)!important;box-shadow:inset 0 1px 0 rgba(255,235,180,.16),inset 0 -5px 12px rgba(0,0,0,.58),0 4px 13px rgba(0,0,0,.32),0 0 8px rgba(214,173,82,.10)!important}
+html body :is(button,.btn,a.btn,input[type=button],input[type=submit],input[type=reset],[role=button],.nav-item,.admin-primary-item,.admin-control-card,.tab-btn,.tab-button,.filter-chip,.chip,.toggle-btn,.segmented-control button,.modal-tab):is(.active,.selected,[aria-selected=true],[aria-pressed=true],[data-state=active],:checked){color:#080808!important;-webkit-text-fill-color:#080808!important;background:linear-gradient(145deg,#ffe7a0 0%,#d6ad52 55%,#b8872d 100%)!important;border-color:#ffe6a0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 -3px 8px rgba(112,72,10,.18),0 0 14px rgba(214,173,82,.30)!important;text-shadow:none!important}
+html body :is(button,.btn,a.btn,input[type=button],input[type=submit],input[type=reset],[role=button],.nav-item,.admin-primary-item,.admin-control-card,.tab-btn,.tab-button,.filter-chip,.chip,.toggle-btn,.segmented-control button,.modal-tab):not(:disabled):hover{border-color:#ffe6a0!important;box-shadow:inset 0 1px 0 rgba(255,235,180,.24),0 0 12px rgba(214,173,82,.22)!important}
+html body :is(input:not([type=button]):not([type=submit]):not([type=reset]),textarea,select){color:var(--as-lux-gold-bright)!important;background-color:#090909!important;border-color:rgba(214,173,82,.82)!important;accent-color:var(--as-lux-gold)!important}
+html body input[type=checkbox],html body input[type=radio]{accent-color:var(--as-lux-gold)!important}
+html body input[type=checkbox]:checked,html body input[type=radio]:checked{accent-color:#d6ad52!important}
+html body select option:checked{color:#080808!important;background:#d6ad52!important}
