@@ -11550,3 +11550,107 @@ html body .login-card input,html body .login-card select{
 html body .login-card .admin-whatsapp-link,
 html body .login-card .admin-whatsapp-link *{background:linear-gradient(110deg,#087b48,#15985b)!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body .modal-overlay{background:rgba(49,61,80,.30)!important;backdrop-filter:blur(7px)!important}
+
+
+/* V113 — STAFF LOGIN PAGE ONLY: Pearl Soft 3D. Admin Panel styling is untouched. */
+html body #loginSection.screen-section{
+ background:radial-gradient(ellipse at 50% 0%,#ffffff 0%,#f1f4fa 55%,#e7ecf4 100%)!important;
+ color:#26364e!important;min-height:calc(100svh - 56px)!important;
+}
+html body #loginSection.screen-section::before,
+html body #loginSection.screen-section::after{border-color:rgba(201,157,61,.14)!important;filter:none!important}
+html body #loginSection.screen-section>.login-card{
+ background:linear-gradient(145deg,#ffffff 0%,#f3f5fa 66%,#e9edf5 100%)!important;
+ color:#26364e!important;border:1px solid #dce2ec!important;border-radius:25px!important;
+ box-shadow:10px 10px 24px rgba(157,169,190,.30),-8px -8px 22px rgba(255,255,255,.96),inset 1px 1px 0 #fff!important;
+}
+html body #loginSection .login-brand-name,
+html body #loginSection .login-role-picker-heading h2,
+html body #loginSection .login-form-panel .login-card-heading h2{color:#234b83!important;text-shadow:none!important}
+html body #loginSection .login-brand-tagline,
+html body #loginSection .login-role-picker-heading p,
+html body #loginSection .login-form-panel .subtitle,
+html body #loginSection>.login-card>.helper-note{color:#68758a!important}
+html body #loginSection .login-brand-logo{
+ background:linear-gradient(145deg,#fff,#e9edf5)!important;border:1px solid #dce2ec!important;
+ box-shadow:6px 6px 13px rgba(158,169,190,.28),-5px -5px 12px #fff!important;
+}
+html body #loginSection .login-section-kicker,
+html body #loginSection .login-role-badge{
+ color:#89651f!important;background:linear-gradient(145deg,#fff9e9,#f5e8c7)!important;
+ border:1px solid #e5d3a6!important;
+}
+html body #loginSection .login-role-cards{
+ background:transparent!important;box-shadow:none!important;border:0!important;
+}
+html body #loginSection .login-role-card,
+html body #loginSection .login-role-card.staff-role-card,
+html body #loginSection .login-role-card.admin-role-card{
+ background:linear-gradient(145deg,#fff 0%,#f0f3f8 70%,#e7ebf3 100%)!important;
+ color:#234b83!important;border:1px solid #d5dce8!important;border-radius:18px!important;
+ box-shadow:6px 6px 13px rgba(158,169,190,.27),-5px -5px 12px #fff,inset 1px 1px 0 #fff!important;
+}
+html body #loginSection .login-role-card-copy strong,
+html body #loginSection .login-role-card-copy small,
+html body #loginSection .login-role-card-arrow{color:#34445d!important;text-shadow:none!important}
+html body #loginSection .login-role-card-icon{
+ color:#234b83!important;background:linear-gradient(145deg,#fff,#e8edf5)!important;
+ border:1px solid #d7dfeb!important;box-shadow:4px 4px 8px rgba(158,169,190,.23),-3px -3px 8px #fff!important;
+}
+html body #loginSection .login-role-card-icon svg{stroke:#234b83!important}
+html body #loginSection .login-role-card:active{transform:translateY(1px)!important}
+html body #loginSection .login-back-link{color:#234b83!important;background:linear-gradient(145deg,#fff,#edf0f6)!important;border:1px solid #d5dce8!important}
+html body #loginSection .login-field-label{
+ color:#234b83!important;background:linear-gradient(145deg,#fff,#eaf0f8)!important;border:1px solid #d5dce8!important;
+}
+html body #loginSection .login-role-option,
+html body #loginSection .login-role-option span{
+ color:#34445d!important;background:linear-gradient(145deg,#fff,#edf0f6)!important;border-color:#d5dce8!important;
+}
+html body #loginSection .login-role-option:has(input:checked){
+ background:linear-gradient(145deg,#ffedbd,#eac76c)!important;color:#263247!important;border-color:#d7b45f!important;
+}
+html body #loginSection .login-role-option:has(input:checked) span{color:#263247!important}
+html body #loginSection .login-field-row input,
+html body #loginSection .login-field-row input[type=text],
+html body #loginSection .login-field-row input[type=tel],
+html body #loginSection .login-field-row input[type=password]{
+ background:linear-gradient(145deg,#fff,#f0f3f8)!important;color:#26364e!important;
+ -webkit-text-fill-color:#26364e!important;border:1px solid #d5dce8!important;border-radius:13px!important;
+ box-shadow:inset 3px 3px 7px rgba(175,185,202,.20),inset -3px -3px 7px #fff!important;
+ color-scheme:light!important;
+}
+html body #loginSection .login-field-row input::placeholder{
+ color:#8792a4!important;-webkit-text-fill-color:#8792a4!important;opacity:1!important;
+}
+html body #loginSection .login-field-row input:focus{
+ border-color:#c99d3d!important;box-shadow:0 0 0 3px rgba(201,157,61,.13),inset 2px 2px 5px rgba(175,185,202,.16)!important;
+}
+html body #loginSection #loginBtn{
+ background:linear-gradient(145deg,#ffedbd,#eac76c 58%,#d9b354)!important;
+ color:#263247!important;-webkit-text-fill-color:#263247!important;border:1px solid #d4b15b!important;
+ border-radius:14px!important;box-shadow:6px 6px 13px rgba(158,169,190,.25),-4px -4px 10px #fff,inset 1px 1px 0 rgba(255,255,255,.8)!important;
+}
+html body #loginSection .admin-support-card{
+ background:linear-gradient(145deg,#fff,#edf1f7)!important;color:#34445d!important;
+ border:1px solid #dce2ec!important;border-radius:16px!important;
+ box-shadow:6px 6px 13px rgba(158,169,190,.22),-5px -5px 12px #fff!important;
+}
+html body #loginSection .admin-support-title,
+html body #loginSection .admin-founder-name{color:#34445d!important;text-shadow:none!important}
+html body #loginSection .support-shield{
+ color:#89651f!important;background:linear-gradient(145deg,#fff8e8,#f1e2bd)!important;border-color:#e2d0a1!important;
+}
+html body #loginSection .admin-founder-name svg{stroke:#b18a2c!important}
+html body #loginSection .admin-support-card .admin-whatsapp-link{
+ background:linear-gradient(110deg,#087b48,#15985b)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border:1px solid #16844f!important;box-shadow:0 4px 10px rgba(7,112,65,.16)!important;
+}
+html body #loginSection .admin-support-card .admin-whatsapp-link *{
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+html body #loginSection .error-msg{color:#b42318!important}
+@media(max-width:520px){
+ html body #loginSection.screen-section{padding:14px 10px!important}
+ html body #loginSection.screen-section>.login-card{padding:20px 15px 16px!important}
+}
