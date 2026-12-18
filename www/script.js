@@ -887,9 +887,9 @@ function ensureAgentRegistered(agentName) {
     branchSelect.innerHTML='<option value="">Select Branch</option>'+branches.map(b=>'<option value="'+escapeHtml(b)+'">'+escapeHtml(b)+'</option>').join('');
     branchSelect.disabled=!bankSelect.value;
     if(branches.some(b=>normalizeKey(b)===normalizeKey(weeklyCanonicalBranch(currentBranch))))branchSelect.value=branches.find(b=>normalizeKey(b)===normalizeKey(weeklyCanonicalBranch(currentBranch)))||"";
-    const dateInput=document.getElementById("dailyClosingDate");if(!dateInput.value)dateInput.value=todayDateKey();
+    const dateInput=document.getElementById("dailyClosingDate");if(dateInput)dateInput.value=todayDateKey();
     renderWeeklyWithdrawalLedger(dateInput.value);
-    const range=weeklyDateRange(dateInput.value),bank=bankSelect.value,branch=branchSelect.value;
+    const range=weeklyDateRange(todayDateKey()),bank=bankSelect.value,branch=branchSelect.value;
     const period=document.getElementById("weeklyClosingPeriod");
     period.textContent=bank&&branch?(range.start+" to "+range.end+" · "+bank+" / "+branch):"Select Bank and Branch";
     const summary=document.getElementById("weeklyFundSummary"),detail=document.getElementById("dailyClosingSummary"),assocHost=document.getElementById("weeklyFundAssociates"),otherHost=document.getElementById("dailyAssociateDueList");
@@ -906,7 +906,8 @@ function ensureAgentRegistered(agentName) {
     const opening=events.filter(e=>e.type==="OPENING").reduce((s,e)=>s+(Number(e.amount)||0),0);
     const withdrawalEvents=events.filter(e=>e.type==="WITHDRAWAL").sort((a,b)=>String(b.dateKey||"").localeCompare(String(a.dateKey||""))||String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
     const withdrawal=withdrawalEvents.reduce((s,e)=>s+(Number(e.amount)||0),0);
-    const selectedMonth=monthRange(Number(String(dateInput.value).slice(0,4)),Number(String(dateInput.value).slice(5,7))-1);
+    const closingDate=todayDateKey();
+    const selectedMonth=monthRange(Number(closingDate.slice(0,4)),Number(closingDate.slice(5,7))-1);
     const allScopedFundEvents=weeklyRead(WEEKLY_FUND_EVENTS_KEY).filter(e=>normalizeKey(e.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(e.branch))===normalizeKey(weeklyCanonicalBranch(branch)));
     const monthlyWithdrawal=allScopedFundEvents.filter(e=>e.type==="WITHDRAWAL"&&dateInRange(e.dateKey,selectedMonth.start,selectedMonth.end)).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
     const prevClosings=weeklyRead(WEEKLY_CLOSINGS_KEY).filter(x=>normalizeKey(x.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(x.branch))===normalizeKey(weeklyCanonicalBranch(branch))&&x.weekEnd<range.start).sort((a,b)=>b.weekEnd.localeCompare(a.weekEnd));
@@ -936,7 +937,7 @@ function ensureAgentRegistered(agentName) {
     const raw=window.prompt(type==="OPENING"?"Enter opening balance (₹):":"Enter withdrawal amount (₹):");
     if(raw===null)return;const amount=Number(raw);
     if(!Number.isFinite(amount)||amount<=0){showToast("Enter a valid amount.","error");return;}
-    const dateKey=document.getElementById("dailyClosingDate").value||todayDateKey(),list=weeklyRead(WEEKLY_FUND_EVENTS_KEY);
+    const dateKey=todayDateKey(),list=weeklyRead(WEEKLY_FUND_EVENTS_KEY);
     list.unshift({id:uid(),type,bank,branch,amount,dateKey,timestamp:new Date().toISOString(),recordedBy:(getCurrentStaff()||{}).name||"Admin"});
     writeJSON(WEEKLY_FUND_EVENTS_KEY,list);renderDailyClosingTab();showToast(type==="OPENING"?"Opening balance saved.":"Withdrawal saved.");
   }
