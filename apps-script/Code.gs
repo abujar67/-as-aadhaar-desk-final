@@ -314,6 +314,10 @@ function syncForRole_(payload, existing, user) {
   }
 
   const merged = normalizeData_(existing);
+  // Keep these snapshots in the outer scope so notifications can compare
+  // the saved records after the role-specific merge completes.
+  let beforeEntries = merged.entries.slice();
+  let beforePayments = merged.payments.slice();
   if (user.role === "STAFF" || user.role === "SUPERVISOR" || user.role === "OPERATOR") {
     // Staff must be able to create new entries in the shared cloud dataset.
     // Accept only records belonging to the authenticated staff member, and
@@ -321,17 +325,17 @@ function syncForRole_(payload, existing, user) {
     const ownIncoming = incoming.entries.filter(function (item) {
       return recordBelongsTo_(item, user);
     });
-    const beforeEntries = merged.entries.slice();
+    beforeEntries = merged.entries.slice();
     merged.entries = upsertOwnRecords_(merged.entries, ownIncoming, user);
-    const beforePayments = merged.payments.slice();
+    beforePayments = merged.payments.slice();
     const ownPayments = incoming.payments.filter(function (item) { return recordBelongsTo_(item, user); }).map(function (item) {
       return Object.assign({}, item, { bankName: user.bankName, branchName: user.branchName });
     });
     merged.payments = upsertOwnRecords_(merged.payments, ownPayments, user);
     // Notifications are sent after the cloud data has been saved.
   } else {
-    const beforeEntries = merged.entries.slice();
-    const beforePayments = merged.payments.slice();
+    beforeEntries = merged.entries.slice();
+    beforePayments = merged.payments.slice();
     const ownIncoming = incoming.entries.filter(function (item) { return recordBelongsTo_(item, user); });
     merged.entries = upsertOwnRecords_(merged.entries, ownIncoming, user);
     const ownPayments = incoming.payments.filter(function (item) { return recordBelongsTo_(item, user); });
