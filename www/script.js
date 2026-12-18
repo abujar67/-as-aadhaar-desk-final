@@ -6009,8 +6009,19 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
     if (event.target?.id === "weeklyBranchSelect") renderDailyClosingTab();
   });
+  // Handle FINAL CLOSE in capture phase so nested panels cannot swallow its click.
   document.addEventListener("click", (event) => {
-    const button = event.target?.closest?.("#addWeeklyOpeningBtn, #addWeeklyWithdrawalBtn, #downloadWeeklyClosingPdfBtn, #saveDailyClosingBtn");
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target?.closest("#saveDailyClosingBtn");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    saveDailyClosingRecord();
+  }, true);
+
+  document.addEventListener("click", (event) => {
+    const button = event.target?.closest?.("#addWeeklyOpeningBtn, #addWeeklyWithdrawalBtn, #downloadWeeklyClosingPdfBtn");
     if (!button) return;
     event.preventDefault();
     if (button.id === "addWeeklyOpeningBtn") addWeeklyFundEvent("OPENING");
@@ -6045,6 +6056,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           }
         })();
       }
-    } else if (button.id === "saveDailyClosingBtn") saveDailyClosingRecord();
+    }
   });
 })();
