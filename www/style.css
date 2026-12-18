@@ -11954,3 +11954,115 @@ html body #bottomNav .nav-item:not(.active) *{color:#31577f!important;stroke:cur
 @media(max-width:520px){
  html body #mainApp :is(.card,.panel,.box,.summary-card,.entry-card,.history-card,.payment-card){border-radius:17px!important}
 }
+
+
+/* V116 — FINAL DEEP CRYSTAL GLASS LOGIN + STAFF LEGACY STYLE NORMALIZATION.
+   Login now matches the authenticated Staff workspace. Scoped only to login/staff UI;
+   Admin Panel layout and all application logic/data remain unchanged. */
+html body #loginSection{
+  --staff-glass-ink:#153a70;
+  color:#153a70!important;
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.98),transparent 38%),
+    radial-gradient(ellipse at 94% 18%,rgba(100,178,255,.20),transparent 36%),
+    linear-gradient(145deg,#f7fbff 0%,#e8f2ff 48%,#f4f8ff 100%)!important;
+}
+html body #loginSection .login-card{
+  color:#193f70!important;
+  background:linear-gradient(148deg,rgba(255,255,255,.98),rgba(226,240,255,.94) 58%,rgba(211,231,252,.92))!important;
+  border:1px solid rgba(104,169,230,.58)!important;border-radius:26px!important;
+  box-shadow:14px 16px 32px rgba(40,95,151,.17),-8px -8px 20px #fff,inset 1px 1px 0 #fff!important;
+  backdrop-filter:blur(16px) saturate(150%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(150%)!important;
+}
+html body #loginSection :is(.login-brand-name,.login-section-kicker,.login-role-picker-heading h2,.login-card-heading h2,.login-support-title,.admin-support-title){
+  color:#173f73!important;text-shadow:0 1px 0 rgba(255,255,255,.9)!important;
+}
+html body #loginSection :is(.login-brand-tagline,.login-role-picker-heading p,.login-card-heading .subtitle,.helper-note){
+  color:#647d9b!important;
+}
+html body #loginSection .login-brand-logo{
+  border-radius:20px!important;box-shadow:7px 8px 16px rgba(40,95,151,.16),-5px -5px 12px #fff!important;
+}
+html body #loginSection .login-role-cards{background:transparent!important}
+html body #loginSection .login-role-card{
+  color:#194778!important;
+  background:linear-gradient(145deg,#fff 0%,#e9f4ff 58%,#d8eaff 100%)!important;
+  border:1px solid rgba(108,172,231,.62)!important;border-radius:19px!important;
+  box-shadow:8px 9px 18px rgba(40,95,151,.16),-5px -5px 12px #fff,inset 1px 1px 0 #fff!important;
+}
+html body #loginSection .login-role-card :is(strong,small,.login-role-card-arrow){color:#194778!important}
+html body #loginSection .login-role-card-icon{
+  color:#0879d8!important;background:linear-gradient(145deg,#fff,#dceeff)!important;
+  border:1px solid rgba(105,171,231,.48)!important;border-radius:14px!important;
+  box-shadow:4px 5px 10px rgba(40,95,151,.13),-3px -3px 8px #fff!important;
+}
+html body #loginSection .login-role-card:active{
+  transform:translateY(2px)!important;
+  box-shadow:inset 3px 3px 8px rgba(35,87,139,.16),inset -2px -2px 5px #fff!important;
+}
+html body #loginSection .login-back-link{
+  color:#1764a6!important;background:linear-gradient(145deg,#fff,#e4f1ff)!important;
+  border:1px solid #b7d5f2!important;border-radius:12px!important;
+}
+html body #loginSection .login-role-badge,
+html body #loginSection .login-role-option span{
+  color:#1b4d83!important;background:linear-gradient(145deg,#fff,#e2f0ff)!important;
+  border:1px solid rgba(108,172,231,.55)!important;border-radius:999px!important;
+}
+html body #loginSection .login-role-option input:checked+span{
+  color:#fff!important;background:linear-gradient(145deg,#48b4ff,#0877d1)!important;
+}
+html body #loginSection .login-field-row{
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(222,239,255,.92))!important;
+  border:1px solid rgba(104,169,230,.58)!important;border-radius:15px!important;
+  box-shadow:inset 4px 4px 9px rgba(57,108,163,.10),inset -4px -4px 9px #fff,0 3px 8px rgba(44,105,169,.07)!important;
+}
+html body #loginSection .login-field-label,
+html body #loginSection .login-field-label svg{color:#2874b7!important;stroke:#2874b7!important}
+html body #loginSection .login-field-row input{
+  color:#173e70!important;-webkit-text-fill-color:#173e70!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html body #loginSection .login-field-row input::placeholder{
+  color:#8196b1!important;-webkit-text-fill-color:#8196b1!important;opacity:1!important;
+}
+html body #loginSection .login-field-row:focus-within{
+  border-color:#3296e8!important;box-shadow:0 0 0 3px rgba(50,150,232,.14),inset 3px 3px 7px rgba(72,123,177,.10)!important;
+}
+html body #loginSection #loginBtn{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:linear-gradient(145deg,#56bdff 0%,#1286df 48%,#0756a7 100%)!important;
+  border:1px solid #4aa9ed!important;border-radius:15px!important;
+  box-shadow:8px 9px 17px rgba(20,100,174,.24),inset 1px 1px 0 rgba(255,255,255,.48)!important;
+}
+html body #loginSection #loginBtn:active{transform:translateY(2px)!important;box-shadow:inset 3px 3px 8px rgba(0,49,104,.22)!important}
+html body #loginSection .admin-support-card{
+  color:#193f70!important;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(223,239,255,.92))!important;
+  border:1px solid rgba(104,169,230,.52)!important;border-radius:19px!important;
+  box-shadow:9px 10px 20px rgba(40,95,151,.14),-6px -6px 14px #fff!important;
+}
+html body #loginSection .admin-support-title,
+html body #loginSection .admin-founder-name{color:#244a78!important;text-shadow:none!important}
+html body #loginSection .support-shield{
+  color:#0879d8!important;background:linear-gradient(145deg,#fff,#dceeff)!important;border:1px solid #b8d7f4!important;
+}
+html body #loginSection .admin-founder-name svg{stroke:#2874b7!important}
+html body #loginSection .admin-support-card .admin-whatsapp-link{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:linear-gradient(110deg,#087b48,#15985b)!important;border:1px solid #16844f!important;
+  border-radius:13px!important;box-shadow:0 5px 12px rgba(7,112,65,.18)!important;
+}
+html body #loginSection .admin-support-card .admin-whatsapp-link *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #loginSection .error-msg{color:#b42318!important}
+html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.history-card,.payment-card,.profile-card,.filter-card,.form-card,.report-card,.salary-slip,.ledger-summary){
+  color:#193f70!important;
+}
+html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.history-card,.payment-card,.profile-card,.filter-card,.form-card,.report-card,.salary-slip,.ledger-summary) :is(h1,h2,h3,h4,h5,h6,strong,b,label){
+  color:#173f73!important;
+}
+@media(max-width:520px){
+ html body #loginSection{padding:14px 10px 22px!important}
+ html body #loginSection .login-card{padding:20px 15px 17px!important;border-radius:22px!important}
+ html body #loginSection .login-role-card{border-radius:16px!important}
+}
