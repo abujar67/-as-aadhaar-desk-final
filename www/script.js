@@ -3287,8 +3287,9 @@ function handleAgentEntrySubmit(e) {
       ...stats.entries.map((entry) => ({
         timestamp: entry.timestamp, dateKey: entry.dateKey,
         customerName: entry.customerName || "—",
+        bankName: entry.bankName || "", branchName: entry.branchName || "",
         bankBranch: [formatLedgerBankName(entry.bankName), entry.branchName || "—"].filter(Boolean).join(" / "),
-        work: (entry.workDetails || []).join(", ") || "—",
+        workDetails: Array.isArray(entry.workDetails) ? entry.workDetails : [], work: (Array.isArray(entry.workDetails) ? entry.workDetails : []).join(", ") || entry.work || entry.workType || "—",
         status: String(entry.status || "").toLowerCase() === "rejected" || String(entry.status || "").toLowerCase() === "reject" ? "REJ" : "EXE",
         totalPayment: getEntryAmount(entry, getAgentStatsMap()), paid: 0, waived: 0, rowType: "work"
       })),
@@ -3297,6 +3298,7 @@ function handleAgentEntrySubmit(e) {
         .map((payment) => ({
           timestamp: payment.timestamp, dateKey: payment.dateKey,
           customerName: "—",
+          bankName: payment.bankName || "", branchName: payment.branchName || "",
           bankBranch: [formatLedgerBankName(payment.bankName), payment.branchName || "—"].filter(Boolean).join(" / "),
           work: payment.type === "waiver" ? "WAIVE" : "PAYMENT",
           status: "—",
@@ -3495,102 +3497,104 @@ function handleAgentEntrySubmit(e) {
     if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("PDF component did not load. Refresh the app and try again.");
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-    const pageW = 210, pageH = 297, left = 7, right = 7, usableW = pageW - left - right;
-    const navy = [23,55,95], muted = [91,105,123], border = [190,204,219], pale = [235,242,249];
-    const money = value => formatMoney(Number(value) || 0);
-    let y = 8, pageNo = 1, balance = 0, rowNo = 0;
-    const safe = String(config.name || "Ledger").replace(/[^a-z0-9_-]+/gi, "_");
-    const drawHeader = () => {
-      y = 8;
-      const logo = document.querySelector("#brandLogo") || document.querySelector(".associate-ledger-brand img");
-      if (logo && logo.complete && logo.naturalWidth) {
-        try {
-          const canvas = document.createElement("canvas");
-          canvas.width = logo.naturalWidth; canvas.height = logo.naturalHeight;
-          canvas.getContext("2d").drawImage(logo, 0, 0);
-          pdf.addImage(canvas.toDataURL("image/png"), "PNG", pageW/2-8, y, 16, 16);
-        } catch (_) {}
+    const pageW=210,pageH=297,left=7,right=7,usableW=pageW-left-right;
+    const navy=[23,55,95],muted=[91,105,123],border=[190,204,219],pale=[235,242,249];
+    const moneyNumber=value=>(Number(value)||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
+    const safe=String(config.name||"Ledger").replace(/[^a-z0-9_-]+/gi,"_");
+    let y=7,pageNo=1,balance=0,rowNo=0;
+    const titles=["SL","Date","Customer Name","Bank / Branch","Work","Status","Total Payment","Paid","Waive","Due"];
+    const widths=[8,16,29,30,12,12,24,20,18,20];
+    const scale=usableW/widths.reduce((a,b)=>a+b,0);
+    config.columns=widths.map((w,i)=>({title:titles[i],w:w*scale}));
+    let rupeeMark=null;
+    const getRupeeMark=()=>{
+      if(rupeeMark)return rupeeMark;
+      const canvas=document.createElement("canvas");canvas.width=80;canvas.height=48;
+      const ctx=canvas.getContext("2d");ctx.clearRect(0,0,80,48);
+      ctx.fillStyle="#17375f";ctx.font="30px Arial, sans-serif";ctx.textBaseline="middle";ctx.fillText("₹",2,25);
+      rupeeMark=canvas.toDataURL("image/png");return rupeeMark;
+    };
+    const drawWhatsAppMark=(x,yTop)=>{
+      const canvas=document.createElement("canvas");canvas.width=96;canvas.height=96;
+      const ctx=canvas.getContext("2d");ctx.fillStyle="#25D366";ctx.beginPath();ctx.arc(48,48,45,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#fff";ctx.lineWidth=6;ctx.lineCap="round";ctx.lineJoin="round";
+      ctx.beginPath();ctx.moveTo(27,70);ctx.lineTo(32,57);ctx.bezierCurveTo(20,38,35,19,52,20);ctx.bezierCurveTo(73,21,83,43,73,60);ctx.bezierCurveTo(65,74,46,78,34,69);ctx.closePath();ctx.stroke();
+      ctx.beginPath();ctx.moveTo(40,35);ctx.bezierCurveTo(36,40,47,55,57,57);ctx.lineTo(63,51);ctx.lineTo(70,55);ctx.bezierCurveTo(69,65,58,69,47,63);ctx.bezierCurveTo(36,57,29,44,34,37);ctx.closePath();ctx.stroke();
+      pdf.addImage(canvas.toDataURL("image/png"),"PNG",x,yTop,4.2,4.2);
+    };
+    const drawHeader=()=>{
+      y=7;
+      const logo=document.querySelector("#brandLogo")||document.querySelector(".associate-ledger-brand img");
+      if(logo&&logo.complete&&logo.naturalWidth){try{const canvas=document.createElement("canvas");canvas.width=logo.naturalWidth;canvas.height=logo.naturalHeight;canvas.getContext("2d").drawImage(logo,0,0);pdf.addImage(canvas.toDataURL("image/png"),"PNG",pageW/2-7,y,14,14);}catch(_){}}
+      pdf.setFont("helvetica","bold");pdf.setFontSize(14);pdf.setTextColor(...navy);pdf.text("A.S INFOTECH",pageW/2,y+18,{align:"center"});
+      pdf.setFontSize(8);pdf.setTextColor(...muted);pdf.text("WORK LEDGER",pageW/2,y+23,{align:"center"});
+      const contactX=pageW/2-13;drawWhatsAppMark(contactX,y+25);
+      pdf.setFont("helvetica","bold");pdf.setFontSize(8);pdf.setTextColor(22,135,76);pdf.text("9144607467",contactX+5.5,y+28.2);
+      pdf.setDrawColor(...navy);pdf.setLineWidth(.45);pdf.line(left,y+32,pageW-right,y+32);
+      pdf.setFont("helvetica","bold");pdf.setFontSize(13);pdf.setTextColor(...navy);
+      pdf.text(String(config.name||"—").slice(0,60),pageW/2,y+40,{align:"center"});
+      y+=45;
+      if(pageNo===1&&config.branchSummary&&config.branchSummary.length){
+        const summary=config.branchSummary.slice(0,5),boxH=Math.max(10,4+summary.length*4);
+        pdf.setDrawColor(...border);pdf.setFillColor(245,248,252);pdf.roundedRect(left,y,usableW,boxH,1,1,"FD");
+        pdf.setFont("helvetica","bold");pdf.setFontSize(6.5);pdf.setTextColor(...navy);pdf.text("BANK / BRANCH WORK SUMMARY",left+2,y+3.5);
+        summary.forEach((item,i)=>{pdf.setFont("helvetica","normal");pdf.setFontSize(6.2);pdf.setTextColor(...muted);pdf.text(String(item.label||"—").slice(0,75),left+2,y+7+i*4);pdf.setFont("helvetica","bold");pdf.setTextColor(...navy);pdf.text(String(item.count||0)+" WORKS",pageW-right-2,y+7+i*4,{align:"right"});});
+        y+=boxH+2;
       }
-      pdf.setFont("helvetica","bold"); pdf.setFontSize(15); pdf.setTextColor(...navy);
-      pdf.text("A.S INFOTECH", pageW/2, y+21, {align:"center"});
-      pdf.setFontSize(8); pdf.setTextColor(...muted);
-      pdf.text("WORK LEDGER", pageW/2, y+26, {align:"center"});
-      pdf.setFillColor(37,211,102); pdf.circle(pageW/2-45, y+29.5, 2.5, "F");
-      pdf.setDrawColor(255,255,255); pdf.setLineWidth(0.65);
-      pdf.line(pageW/2-46.2,y+28.8,pageW/2-45.5,y+30.2);
-      pdf.line(pageW/2-45.5,y+30.2,pageW/2-44.2,y+28.8);
-      pdf.setFontSize(8); pdf.setTextColor(22,135,76);
-      pdf.text("WHATSAPP HELP DESK: 9144607467", pageW/2+3, y+31, {align:"center"});
-      pdf.setDrawColor(...navy); pdf.setLineWidth(0.45); pdf.line(left,y+35,pageW-right,y+35);
-      pdf.setFont("helvetica","bold"); pdf.setFontSize(14); pdf.setTextColor(...navy);
-      pdf.text(String(config.name || "—"), pageW/2, y+43, {align:"center"});
-      y += 49;
-      if (config.branchSummary && config.branchSummary.length) {
-        const boxH = Math.max(12, 5 + config.branchSummary.length * 5);
-        pdf.setDrawColor(...border); pdf.setFillColor(245,248,252);
-        pdf.roundedRect(left,y,usableW,boxH,1,1,"FD");
-        pdf.setFont("helvetica","bold"); pdf.setFontSize(7); pdf.setTextColor(...navy);
-        pdf.text("BANK / BRANCH WORK SUMMARY",left+2,y+4);
-        config.branchSummary.forEach((item,i) => {
-          pdf.setFont("helvetica","normal"); pdf.setFontSize(6.5); pdf.setTextColor(...muted);
-          pdf.text(String(item.label || "—"),left+2,y+8+i*5);
-          pdf.setFont("helvetica","bold"); pdf.setTextColor(...navy);
-          pdf.text(String(item.count || 0)+" WORKS",pageW-right-2,y+8+i*5,{align:"right"});
-        });
-        y += boxH + 3;
-      }
-      const titles=["SL","Date","Customer Name","Bank / Branch","Work","Status","Total Payment","Paid","Waive","Due"];
-      const widths=[7,17,30,27,14,12,24,19,17,22];
-      const scale=usableW/widths.reduce((a,b)=>a+b,0);
-      config.columns=widths.map((w,i)=>({title:titles[i],w:w*scale}));
-      pdf.setFont("helvetica","bold"); pdf.setFontSize(9); pdf.setTextColor(...navy);
-      pdf.text("WORK & PAYMENT DETAILS",left,y+3); y+=6;
+      pdf.setFont("helvetica","bold");pdf.setFontSize(8);pdf.setTextColor(...navy);pdf.text("WORK & PAYMENT DETAILS",left,y+3);y+=5;
       drawTableHeader();
     };
-    const drawTableHeader = () => {
-      pdf.setFillColor(...pale); pdf.setDrawColor(...border);
-      let x=left;
-      config.columns.forEach(c=>{
-        pdf.rect(x,y,c.w,8,"FD");
-        pdf.setFont("helvetica","bold"); pdf.setFontSize(5.6); pdf.setTextColor(...navy);
-        pdf.text(pdf.splitTextToSize(c.title,c.w-1.2).slice(0,2),x+c.w/2,y+3.1,{align:"center"});
-        x+=c.w;
+    const drawTableHeader=()=>{
+      pdf.setFillColor(...navy);pdf.setDrawColor(...border);let x=left;
+      config.columns.forEach((col)=>{
+        pdf.rect(x,y,col.w,8,"FD");pdf.setFont("helvetica","bold");pdf.setFontSize(5.5);pdf.setTextColor(255,255,255);
+        const lines=pdf.splitTextToSize(col.title,col.w-1.4).slice(0,2);
+        pdf.text(lines,x+col.w/2,y+(lines.length>1?2.6:4.7),{align:"center"});x+=col.w;
       });
       y+=8;
     };
-    const drawRow = (cells,total=false) => {
-      const wrapped=cells.map((v,i)=>pdf.splitTextToSize(String(v==null||v===""?"—":v),config.columns[i].w-1.6));
+    const drawMoneyImage=(value,x,yTop,w,h)=>{
+      const canvas=document.createElement("canvas");canvas.width=420;canvas.height=54;
+      const ctx=canvas.getContext("2d");ctx.clearRect(0,0,420,54);ctx.fillStyle="#17375f";
+      ctx.font="26px Arial, sans-serif";ctx.textAlign="right";ctx.textBaseline="middle";
+      ctx.fillText("₹"+moneyNumber(value),414,27);
+      pdf.addImage(canvas.toDataURL("image/png"),"PNG",x+1,yTop+1,w-2,h-2);
+    };
+    const drawRow=(cells,total=false)=>{
+      const wrapped=cells.map((v,i)=>pdf.splitTextToSize(String(v==null||v===""?"—":v),config.columns[i].w-1.8));
       const lineCount=Math.max(1,...wrapped.map(a=>a.length));
-      const h=Math.max(6.2,lineCount*2.5+2.5);
-      if(y+h>pageH-13){pdf.addPage();pageNo++;drawHeader();}
+      const height=Math.max(6.4,Math.min(10,lineCount*2.35+2.6));
+      if(y+height>pageH-13){pdf.addPage();pageNo++;drawHeader();}
       let x=left;
-      config.columns.forEach((c,i)=>{
-        pdf.setDrawColor(...border);pdf.setFillColor(...(total?[235,242,249]:[255,255,255]));pdf.rect(x,y,c.w,h,"FD");
-        pdf.setFont("helvetica",total?"bold":"normal");pdf.setFontSize(5.7);pdf.setTextColor(...navy);
-        const rightAlign=i>=6;
-        pdf.text(wrapped[i],x+(rightAlign?c.w-1:0.8),y+2.8,{align:rightAlign?"right":"left"});
-        x+=c.w;
+      config.columns.forEach((col,i)=>{
+        pdf.setDrawColor(...border);pdf.setFillColor(...(total?[235,242,249]:[255,255,255]));pdf.rect(x,y,col.w,height,"FD");
+        if(i>=6&&i<=9&&cells[i]!==""&&cells[i]!==null&&cells[i]!==undefined){
+          pdf.setFont("helvetica",total?"bold":"normal");drawMoneyImage(cells[i],x,y,col.w,height);
+        }else{
+          pdf.setFont("helvetica",total?"bold":"normal");pdf.setFontSize(i===2||i===3?5.5:5.7);pdf.setTextColor(...navy);
+          const lines=wrapped[i].slice(0,3);pdf.text(lines,x+.8,y+2.7);
+        }
+        x+=col.w;
       });
-      y+=h;
+      y+=height;
     };
     drawHeader();
+    let previousBranchKey="";
     config.rows.forEach(item=>{
       rowNo++;
-      const totalPayment=Number(item.totalPayment)||0, paid=Number(item.paid)||0, waived=Number(item.waived)||0;
-      balance += totalPayment-paid-waived;
-      drawRow([
-        String(rowNo),item.dateKey||"—",item.customerName||"—",item.bankBranch||"—",
-        item.work||"—",item.status||"—",totalPayment?money(totalPayment):"—",
-        paid?money(paid):"—",waived?money(waived):"—",money(Math.max(0,balance))
-      ]);
+      const bank=String(item.bankName||"").trim(),branch=String(item.branchName||"").trim();
+      const branchText=String(item.bankBranch||"").trim();
+      const branchKey=(bank||branch)?(normalizeKey(bank)+"|"+normalizeKey(branch)):normalizeKey(branchText);
+      const displayBranch=branchKey&&branchKey===previousBranchKey?"Same":(branchText||"—");
+      if(branchKey)previousBranchKey=branchKey;
+      const totalPayment=Number(item.totalPayment)||0,paid=Number(item.paid)||0,waived=Number(item.waived)||0;
+      balance+=totalPayment-paid-waived;
+      const workValue=Array.isArray(item.workDetails)?item.workDetails.join(", "):(item.work||"—");
+      drawRow([String(rowNo),item.dateKey||"—",item.customerName||"—",displayBranch,workValue||"—",item.status||"—",totalPayment?totalPayment:"",paid?paid:"",waived?waived:"",Math.max(0,balance)]);
     });
-    drawRow(["","","","","","TOTAL",money(config.totalPayment),money(config.paid),money(config.waived),money(config.due)],true);
+    drawRow(["","","","","","TOTAL",config.totalPayment,config.paid,config.waived,config.due],true);
     const pages=pdf.getNumberOfPages();
-    for(let p=1;p<=pages;p++){
-      pdf.setPage(p);pdf.setFont("helvetica","normal");pdf.setFontSize(6.5);pdf.setTextColor(...muted);
-      pdf.text("A.S INFOTECH  |  "+String(config.name||"")+"  |  WhatsApp 9144607467",left,pageH-5);
-      pdf.text("Page "+p+" of "+pages,pageW-right,pageH-5,{align:"right"});
-    }
+    for(let p=1;p<=pages;p++){pdf.setPage(p);pdf.setFont("helvetica","normal");pdf.setFontSize(6.3);pdf.setTextColor(...muted);pdf.text("A.S INFOTECH  |  "+String(config.name||"")+"  |  9144607467",left,pageH-5);pdf.text("Page "+p+" of "+pages,pageW-right,pageH-5,{align:"right"});}
     pdf.save("AS_INFOTECH_"+safe+"_Work_Ledger.pdf");
     showToast("Work Ledger PDF downloaded successfully.","success");
   }
@@ -3640,11 +3644,13 @@ function handleAgentEntrySubmit(e) {
       const rows=[
         ...salary.workDays.map(day=>({
           dateKey:day.dateKey||"—",customerName:"—",
+          bankName:day.bankName||salary.staff.bankName||salary.staff.bank||"",branchName:day.branchName||salary.staff.branchName||salary.staff.branch||"",
           bankBranch:[day.bankName||salary.staff.bankName||salary.staff.bank||"",day.branchName||salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" / "),
           work:"WORKDAY",status:"EXE",totalPayment:salary.dailyRate,paid:0,waived:0,sort:day.timestamp||day.dateKey||""
         })),
         ...payments.map(p=>({
           dateKey:p.dateKey||"—",customerName:"—",
+          bankName:salary.staff.bankName||salary.staff.bank||"",branchName:salary.staff.branchName||salary.staff.branch||"",
           bankBranch:[salary.staff.bankName||salary.staff.bank||"",salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" / "),
           work:"PAYMENT",status:"—",totalPayment:0,paid:Number(p.amount)||0,waived:0,sort:p.timestamp||p.dateKey||""
         }))
