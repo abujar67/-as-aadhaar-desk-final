@@ -6017,7 +6017,34 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     else if (button.id === "addWeeklyWithdrawalBtn") addWeeklyFundEvent("WITHDRAWAL");
     else if (button.id === "downloadWeeklyClosingPdfBtn") {
       const report = document.getElementById("weeklyClosingReport");
-      if (report) exportHtmlCanvas(report, "AS_Weekly_Closing_" + (document.getElementById("dailyClosingDate")?.value || todayDateKey()) + ".pdf", "pdf");
+      if (report) {
+        (async () => {
+          try {
+            if (typeof window.html2canvas !== "function") throw new Error("PDF library could not be loaded.");
+            const canvas = await window.html2canvas(report, {
+              backgroundColor: "#ffffff",
+              scale: Math.max(1, Math.min(2, 30000 / Math.max(report.scrollHeight || report.offsetHeight || 1, report.scrollWidth || report.offsetWidth || 1))),
+              useCORS: false,
+              allowTaint: false,
+              logging: false
+            });
+            const blob = createPdfBlob(canvas);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "AS_Weekly_Closing_" + (document.getElementById("dailyClosingDate")?.value || todayDateKey()) + ".pdf";
+            link.style.display = "none";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+            showToast("Weekly Closing PDF downloaded. Check your Downloads folder.");
+          } catch (error) {
+            const detail = error && error.message ? " " + error.message : "";
+            showToast("PDF download failed." + detail, "error");
+          }
+        })();
+      }
     } else if (button.id === "saveDailyClosingBtn") saveDailyClosingRecord();
   });
 })();
