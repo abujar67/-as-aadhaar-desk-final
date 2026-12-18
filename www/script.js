@@ -869,7 +869,7 @@ function ensureAgentRegistered(agentName) {
     const opening=events.filter(e=>e.type==="OPENING").reduce((s,e)=>s+e.amount,0),withdrawal=events.filter(e=>e.type==="WITHDRAWAL").reduce((s,e)=>s+e.amount,0);
     const prevClosings=weeklyRead(WEEKLY_CLOSINGS_KEY).filter(x=>x.bank===bank&&x.branch===branch&&x.weekEnd<range.start).sort((a,b)=>b.weekEnd.localeCompare(a.weekEnd));
     const carry=prevClosings.length?Number(prevClosings[0].closingBalance)||0:0;
-    const openingBalance=opening||carry, totalEntryAmount=associateAmount+bankAmount, closingBalance=openingBalance+bglDeposit+withdrawal*-1-salaryTotal-expenseAmount;
+    const openingBalance=opening||carry, totalEntryAmount=associateAmount+bankAmount, closingBalance=openingBalance+totalEntryAmount+bglDeposit-withdrawal-salaryTotal-expenseAmount;
     summary.innerHTML=[renderAccountingCard("OPENING BALANCE",weeklyMoney(openingBalance)),renderAccountingCard("ASSOCIATE AMOUNT",weeklyMoney(associateAmount)),renderAccountingCard("BANK AMOUNT",weeklyMoney(bankAmount)),renderAccountingCard("BGL DEPOSIT",weeklyMoney(bglDeposit)),renderAccountingCard("WITHDRAWAL",weeklyMoney(withdrawal)),renderAccountingCard("STAFF SALARY",weeklyMoney(salaryTotal)),renderAccountingCard("EXPENSES",weeklyMoney(expenseAmount)),renderAccountingCard("CLOSING BALANCE",weeklyMoney(closingBalance))].join("");
     const rows=[["Opening Balance",weeklyMoney(openingBalance)],["Associate Entry",String(agentEntries.length)],["Associate Amount",weeklyMoney(associateAmount)],["Bank Entry",String(bankEntries.length)],["Bank Amount",weeklyMoney(bankAmount)],["Total Entry & Amount",agentEntries.length+bankEntries.length+" · "+weeklyMoney(totalEntryAmount)],["BGL Amount",weeklyMoney(bglAmount)],["BGL Deposit",weeklyMoney(bglDeposit)],["BGL Due",weeklyMoney(Math.max(0,bglAmount-bglDeposit))],["Withdrawal",weeklyMoney(withdrawal)],["Staff Salary",weeklyMoney(salaryTotal)],["Other Expenses",weeklyMoney(expenseAmount)],["Closing Balance","<strong>"+weeklyMoney(closingBalance)+"</strong>"]];
     detail.innerHTML=weeklyTable("WEEKLY ACCOUNT SUMMARY",["DETAILS","AMOUNT / COUNT"],rows.map(r=>r.map(v=>v)));
@@ -5903,7 +5903,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("dailyClosingDate")?.addEventListener("change", renderDailyClosingTab);
     document.getElementById("weeklyBankSelect")?.addEventListener("change", () => { document.getElementById("weeklyBranchSelect").value=""; renderDailyClosingTab(); });
     document.getElementById("weeklyBranchSelect")?.addEventListener("change", renderDailyClosingTab);
-    document.getElementById("downloadWeeklyClosingPdfBtn")?.addEventListener("click", () => exportHtmlCanvas(document.getElementById("weeklyClosingReport"), "AS_Weekly_Closing_"+(document.getElementById("dailyClosingDate").value||todayDateKey())+".pdf", "pdf");
+    document.getElementById("downloadWeeklyClosingPdfBtn")?.addEventListener("click", () => exportHtmlCanvas(document.getElementById("weeklyClosingReport"), "AS_Weekly_Closing_"+(document.getElementById("dailyClosingDate").value||todayDateKey())+".pdf", "pdf"));
     document.getElementById("dailyOpeningCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("dailyActualCash")?.addEventListener("input", renderDailyClosingTab);
     document.getElementById("refreshDailyClosingBtn")?.addEventListener("click", () => loadAdminReportLogs("daily"));
