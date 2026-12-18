@@ -10596,3 +10596,63 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
   .associate-entry-action .btn { min-width: 48px; padding: 5px 7px; }
 }
+
+
+/* Extra-compact associate entry card: keep the two requested rows tight. */
+.associate-entry-card {
+  padding: 8px 10px !important;
+  margin-bottom: 7px !important;
+}
+.associate-entry-card .entry-top {
+  margin-bottom: 5px !important;
+  gap: 6px !important;
+}
+.associate-entry-card .entry-top .badge,
+.associate-entry-card .entry-meta {
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+.associate-entry-card .entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+}
+.associate-entry-card .associate-entry-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) 48px;
+  column-gap: 5px;
+  row-gap: 5px;
+  font-size: 11px;
+}
+.associate-entry-card .associate-entry-cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.associate-entry-card .associate-entry-action .btn {
+  min-width: 44px;
+  padding: 3px 5px !important;
+  font-size: 10px !important;
+  line-height: 1.1 !important;
+}
+.associate-entry-card .entry-body > .entry-meta {
+  font-size: 9px !important;
+}
+.associate-entry-card .entry-history {
+  font-size: 10px !important;
+}
+@media (max-width: 480px) {
+  .associate-entry-card { padding: 7px 8px !important; }
+  .associate-entry-card .associate-entry-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) 44px;
+    column-gap: 4px;
+    row-gap: 4px;
+    font-size: 10px;
+  }
+  .associate-entry-card .associate-entry-action .btn {
+    min-width: 40px;
+    padding: 3px 4px !important;
+    font-size: 9px !important;
+  }
+}
