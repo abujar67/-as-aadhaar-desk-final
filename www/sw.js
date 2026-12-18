@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-health-report-v3";
+const CACHE_NAME = "as-aadhaar-desk-login-response-fix-v4";
 const ASSETS = [
   './',
   './index.html',
