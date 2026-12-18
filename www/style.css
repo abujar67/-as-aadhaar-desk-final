@@ -10228,3 +10228,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     font-size: 14px;
   }
 }
+
+
+/* Weekly Closing page layout */
+.weekly-select-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.weekly-closing-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.weekly-closing-actions .btn{min-width:0;white-space:normal}
+.weekly-report-heading{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:8px 0 16px}
+.weekly-report-heading strong{font-size:20px;letter-spacing:1.5px}
+.weekly-report-heading span{font-size:13px;font-weight:900;letter-spacing:1px}
+.weekly-report-heading small{font-size:10px;color:#aaa}
+.weekly-closing-table-wrap{margin-top:14px;min-width:0}
+.weekly-table-title{font-size:12px;letter-spacing:.5px;margin:12px 0 7px}
+.weekly-closing-table{width:100%;border-collapse:collapse;font-size:12px}
+.weekly-closing-table th,.weekly-closing-table td{padding:8px 9px;text-align:left;border:1px solid rgba(160,160,160,.25)}
+.weekly-closing-table th:last-child,.weekly-closing-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.weekly-closing-history-card{margin-top:12px}
+@media(max-width:700px){.weekly-select-grid{gap:7px}.weekly-closing-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-closing-actions .btn{font-size:11px;padding:10px 6px}.weekly-closing-table{font-size:10px}.weekly-closing-table th,.weekly-closing-table td{padding:7px 5px}}
