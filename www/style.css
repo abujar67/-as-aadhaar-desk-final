@@ -10133,35 +10133,49 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #associateLedgerPanel .associate-ledger-table tfoot th{font-size:.72rem}
 
 
-/* REPORT summary: keep all six KPI cards on one horizontal line. */
+/* REPORT summary: eight compact cards in two rows of four. */
 #tabReports #reportSummaryCards.accounting-cards {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(74px, auto));
   gap: 7px;
-  overflow-x: auto;
+  overflow: visible;
   padding: 2px 1px 8px;
 }
 #tabReports #reportSummaryCards .accounting-card {
   min-width: 0;
-  padding: 9px 8px;
+  min-height: 74px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
 }
 #tabReports #reportSummaryCards .accounting-label {
-  font-size: clamp(8px, .68vw, 10px);
-  line-height: 1.25;
+  font-size: clamp(8px, .72vw, 10px);
+  line-height: 1.2;
   white-space: nowrap;
 }
 #tabReports #reportSummaryCards .accounting-card strong {
-  font-size: clamp(11px, 1vw, 15px);
-  line-height: 1.3;
-  overflow-wrap: normal;
-  white-space: nowrap;
+  font-size: clamp(11px, 1.05vw, 15px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 #tabReports #reportSummaryCards .accounting-detail {
   font-size: 9px;
-  white-space: nowrap;
+  line-height: 1.2;
 }
 @media (max-width: 700px) {
   #tabReports #reportSummaryCards.accounting-cards {
-    grid-template-columns: repeat(6, minmax(132px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(66px, auto));
+    gap: 5px;
   }
+  #tabReports #reportSummaryCards .accounting-card {
+    min-height: 66px;
+    padding: 6px 5px;
+  }
+  #tabReports #reportSummaryCards .accounting-label { font-size: 7px; }
+  #tabReports #reportSummaryCards .accounting-card strong { font-size: 10px; }
+  #tabReports #reportSummaryCards .accounting-detail { font-size: 7px; }
 }
