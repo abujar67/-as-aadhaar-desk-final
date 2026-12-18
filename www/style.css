@@ -11842,3 +11842,115 @@ html body #mainApp .success-msg{color:#087747!important}
   html body #mainApp .view-records-panel,
   html body #mainApp .filter-card{border-radius:18px!important}
 }
+
+
+/* V115 — UNIFIED DEEP CRYSTAL GLASS SYSTEM FOR THE ENTIRE STAFF APP.
+   Normalizes legacy and dynamically-rendered staff components to one visual language.
+   Structure, IDs, data attributes, handlers and business logic remain untouched. */
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header{
+  background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(213,233,255,.94))!important;
+  color:#153e70!important;border-bottom:1px solid rgba(105,169,228,.55)!important;
+  box-shadow:0 8px 22px rgba(42,100,158,.14),inset 0 1px 0 #fff!important;
+}
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header *,
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-text h1,
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-text p{color:#153e70!important}
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-logo,
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header .staff-avatar-initials{
+  border:1px solid rgba(105,169,228,.55)!important;
+  box-shadow:5px 6px 12px rgba(42,100,158,.16),-4px -4px 10px #fff!important;
+}
+html body #mainApp,
+html body #mainApp .tab-panel{
+  color:#183f70!important;
+}
+html body #mainApp :is(h1,h2,h3,h4,h5,h6,strong,b,label,.form-title,.section-title,.page-title){
+  color:#173f73!important;text-shadow:0 1px 0 rgba(255,255,255,.85)!important;
+}
+html body #mainApp :is(p,small,.hint,.subtitle,.eyebrow,.muted,.description,.helper-note){
+  color:#617995!important;
+}
+html body #mainApp :is(.card,.panel,.box,.summary-box,.snapshot-box,.salary-slip,
+  .filter-card,.filter-row,.form-section,.form-card,.entry-card,.entry-item,
+  .history-card,.history-item,.payment-card,.payment-item,.list-card,.list-item,
+  .summary-card,.accounting-card,.kpi-card,.stat-card,.metric-card,
+  .agent-summary-card,.staff-summary-card,.profile-details,.profile-card,
+  .view-records-panel,.dashboard-topbar,.dashboard-section-title,
+  .dashboard-period-section,.dashboard-trend-chart,.dashboard-agent-chart,
+  .dashboard-amount-host,.dashboard-quick-kpis,.dashboard-outstanding-strip,
+  .due-summary-list,.entries-list,.admin-list,.salary-section,.ledger-summary,
+  .ledger-name-picker,.associate-slip-controls,.weekly-closing-report,
+  .weekly-closing-table-wrap,.report-summary,.report-card,.payment-history-card,
+  .staff-welcome-content,[class*="summary-card"],[class*="stat-card"],
+  [class*="metric-card"],[class*="history-card"],[class*="entry-card"],
+  [class*="payment-card"],[class*="profile-card"],[class*="filter-card"]){
+  color:#193f70!important;
+  background:linear-gradient(148deg,rgba(255,255,255,.97) 0%,rgba(236,246,255,.94) 46%,rgba(213,232,252,.90) 100%)!important;
+  border:1px solid rgba(104,169,230,.52)!important;
+  border-radius:19px!important;
+  box-shadow:10px 11px 22px rgba(40,95,151,.15),-6px -6px 15px rgba(255,255,255,.98),inset 1px 1px 0 rgba(255,255,255,.96)!important;
+  backdrop-filter:blur(13px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(145%)!important;
+}
+html body #mainApp :is(.card,.panel,.box,.summary-box,.snapshot-box,.salary-slip,
+  .filter-card,.form-section,.form-card,.entry-card,.history-card,.payment-card,
+  .summary-card,.accounting-card,.kpi-card,.stat-card,.metric-card,
+  .profile-card,.view-records-panel,.weekly-closing-report,.report-card){
+  padding:clamp(12px,3vw,19px);
+}
+html body #mainApp :is(button,.btn,[role="button"],input[type="button"],input[type="submit"]){
+  color:#17477c!important;
+  border:1px solid rgba(112,177,235,.62)!important;
+  border-radius:14px!important;
+  background:linear-gradient(145deg,#ffffff 0%,#e5f1ff 54%,#cfe5fc 100%)!important;
+  box-shadow:7px 8px 15px rgba(39,95,153,.17),-4px -4px 10px rgba(255,255,255,.98),inset 1px 1px 0 #fff!important;
+  text-shadow:none!important;
+}
+html body #mainApp :is(button,.btn,[role="button"],input[type="button"],input[type="submit"]):is(.btn-primary,.primary-btn,[type="submit"],.active,.selected){
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:linear-gradient(145deg,#56bdff 0%,#1286df 48%,#0756a7 100%)!important;
+  border-color:#4aa9ed!important;
+  box-shadow:7px 8px 16px rgba(20,100,174,.25),inset 1px 1px 0 rgba(255,255,255,.45)!important;
+}
+html body #mainApp :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea){
+  color:#173e70!important;-webkit-text-fill-color:#173e70!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(224,239,255,.96))!important;
+  border:1px solid rgba(100,165,226,.66)!important;border-radius:13px!important;
+  box-shadow:inset 4px 4px 9px rgba(57,108,163,.12),inset -4px -4px 9px #fff,0 2px 7px rgba(48,101,157,.06)!important;
+  color-scheme:light!important;
+}
+html body #mainApp input::placeholder,
+html body #mainApp textarea::placeholder{color:#8196b1!important;-webkit-text-fill-color:#8196b1!important;opacity:1!important}
+html body #mainApp :is(button,.btn,[role="button"]):active{
+  transform:translateY(2px)!important;
+  box-shadow:inset 3px 3px 8px rgba(35,87,139,.18),inset -2px -2px 5px rgba(255,255,255,.7)!important;
+}
+html body #mainApp :is(.active,.selected,[aria-selected="true"],[aria-pressed="true"]){
+  border-color:#54a9e8!important;
+}
+html body #mainApp :is(.badge,.pill,.status-badge,.status-pill,.chip,.tag){
+  border-radius:999px!important;border:1px solid rgba(111,173,226,.5)!important;
+  background:linear-gradient(145deg,#fff,#e0efff)!important;color:#1b4b7d!important;
+  box-shadow:3px 4px 8px rgba(45,99,153,.10),-2px -2px 6px #fff!important;
+}
+html body #mainApp :is(.success,.status-success,.paid,.completed){color:#087548!important}
+html body #mainApp :is(.danger,.error,.status-danger,.unpaid,.failed){color:#b42335!important}
+html body #mainApp :is(.warning,.pending,.status-pending){color:#95610b!important}
+html body #mainApp table{background:rgba(255,255,255,.78)!important;color:#173e70!important;border-radius:15px!important;overflow:hidden}
+html body #mainApp :is(th,thead td){background:linear-gradient(145deg,#d9edff,#c4def8)!important;color:#16477f!important}
+html body #mainApp :is(td,tbody th){background:rgba(255,255,255,.65)!important;color:#294c74!important;border-color:rgba(106,165,220,.30)!important}
+html body #mainApp svg{filter:drop-shadow(0 1px 1px rgba(255,255,255,.55))}
+html body #mainApp .bottom-nav,
+html body #bottomNav{
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(213,232,253,.96))!important;
+  border:1px solid rgba(104,169,230,.62)!important;border-radius:22px 22px 0 0!important;
+  box-shadow:0 -8px 24px rgba(38,93,150,.16),inset 0 1px 0 #fff!important;
+  backdrop-filter:blur(18px) saturate(150%)!important;
+}
+html body #bottomNav .nav-item{background:linear-gradient(145deg,#fff,#dfedfc)!important;color:#31577f!important}
+html body #bottomNav .nav-item.active{background:linear-gradient(145deg,#50baff,#0874cc 65%,#0755a4)!important;color:#fff!important}
+html body #bottomNav .nav-item.active *{color:#fff!important;stroke:currentColor!important;fill:currentColor!important}
+html body #bottomNav .nav-item:not(.active) *{color:#31577f!important;stroke:currentColor!important;fill:currentColor!important}
+@media(max-width:520px){
+ html body #mainApp :is(.card,.panel,.box,.summary-card,.entry-card,.history-card,.payment-card){border-radius:17px!important}
+}
