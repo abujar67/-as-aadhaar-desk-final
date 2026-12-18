@@ -1,31 +1,6 @@
 (() => {
   "use strict";
 
-  // Single capture-phase delegation for dynamically rendered View actions.
-  // This works even when the View panel is moved into the Admin workspace.
-  document.addEventListener("click", function (event) {
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target) return;
-    const edit = target.closest("button[data-edit-entry]");
-    const del = target.closest("button[data-delete-entry]");
-    const slip = target.closest("button[data-download-slip]");
-    if (!edit && !del && !slip) return;
-    event.preventDefault();
-    event.stopPropagation();
-    try {
-      if (edit) editEntryRecord(edit.getAttribute("data-edit-entry"));
-      else if (del) deleteEntryRecord(del.getAttribute("data-delete-entry"));
-      else downloadBglSlip(slip.getAttribute("data-download-slip"));
-    } catch (error) {
-      console.error("Entry action error:", error);
-      showToast("Could not complete action: " + (error && error.message ? error.message : "Please try again."), "error");
-    }
-  }, true);
-
-  // View action buttons use direct listeners after each render.
-  // Avoid a document capture listener here: it can stop the event before
-  // the buttons' own click handlers receive it.
-
   // Render all canvas-exported text in uppercase without changing stored data.
   if (typeof CanvasRenderingContext2D !== "undefined" &&
       !CanvasRenderingContext2D.prototype.__asUppercaseText) {
@@ -2397,6 +2372,31 @@ function handleAgentEntrySubmit(e) {
     });
   }
 
+  function bindEntryCardActions(container) {
+    if (!container) return;
+    container.querySelectorAll("button[data-edit-entry]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        editEntryRecord(button.getAttribute("data-edit-entry"));
+      });
+    });
+    container.querySelectorAll("button[data-delete-entry]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        deleteEntryRecord(button.getAttribute("data-delete-entry"));
+      });
+    });
+    container.querySelectorAll("button[data-download-slip]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        downloadBglSlip(button.getAttribute("data-download-slip"));
+      });
+    });
+  }
+
   function renderTotalView() {
     const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const today = todayDateKey();
@@ -2417,8 +2417,7 @@ function handleAgentEntrySubmit(e) {
     } else {
       container.innerHTML = filtered.map(renderEntryCardHTML).join("");
     }
-
-    // Actions are handled by the single document-level capture delegate.
+    bindEntryCardActions(container);
   }
 
   function renderAgentWiseView() {
