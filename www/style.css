@@ -11459,3 +11459,94 @@ html body .toast,html body .toast.toast-success,html body .toast.toast-error{bac
 html body .btn-success,html body .btn-danger,html body .btn-warning{background:linear-gradient(145deg,#fff,#edf0f6)!important;color:#234b83!important;border:1px solid #d5dce8!important}
 html body .btn-success:active,html body .btn-danger:active,html body .btn-warning:active{background:linear-gradient(145deg,#ffedbd,#eac76c)!important;color:#263247!important}
 html body .modal-overlay{background:rgba(45,58,78,.34)!important;backdrop-filter:blur(7px)!important}
+
+
+/* V112 — final high-specificity cleanup for legacy dark-theme selectors. */
+html body #adminPanelModal,
+html body #adminPanelModal .modal-card,
+html body #adminPanelModal .admin-tab-content,
+html body #adminPanelModal .admin-tab-content>section,
+html body #adminPanelModal .admin-tab-content .admin-section,
+html body #adminPanelModal .admin-tab-content .admin-card,
+html body #adminPanelModal .admin-tab-content .admin-form-box,
+html body #adminPanelModal .admin-tab-content .settings-detail-panel,
+html body #adminPanelModal .admin-tab-content .settings-control-header,
+html body #adminPanelModal .admin-tab-content .performance-monitor-panel,
+html body #adminPanelModal .admin-tab-content .system-health-overall,
+html body #adminPanelModal .admin-tab-content .system-health-row,
+html body #adminPanelModal .admin-tab-content .table-responsive,
+html body #adminPanelModal .admin-tab-content table,
+html body #adminPanelModal .admin-tab-content tbody,
+html body #adminPanelModal .admin-tab-content tr,
+html body #adminPanelModal .admin-tab-content td{
+ background:linear-gradient(145deg,#fff 0%,#f2f4f9 68%,#e9edf5 100%)!important;
+ color:#34445d!important;border-color:#dce2ec!important;
+}
+html body #adminPanelModal .modal-header,
+html body #adminPanelModal .admin-section-top{
+ background:linear-gradient(145deg,#fff,#e9edf5)!important;color:#234b83!important;
+ border-color:#dce2ec!important;
+}
+html body #adminPanelModal .modal-header h3,
+html body #adminPanelModal .admin-section-top :is(h1,h2,h3,h4,strong,span),
+html body #adminPanelModal .admin-tab-content :is(h1,h2,h3,h4,h5,h6,label,p,small,strong,b,span){
+ color:#34445d!important;text-shadow:none!important;
+}
+html body #adminPanelModal .admin-tab-content :is(input:not([type=checkbox]):not([type=radio]),textarea,select){
+ background:linear-gradient(145deg,#fff,#f0f3f8)!important;color:#26364e!important;
+ -webkit-text-fill-color:#26364e!important;border-color:#d5dce8!important;color-scheme:light!important;
+}
+html body #adminPanelModal .admin-tab-content select option{background:#f7f8fb!important;color:#26364e!important}
+html body #adminPanelModal .admin-tab-content table th{background:#e7edf6!important;color:#234b83!important}
+html body #adminPanelModal .admin-tab-content table td{background:transparent!important;color:#34445d!important}
+html body #tabDashboard .dashboard-topbar,
+html body #tabDashboard .dashboard-blue-title,
+html body #tabDashboard .dashboard-chart-panel,
+html body #tabDashboard .dashboard-table-card,
+html body #tabDashboard .dashboard-total-card,
+html body #tabDashboard .dashboard-outstanding-item,
+html body #tabDashboard .dashboard-period-switch,
+html body #tabDashboard .period-toolbar,
+html body #tabDashboard .dashboard-all-count,
+html body #tabDashboard .dashboard-analytics-section .dashboard-table-card,
+html body #tabDashboard .dashboard-analytics-section .dashboard-total-card{
+ background:linear-gradient(145deg,#fff 0%,#f1f4f9 68%,#e8edf4 100%)!important;
+ color:#34445d!important;border:1px solid #dce2ec!important;
+ box-shadow:6px 6px 14px rgba(158,169,190,.22),-5px -5px 12px #fff!important;
+}
+html body #tabDashboard .dashboard-topbar :is(strong,small,span,i),
+html body #tabDashboard .dashboard-blue-title :is(span,small),
+html body #tabDashboard .dashboard-chart-panel :is(h1,h2,h3,h4,h5,h6,p,small,strong,span,label),
+html body #tabDashboard .dashboard-table-card :is(h1,h2,h3,h4,h5,h6,p,small,strong,span,label),
+html body #tabDashboard .dashboard-total-card :is(h1,h2,h3,h4,h5,h6,p,small,strong,span,label),
+html body #tabDashboard .dashboard-outstanding-item :is(h1,h2,h3,h4,h5,h6,p,small,strong,span,label),
+html body #tabDashboard .period-toolbar label{
+ color:#34445d!important;text-shadow:none!important;
+}
+html body #tabDashboard .dashboard-period-switch :is(button,.dashboard-period-tab){
+ background:linear-gradient(145deg,#fff,#edf0f6)!important;color:#234b83!important;border:1px solid #d5dce8!important;
+}
+html body #tabDashboard .dashboard-period-switch :is(button,.dashboard-period-tab).active{
+ background:linear-gradient(145deg,#ffedbd,#eac76c)!important;color:#263247!important;
+}
+html body #adminPanelModal .admin-primary-item.active,
+html body #adminPanelModal .admin-nav-item.active,
+html body #adminPanelModal .staff-management-tab.active{
+ background:linear-gradient(145deg,#ffedbd,#eac76c)!important;color:#263247!important;border-color:#d7b45f!important;
+}
+html body #adminPanelModal .admin-primary-item.active *,
+html body #adminPanelModal .admin-nav-item.active *,
+html body #adminPanelModal .staff-management-tab.active *{color:#263247!important}
+html body .login-card,
+html body #staffWelcomeScreen .staff-welcome-content,
+html body #staffWelcomeScreen .staff-welcome-note{
+ background:linear-gradient(145deg,#fff,#edf1f7)!important;color:#34445d!important;border:1px solid #dce2ec!important;
+}
+html body .login-card :is(h1,h2,h3,h4,p,label,small,strong,span),
+html body #staffWelcomeScreen :is(h1,h2,h3,h4,p,label,small,strong,span){color:#34445d!important;text-shadow:none!important}
+html body .login-card input,html body .login-card select{
+ background:#fff!important;color:#26364e!important;-webkit-text-fill-color:#26364e!important;color-scheme:light!important;
+}
+html body .login-card .admin-whatsapp-link,
+html body .login-card .admin-whatsapp-link *{background:linear-gradient(110deg,#087b48,#15985b)!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .modal-overlay{background:rgba(49,61,80,.30)!important;backdrop-filter:blur(7px)!important}
