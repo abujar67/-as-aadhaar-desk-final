@@ -67,20 +67,20 @@ function doPost(event) {
           if (!name || Object.prototype.hasOwnProperty.call(agents, key) || !Number.isFinite(rate) || rate < 0) throw new Error("Import stopped: an Associate name/rate is invalid or duplicated.");
           agents[key] = { name: name, rate: rate, testOnly: false, discountPercent: Math.max(0, (300 - rate) / 300 * 100) };
         });
+        // Replace only the test entries and Associate master rates.
+        // Preserve existing staff accounts, payments, salary payments, and attendance.
         const replacement = {
           version: 3,
           syncedAt: new Date().toISOString(),
-          staff: [],
+          staff: current.staff || [],
           entries: source.entries,
           agents: agents,
-          payments: [],
-          salaryPayments: [],
-          attendance: []
+          payments: current.payments || [],
+          salaryPayments: current.salaryPayments || [],
+          attendance: current.attendance || []
         };
-        // Create a fresh Drive backup of the current cloud data before the destructive replacement.
-        const backup = createDailyDriveBackup_();
         saveData_(replacement);
-        return jsonOutput_({ success: true, data: { backup: backup, counts: counts, totalEntries: replacement.entries.length, associateCount: Object.keys(agents).length } });
+        return jsonOutput_({ success: true, data: { counts: counts, totalEntries: replacement.entries.length, associateCount: Object.keys(agents).length, preserved: { staff: replacement.staff.length, payments: replacement.payments.length, salaryPayments: replacement.salaryPayments.length, attendance: replacement.attendance.length } } });
       } finally {
         lock.releaseLock();
       }
