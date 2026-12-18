@@ -11263,3 +11263,10 @@ html body :is(.nav-item.active,.bottom-nav .nav-item.active) .nav-icon {
 #logsWithdrawalView .withdrawal-filter-row select{width:100%!important;min-width:0!important}
 #logsWithdrawalView .withdrawal-download-wrap{grid-column:1/-1!important}
 #logsWithdrawalView .withdrawal-download-btn{width:100%!important;min-height:46px!important}
+
+/* Account ledger: type + matching name selectors on row one; full-width PDF on row two */
+#logsLedgerView .ledger-picker-top-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;align-items:end!important}
+#logsLedgerView .ledger-picker-top-row>.form-group{min-width:0!important;width:100%!important}
+#logsLedgerView .ledger-picker-top-row select{width:100%!important;min-width:0!important}
+#logsLedgerView .ledger-picker-download-row{display:flex!important;margin-top:10px!important}
+#logsLedgerView .ledger-download-btn{width:100%!important;min-height:46px!important}
