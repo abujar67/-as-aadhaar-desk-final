@@ -11018,3 +11018,45 @@ input:disabled,
   cursor: not-allowed;
   box-shadow: none !important;
 }
+
+
+/* V104 — high-specificity glass overrides for themed and ID-targeted buttons. */
+html body button,
+html body .btn,
+html body a.btn,
+html body input[type="button"],
+html body input[type="submit"],
+html body input[type="reset"],
+html body [role="button"],
+#adminPanelModal button,
+#adminPanelModal .btn,
+#adminPanelModal [role="button"],
+#adminStartChoiceModal .admin-start-choice-actions .btn,
+#loginSection #loginBtn {
+  -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+  backdrop-filter: blur(18px) saturate(165%) !important;
+  background-image: linear-gradient(135deg, rgba(255,255,255,.30), rgba(255,255,255,.08)) !important;
+  background-color: rgba(42, 105, 174, .22) !important;
+  border: 1px solid rgba(255,255,255,.58) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.48),
+              inset 0 -1px 0 rgba(16,48,85,.08),
+              0 5px 16px rgba(17,55,99,.17) !important;
+}
+html body button:hover,
+html body .btn:hover,
+html body a.btn:hover,
+html body input[type="button"]:hover,
+html body input[type="submit"]:hover,
+html body input[type="reset"]:hover,
+html body [role="button"]:hover,
+#adminPanelModal button:hover,
+#adminPanelModal .btn:hover,
+#adminPanelModal [role="button"]:hover,
+#adminStartChoiceModal .admin-start-choice-actions .btn:hover,
+#loginSection #loginBtn:hover {
+  background-image: linear-gradient(135deg, rgba(255,255,255,.42), rgba(255,255,255,.16)) !important;
+  background-color: rgba(42, 105, 174, .30) !important;
+  border-color: rgba(255,255,255,.78) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.58),
+              0 8px 20px rgba(17,55,99,.22) !important;
+}
