@@ -3336,9 +3336,22 @@ function handleAgentEntrySubmit(e) {
       agentSearch.classList.toggle("hidden", type !== "agent");
       agentSearch.placeholder = type === "agent" ? "Search associate name..." : "Search staff name...";
     }
-    // Keep both selectors visible side-by-side; the selected dropdown determines the active ledger.
-    agentSelect.classList.remove("hidden");
-    staffSelect.classList.remove("hidden");
+    const associatePicker = document.getElementById("ledgerAssociatePicker");
+    const staffPicker = document.getElementById("ledgerStaffPicker");
+    const associateModeBtn = document.getElementById("ledgerAssociateModeBtn");
+    const staffModeBtn = document.getElementById("ledgerStaffModeBtn");
+    if (associatePicker) associatePicker.classList.toggle("hidden", type !== "agent");
+    if (staffPicker) staffPicker.classList.toggle("hidden", type !== "staff");
+    if (associateModeBtn) {
+      associateModeBtn.classList.toggle("btn-primary", type === "agent");
+      associateModeBtn.classList.toggle("btn-outline", type !== "agent");
+      associateModeBtn.setAttribute("aria-pressed", String(type === "agent"));
+    }
+    if (staffModeBtn) {
+      staffModeBtn.classList.toggle("btn-primary", type === "staff");
+      staffModeBtn.classList.toggle("btn-outline", type !== "staff");
+      staffModeBtn.setAttribute("aria-pressed", String(type === "staff"));
+    }
 
     if (type === "agent") {
       renderLedgerAgentOptions();
@@ -5854,15 +5867,17 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         renderLedgerTab();
       }
     });
-    document.getElementById("ledgerAgentSelect").addEventListener("change", () => {
+    document.getElementById("ledgerAssociateModeBtn").addEventListener("click", () => {
       document.getElementById("ledgerTypeSelect").value = "agent";
       renderLedgerTab();
     });
-    document.getElementById("ledgerStaffSelect").addEventListener("change", async () => {
+    document.getElementById("ledgerStaffModeBtn").addEventListener("click", async () => {
       document.getElementById("ledgerTypeSelect").value = "staff";
       await refreshCloudSharedData(true);
       renderLedgerTab();
     });
+    document.getElementById("ledgerAgentSelect").addEventListener("change", renderLedgerTab);
+    document.getElementById("ledgerStaffSelect").addEventListener("change", renderLedgerTab);
     document.getElementById("salaryStaffSummaryList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-salary-staff]");
       if (!button) return;
