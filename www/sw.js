@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-reports-html-nesting-fix-v1";
+const CACHE_NAME = "as-aadhaar-desk-admin-panels-sibling-structure-fix-v2";
 const ASSETS = [
   './',
   './index.html',
