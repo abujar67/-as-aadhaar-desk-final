@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-view-actions-final-v9";
+const CACHE_NAME = "as-aadhaar-desk-view-direct-bind-v10";
 const ASSETS = [
   './',
   './index.html',
