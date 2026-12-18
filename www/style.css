@@ -10287,3 +10287,104 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .weekly-closing-table th:last-child,.weekly-closing-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .weekly-closing-history-card{margin-top:12px}
 @media(max-width:700px){.weekly-select-grid{gap:7px}.weekly-closing-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-closing-actions .btn{font-size:11px;padding:10px 6px}.weekly-closing-table{font-size:10px}.weekly-closing-table th,.weekly-closing-table td{padding:7px 5px}}
+
+
+/* Payment page: precise icon alignment and tighter premium controls */
+#tabPayments .card {
+  padding: 16px;
+  margin-bottom: 12px;
+}
+#tabPayments .payment-box-title,
+#tabPayments .waive-box-title {
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  font-size: 1.02rem;
+}
+#tabPayments .payment-field-wrap {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+#tabPayments .payment-field-icon {
+  position: absolute;
+  z-index: 2;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border-radius: 9px;
+  background: rgba(211, 177, 105, .13) !important;
+  border: 1px solid rgba(222, 190, 125, .34);
+  color: #e7c77f !important;
+  font-size: .95rem !important;
+  line-height: 1;
+  pointer-events: none;
+}
+#tabPayments .payment-field-icon.rupee {
+  font-size: 1.05rem !important;
+  font-weight: 800;
+}
+#tabPayments .payment-inline-form select,
+#tabPayments .payment-inline-form input,
+#tabPayments .admin-waive-controls select,
+#tabPayments .admin-waive-controls input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px 0 48px !important;
+  border-radius: 11px;
+  font-size: .88rem;
+  line-height: normal;
+}
+#tabPayments .payment-inline-form,
+#tabPayments .admin-waive-fields {
+  gap: 9px;
+  align-items: center;
+}
+#tabPayments .payment-inline-save,
+#tabPayments .admin-waive-controls .btn {
+  min-height: 43px;
+  border-radius: 10px;
+  font-size: .84rem;
+  letter-spacing: .02em;
+}
+#tabPayments .payment-inline-form { row-gap: 9px; }
+#tabPayments .admin-waive-controls { gap: 9px; }
+#tabPayments .payment-inline-save { margin-top: 1px; }
+@media (max-width: 520px) {
+  #tabPayments .card { padding: 13px; }
+  #tabPayments .payment-inline-form,
+  #tabPayments .admin-waive-fields {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr);
+    gap: 7px;
+  }
+  #tabPayments .payment-inline-form select,
+  #tabPayments .payment-inline-form input,
+  #tabPayments .admin-waive-controls select,
+  #tabPayments .admin-waive-controls input {
+    min-height: 42px;
+    padding-left: 43px !important;
+    font-size: .8rem;
+  }
+  #tabPayments .payment-field-icon {
+    left: 7px;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+  }
+  #tabPayments .payment-box-title,
+  #tabPayments .waive-box-title { font-size: .94rem; }
+  #tabPayments .payment-inline-save,
+  #tabPayments .admin-waive-controls .btn { min-height: 41px; }
+}
