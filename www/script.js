@@ -2137,9 +2137,11 @@ function handleAgentEntrySubmit(e) {
     return `
       <div class="entry-item ${e.type === "agent" ? "associate-entry-card" : ""}">
         ${e.type === "agent" ? `
-          <div class="entry-top associate-entry-top"><span class="entry-meta">${escapeHtml(formatDateTime(e.timestamp))}</span></div>
-          ${associateBylineHtml}
-          <div class="associate-entry-caption"><span class="badge ${badgeClass}">${typeLabel}</span></div>
+          <div class="associate-entry-heading-line">
+            <span class="associate-entry-date">${escapeHtml(formatDateTime(e.timestamp))}</span>
+            ${associateBylineHtml}
+            <span class="associate-entry-caption"><span class="badge ${badgeClass}">${typeLabel}</span></span>
+          </div>
         ` : `
           <div class="entry-top"><span class="badge ${badgeClass}">${typeLabel}</span><span class="entry-meta">${escapeHtml(formatDateTime(e.timestamp))}</span></div>
         `}
