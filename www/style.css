@@ -11277,3 +11277,44 @@ html body :is(.nav-item.active,.bottom-nav .nav-item.active) .nav-icon {
 #logsLedgerView .ledger-picker-top-row select{width:100%!important;min-width:0!important}
 #logsLedgerView .ledger-picker-download-row{display:flex!important;margin-top:10px!important}
 #logsLedgerView .ledger-download-btn{width:100%!important;min-height:46px!important}
+
+
+/* Luxury black crystal + liquid gold select controls */
+:root {
+  --as-select-gold: #d6ad52;
+  --as-select-gold-bright: #f5d98b;
+  --as-select-black: #090909;
+}
+select,
+.form-group select,
+.filter-row select,
+.payment-field-wrap select,
+.ledger-name-picker select,
+.admin-master-select select {
+  color: var(--as-select-gold-bright) !important;
+  -webkit-text-fill-color: var(--as-select-gold-bright);
+  background: linear-gradient(145deg, #080808 0%, #17130a 55%, #080808 100%) !important;
+  border: 1px solid rgba(214,173,82,.82) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -8px 18px rgba(0,0,0,.55), 0 0 10px rgba(214,173,82,.12) !important;
+  border-radius: 12px;
+  accent-color: var(--as-select-gold);
+}
+select:focus,
+.form-group select:focus,
+.filter-row select:focus,
+.payment-field-wrap select:focus {
+  outline: 1px solid var(--as-select-gold-bright) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(214,173,82,.16), 0 0 18px rgba(214,173,82,.28), inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+select option,
+select optgroup {
+  color: var(--as-select-gold-bright) !important;
+  background: #090909 !important;
+}
+select option:checked,
+select option:hover {
+  color: #080808 !important;
+  background: #d6ad52 !important;
+}
+/* Native dropdowns keep OS-specific popup rendering; selected value is styled consistently. */
