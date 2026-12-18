@@ -5392,11 +5392,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
     suriImportButton?.addEventListener("click", async () => {
       if (!pendingSuriImport) return;
-      const ok = window.confirm("FINAL CONFIRMATION: This will replace current test data with the 1,293 verified Suri Branch entries and 31 Associate rates. A fresh Google Drive backup is created first. Admin credentials remain unchanged. Continue?");
+      const ok = window.confirm("FINAL CONFIRMATION: This will permanently replace the current test entries with 1,293 verified Suri Branch entries and update 31 Associate rates. Staff accounts, payments, salary payments, attendance, and Admin credentials will be preserved. No backup will be created. Continue?");
       if (!ok) return;
       suriImportButton.disabled = true;
-      suriImportButton.textContent = "Backing up & importing…";
-      if (suriImportPreview) suriImportPreview.textContent = "Creating backup and importing validated records…";
+      suriImportButton.textContent = "Importing…";
+      if (suriImportPreview) suriImportPreview.textContent = "Replacing test entries with validated historical records…";
       try {
         const result = await callCloudApi("adminImportSuriDataset", pendingSuriImport);
         const cloud = await callCloudApi("adminLoad");
@@ -5412,7 +5412,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
         pendingSuriImport = null;
         suriImportInput.value = "";
-        if (suriImportPreview) suriImportPreview.textContent = "Import successful. " + result.data.totalEntries + " entries and " + result.data.associateCount + " Associates loaded. Backup: " + result.data.backup.fileName;
+        if (suriImportPreview) suriImportPreview.textContent = "Import successful. " + result.data.totalEntries + " historical entries and " + result.data.associateCount + " Associates loaded. Staff: " + result.data.preserved.staff + ", Payments: " + result.data.preserved.payments + ", Salary payments: " + result.data.preserved.salaryPayments + ", Attendance: " + result.data.preserved.attendance + " preserved.";
         refreshAllViews();
         showToast("Suri Branch data imported successfully.");
       } catch (error) {
