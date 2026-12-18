@@ -26,7 +26,7 @@
     SYNCED_ENTRY_IDS: "as_synced_entry_ids"
   };
 
-  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyAALgizHeo1flWqw0JkfDE2XU_bYkz_mMAQI1ixj_rutOO7dK5lTqb5enG83cf70G4oQ/exec";
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxeVbfnndhTaoD2xcT9F9YNsSrg8DEfy_udWTAgjnYiWfiiQCBwov36LsNOPxOJFnb3/exec";
   const CLOUD_SESSION_KEY = "as_cloud_session";
 
   // ---------- Storage Helpers ----------
