@@ -750,10 +750,9 @@
           <div class="page-heading"><div><h3>Account Ledger</h3><p>Associate work, payments, staff attendance and running balances.</p></div></div>
           <div class="card filter-card">
             <div class="filter-row">
-              <select id="ledgerTypeSelect" aria-label="Ledger type"><option value="agent">Associate</option><option value="staff">Staff salary</option></select>
-              <input id="ledgerAgentSearch" type="text" placeholder="Search associate name..." />
-              <select id="ledgerAgentSelect" aria-label="Select associate"><option value="">Select an associate</option></select>
-              <select id="ledgerStaffSelect" class="hidden" aria-label="Select staff member"><option value="">Select staff</option></select>
+              <div class="form-group"><label for="ledgerAgentSelect">Associate</label><select id="ledgerAgentSelect" aria-label="Select associate"><option value="">Select an associate</option></select></div>
+              <div class="form-group"><label for="ledgerStaffSelect">Staff</label><select id="ledgerStaffSelect" aria-label="Select staff member"><option value="">Select staff</option></select></div>
+              <select id="ledgerTypeSelect" class="hidden" aria-hidden="true" tabindex="-1"><option value="agent">Associate</option><option value="staff">Staff salary</option></select>
             </div>
             <div class="report-actions"><button type="button" id="printLedgerBtn" class="btn btn-primary btn-sm">Download PDF</button></div>
           </div>
