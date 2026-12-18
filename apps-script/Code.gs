@@ -428,20 +428,45 @@ function safeTelegramText_(value, maxLength) {
 function telegramNow_() {
   return new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 }
+function logTelegramNotification_(status, eventType, messageId, errorText) {
+  try {
+    const sheet = getOrCreateLogSheet_("TelegramNotificationLog", ["Timestamp", "Status", "Event", "Telegram Message ID", "Error"]);
+    sheet.appendRow([new Date(), String(status || ""), String(eventType || "Notification").slice(0, 80), String(messageId || ""), String(errorText || "").slice(0, 500)]);
+  } catch (logError) {
+    console.error("Telegram notification log failed: " + (logError && logError.message ? logError.message : logError));
+  }
+}
+
+function telegramEventType_(message) {
+  const value = String(message || "");
+  const firstLine = value.split(/\\r?\\n/)[0].replace(/[^A-Za-z0-9 _-]/g, "").trim();
+  return firstLine.slice(0, 80) || "Notification";
+}
+
 function sendTelegramSafely_(message) {
-  const text = String(message == null ? "" : message).replace(/\\n/g, "\n").trim();
+  const text = String(message == null ? "" : message).replace(/\\\\n/g, "\n").trim();
   if (!text) {
     console.warn("Telegram notification skipped: empty message.");
+    logTelegramNotification_("SKIPPED", "Empty message", "", "Notification text was empty.");
     return false;
   }
-  try {
-    const result = sendTelegramNotification(text);
-    console.log("Telegram delivered; message_id=" + (result && result.result && result.result.message_id || "unknown"));
-    return true;
-  } catch (error) {
-    console.error("Telegram notification failed: " + (error && error.message ? error.message : error));
-    return false;
+  const eventType = telegramEventType_(text);
+  let lastError = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const result = sendTelegramNotification(text);
+      const messageId = result && result.result && result.result.message_id || "";
+      console.log("Telegram delivered; event=" + eventType + "; attempt=" + attempt + "; message_id=" + messageId);
+      logTelegramNotification_("SENT", eventType, messageId, "");
+      return true;
+    } catch (error) {
+      lastError = error && error.message ? error.message : String(error);
+      console.error("Telegram notification failed; event=" + eventType + "; attempt=" + attempt + "; " + lastError);
+      if (attempt < 2) Utilities.sleep(1000);
+    }
   }
+  logTelegramNotification_("FAILED", eventType, "", lastError);
+  return false;
 }
 function sendDailyTelegramReport() {
   const data = loadData_();
