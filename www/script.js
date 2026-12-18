@@ -4867,12 +4867,28 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (reportsPanel && reportsPanel.parentNode && reportsPanel.previousElementSibling !== nav) {
         reportsPanel.parentNode.insertBefore(nav, reportsPanel);
       }
+      // Force the complete Reports workspace and its active page visible.
+      // The admin shell applies inline display:none while changing sections;
+      // clearing only the hidden class on a child is not enough in every path.
       if (reportsPanel) {
         reportsPanel.classList.remove("hidden");
         reportsPanel.style.setProperty("display", "block", "important");
+        reportsPanel.style.setProperty("visibility", "visible", "important");
       }
-      if (logPanel) { logPanel.classList.remove("hidden"); logPanel.style.removeProperty("display"); }
+      if (logPanel) {
+        logPanel.classList.remove("hidden");
+        logPanel.style.setProperty("display", "block", "important");
+        logPanel.style.setProperty("visibility", "visible", "important");
+      }
       switchLogsView(tabName);
+      const activeReportView = document.getElementById(
+        ({daily:"logsDailyView", ledger:"logsLedgerView", reports:"logsReportsView", withdrawal:"logsWithdrawalView"})[tabName]
+      );
+      if (activeReportView) {
+        activeReportView.classList.remove("hidden");
+        activeReportView.style.setProperty("display", "block", "important");
+        activeReportView.style.setProperty("visibility", "visible", "important");
+      }
     }
     const card = document.querySelector("#adminPanelModal>.modal-card");
     if (card) card.scrollTop = 0;
@@ -4920,8 +4936,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       renderAdminSubNav("finance", "payment");
     } else if (tabName === "reports") {
       const reportsPanel = document.getElementById("adminTabReports");
-      if (reportsPanel) { reportsPanel.classList.remove("hidden"); reportsPanel.style.setProperty("display", "block", "important"); }
-      if (logPanel) { logPanel.classList.remove("hidden"); logPanel.style.setProperty("display", "block", "important"); }
+      if (reportsPanel) {
+        reportsPanel.classList.remove("hidden");
+        reportsPanel.style.setProperty("display", "block", "important");
+        reportsPanel.style.setProperty("visibility", "visible", "important");
+      }
+      if (logPanel) {
+        logPanel.classList.remove("hidden");
+        logPanel.style.setProperty("display", "block", "important");
+        logPanel.style.setProperty("visibility", "visible", "important");
+      }
       renderAdminSubNav("reports", "daily");
     } else if (tabName === "settings") {
       const settingsPanel = document.getElementById("adminTabSettings");
