@@ -473,6 +473,29 @@
     document.getElementById("confirmModal").classList.add("hidden");
   }
 
+  // Entry-card actions: one early delegated handler for both All Entry and
+  // Associate-wise lists. These cards are replaced during filtering/refresh,
+  // so binding listeners to individual buttons is not reliable.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
+    if (!target) return;
+    const button = target.closest("button[data-edit-entry], button[data-delete-entry], button[data-download-slip]");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    const id = button.getAttribute("data-edit-entry") || button.getAttribute("data-delete-entry") || button.getAttribute("data-download-slip");
+    try {
+      if (button.hasAttribute("data-edit-entry")) editEntryRecord(id);
+      else if (button.hasAttribute("data-delete-entry")) deleteEntryRecord(id);
+      else downloadBglSlip(id);
+    } catch (error) {
+      console.error("Entry action failed:", error);
+      showToast("Action failed: " + (error && error.message ? error.message : "Please try again."), "error");
+    }
+  }, true);
+
+
   
   // Reliable capture-phase handlers for Ledger and Reports export controls.
   // These run before nested admin/report containers can swallow the click.
@@ -2374,31 +2397,6 @@ function handleAgentEntrySubmit(e) {
     });
   }
 
-  function bindEntryCardActions(container) {
-    if (!container) return;
-    container.querySelectorAll("button[data-edit-entry]").forEach((button) => {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        editEntryRecord(button.getAttribute("data-edit-entry"));
-      });
-    });
-    container.querySelectorAll("button[data-delete-entry]").forEach((button) => {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        deleteEntryRecord(button.getAttribute("data-delete-entry"));
-      });
-    });
-    container.querySelectorAll("button[data-download-slip]").forEach((button) => {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        downloadBglSlip(button.getAttribute("data-download-slip"));
-      });
-    });
-  }
-
   function renderTotalView() {
     const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const today = todayDateKey();
@@ -2419,7 +2417,6 @@ function handleAgentEntrySubmit(e) {
     } else {
       container.innerHTML = filtered.map(renderEntryCardHTML).join("");
     }
-    bindEntryCardActions(container);
   }
 
   function renderAgentWiseView() {
@@ -5966,7 +5963,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("bglSlipFile").addEventListener("change", handleBglFileChange);
     document.getElementById("formBglEntry").addEventListener("submit", handleBglEntrySubmit);
     document.getElementById("formExpenseEntry").addEventListener("submit", handleExpenseEntrySubmit);
-    // View entry actions are handled by the early document capture listener above.
+    // View entry actions are handled by the delegated document capture listener above.
 
     document.querySelectorAll(".subtab-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchViewSubtab(btn.dataset.view));
