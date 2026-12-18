@@ -39,7 +39,9 @@ function doPost(event) {
       const lock = LockService.getScriptLock();
       lock.waitLock(30000);
       try {
-        const current = loadData_();
+        const loadedCurrent = loadData_();
+        // A cleared/empty storage sheet must still produce a safe data object.
+        const current = normalizeData_(loadedCurrent || {});
         const user = getSessionUser_(request.sessionToken, current);
         requireRole_(user, "ADMIN");
         const source = request.data;
