@@ -198,8 +198,8 @@ function dataForRole_(data, user) {
   const safe = publicData_(data);
   if (user.role === "ADMIN") return safe;
   if (user.role === "STAFF" || user.role === "SUPERVISOR" || user.role === "OPERATOR") {
-    // Staff may calculate Associate dues from Associate entries and payments
-    // belonging to the exact same Bank + Branch, while ordinary entries remain private.
+    // Staff can access all records (Associate, Bank and BGL) belonging to
+    // their exact Bank + Branch. This enables branch-wide historical data sharing.
     const bank = normalizeScopeValue_(user.bankName);
     const branch = normalizeScopeValue_(user.branchName);
     function recordScope_(item) {
@@ -220,7 +220,7 @@ function dataForRole_(data, user) {
       return normalizeScopeValue_(recordBank) === bank && normalizeScopeValue_(recordBranch) === branch;
     }
     safe.entries = safe.entries.filter(function (item) {
-      return recordBelongsTo_(item, user) || (item.type === "agent" && bank && branch && recordScope_(item));
+      return !!bank && !!branch && recordScope_(item);
     });
     safe.payments = bank && branch ? safe.payments.filter(recordScope_) : [];
     safe.salaryPayments = [];
