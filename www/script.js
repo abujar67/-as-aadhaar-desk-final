@@ -759,7 +759,7 @@ function ensureAgentRegistered(agentName) {
       return activeDiff || a[1].localeCompare(b[1]);
     });
     const current = select.value || "ALL";
-    select.innerHTML = '<option value="ALL">All Associates</option>' + sorted.map(([key, name]) =>
+    select.innerHTML = '<option value="ALL">All Assoc.</option>' + sorted.map(([key, name]) =>
       '<option value="' + escapeHtml(key) + '">' + (todayKeys.has(key) ? '🟢 ' : '') + escapeHtml(name) + '</option>'
     ).join("");
     if ([...select.options].some((option) => option.value === current)) select.value = current;
@@ -2479,7 +2479,7 @@ function handleAgentEntrySubmit(e) {
       const bWorkedToday = b.entries.some((entry) => entry.dateKey === today);
       return Number(bWorkedToday) - Number(aWorkedToday) || a.name.localeCompare(b.name);
     });
-    filterEl.innerHTML = `<option value="ALL">All Associates</option>` +
+    filterEl.innerHTML = `<option value="ALL">All Assoc.</option>` +
       sortedAgents.map((a) => {
         const workedToday = a.entries.some((entry) => entry.dateKey === today);
         const label = workedToday ? `● ${a.name}` : a.name;
@@ -3389,7 +3389,7 @@ function handleAgentEntrySubmit(e) {
     const slipSelect = document.getElementById("associateSlipSelect");
     if (slipSelect) {
       const previousSlipSelection = slipSelect.value;
-      slipSelect.innerHTML = '<option value="">Select Associate</option><option value="__ALL__">All Associates</option>' +
+      slipSelect.innerHTML = '<option value="">Select Assoc.</option><option value="__ALL__">All Assoc.</option>' +
         sorted.map((a) => '<option value="' + escapeHtml(a.key) + '">' + escapeHtml(a.name) + '</option>').join("");
       if ([...slipSelect.options].some((option) => option.value === previousSlipSelection)) {
         slipSelect.value = previousSlipSelection;
@@ -3507,7 +3507,7 @@ function handleAgentEntrySubmit(e) {
           !deletedKeys.has(normalizeKey(agent.name)))
         .sort((a, b) => a.name.localeCompare(b.name));
       const previous = select.value;
-      select.innerHTML = '<option value="">Select Associate</option>' + agents.map((agent) =>
+      select.innerHTML = '<option value="">Select Assoc.</option>' + agents.map((agent) =>
         '<option value="' + escapeHtml(agent.key) + '">' + escapeHtml(agent.name) + '</option>'
       ).join("");
       if (agents.some((agent) => agent.key === previous)) select.value = previous;
@@ -3520,7 +3520,7 @@ function handleAgentEntrySubmit(e) {
       }
     } catch (error) {
       console.error("Associate ledger selector failed:", error);
-      select.innerHTML = '<option value="">Associates could not load</option>';
+      select.innerHTML = '<option value="">Assoc. list could not load</option>';
     }
   }
 
@@ -3580,7 +3580,7 @@ function handleAgentEntrySubmit(e) {
     const agents = Object.values(stats)
       .filter(agent => agent && agent.name && agent.testOnly !== true && (!search || normalizeKey(agent.name).includes(search)))
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    select.innerHTML = '<option value="">Select an associate</option>' +
+    select.innerHTML = '<option value="">Select an Assoc.</option>' +
       agents.map(agent => '<option value="' + escapeHtml(agent.key) + '">' + escapeHtml(agent.name) + '</option>').join("");
     if (agents.some(agent => agent.key === previous)) select.value = previous;
   }
@@ -4778,7 +4778,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const activeAgents={...agents,...recovered};
     const sorted=Object.entries(activeAgents).filter(([k,v])=>v&&!deleted.has(normalizeKey(k))).sort((a,b)=>String(a[1].name||a[0]).localeCompare(String(b[1].name||b[0])));
     const box=document.getElementById("adminAgentRatesList"), prior=box.querySelector("[data-associate-select]")?.value||"", chosen=sorted.find(([k])=>k===prior), editing=box.dataset.editingAssociate==="1"&&!!chosen, item=editing?chosen[1]:{};
-    box.innerHTML=`<div class="admin-item admin-master-select"><label for="adminAssociateSelect">Select Associate</label><select id="adminAssociateSelect" data-associate-select><option value="">-- Select Associate --</option>${sorted.map(([k,v])=>`<option value="${escapeHtml(k)}" ${chosen&&chosen[0]===k?"selected":""}>${escapeHtml(v.name||k)}</option>`).join("")}</select></div>
+    box.innerHTML=`<div class="admin-item admin-master-select"><label for="adminAssociateSelect">Select Assoc.</label><select id="adminAssociateSelect" data-associate-select><option value="">-- Select Assoc. --</option>${sorted.map(([k,v])=>`<option value="${escapeHtml(k)}" ${chosen&&chosen[0]===k?"selected":""}>${escapeHtml(v.name||k)}</option>`).join("")}</select></div>
     <button type="button" class="btn btn-outline btn-block admin-edit-master-btn" id="adminEditAssociateBtn" disabled>Edit Associate</button>
     ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top"><strong>${escapeHtml(chosen[1].name||chosen[0])}</strong><span class="badge badge-agent">Rate: ${formatMoney(chosen[1].rate||0)}</span></div><div class="entry-meta">Mobile: ${escapeHtml(chosen[1].mobileNumber||"Not added")}</div><div class="entry-meta">Address: ${escapeHtml(chosen[1].address||"Not added")}</div><div class="entry-meta">Discount: ${associateDiscountPercent(chosen[1].rate||0).toFixed(2)}%</div></div>`:"<div class='empty-state'>No associates added yet. Add your first Associate below.</div>"}
     <button type="button" class="btn btn-primary btn-block admin-add-master-btn ${editing||box.dataset.addAssociateOpen==="1"?"hidden":""}" id="adminAddAssociateBtn">＋ Add Associate</button>
