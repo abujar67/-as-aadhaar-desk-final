@@ -1,28 +1,9 @@
 (() => {
   "use strict";
 
-  // Bind View actions before any other document-level click handlers.
-  // The View desk is moved into Admin dynamically, so do not depend on a
-  // particular parent/container or on bubbling listeners.
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target) return;
-    const editButton = target.closest("[data-edit-entry]");
-    const deleteButton = target.closest("[data-delete-entry]");
-    const slipButton = target.closest("[data-download-slip]");
-    if (!editButton && !deleteButton && !slipButton) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    try {
-      if (editButton) editEntryRecord(editButton.getAttribute("data-edit-entry"));
-      else if (deleteButton) deleteEntryRecord(deleteButton.getAttribute("data-delete-entry"));
-      else downloadBglSlip(slipButton.dataset.downloadSlip);
-    } catch (error) {
-      console.error("View entry action failed:", error);
-      showToast("Action failed: " + (error && error.message ? error.message : "Please try again."), "error");
-    }
-  }, true);
+  // View action buttons use direct listeners after each render.
+  // Avoid a document capture listener here: it can stop the event before
+  // the buttons' own click handlers receive it.
 
   // Render all canvas-exported text in uppercase without changing stored data.
   if (typeof CanvasRenderingContext2D !== "undefined" &&
