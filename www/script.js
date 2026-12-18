@@ -5058,6 +5058,37 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
+    // Bind ledger controls before optional page initializers.
+    document.addEventListener("click", async (event) => {
+      const associateButton = event.target.closest("#ledgerAssociateModeBtn");
+      const staffButton = event.target.closest("#ledgerStaffModeBtn");
+      const pdfButton = event.target.closest("#printLedgerBtn");
+      if (associateButton) {
+        event.preventDefault();
+        document.getElementById("ledgerTypeSelect").value = "agent";
+        renderLedgerTab();
+      } else if (staffButton) {
+        event.preventDefault();
+        document.getElementById("ledgerTypeSelect").value = "staff";
+        renderLedgerTab();
+        try { await refreshCloudSharedData(true); renderLedgerTab(); }
+        catch (error) { console.error("Ledger staff refresh failed:", error); }
+      } else if (pdfButton) {
+        event.preventDefault();
+        printAccountingView("ledger");
+      }
+    }, true);
+    document.addEventListener("change", async (event) => {
+      if (event.target.matches("#ledgerTypeSelect")) {
+        renderLedgerTab();
+        if (event.target.value === "staff") {
+          try { await refreshCloudSharedData(true); renderLedgerTab(); }
+          catch (error) { console.error("Ledger staff refresh failed:", error); }
+        }
+      } else if (event.target.matches("#ledgerAgentSelect, #ledgerStaffSelect")) {
+        renderLedgerTab();
+      }
+    }, true);
     document.getElementById("refreshBackupStatusBtn")?.addEventListener("click", refreshAdminBackupStatus);
     // Dashboard period tabs use one delegated capture handler so taps keep working
     // even if optional page initialization or nested UI listeners fail later.
@@ -5810,10 +5841,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       renderLedgerAgentOptions();
       renderLedgerTab();
     });
-    document.getElementById("ledgerAgentSelect").addEventListener("change", renderLedgerTab);
-    document.getElementById("ledgerStaffSelect").addEventListener("change", renderLedgerTab);
     document.getElementById("exportLedgerBtn").addEventListener("click", exportLedgerCsv);
-    document.getElementById("printLedgerBtn").addEventListener("click", () => printAccountingView("ledger"));
     ["reportStartDate", "reportEndDate", "reportGroupBy"].forEach((id) =>
       document.getElementById(id).addEventListener("change", renderReportsTab)
     );
@@ -5860,22 +5888,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("salaryStaffSelect").addEventListener("change", renderStaffSalaryTab);
     document.getElementById("salaryWorkedDays").addEventListener("input", updateSalaryCalculatedAmount);
     document.getElementById("salaryPaidAmount").addEventListener("input", updateSalaryCalculatedAmount);
-    document.getElementById("ledgerTypeSelect").addEventListener("change", async () => {
-      renderLedgerTab();
-      if (document.getElementById("ledgerTypeSelect").value === "staff") {
-        await refreshCloudSharedData(true);
-        renderLedgerTab();
-      }
-    });
-    document.getElementById("ledgerAssociateModeBtn").addEventListener("click", () => {
-      document.getElementById("ledgerTypeSelect").value = "agent";
-      renderLedgerTab();
-    });
-    document.getElementById("ledgerStaffModeBtn").addEventListener("click", async () => {
-      document.getElementById("ledgerTypeSelect").value = "staff";
-      await refreshCloudSharedData(true);
-      renderLedgerTab();
-    });
     document.getElementById("ledgerAgentSelect").addEventListener("change", renderLedgerTab);
     document.getElementById("ledgerStaffSelect").addEventListener("change", renderLedgerTab);
     document.getElementById("salaryStaffSummaryList").addEventListener("click", (event) => {
