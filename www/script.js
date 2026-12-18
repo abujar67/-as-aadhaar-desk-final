@@ -515,6 +515,26 @@
     });
   }
 
+  // Capture View actions at document level so dynamically rendered cards work
+  // even if a parent/container handler prevents normal bubbling.
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target && target.closest("#totalEntriesContainer button[data-edit-entry], #totalEntriesContainer button[data-delete-entry], #agentWiseEntriesContainer button[data-edit-entry], #agentWiseEntriesContainer button[data-delete-entry], #totalEntriesContainer button[data-download-slip], #agentWiseEntriesContainer button[data-download-slip]");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    const id = button.getAttribute("data-edit-entry") || button.getAttribute("data-delete-entry") || button.getAttribute("data-download-slip");
+    try {
+      if (button.hasAttribute("data-edit-entry")) editEntryRecord(id);
+      else if (button.hasAttribute("data-delete-entry")) deleteEntryRecord(id);
+      else downloadBglSlip(id);
+    } catch (error) {
+      console.error("View entry action failed:", error);
+      showToast("View action failed: " + (error && error.message ? error.message : "Please try again."), "error");
+    }
+  }, true);
+
 
   
   // Reliable capture-phase handlers for Ledger and Reports export controls.
