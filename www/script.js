@@ -860,7 +860,7 @@ function ensureAgentRegistered(agentName) {
     const monthlyTotal=filtered.filter(e=>dateInRange(e.dateKey,month.start,month.end)).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
     const rows=filtered.map(e=>[escapeHtml(e.dateKey||"—"),escapeHtml(e.bank||"—"),escapeHtml(weeklyCanonicalBranch(e.branch)||"—"),weeklyMoney(e.amount)]);
     rows.push(["<strong>TOTAL WITHDRAWAL</strong>","","","<strong>"+weeklyMoney(total)+"</strong>"]);
-    const activeDays=new Set(filtered.map(e=>String(e.dateKey||"")).filter(Boolean)).size, averageDaily=activeDays?total/activeDays:0;
+    const workingEntries=readJSON(STORAGE_KEYS.ENTRIES,[]).filter(e=>(e.type==="agent"||e.type==="bank")&&(bankSelect.value==="ALL"||normalizeKey(e.bankName||e.bank)===normalizeKey(bankSelect.value))&&(branchSelect.value==="ALL"||normalizeKey(weeklyCanonicalBranch(e.branchName||e.branch))===normalizeKey(branchSelect.value)));\n    const activeDays=new Set(workingEntries.map(e=>String(e.dateKey||"")).filter(Boolean)).size, averageDaily=activeDays?total/activeDays:0;
     host.innerHTML='<div class="accounting-cards withdrawal-summary-cards">'+renderAccountingCard("WEEKLY WITHDRAWAL",weeklyMoney(weeklyTotal),week.start+" to "+week.end)+renderAccountingCard("MONTHLY WITHDRAWAL",weeklyMoney(monthlyTotal),month.start+" to "+month.end)+renderAccountingCard("TOTAL WITHDRAWAL",weeklyMoney(total))+renderAccountingCard("AVERAGE DAILY",weeklyMoney(averageDaily),"Per active day") +'</div>'+weeklyTable("WITHDRAWAL DETAILS",["DATE","BANK","BRANCH","WITHDRAWAL AMOUNT"],rows);
   }
   function renderWeeklyFund() { renderDailyClosingTab(); }
