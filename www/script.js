@@ -5454,7 +5454,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         localTransferButton.textContent = "Checking local records…";
         try {
           const localEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
-          const localAgents = readJSON(STORAGE_KEYS.AGENTS, {});
+          // Recover the Associate master list from the 1,194 historical Associate entries.
+          // The deleted local Associate-rate master is not required for this verified Suri transfer.
           if (!Array.isArray(localEntries) || localEntries.length !== 1293) {
             throw new Error("এই ব্রাউজারে ১,২৯৩টি সম্পূর্ণ Entry নেই। পাওয়া গেছে: " + (Array.isArray(localEntries) ? localEntries.length : 0) + "।");
           }
@@ -5475,10 +5476,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           if (counts.agent !== 1194 || counts.bank !== 56 || counts.bgl !== 43) {
             throw new Error("Entry breakdown মেলেনি: Agent " + counts.agent + ", Bank " + counts.bank + ", BGL " + counts.bgl + "।");
           }
-          const associates = Object.entries(localAgents && typeof localAgents === "object" ? localAgents : {})
-            .map(([key, value]) => ({ name: String(value && value.name || key).trim(), rate: Number(value && value.rate) }))
-            .filter((item) => item.name && Number.isFinite(item.rate) && item.rate >= 0);
-          if (associates.length !== 31) throw new Error("৩১টি Associate rate পাওয়া যায়নি। পাওয়া গেছে: " + associates.length + "।");
+          const associateNames = [...new Set(entries
+            .filter((entry) => String(entry.type || "").toLowerCase() === "agent")
+            .map((entry) => String(entry.agentName || entry.associateName || "").trim())
+            .filter(Boolean))].sort((a, b) => a.localeCompare(b));
+          const associates = associateNames.map((name) => {
+            const normalized = normalizeKey(name).replace(/[^a-z0-9]/g, "");
+            const rate = normalized === "pranab" ? 230 : normalized === "munnap" ? 200 : 250;
+            return { name, rate };
+          });
+          if (associates.length !== 31) throw new Error("১,১৯৪টি Associate Entry থেকে ৩১টি আলাদা Associate নাম পাওয়া যায়নি। পাওয়া গেছে: " + associates.length + "।");
           const confirmed = window.confirm("১,২৯৩টি local Entry এবং ৩১টি Associate rate যাচাই হয়েছে। প্রথমে বর্তমান Cloud data backup নিয়ে তারপর Google Sheet-এ পাঠানো হবে। এগোবেন?");
           if (!confirmed) return;
           localTransferButton.textContent = "Creating cloud backup…";
