@@ -850,7 +850,7 @@ function ensureAgentRegistered(agentName) {
     const entries=readJSON(STORAGE_KEYS.ENTRIES,[]), staff=readJSON(STORAGE_KEYS.STAFF,[]);
     const currentBank=bankSelect.value, currentBranch=branchSelect.value;
     const bankMap=new Map(), branchMap=new Map();
-    [...entries,...staff].forEach(item=>{
+    [...entries,...staff,...weeklyRead(WEEKLY_FUND_EVENTS_KEY)].forEach(item=>{
       const bank=String(item.bankName||item.bank||"").trim();
       const branch=weeklyCanonicalBranch(item.branchName||item.branch||"");
       if(!bank||!branch)return;
