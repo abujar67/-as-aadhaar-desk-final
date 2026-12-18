@@ -439,12 +439,12 @@ function logTelegramNotification_(status, eventType, messageId, errorText) {
 
 function telegramEventType_(message) {
   const value = String(message || "");
-  const firstLine = value.split(/\\r?\\n/)[0].replace(/[^A-Za-z0-9 _-]/g, "").trim();
+  const firstLine = value.split(/\r?\n/)[0].replace(/[^A-Za-z0-9 _-]/g, "").trim();
   return firstLine.slice(0, 80) || "Notification";
 }
 
 function sendTelegramSafely_(message) {
-  const text = String(message == null ? "" : message).replace(/\\\\n/g, "\n").trim();
+  const text = String(message == null ? "" : message).replace(/\\n/g, "\n").trim();
   if (!text) {
     console.warn("Telegram notification skipped: empty message.");
     logTelegramNotification_("SKIPPED", "Empty message", "", "Notification text was empty.");
