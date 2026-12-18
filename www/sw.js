@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-glass-buttons-v3";
+const CACHE_NAME = "as-aadhaar-desk-black-gold-glass";
 const ASSETS = [
   './',
   './index.html',
