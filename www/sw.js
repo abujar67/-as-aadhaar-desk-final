@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-auto-closing-date-v6";
+const CACHE_NAME = "as-aadhaar-desk-working-date-average-v7";
 const ASSETS = [
   './',
   './index.html',
