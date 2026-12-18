@@ -921,16 +921,54 @@ function ensureAgentRegistered(agentName) {
     host.innerHTML=list.length?list.map(x=>'<div class="entry-item"><div class="entry-top"><strong>'+escapeHtml(x.weekStart+' to '+x.weekEnd)+'</strong><strong>'+weeklyMoney(x.closingBalance)+'</strong></div><small>'+escapeHtml(x.bank+' / '+x.branch)+' · Closed '+escapeHtml(x.closedAt||"")+'</small></div>').join(""):'<div class="empty-state">No weekly closing history yet.</div>';
   }
   function saveDailyClosingRecord() {
-    if(!adminUnlocked){showToast("Unlock Admin before closing the week.","error");return;}
-    const bank=document.getElementById("weeklyBankSelect")?.value,branch=document.getElementById("weeklyBranchSelect")?.value;
-    if(!bank||!branch){showToast("Select Bank and Branch first.","error");return;}
-    const dateKey=document.getElementById("dailyClosingDate").value||todayDateKey(),range=weeklyDateRange(dateKey);
-    const existing=weeklyRead(WEEKLY_CLOSINGS_KEY).find(x=>normalizeKey(x.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(x.branch))===normalizeKey(weeklyCanonicalBranch(branch))&&x.weekStart===range.start&&x.weekEnd===range.end);
-    if(existing){showToast("This week is already closed for this Branch.","error");return;}
-    const closing=Number(document.getElementById("dailyActualCash").value)||0;
-    openConfirm("FINAL CLOSE "+bank+" / "+branch+" for "+range.start+" to "+range.end+"? This saves a permanent weekly snapshot.",()=>{
-      const list=weeklyRead(WEEKLY_CLOSINGS_KEY);list.unshift({id:uid(),bank,branch,weekStart:range.start,weekEnd:range.end,closingBalance:closing,closedAt:new Date().toLocaleString("en-IN"),timestamp:new Date().toISOString()});writeJSON(WEEKLY_CLOSINGS_KEY,list);renderDailyClosingTab();showToast("Weekly closing saved.");
+    // Validate the live Admin session rather than relying only on a transient UI flag.
+    if (!isAdminPaymentManager()) {
+      showToast("Please sign in with the Admin account before closing the week.", "error");
+      return;
+    }
+    const bankSelect = document.getElementById("weeklyBankSelect");
+    const branchSelect = document.getElementById("weeklyBranchSelect");
+    const dateInput = document.getElementById("dailyClosingDate");
+    const cashInput = document.getElementById("dailyActualCash");
+    const bank = bankSelect?.value || "";
+    const branch = branchSelect?.value || "";
+    if (!bank || !branch) {
+      showToast("Select Bank and Branch first.", "error");
+      return;
+    }
+    const dateKey = dateInput?.value || todayDateKey();
+    const range = weeklyDateRange(dateKey);
+    const existing = weeklyRead(WEEKLY_CLOSINGS_KEY).find(item =>
+      normalizeKey(item.bank) === normalizeKey(bank) &&
+      normalizeKey(weeklyCanonicalBranch(item.branch)) === normalizeKey(weeklyCanonicalBranch(branch)) &&
+      item.weekStart === range.start &&
+      item.weekEnd === range.end
+    );
+    if (existing) {
+      showToast("This week is already closed for this Branch.", "error");
+      return;
+    }
+    const closing = Number(cashInput?.value) || 0;
+    const message = "FINAL CLOSE " + bank + " / " + branch + " for " +
+      range.start + " to " + range.end +
+      "? This saves a permanent weekly snapshot.";
+    // Native confirmation is independent of the app's custom modal/CSS.
+    if (!window.confirm(message)) return;
+
+    const list = weeklyRead(WEEKLY_CLOSINGS_KEY);
+    list.unshift({
+      id: uid(),
+      bank,
+      branch,
+      weekStart: range.start,
+      weekEnd: range.end,
+      closingBalance: closing,
+      closedAt: new Date().toLocaleString("en-IN"),
+      timestamp: new Date().toISOString()
     });
+    writeJSON(WEEKLY_CLOSINGS_KEY, list);
+    renderDailyClosingTab();
+    showToast("Weekly closing saved.");
   }
 
   function getCurrentDueTotal(statsMap = getAgentStatsMap()) {
