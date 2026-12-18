@@ -3574,7 +3574,7 @@ function handleAgentEntrySubmit(e) {
       let x=left;
       config.columns.forEach((col,i)=>{
         pdf.setDrawColor(...border);pdf.setFillColor(...(total?[245,235,205]:[255,255,255]));pdf.rect(x,y,col.w,height,"FD");
-        if(i>=6&&i<=9&&cells[i]!==""&&cells[i]!==null&&cells[i]!==undefined){
+        if(i>=5&&i<=8&&cells[i]!==""&&cells[i]!==null&&cells[i]!==undefined){
           drawMoneyImage(cells[i],x,y,col.w,height,moneyColor);
         }else{
           const raw=String(cells[i]??"");
