@@ -722,7 +722,7 @@ function ensureAgentRegistered(agentName) {
       stats[key] = {
         key,
         name: savedName,
-        testOnly: savedAgent.testOnly !== false,
+        testOnly: savedAgent.testOnly === true,
         rate: Number.isFinite(savedRate) && savedRate > 0 ? savedRate : fallbackAssociateRate(savedName),
         totalEntries: 0,
         rejectedCount: 0,
