@@ -741,6 +741,17 @@
             <div id="weeklyFundAssociates" class="weekly-closing-table-wrap"></div>
             <div id="dailyAssociateDueList" class="weekly-closing-table-wrap"></div>
           </div>
+          <div class="card filter-card weekly-closing-history-card"><h4>WEEKLY CLOSING HISTORY</h4><div id="dailyClosingHistory" class="entries-list"></div></div>
+          <input type="hidden" id="dailyOpeningCash" value="0" />
+          <input type="hidden" id="dailyActualCash" value="" />
+          <input type="hidden" id="dailyClosingVariance" value="—" />
+          <textarea id="dailyClosingNotes" class="hidden"></textarea>
+          <button type="button" id="refreshDailyClosingBtn" class="hidden">Refresh</button>
+        </section>
+      </div>
+      </div>
+      <div id="logsWithdrawalView" class="hidden">
+        <section class="tab-panel">
           <div class="card filter-card weekly-withdrawal-ledger-card" style="margin-top:16px">
             <div class="weekly-report-heading"><strong>A.S INFOTECH</strong><span>WITHDRAWAL LEDGER BOOK ENTRY REPORTS</span><small>All bank and branch withdrawal records</small></div>
             <div class="filter-row" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
@@ -750,12 +761,6 @@
             </div>
             <div id="weeklyWithdrawalReport"></div>
           </div>
-          <div class="card filter-card weekly-closing-history-card"><h4>WEEKLY CLOSING HISTORY</h4><div id="dailyClosingHistory" class="entries-list"></div></div>
-          <input type="hidden" id="dailyOpeningCash" value="0" />
-          <input type="hidden" id="dailyActualCash" value="" />
-          <input type="hidden" id="dailyClosingVariance" value="—" />
-          <textarea id="dailyClosingNotes" class="hidden"></textarea>
-          <button type="button" id="refreshDailyClosingBtn" class="hidden">Refresh</button>
         </section>
       </div>
       <div id="logsLedgerView" class="hidden">
@@ -852,7 +857,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261218-withdrawal-ledger-separate-2"></script>
+  <script src="script.js?v=20261218-withdrawal-subtab-4"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
