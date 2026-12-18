@@ -755,7 +755,7 @@
               <select id="ledgerTypeSelect" class="hidden" aria-hidden="true" tabindex="-1"><option value="agent">Associate</option><option value="staff">Staff salary</option></select>
             </div>
             <div class="filter-row ledger-picker-download-row" style="display:flex;align-items:flex-end;gap:10px">
-              <div id="ledgerAssociatePicker" class="form-group" style="flex:1;min-width:0"><label for="ledgerAgentSelect">Select Associate</label><select id="ledgerAgentSelect" aria-label="Select associate"><option value="">Select an associate</option></select></div>
+              <div id="ledgerAssociatePicker" class="form-group" style="flex:1;min-width:0"><select id="ledgerAgentSelect" aria-label="Select associate"><option value="">Select an associate</option></select></div>
               <div id="ledgerStaffPicker" class="form-group hidden" style="flex:1;min-width:0"><label for="ledgerStaffSelect">Select Staff</label><select id="ledgerStaffSelect" aria-label="Select staff member"><option value="">Select staff</option></select></div>
               <div class="form-group" style="flex:1;min-width:0"><button type="button" id="printLedgerBtn" class="btn btn-primary btn-sm" style="width:100%">Download PDF</button></div>
             </div>
@@ -837,7 +837,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261218-ledger-two-row-layout-1"></script>
+  <script src="script.js?v=20261218-ledger-click-compact-2"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
