@@ -482,7 +482,7 @@
     event.stopImmediatePropagation();
     try {
       switch (button.id || button.getAttribute("for")) {
-        case "printLedgerBtn": printAccountingView("ledger"); break;
+        case "printLedgerBtn": downloadAdminLedgerPdf(); break;
         case "exportLedgerBtn": exportLedgerCsv(); break;
         case "printReportBtn": printAccountingView("reports"); break;
         case "exportReportBtn": exportReportCsv(); break;
@@ -3551,6 +3551,75 @@ function handleAgentEntrySubmit(e) {
     const safeName = (stats.name || "Associate").replace(/[^a-z0-9_-]+/gi, "_");
     pdf.save("AS_INFOTECH_" + safeName + "_Ledger.pdf");
     showToast("Ledger PDF downloaded successfully.", "success");
+  }
+
+  async function downloadAdminLedgerPdf() {
+    const button = document.getElementById("printLedgerBtn");
+    if (button && button.dataset.exporting === "1") return;
+    if (button) { button.dataset.exporting = "1"; button.disabled = true; button.textContent = "Preparing PDF…"; }
+    try {
+      if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("PDF component did not load. Refresh the app and try again.");
+      const type = document.getElementById("ledgerTypeSelect")?.value || "agent";
+      if (type === "agent") {
+        const key = document.getElementById("ledgerAgentSelect")?.value || "";
+        if (!key) throw new Error("Please select an Associate first.");
+        const stats = getAgentStatsMap()[key];
+        if (!stats) throw new Error("Associate Ledger details are unavailable.");
+        activeAssociateLedgerKey = key;
+        await printAssociateLedgerPdf();
+        return;
+      }
+      const staffId = document.getElementById("ledgerStaffSelect")?.value || "";
+      if (!staffId) throw new Error("Please select a staff member first.");
+      const salary = getStaffSalaryStats().find(item => normalizeKey(item.staff.id) === normalizeKey(staffId));
+      if (!salary) throw new Error("Staff salary details are unavailable.");
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      const pageW = 210, pageH = 297, left = 8, right = 8, usableW = pageW - left - right;
+      const navy = [23,55,95], muted = [91,105,123], border = [190,204,219], pale = [235,242,249];
+      let y = 10;
+      const money = value => formatMoney(Number(value) || 0);
+      const addPage = () => { pdf.addPage(); y = 10; };
+      pdf.setFont("helvetica","bold"); pdf.setFontSize(20); pdf.setTextColor(...navy);
+      pdf.text("AS INFOTECH", pageW/2, y+7, {align:"center"});
+      pdf.setFontSize(8); pdf.setTextColor(...muted);
+      pdf.text("STAFF SALARY ACCOUNT LEDGER", pageW/2, y+13, {align:"center"});
+      pdf.setDrawColor(...navy); pdf.setLineWidth(0.6); pdf.line(left,y+19,pageW-right,y+19);
+      y += 27;
+      pdf.setFont("helvetica","bold"); pdf.setFontSize(14); pdf.setTextColor(...navy);
+      pdf.text(String(salary.staff.name || "Staff") + " - Ledger", pageW/2,y,{align:"center"});
+      y += 6;
+      pdf.setFont("helvetica","normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+      pdf.text([salary.staff.bankName || salary.staff.bank || "", salary.staff.branchName || salary.staff.branch || "", salary.staff.mobileNumber || salary.staff.id || ""].filter(Boolean).join("  |  "),pageW/2,y,{align:"center"});
+      y += 8;
+      const summaries = [["Worked days",String(salary.workDays.length)],["Daily rate",money(salary.dailyRate)],["Salary earned",money(salary.earned)],["Paid / advances",money(salary.paid)],["Salary due",money(salary.due)],["Advance balance",money(salary.advance)]];
+      const gap=1.5, cardW=(usableW-gap*5)/6, cardH=17;
+      summaries.forEach((item,i)=>{const x=left+i*(cardW+gap);pdf.setDrawColor(...border);pdf.setFillColor(248,250,253);pdf.roundedRect(x,y,cardW,cardH,1,1,"FD");pdf.setFont("helvetica","normal");pdf.setFontSize(5.5);pdf.setTextColor(...muted);pdf.text(pdf.splitTextToSize(item[0],cardW-2).slice(0,2),x+cardW/2,y+5,{align:"center"});pdf.setFont("helvetica","bold");pdf.setFontSize(7);pdf.setTextColor(...navy);pdf.text(item[1],x+cardW/2,y+13,{align:"center"});});
+      y += cardH+8;
+      pdf.setFont("helvetica","bold");pdf.setFontSize(10);pdf.setTextColor(...navy);pdf.text("Complete Attendance & Payment History",left,y);y+=6;
+      const columns=[{t:"No.",w:12},{t:"Date",w:31},{t:"Description",w:68},{t:"Debit / Earned",w:38},{t:"Credit / Paid",w:38},{t:"Balance",w:15}];
+      const scale=usableW/columns.reduce((a,c)=>a+c.w,0);columns.forEach(c=>c.w*=scale);
+      let balance=0;
+      const header=()=>{pdf.setFillColor(...pale);pdf.setDrawColor(...border);let x=left;columns.forEach(c=>{pdf.rect(x,y,c.w,8,"FD");pdf.setFont("helvetica","bold");pdf.setFontSize(6);pdf.setTextColor(...navy);pdf.text(c.t,x+c.w/2,y+5,{align:"center"});x+=c.w;});y+=8;};
+      header();
+      const rows=[
+        ...salary.workDays.map(day=>({date:day.dateKey||"—",desc:day.fromSalaryRecord?"Salary period work days":"Attendance recorded",debit:salary.dailyRate,credit:0,sort:day.timestamp||day.dateKey||""})),
+        ...readJSON(STORAGE_KEYS.SALARY_PAYMENTS,[]).filter(p=>normalizeKey(p.staffId)===normalizeKey(staffId)).map(p=>({date:p.dateKey||"—",desc:["Salary payment / advance",p.paymentMode,p.note,p.recordedBy?"By "+p.recordedBy:""].filter(Boolean).join(" · "),debit:0,credit:Number(p.amount)||0,sort:p.timestamp||p.dateKey||""}))
+      ].sort((a,b)=>String(a.sort).localeCompare(String(b.sort)));
+      const draw=(cells,total=false)=>{const wrapped=cells.map((v,i)=>pdf.splitTextToSize(String(v??"—"),columns[i].w-2));const lines=Math.max(1,...wrapped.map(a=>a.length));const h=Math.max(7,lines*2.8+3);if(y+h>pageH-14){addPage();header();}let x=left;columns.forEach((c,i)=>{pdf.setDrawColor(...border);pdf.setFillColor(...(total?[239,244,250]:[255,255,255]));pdf.rect(x,y,c.w,h,"FD");pdf.setFont("helvetica",total?"bold":"normal");pdf.setFontSize(6.2);pdf.setTextColor(...navy);pdf.text(wrapped[i],x+(i===0||i===1||i===2?1:c.w-1),y+3,{align:i===0||i===1||i===2?"left":"right"});x+=c.w;});y+=h;};
+      rows.forEach((r,i)=>{balance+=r.debit-r.credit;draw([String(i+1),r.date,r.desc,r.debit?money(r.debit):"—",r.credit?money(r.credit):"—",money(balance)]);});
+      draw(["","","TOTAL",money(salary.earned),money(salary.paid),money(salary.due)],true);
+      const pages=pdf.getNumberOfPages();for(let p=1;p<=pages;p++){pdf.setPage(p);pdf.setFont("helvetica","normal");pdf.setFontSize(7);pdf.setTextColor(...muted);pdf.text("AS INFOTECH  |  "+String(salary.staff.name||"Staff")+" Salary Ledger",left,pageH-5);pdf.text("Page "+p+" of "+pages,pageW-right,pageH-5,{align:"right"});}
+      const safe=String(salary.staff.name||"Staff").replace(/[^a-z0-9_-]+/gi,"_");
+      pdf.save("AS_INFOTECH_"+safe+"_Salary_Ledger.pdf");
+      showToast("Ledger PDF downloaded successfully.","success");
+    } catch(error) {
+      console.error("Admin Ledger PDF export error:",error);
+      showToast("PDF export failed: "+(error&&error.message?error.message:"Please try again."),"error");
+    } finally {
+      if(button){button.disabled=false;button.textContent="Download PDF";delete button.dataset.exporting;}
+    }
   }
 
   function renderLedgerAgentOptions() {
