@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090a0d" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261218-view-actions-fix-1" />
+  <link rel="stylesheet" href="style.css?v=20261218-salary-investment-v1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -649,10 +649,21 @@
       </div>
 
       <div id="adminTabInvestment" class="admin-tab-content hidden">
-        <div class="admin-form-box">
-          <h4>Investment Entry &amp; History</h4>
-          <p class="hint">Investment records, receipt uploads and history will be set up here next.</p>
+        <div class="finance-page-heading"><span class="eyebrow">AS INFOTECH · FINANCE</span><h3>Business Investment</h3><p>Record money invested in the business and track the total.</p></div>
+        <div class="investment-summary-grid"><div class="investment-stat"><span>Total Investment</span><strong id="investmentTotal">₹0</strong></div><div class="investment-stat"><span>This Month</span><strong id="investmentMonthTotal">₹0</strong></div><div class="investment-stat"><span>Total Records</span><strong id="investmentCount">0</strong></div></div>
+        <div class="admin-form-box investment-form-box"><h4>＋ Add Investment</h4>
+          <form id="investmentForm">
+            <div class="form-row-2">
+              <div class="form-group"><label for="investmentDate">Date *</label><input type="date" id="investmentDate" required /></div>
+              <div class="form-group"><label for="investmentCategory">Investment Category *</label><select id="investmentCategory" required><option value="">Select Category</option><option>Business Capital</option><option>Computer / Equipment</option><option>Furniture / Setup</option><option>Shop Rent / Deposit</option><option>Stock / Supplies</option><option>Travel / Transport</option><option>Other</option></select></div>
+              <div class="form-group"><label for="investmentAmount">Amount (₹) *</label><input type="number" id="investmentAmount" min="1" step="0.01" placeholder="Enter amount" required /></div>
+              <div class="form-group"><label for="investmentMode">Payment Mode *</label><select id="investmentMode" required><option value="Cash">Cash</option><option value="UPI">UPI</option><option value="Bank Transfer">Bank Transfer</option><option value="Other">Other</option></select></div>
+            </div>
+            <div class="form-group"><label for="investmentNote">Note / Reference</label><input type="text" id="investmentNote" maxlength="180" placeholder="Optional details" /></div>
+            <button type="submit" class="btn btn-primary">Save Investment</button>
+          </form>
         </div>
+        <div class="investment-history-head"><h4>Investment History</h4><span id="investmentHistoryCaption">All records</span></div><div id="investmentHistoryList" class="investment-history-list"></div>
       </div>
       <div id="adminTabSalary" class="admin-tab-content hidden"><div id="adminFinancePaymentHost" class="admin-finance-payment-host"></div>
         <div id="adminSalaryContent">
@@ -855,7 +866,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261218-view-actions-fix-1"></script>
+  <script src="script.js?v=20261218-salary-investment-v1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
