@@ -311,10 +311,10 @@ function syncForRole_(payload, existing, user) {
       return id && String(item.staffId || "") && String(item.staffId || "") !== String(user.id || "") && !incomingPaymentIds.has(id);
     });
     incoming.payments = incoming.payments.concat(preservedStaffPayments);
-    telegramNotifyDataChanges_(existing, incoming, user, true);
     recordEntryAuditChanges_(existing.entries, incoming.entries, user, "Entry");
     recordEntryAuditChanges_(existing.payments, incoming.payments, user, "Associate Payment");
     saveData_(incoming);
+    telegramNotifyDataChanges_(existing, incoming, user, true);
     return { success: true, role: user.role, syncedAt: new Date().toISOString() };
   }
 
