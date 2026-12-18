@@ -5359,6 +5359,65 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
     document.getElementById("runBackupNowBtn")?.addEventListener("click", runAdminBackupNow);
 
+    let pendingSuriImport = null;
+    const suriImportInput = document.getElementById("suriImportJsonInput");
+    const suriImportPreview = document.getElementById("suriImportPreview");
+    const suriImportButton = document.getElementById("suriImportStartBtn");
+    suriImportInput?.addEventListener("change", async () => {
+      pendingSuriImport = null;
+      if (suriImportButton) suriImportButton.disabled = true;
+      const file = suriImportInput.files && suriImportInput.files[0];
+      if (!file) { if (suriImportPreview) suriImportPreview.textContent = "No dataset selected."; return; }
+      try {
+        const parsed = JSON.parse(await file.text());
+        const types = { agent: 0, bank: 0, bgl: 0 };
+        (Array.isArray(parsed.entries) ? parsed.entries : []).forEach(item => { if (Object.prototype.hasOwnProperty.call(types, item.type)) types[item.type]++; });
+        const valid = Number(parsed.recordCount) === 1293 && parsed.entries?.length === 1293 &&
+          parsed.associates?.length === 31 && parsed.bankName === "UNION BANK OF INDIA" &&
+          parsed.branchName === "SURI BRANCH" && types.agent === 1194 && types.bank === 56 && types.bgl === 43;
+        if (!valid) throw new Error("This file does not match the verified 1,293-entry Suri dataset.");
+        pendingSuriImport = parsed;
+        if (suriImportPreview) suriImportPreview.textContent = "Verified preview: 1,293 entries (1,194 Associate · 56 Bank · 43 BGL) and 31 Associate names/rates. Ready for Admin import.";
+        if (suriImportButton) suriImportButton.disabled = false;
+      } catch (error) {
+        if (suriImportPreview) suriImportPreview.textContent = "File validation failed: " + (error.message || String(error));
+      }
+    });
+    suriImportButton?.addEventListener("click", async () => {
+      if (!pendingSuriImport) return;
+      const ok = window.confirm("FINAL CONFIRMATION: This will replace current test data with the 1,293 verified Suri Branch entries and 31 Associate rates. A fresh Google Drive backup is created first. Admin credentials remain unchanged. Continue?");
+      if (!ok) return;
+      suriImportButton.disabled = true;
+      suriImportButton.textContent = "Backing up & importing…";
+      if (suriImportPreview) suriImportPreview.textContent = "Creating backup and importing validated records…";
+      try {
+        const result = await callCloudApi("adminImportSuriDataset", pendingSuriImport);
+        const cloud = await callCloudApi("adminLoad");
+        const data = cloud.data || {};
+        writeJSON(STORAGE_KEYS.STAFF, data.staff || []);
+        writeJSON(STORAGE_KEYS.ENTRIES, data.entries || []);
+        writeJSON(STORAGE_KEYS.AGENTS, data.agents || {});
+        writeJSON(STORAGE_KEYS.PAYMENTS, data.payments || []);
+        writeJSON(STORAGE_KEYS.SALARY_PAYMENTS, data.salaryPayments || []);
+        writeJSON(STORAGE_KEYS.ATTENDANCE, data.attendance || []);
+        localStorage.removeItem("as_deleted_associate_keys");
+        writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, (data.entries || []).map(item => String(item.id || "")).filter(Boolean));
+        localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
+        pendingSuriImport = null;
+        suriImportInput.value = "";
+        if (suriImportPreview) suriImportPreview.textContent = "Import successful. " + result.data.totalEntries + " entries and " + result.data.associateCount + " Associates loaded. Backup: " + result.data.backup.fileName;
+        refreshAllViews();
+        showToast("Suri Branch data imported successfully.");
+      } catch (error) {
+        if (suriImportPreview) suriImportPreview.textContent = "Import failed: " + (error.message || String(error));
+        showToast("Import failed: " + (error.message || String(error)), "error");
+      } finally {
+        suriImportButton.disabled = !pendingSuriImport;
+        suriImportButton.textContent = "Validate & Import 1,293 Entries";
+      }
+    });
+
+
     // Bind Payment submit first, before any optional page setup can interrupt initialization.
     const paymentForm = document.getElementById("paymentForm");
     if (paymentForm && paymentForm.dataset.submitBound !== "1") {
