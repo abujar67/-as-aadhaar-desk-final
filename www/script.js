@@ -473,27 +473,18 @@
     document.getElementById("confirmModal").classList.add("hidden");
   }
 
-  // Entry-card actions: one early delegated handler for both All Entry and
-  // Associate-wise lists. These cards are replaced during filtering/refresh,
-  // so binding listeners to individual buttons is not reliable.
-  document.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
-    if (!target) return;
-    const button = target.closest("button[data-edit-entry], button[data-delete-entry], button[data-download-slip]");
-    if (!button) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    const id = button.getAttribute("data-edit-entry") || button.getAttribute("data-delete-entry") || button.getAttribute("data-download-slip");
+  // Direct button handlers avoid delegated-click failures in embedded/mobile browsers.
+  window.__asHandleEntryAction = function (action, entryId) {
     try {
-      if (button.hasAttribute("data-edit-entry")) editEntryRecord(id);
-      else if (button.hasAttribute("data-delete-entry")) deleteEntryRecord(id);
-      else downloadBglSlip(id);
+      if (action === "edit") editEntryRecord(entryId);
+      else if (action === "delete") deleteEntryRecord(entryId);
+      else if (action === "slip") downloadBglSlip(entryId);
     } catch (error) {
       console.error("Entry action failed:", error);
       showToast("Action failed: " + (error && error.message ? error.message : "Please try again."), "error");
     }
-  }, true);
+    return false;
+  };
 
 
   
@@ -2102,10 +2093,10 @@ function handleAgentEntrySubmit(e) {
         <div class="associate-entry-grid">
           <div class="associate-entry-cell"><strong>Customer:</strong> ${escapeHtml(e.customerName)}</div>
           <div class="associate-entry-cell"><strong>Work:</strong> ${escapeHtml((e.workDetails || []).join(", "))}</div>
-          <div class="associate-entry-action">${canEdit ? `<button type="button" class="btn btn-outline btn-xs" data-edit-entry="${escapeHtml(e.id)}">Edit</button>` : ""}</div>
+          <div class="associate-entry-action">${canEdit ? `<button type="button" class="btn btn-outline btn-xs" data-edit-entry="${escapeHtml(e.id)}" onclick="return window.__asHandleEntryAction('edit', this.getAttribute('data-edit-entry'))">Edit</button>` : ""}</div>
           <div class="associate-entry-cell"><strong>Associate:</strong> ${escapeHtml(e.agentName)}</div>
           <div class="associate-entry-cell"><strong>Status:</strong> <span class="badge ${stClass}">${escapeHtml(e.status)}</span></div>
-          <div class="associate-entry-action">${canDelete ? `<button type="button" class="btn btn-outline btn-xs" data-delete-entry="${escapeHtml(e.id)}">Delete</button>` : ""}</div>
+          <div class="associate-entry-action">${canDelete ? `<button type="button" class="btn btn-outline btn-xs" data-delete-entry="${escapeHtml(e.id)}" onclick="return window.__asHandleEntryAction('delete', this.getAttribute('data-delete-entry'))">Delete</button>` : ""}</div>
         </div>
       `;
     } else if (e.type === "bank") {
@@ -2124,14 +2115,14 @@ function handleAgentEntrySubmit(e) {
         <div><strong>BGL Amount:</strong> ${formatMoney(e.bglAmount)} &nbsp;|&nbsp; <strong>Deposit:</strong> ${formatMoney(e.bglDeposit)}</div>
         ${Number(e.expenses) > 0 ? `<div><strong>Legacy BGL Expenses:</strong> ${formatMoney(e.expenses)}</div>` : ""}
         <div><strong>Slip:</strong> ${escapeHtml(e.slipName || "None")}</div>
-        ${e.slipData ? `<button type="button" class="btn btn-outline btn-xs" data-download-slip="${escapeHtml(e.id)}">Download Slip</button>` : ""}
+        ${e.slipData ? `<button type="button" class="btn btn-outline btn-xs" data-download-slip="${escapeHtml(e.id)}" onclick="return window.__asHandleEntryAction('slip', this.getAttribute('data-download-slip'))">Download Slip</button>` : ""}
       `;
     }
 
     const actionHtml = e.type !== "agent" && canEdit ? `
       <div class="entry-actions">
-        <button type="button" class="btn btn-outline btn-xs" data-edit-entry="${escapeHtml(e.id)}">Edit</button>
-        ${canDelete ? `<button type="button" class="btn btn-outline btn-xs" data-delete-entry="${escapeHtml(e.id)}">Delete</button>` : ""}
+        <button type="button" class="btn btn-outline btn-xs" data-edit-entry="${escapeHtml(e.id)}" onclick="return window.__asHandleEntryAction('edit', this.getAttribute('data-edit-entry'))">Edit</button>
+        ${canDelete ? `<button type="button" class="btn btn-outline btn-xs" data-delete-entry="${escapeHtml(e.id)}" onclick="return window.__asHandleEntryAction('delete', this.getAttribute('data-delete-entry'))">Delete</button>` : ""}
       </div>` : "";
 
     return `
