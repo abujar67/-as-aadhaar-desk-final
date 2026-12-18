@@ -532,12 +532,67 @@ function loadData_() {
 }
 
 function saveData_(data) {
-  const serialized = JSON.stringify(normalizeData_(data));
+  const normalized = normalizeData_(data);
+  const serialized = JSON.stringify(normalized);
   const chunks = splitIntoChunks_(serialized);
   const sheet = getDataSheet_();
   sheet.clearContents();
   sheet.getRange(1, 1, chunks.length, 1).setValues(chunks.map(function (chunk) { return ["json:" + chunk]; }));
   PropertiesService.getScriptProperties().deleteProperty(DATA_PROPERTY);
+
+  // Keep a human-readable table beside the JSON source of truth.
+  // A table refresh failure must never interrupt the main cloud save.
+  try {
+    updateEntriesTable_(normalized.entries);
+  } catch (error) {
+    console.warn("Sheet2 table refresh skipped: " + error.message);
+  }
+}
+
+function updateEntriesTable_(entries) {
+  const spreadsheet = getDataSheet_().getParent();
+  let table = spreadsheet.getSheetByName("Sheet2");
+  if (!table) table = spreadsheet.insertSheet("Sheet2");
+
+  const records = Array.isArray(entries) ? entries : [];
+  const headers = [];
+  const seen = {};
+  records.forEach(function (record) {
+    if (!record || typeof record !== "object" || Array.isArray(record)) return;
+    Object.keys(record).forEach(function (key) {
+      if (!seen[key]) {
+        seen[key] = true;
+        headers.push(key);
+      }
+    });
+  });
+
+  table.clearContents();
+  if (!headers.length) {
+    table.getRange(1, 1).setValue("No entry records");
+    return;
+  }
+
+  const rows = records.map(function (record) {
+    return headers.map(function (key) {
+      const value = record && record[key] !== undefined ? record[key] : "";
+      if (value === null) return "";
+      if (typeof value === "object") return JSON.stringify(value);
+      return value;
+    });
+  });
+
+  table.getRange(1, 1, 1, headers.length).setValues([headers]);
+  if (rows.length) {
+    const chunkSize = 500;
+    for (let start = 0; start < rows.length; start += chunkSize) {
+      const batch = rows.slice(start, start + chunkSize);
+      table.getRange(start + 2, 1, batch.length, headers.length).setValues(batch);
+    }
+  }
+  table.setFrozenRows(1);
+  table.getRange(1, 1, 1, headers.length).setFontWeight("bold");
+  table.autoResizeColumns(1, headers.length);
 }
 
 function splitIntoChunks_(value) {
