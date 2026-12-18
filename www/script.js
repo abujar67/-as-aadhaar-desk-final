@@ -3594,6 +3594,13 @@ function handleAgentEntrySubmit(e) {
     if (!typeSelect || !agentSelect || !staffSelect || !summary || !transactions) return;
 
     const type = typeSelect.value || "agent";
+    renderLedgerAgentOptions();
+    const allStaffSalaries = getStaffSalaryStats();
+    const previousStaffSelection = staffSelect.value;
+    staffSelect.innerHTML = '<option value="">Select staff</option>' + allStaffSalaries.map(item =>
+      '<option value="' + escapeHtml(item.staff.id) + '">' + escapeHtml(item.staff.name) + '</option>'
+    ).join("");
+    if (allStaffSalaries.some(item => normalizeKey(item.staff.id) === normalizeKey(previousStaffSelection))) staffSelect.value = previousStaffSelection;
     const agentSearch = document.getElementById("ledgerAgentSearch");
     if (agentSearch) {
       agentSearch.classList.toggle("hidden", type !== "agent");
@@ -3603,8 +3610,8 @@ function handleAgentEntrySubmit(e) {
     const staffPicker = document.getElementById("ledgerStaffPicker");
     const associateModeBtn = document.getElementById("ledgerAssociateModeBtn");
     const staffModeBtn = document.getElementById("ledgerStaffModeBtn");
-    if (associatePicker) associatePicker.classList.toggle("hidden", type !== "agent");
-    if (staffPicker) staffPicker.classList.toggle("hidden", type !== "staff");
+    if (associatePicker) associatePicker.classList.remove("hidden");
+    if (staffPicker) staffPicker.classList.remove("hidden");
     if (associateModeBtn) {
       associateModeBtn.classList.toggle("btn-primary", type === "agent");
       associateModeBtn.classList.toggle("btn-outline", type !== "agent");
@@ -3617,7 +3624,6 @@ function handleAgentEntrySubmit(e) {
     }
 
     if (type === "agent") {
-      renderLedgerAgentOptions();
       const key = agentSelect.value;
       const stats = key ? getAgentStatsMap()[key] : null;
       if (!stats) {
@@ -3657,12 +3663,7 @@ function handleAgentEntrySubmit(e) {
       return;
     }
 
-    const salaries = getStaffSalaryStats();
-    const previousStaff = staffSelect.value;
-    staffSelect.innerHTML = '<option value="">Select staff</option>' + salaries.map(item =>
-      '<option value="' + escapeHtml(item.staff.id) + '">' + escapeHtml(item.staff.name) + '</option>'
-    ).join("");
-    if (salaries.some(item => normalizeKey(item.staff.id) === normalizeKey(previousStaff))) staffSelect.value = previousStaff;
+    const salaries = allStaffSalaries;
     const staffId = staffSelect.value;
     const salary = salaries.find(item => normalizeKey(item.staff.id) === normalizeKey(staffId));
     if (!salary) {
@@ -6171,8 +6172,14 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("salaryStaffSelect").addEventListener("change", renderStaffSalaryTab);
     document.getElementById("salaryWorkedDays").addEventListener("input", updateSalaryCalculatedAmount);
     document.getElementById("salaryPaidAmount").addEventListener("input", updateSalaryCalculatedAmount);
-    document.getElementById("ledgerAgentSelect").addEventListener("change", renderLedgerTab);
-    document.getElementById("ledgerStaffSelect").addEventListener("change", renderLedgerTab);
+    document.getElementById("ledgerAgentSelect").addEventListener("change", () => {
+      document.getElementById("ledgerTypeSelect").value = "agent";
+      renderLedgerTab();
+    });
+    document.getElementById("ledgerStaffSelect").addEventListener("change", () => {
+      document.getElementById("ledgerTypeSelect").value = "staff";
+      renderLedgerTab();
+    });
     document.getElementById("salaryStaffSummaryList").addEventListener("click", (event) => {
       const button = event.target.closest("[data-salary-staff]");
       if (!button) return;
