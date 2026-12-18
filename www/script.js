@@ -3289,7 +3289,7 @@ function handleAgentEntrySubmit(e) {
         customerName: entry.customerName || "—",
         bankName: entry.bankName || "", branchName: entry.branchName || "",
         bankBranch: [formatLedgerBankName(entry.bankName), entry.branchName || "—"].filter(Boolean).join(" / "),
-        workDetails: Array.isArray(entry.workDetails) ? entry.workDetails : [], work: (Array.isArray(entry.workDetails) ? entry.workDetails : []).join(", ") || entry.work || entry.workType || "—",
+        workDetails: Array.isArray(entry.workDetails) ? entry.workDetails : [], work: (Array.isArray(entry.workDetails) ? entry.workDetails : []).map(v=>String(v).trim().toUpperCase()).filter(Boolean).join(", ") || entry.work || entry.workType || "—",
         status: String(entry.status || "").toLowerCase() === "rejected" || String(entry.status || "").toLowerCase() === "reject" ? "REJ" : "EXE",
         totalPayment: getEntryAmount(entry, getAgentStatsMap()), paid: 0, waived: 0, rowType: "work"
       })),
@@ -3502,8 +3502,8 @@ function handleAgentEntrySubmit(e) {
     const moneyNumber=value=>(Number(value)||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
     const safe=String(config.name||"Ledger").replace(/[^a-z0-9_-]+/gi,"_");
     let y=7,pageNo=1,balance=0,rowNo=0;
-    const titles=["SL","Date","Customer Name","Bank - Location","Work","Status","Total Payment","Paid","Waive","Due"];
-    const widths=[8,16,29,30,12,12,24,20,18,20];
+    const titles=["SL","DATE","CUSTOMER NAME","BANK - LOCATION","WORK","TOTAL PAYMENT","PAID","WAIVE","DUE"];
+    const widths=[8,17,32,34,15,27,22,20,22];
     const scale=usableW/widths.reduce((a,b)=>a+b,0);
     config.columns=widths.map((w,i)=>({title:titles[i],w:w*scale}));
     let rupeeMark=null;
@@ -3549,7 +3549,7 @@ function handleAgentEntrySubmit(e) {
       config.columns.forEach((col)=>{
         pdf.setFillColor(...black);pdf.setDrawColor(...gold);pdf.setLineWidth(.35);
         pdf.rect(x,y,col.w,8,"F");pdf.rect(x,y,col.w,8,"S");
-        pdf.setFont("helvetica","bolditalic");pdf.setFontSize(5.8);pdf.setTextColor(...gold);
+        pdf.setFont("helvetica","bold");pdf.setFontSize(5.8);pdf.setTextColor(...gold);
         const lines=pdf.splitTextToSize(String(col.title).toUpperCase(),col.w-1.4).slice(0,2);
         const lineH=2.4, textY=y+(8-lines.length*lineH)/2+1.7;
         pdf.text(lines,x+col.w/2,textY,{align:"center"});x+=col.w;
@@ -3578,7 +3578,7 @@ function handleAgentEntrySubmit(e) {
           drawMoneyImage(cells[i],x,y,col.w,height,moneyColor);
         }else{
           const raw=String(cells[i]??"");
-          pdf.setFont("helvetica",total?"bolditalic":"bolditalic");
+          pdf.setFont("helvetica","bold");
           pdf.setFontSize(total?6.5:(i===2||i===3?6.2:6.4));
           pdf.setTextColor(...(total?navy:rowColor));
           const lines=pdf.splitTextToSize(raw.toUpperCase(),col.w-1.4).slice(0,3);
@@ -3596,15 +3596,16 @@ function handleAgentEntrySubmit(e) {
       const bank=String(item.bankName||"").trim(),branch=String(item.branchName||"").trim();
       const branchText=String(item.bankBranch||"").trim();
       const branchKey=(bank||branch)?(normalizeKey(bank)+"|"+normalizeKey(branch)):normalizeKey(branchText);
-      const displayBranch=branchText||[bank,branch].filter(Boolean).join(" - ")||"—";
+      const bankLabel=/union bank of india/i.test(bank)?"UBI":bank;
+      const displayBranch=[bankLabel,branch].filter(Boolean).join(" - ")||branchText.replace(/\s+\/\s+/g," - ")||"—";
       if(branchKey)previousBranchKey=branchKey;
       const totalPayment=Number(item.totalPayment)||0,paid=Number(item.paid)||0,waived=Number(item.waived)||0;
       balance+=totalPayment-paid-waived;
-      const workValue=Array.isArray(item.workDetails)?item.workDetails.join(", "):(item.work||"—");
+      const workValue=Array.isArray(item.workDetails)?item.workDetails.map(v=>String(v).trim().toUpperCase()).filter(Boolean).join(", "):(item.work||item.workType||"—");
       const statusKey=String(item.status||"").toLowerCase();
-      drawRow([String(rowNo),item.dateKey||"—",item.customerName||"—",displayBranch.replace(/\s+\/\s+/g," - "),workValue||"—","",totalPayment?totalPayment:"",paid?paid:"",waived?waived:"",Math.max(0,balance)],false,statusKey);
+      drawRow([String(rowNo),item.dateKey||"—",item.customerName||"—",displayBranch.replace(/\s+\/\s+/g," - "),workValue||"—",totalPayment?totalPayment:"",paid?paid:"",waived?waived:"",Math.max(0,balance)],false,statusKey);
     });
-    drawRow(["","","","","","TOTAL",config.totalPayment,config.paid,config.waived,config.due],true);
+    drawRow(["","","","","TOTAL",config.totalPayment,config.paid,config.waived,config.due],true);
     const pages=pdf.getNumberOfPages();
     for(let p=1;p<=pages;p++){pdf.setPage(p);pdf.setFont("helvetica","normal");pdf.setFontSize(6.3);pdf.setTextColor(...muted);pdf.text("A.S INFOTECH  |  "+String(config.name||"")+"  |  9144607467",left,pageH-5);pdf.text("Page "+p+" of "+pages,pageW-right,pageH-5,{align:"right"});}
     pdf.save("AS_INFOTECH_"+safe+"_Work_Ledger.pdf");
@@ -3621,7 +3622,7 @@ function handleAgentEntrySubmit(e) {
     const due=Math.max(0,totalPayment-paid-waived);
     const branches=new Map();
     stats.entries.forEach(e=>{
-      const label=[formatLedgerBankName(e.bankName),e.branchName||"—"].filter(Boolean).join(" - ");
+      const label=[/union bank of india/i.test(String(e.bankName||""))?"UBI":formatLedgerBankName(e.bankName),e.branchName||"—"].filter(Boolean).join(" - ");
       const row=branches.get(label)||{label,count:0};
       if(String(e.status||"").toLowerCase()!=="rejected"&&String(e.status||"").toLowerCase()!=="reject")row.count++;
       branches.set(label,row);
@@ -3667,7 +3668,8 @@ function handleAgentEntrySubmit(e) {
           work:"PAYMENT",status:"—",totalPayment:0,paid:Number(p.amount)||0,waived:0,sort:p.timestamp||p.dateKey||""
         }))
       ].sort((a,b)=>String(a.sort).localeCompare(String(b.sort)));
-      const branchLabel=[salary.staff.bankName||salary.staff.bank||"",salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" - ")||"Staff";
+      const staffBank=salary.staff.bankName||salary.staff.bank||"";
+      const branchLabel=[/union bank of india/i.test(staffBank)?"UBI":staffBank,salary.staff.branchName||salary.staff.branch||""].filter(Boolean).join(" - ")||"Staff";
       await generateUnifiedLedgerPdf({
         name:salary.staff.name,rows,totalPayment:salary.earned||0,paid:salary.paid||0,waived:0,due:Math.max(0,salary.due||0),
         branchSummary:[{label:branchLabel,count:salary.workDays.length}]
