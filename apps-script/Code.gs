@@ -32,6 +32,13 @@ function doPost(event) {
     // wait behind a long-running sync operation.
     if (action === "login") return jsonOutput_(login_(request));
 
+    if (action === "adminMigrationCheck") {
+      const data = loadData_();
+      const user = getSessionUser_(request.sessionToken, data);
+      requireRole_(user, "ADMIN");
+      return jsonOutput_({ success: true, data: checkD1MigrationConnection_() });
+    }
+
     if (action === "adminBackupStatus" || action === "adminBackupNow") {
       const data = loadData_();
       const user = getSessionUser_(request.sessionToken, data);
@@ -739,4 +746,36 @@ function installDailyBackupTrigger() {
   });
   ScriptApp.newTrigger("runScheduledDailyBackup").timeBased().everyDays(1).atHour(2).create();
   Logger.log("Daily AS Aadhaar Desk Drive backup trigger installed (around 2 AM).");
+}
+
+
+/**
+ * Read-only server-to-server connectivity check for the D1 migration receiver.
+ * The shared secret stays in Apps Script Script Properties and is never sent
+ * to the browser or returned in an API response.
+ */
+function checkD1MigrationConnection_() {
+  const secret = PropertiesService.getScriptProperties().getProperty("MIGRATION_SECRET");
+  if (!secret || String(secret).length < 32) {
+    throw new Error("Migration secret is missing or too short in Script Properties.");
+  }
+  const url = "https://as-aadhaar-desk.pages.dev/api/migration-check";
+  const response = UrlFetchApp.fetch(url, {
+    method: "get",
+    headers: { "X-Migration-Secret": String(secret) },
+    muteHttpExceptions: true,
+    followRedirects: false
+  });
+  const status = response.getResponseCode();
+  let result = {};
+  try { result = JSON.parse(response.getContentText() || "{}"); } catch (_) {}
+  if (status !== 200 || result.success !== true || result.database !== "connected" || result.readOnly !== true) {
+    throw new Error("D1 migration connectivity check failed (HTTP " + status + "). Check the Cloudflare Secret and D1 binding.");
+  }
+  return {
+    database: "connected",
+    records: Number(result.records) || 0,
+    migrationStates: Number(result.migrationStates) || 0,
+    readOnly: true
+  };
 }
