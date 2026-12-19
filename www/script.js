@@ -1364,6 +1364,7 @@ function ensureAgentRegistered(agentName) {
     if (weeklyChartSection) weeklyChartSection.classList.toggle("hidden", mode !== "weekly");
     const monthlyChartSection = document.querySelector("#tabDashboard .desk-monthly-section");
     if (monthlyChartSection) monthlyChartSection.classList.toggle("hidden", mode !== "monthly");
+    document.querySelectorAll("#tabDashboard .desk-daily-bgl-section").forEach(section => section.classList.toggle("hidden", mode !== "daily"));
 
     const days = Array.from({length:7},(_,i) => {
       const d = new Date(monday); d.setDate(monday.getDate()+i);
