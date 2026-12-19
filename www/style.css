@@ -13712,3 +13712,11 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
  #tabDashboard .desk-daily-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  #tabDashboard .desk-metric-card{min-height:78px}
 }
+
+
+/* Dashboard report: 12 metrics in a readable three-column layout. */
+#tabDashboard .desk-daily-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+#tabDashboard .desk-daily-grid .desk-metric-card{min-width:0!important;min-height:68px!important;height:auto!important;padding:8px 5px!important;gap:5px!important;align-items:center!important;text-align:center!important;justify-content:center!important}
+#tabDashboard .desk-daily-grid .desk-metric-card span{width:100%!important;font-size:clamp(9px,2.7vw,11px)!important;line-height:1.15!important;text-align:center!important;overflow-wrap:anywhere!important}
+#tabDashboard .desk-daily-grid .desk-metric-card strong{width:100%!important;font-size:clamp(11px,3.1vw,13px)!important;line-height:1.15!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important}
+@media(min-width:700px){#tabDashboard .desk-daily-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}#tabDashboard .desk-daily-grid .desk-metric-card{min-height:76px!important}}
