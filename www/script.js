@@ -1841,139 +1841,24 @@ function ensureAgentRegistered(agentName) {
   }
 
  function populateAgentDatalist() {
-  const input = document.getElementById("agentNameInput");
-  const list = document.getElementById("agentNameSuggestions");
-  if (!input || !list) return;
-
-  // Always read the latest saved Associate list while typing. Do not keep a
-  // one-time snapshot, because Cloud data may arrive after the form opens.
-  const showMatches = () => {
-    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
-    const uniqueAgents = new Map();
-
-    Object.values(agents && typeof agents === "object" ? agents : {}).forEach((agent) => {
-      if (!agent || !String(agent.name || "").trim()) return;
-      const name = String(agent.name).trim();
-      const key = normalizeKey(name);
-      if (key && !uniqueAgents.has(key)) uniqueAgents.set(key, name);
-    });
-
-    const search = normalizeKey(input.value);
-    list.innerHTML = "";
-
-    const matches = search ? Array.from(uniqueAgents.values()).filter(
-      (name) => normalizeKey(name).startsWith(search)
-    ) : [];
-
-    // Remember the typed prefix and fill the first matching Associate.
-    // Apply the selection after the suggestion list is rendered; Android
-    // keyboards can otherwise reset the caret immediately after input.
-    const autoCompleteName = search && matches.length ? matches[0] : "";
-    if (autoCompleteName && input.value.length <= search.length) {
-      input.value = autoCompleteName;
-      input.dataset.selectedAgent = normalizeKey(autoCompleteName);
-    }
-
-    matches.forEach((name) => {
-      const option = document.createElement("button");
-      option.type = "button";
-      option.className = "agent-suggestion";
-      option.textContent = name;
-      option.addEventListener("click", () => {
-        input.value = name;
-        input.dataset.selectedAgent = normalizeKey(name);
-        list.classList.add("hidden");
-        list.style.setProperty("display", "none", "important");
-        input.blur();
-      });
-      list.appendChild(option);
-    });
-
-    const hasOptions = matches.length > 0;
-    list.classList.toggle("hidden", !hasOptions);
-    list.style.setProperty("display", hasOptions ? "block" : "none", "important");
-    if (hasOptions) positionSuggestions();
-
-    if (autoCompleteName && input.value === autoCompleteName) {
-      const prefixLength = search.length;
-      const selectRemainingText = () => {
-        if (document.activeElement !== input || input.value !== autoCompleteName) return;
-        try { input.setSelectionRange(prefixLength, autoCompleteName.length); } catch (_) {}
-      };
-      setTimeout(selectRemainingText, 0);
-      setTimeout(selectRemainingText, 80);
-    }
-  };
-
-  const positionSuggestions = () => {
-    if (list.classList.contains("hidden")) return;
-    const rect = input.getBoundingClientRect();
-    const viewport = window.visualViewport;
-    const visibleTop = viewport ? viewport.offsetTop : 0;
-    const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-    const dropdownTop = Math.max(6, rect.bottom + 4);
-    const availableBelow = Math.max(0, visibleBottom - dropdownTop - 8);
-    if (availableBelow < 90 && !input.dataset.adjustingForKeyboard) {
-      input.dataset.adjustingForKeyboard = "true";
-      input.scrollIntoView({ block: "start", behavior: "smooth" });
-      setTimeout(() => {
-        input.dataset.adjustingForKeyboard = "";
-        positionSuggestions();
-      }, 350);
-    }
-    const maxHeight = Math.min(180, availableBelow);
-    list.style.setProperty("position", "fixed", "important");
-    list.style.setProperty("left", Math.max(6, rect.left) + "px", "important");
-    list.style.setProperty("width", Math.min(rect.width, window.innerWidth - 12) + "px", "important");
-    list.style.setProperty("max-height", Math.max(0, maxHeight) + "px", "important");
-    list.style.setProperty("overflow-y", "auto", "important");
-    list.style.setProperty("z-index", "2147483000", "important");
-    list.style.setProperty("top", dropdownTop + "px", "important");
-    list.style.setProperty("bottom", "auto", "important");
-    list.style.setProperty("visibility", maxHeight >= 36 ? "visible" : "hidden", "important");
-  };
-
-  // Put the suggestion layer directly under BODY to avoid form/card overflow clipping.
-  if (list.parentElement !== document.body) document.body.appendChild(list);
-  if (!input.dataset.viewportWatch) {
-    input.dataset.viewportWatch = "true";
-    const reposition = () => {
-      if (document.activeElement === input && !list.classList.contains("hidden")) positionSuggestions();
-    };
-    window.addEventListener("resize", reposition);
-    window.addEventListener("scroll", reposition, true);
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", reposition);
-      window.visualViewport.addEventListener("scroll", reposition);
-    }
-  }
-
-  if (!input.dataset.searchReady) {
-    input.dataset.searchReady = "true";
-    input.addEventListener("input", () => {
-      input.dataset.selectedAgent = "";
-      showMatches();
-    });
-    input.addEventListener("focus", () => {
-      input.scrollIntoView({ block: "start", behavior: "smooth" });
-      setTimeout(showMatches, 350);
-    });
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        list.classList.add("hidden");
-        input.blur();
-      }
-    });
-  }
-
-  if (document.activeElement === input) {
-    showMatches();
-  } else {
-    list.innerHTML = "";
-    list.classList.add("hidden");
-    list.style.setProperty("display", "none", "important");
-  }
-}
+   const select = document.getElementById("agentNameSelect");
+   if (!select) return;
+   const current = select.value;
+   const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+   const unique = new Map();
+   Object.values(agents && typeof agents === "object" ? agents : {}).forEach(agent => {
+     const name = String(agent && agent.name || "").trim();
+     const key = normalizeKey(name);
+     if (name && key && !["xxx", "yyy", "zzz"].includes(key) && !unique.has(key)) unique.set(key, name);
+   });
+   const names = [...unique.entries()].sort((a,b) => a[1].localeCompare(b[1]));
+   select.innerHTML = '<option value="">-- Select Associate --</option>' +
+     names.map(([key,name]) => '<option value="' + escapeHtml(key) + '">' + escapeHtml(name) + '</option>').join("") +
+     '<option value="__NEW__">＋ New Name (Add Associate)</option>';
+   if ([...select.options].some(option => option.value === current)) select.value = current;
+   const newInput = document.getElementById("agentNameNewInput");
+   if (newInput) newInput.classList.toggle("hidden", select.value !== "__NEW__");
+ }
 
   function getSelectedWorkChips(containerId) {
     const chips = document.querySelectorAll(`#${containerId} .chip-btn.selected`);
@@ -2011,8 +1896,11 @@ function handleAgentEntrySubmit(e) {
 
     const customerName = document.getElementById("agentCustomerName").value.trim();
     const workDetails = getSelectedWorkChips("agentWorkChips");
-    const agentInput = document.getElementById("agentNameInput");
-    const agentName = agentInput.value.trim();
+    const agentSelect = document.getElementById("agentNameSelect");
+    const newAgentInput = document.getElementById("agentNameNewInput");
+    const agentName = agentSelect.value === "__NEW__"
+      ? String(newAgentInput && newAgentInput.value || "").trim()
+      : String(agentSelect.selectedOptions[0]?.textContent || "").trim();
 
     const activeStatusBtn = document.querySelector("#agentStatusGroup .status-btn.active");
     const status = activeStatusBtn ? activeStatusBtn.dataset.status : "";
@@ -2032,8 +1920,8 @@ function handleAgentEntrySubmit(e) {
       return;
     }
 
-    if (!agentName) {
-      showToast("Please select an Associate.", "error");
+    if (!agentName || (agentSelect.value === "__NEW__" && !agentName)) {
+      showToast(agentSelect.value === "__NEW__" ? "Please enter the new Associate name." : "Please select an Associate.", "error");
       return;
     }
 
@@ -2080,7 +1968,7 @@ function handleAgentEntrySubmit(e) {
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
 
     document.getElementById("formAgentEntry").reset();
-    agentInput.dataset.selectedAgent = "";
+    if (newAgentInput) newAgentInput.classList.add("hidden");
     clearWorkChips("agentWorkChips");
 
     document.querySelectorAll("#agentStatusGroup .status-btn").forEach((b) => {
@@ -6174,9 +6062,17 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       refreshCloudAgents(true);
     });
 
-    const agentNameInput = document.getElementById("agentNameInput");
-    if (agentNameInput) {
-      agentNameInput.addEventListener("focus", () => refreshCloudAgents(true));
+    const agentNameSelect = document.getElementById("agentNameSelect");
+    if (agentNameSelect) {
+      agentNameSelect.addEventListener("focus", () => refreshCloudAgents(true));
+      agentNameSelect.addEventListener("change", () => {
+        const newInput = document.getElementById("agentNameNewInput");
+        if (newInput) {
+          newInput.classList.toggle("hidden", agentNameSelect.value !== "__NEW__");
+          if (agentNameSelect.value === "__NEW__") newInput.focus();
+          else newInput.value = "";
+        }
+      });
     }
     let keyboardViewportHeight = 0;
     const editableFieldSelector = 'input:not([type="file"]), textarea, select';
