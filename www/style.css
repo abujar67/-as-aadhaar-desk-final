@@ -12358,3 +12358,67 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   #tabEntry .entry-form { padding: 16px 13px; border-radius: 16px; }
   #tabEntry .form-title { font-size: 1.04rem; }
 }
+
+
+/* Associate Entry: compact two-column mobile-first layout */
+#tabEntry #formAgentEntry {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  column-gap: 12px;
+  row-gap: 10px;
+}
+#tabEntry #formAgentEntry > .entry-back-btn,
+#tabEntry #formAgentEntry > .form-title,
+#tabEntry #formAgentEntry > .entry-work-group,
+#tabEntry #formAgentEntry > .entry-status-group,
+#tabEntry #formAgentEntry > #submitAgentEntryBtn {
+  grid-column: 1 / -1 !important;
+}
+#tabEntry #formAgentEntry .form-group { min-width: 0; margin-bottom: 2px; }
+#tabEntry #formAgentEntry .entry-work-group .chips-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+#tabEntry #formAgentEntry .entry-work-group .chip-btn {
+  min-width: 0;
+  min-height: 39px;
+  padding: 7px 4px;
+}
+#tabEntry #formAgentEntry .entry-status-group .status-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+#tabEntry #formAgentEntry .entry-status-group .status-btn {
+  min-width: 0;
+  min-height: 43px;
+}
+#tabEntry #formAgentEntry .status-btn.active[data-status="Executed"] {
+  border-color: #238455 !important;
+  background: linear-gradient(135deg,#d9f8e6,#a8e8c1) !important;
+  color: #075b35 !important;
+  box-shadow: 0 4px 12px rgba(22,130,75,.18);
+}
+#tabEntry #formAgentEntry .status-btn.active[data-status="Rejected"] {
+  border-color: #b83d38 !important;
+  background: linear-gradient(135deg,#ffe1df,#f5aaa5) !important;
+  color: #8d1717 !important;
+  box-shadow: 0 4px 12px rgba(185,55,50,.16);
+}
+#tabEntry #formAgentEntry > #submitAgentEntryBtn { width: 100%; }
+@media (max-width: 520px) {
+  #tabEntry #formAgentEntry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    column-gap: 9px;
+    row-gap: 9px;
+    padding: 13px 11px;
+  }
+  #tabEntry #formAgentEntry .form-group input {
+    min-width: 0;
+    width: 100%;
+    font-size: .82rem;
+    padding: 8px 7px;
+  }
+  #tabEntry #formAgentEntry .form-group label { font-size: .72rem; }
+  #tabEntry #formAgentEntry .entry-work-group .chips-group { gap: 6px; }
+}
