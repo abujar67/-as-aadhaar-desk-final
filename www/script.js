@@ -1856,6 +1856,8 @@ function ensureAgentRegistered(agentName) {
    const input = document.getElementById("agentNameInput");
    const box = document.getElementById("agentNameSuggestions");
    if (!input || !box) return;
+   // Move the dropdown to BODY so transformed form/card containers cannot force it below the input.
+   if (box.parentElement !== document.body) document.body.appendChild(box);
    const query = String(input.value || "").trim();
    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
    const unique = new Map();
@@ -1872,11 +1874,12 @@ function ensureAgentRegistered(agentName) {
    // Anchor the suggestion panel to the input and force it above the field.
    const rect = input.getBoundingClientRect();
    const panelHeight = Math.min(box.scrollHeight || 168, 168);
-   box.style.position = "fixed";
-   box.style.left = rect.left + "px";
-   box.style.width = rect.width + "px";
-   box.style.top = Math.max(8, rect.top - panelHeight - 6) + "px";
-   box.style.bottom = "auto";
+   box.style.setProperty("position", "fixed", "important");
+   box.style.setProperty("left", rect.left + "px", "important");
+   box.style.setProperty("width", rect.width + "px", "important");
+   box.style.setProperty("top", Math.max(8, rect.top - panelHeight - 6) + "px", "important");
+   box.style.setProperty("bottom", "auto", "important");
+   box.style.setProperty("z-index", "2147483000", "important");
  }
 
   function getSelectedWorkChips(containerId) {
