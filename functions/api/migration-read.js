@@ -48,7 +48,7 @@ export async function onRequestPost({ request, env }) {
   catch (_) { return json({ success: false, message: "Invalid JSON." }, 400); }
 
   const action = String(body && body.action || "");
-  if (action !== "verify") {
+  if (action !== "verify" && action !== "verifyAll") {
     return json({ success: false, message: "Unsupported action." }, 400);
   }
 
@@ -61,15 +61,57 @@ export async function onRequestPost({ request, env }) {
       "raw", digest, { name: "AES-GCM" }, false, ["decrypt"]
     );
 
-    const rows = await env.DB.prepare(
-      "SELECT record_id, payload_json FROM app_records WHERE collection = ? ORDER BY record_id LIMIT 500"
-    ).bind("staff").all();
+    if (action === "verify") {
+      const rows = await env.DB.prepare(
+        "SELECT record_id, payload_json FROM app_records WHERE collection = ? ORDER BY record_id LIMIT 500"
+      ).bind("staff").all();
 
-    let verified = 0;
+      let verified = 0;
+      for (const row of (rows.results || [])) {
+        const envelope = JSON.parse(row.payload_json);
+        if (!envelope || envelope._encryption !== "A256GCM" || !envelope.iv || !envelope.ciphertext) {
+          return json({ success: false, message: "At least one staff record has an invalid encryption envelope." }, 422);
+        }
+        const plaintext = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: fromBase64(envelope.iv) },
+          key,
+          fromBase64(envelope.ciphertext)
+        );
+        const payload = JSON.parse(new TextDecoder().decode(plaintext));
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+          return json({ success: false, message: "At least one decrypted staff payload is invalid." }, 422);
+        }
+        verified++;
+      }
+
+      return json({
+        success: true,
+        collection: "staff",
+        encryptedRecordsFound: (rows.results || []).length,
+        successfullyDecrypted: verified,
+        payloadReturned: false,
+        note: "Read-only decryption verification; no D1 or source data was changed."
+      });
+    }
+
+    const allowed = ["staff", "entries", "agents", "payments", "salaryPayments", "attendance", "investments", "weeklyFundEvents", "weeklyClosings"];
+    const rows = await env.DB.prepare(
+      "SELECT collection, record_id, payload_json FROM app_records ORDER BY collection, record_id"
+    ).all();
+    const counts = {};
+    allowed.forEach(name => { counts[name] = { found: 0, decrypted: 0 }; });
+    const checks = { entriesWithoutSlipData: true, staffWithoutCredentialFields: true, agentsWithoutAgentKey: true };
+    const credentialKeys = ["pin", "password", "passcode", "passwordHash", "pinHash"];
+
     for (const row of (rows.results || [])) {
+      const collection = String(row.collection || "");
+      if (!Object.prototype.hasOwnProperty.call(counts, collection)) {
+        return json({ success: false, message: "Unexpected collection found in D1; verification stopped." }, 422);
+      }
+      counts[collection].found++;
       const envelope = JSON.parse(row.payload_json);
       if (!envelope || envelope._encryption !== "A256GCM" || !envelope.iv || !envelope.ciphertext) {
-        return json({ success: false, message: "At least one staff record has an invalid encryption envelope." }, 422);
+        return json({ success: false, message: "An invalid encryption envelope was found; verification stopped." }, 422);
       }
       const plaintext = await crypto.subtle.decrypt(
         { name: "AES-GCM", iv: fromBase64(envelope.iv) },
@@ -78,19 +120,29 @@ export async function onRequestPost({ request, env }) {
       );
       const payload = JSON.parse(new TextDecoder().decode(plaintext));
       if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-        return json({ success: false, message: "At least one decrypted staff payload is invalid." }, 422);
+        return json({ success: false, message: "A decrypted record is invalid; verification stopped." }, 422);
       }
-      verified++;
+      counts[collection].decrypted++;
+      if (collection === "entries" && Object.prototype.hasOwnProperty.call(payload, "slipData")) checks.entriesWithoutSlipData = false;
+      if (collection === "staff" && credentialKeys.some(k => Object.prototype.hasOwnProperty.call(payload, k))) checks.staffWithoutCredentialFields = false;
+      if (collection === "agents" && Object.prototype.hasOwnProperty.call(payload, "agentKey")) checks.agentsWithoutAgentKey = false;
     }
 
+    const totalFound = Object.values(counts).reduce((n, item) => n + item.found, 0);
+    const totalDecrypted = Object.values(counts).reduce((n, item) => n + item.decrypted, 0);
+    const success = totalFound === totalDecrypted &&
+      checks.entriesWithoutSlipData && checks.staffWithoutCredentialFields && checks.agentsWithoutAgentKey;
     return json({
-      success: true,
-      collection: "staff",
-      encryptedRecordsFound: (rows.results || []).length,
-      successfullyDecrypted: verified,
+      success,
+      totalFound,
+      totalDecrypted,
+      counts,
+      safetyChecks: checks,
       payloadReturned: false,
-      note: "Read-only decryption verification; no D1 or source data was changed."
-    });
+      sourceSheetChanged: false,
+      note: "Read-only full D1 decryption audit. No record payloads returned and no data changed."
+    }, success ? 200 : 422);
+
   } catch (_error) {
     return json({ success: false, message: "D1 staff decryption failed. Check the encryption key and stored envelope." }, 503);
   }
