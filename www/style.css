@@ -13534,3 +13534,35 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabDashboard .desk-metric-card span { font-size:.59rem !important; }
   #tabDashboard .desk-metric-card strong { font-size:.82rem !important; }
 }
+
+
+/* Monthly performance chart uses the unused space beneath the weekly chart. */
+#tabDashboard .desk-monthly-section {
+  flex:1 1 auto; min-height:90px; margin-top:8px; padding:8px 9px 6px;
+  border:1px solid #d5e0ed; border-radius:11px; background:#fff;
+  box-shadow:0 3px 10px rgba(21,54,91,.06); overflow:hidden;
+  display:flex; flex-direction:column;
+}
+#tabDashboard .desk-monthly-section .desk-section-heading { margin:-1px -1px 6px; }
+#tabDashboard .desk-monthly-chart {
+  flex:1 1 auto; min-height:52px; display:grid;
+  grid-template-columns:repeat(31,minmax(0,1fr)); gap:2px;
+  align-items:stretch; padding:4px 2px 0; border-bottom:1px solid #dce5f0;
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent 17px,#eaf0f7 18px);
+}
+#tabDashboard .desk-month-day { min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:2px; }
+#tabDashboard .desk-month-bars { width:100%; flex:1 1 auto; min-height:0; display:flex; align-items:flex-end; justify-content:center; gap:1px; }
+#tabDashboard .desk-month-bars i { display:block; width:38%; min-height:0; border-radius:2px 2px 0 0; }
+#tabDashboard .desk-month-bars i.assoc { background:linear-gradient(180deg,#2563eb,#60a5fa); }
+#tabDashboard .desk-month-bars i.bank { background:linear-gradient(180deg,#0f766e,#5eead4); }
+#tabDashboard .desk-month-day small { height:11px; font-size:.48rem; line-height:11px; font-weight:800; color:#526780; }
+@media (max-width:520px) {
+  #tabDashboard .desk-weekly-section { flex:0 0 auto !important; }
+  #tabDashboard .desk-monthly-section { flex:1 1 100px !important; min-height:88px !important; margin-top:6px !important; padding:6px 7px 5px !important; }
+  #tabDashboard .desk-monthly-section .desk-section-heading { margin:0 0 4px !important; padding:6px 9px !important; font-size:.76rem !important; }
+  #tabDashboard .desk-monthly-section .desk-chart-legend { margin:0 0 3px !important; font-size:.58rem !important; }
+  #tabDashboard .desk-monthly-chart { min-height:48px !important; gap:1px !important; padding:3px 1px 0 !important; }
+  #tabDashboard .desk-month-day { gap:1px !important; }
+  #tabDashboard .desk-month-bars i { width:42% !important; }
+  #tabDashboard .desk-month-day small { height:10px !important; font-size:.43rem !important; line-height:10px !important; }
+}
