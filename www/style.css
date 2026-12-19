@@ -12559,19 +12559,23 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
 }
 
 
-/* Associate autocomplete dropdown: opens only while typing */
+/* Associate autocomplete dropdown: open upward so the phone keyboard does not cover it.
+   Keep two names visible; additional matches can be scrolled. */
 #tabEntry #formAgentEntry .associate-name-group { position: relative; }
 #tabEntry #formAgentEntry #agentNameSuggestions.associate-suggestion-list {
-  position: absolute;
-  top: calc(100% - 1px);
-  left: 0;
-  right: 0;
-  z-index: 1200;
-  max-height: 190px;
-  overflow-y: auto;
+  position: absolute !important;
+  top: auto !important;
+  bottom: calc(100% + 5px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 12000 !important;
+  max-height: 84px !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: #fff;
   border: 1px solid #c8d6e6;
-  border-radius: 0 0 10px 10px;
+  border-radius: 10px;
   box-shadow: 0 6px 16px rgba(20,45,75,.16);
 }
 #tabEntry #formAgentEntry #agentNameSuggestions.hidden { display: none !important; }
