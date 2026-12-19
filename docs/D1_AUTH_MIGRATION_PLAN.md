@@ -77,6 +77,7 @@ A D1-issued session cannot simply replace the Apps Script ScriptCache session: c
 ## User-approved login behavior update
 - Staff authentication must become PIN-only: entering the unique Staff PIN is the only staff login input.
 - Admin authentication also becomes PIN-only; Admin and Staff both use exactly four numeric digits.
+- The login screen has one masked PIN field only. It accepts digits only and stops at four digits; there is no role selector, Staff ID, or mobile field. The server resolves the matching account and opens the correct role-specific page.
 - This is an authentication change, not merely a visual form change. The API must identify the staff account server-side from the PIN and create the normal role-scoped session.
 - Do not deploy the PIN-only UI before server-side PIN validation, uniqueness checks, rate limiting, and session compatibility are complete.
 
@@ -90,6 +91,14 @@ A D1-issued session cannot simply replace the Apps Script ScriptCache session: c
 ## Implementation progress
 - Added `migrations/0003_d1_auth_credentials.sql` as an additive schema migration for server-only Admin/Staff credentials and login throttling.
 - The schema stores a server-keyed PIN lookup digest plus a salted PBKDF2 verifier; it does not store plaintext PINs.
-- Required formats: Admin PIN = exactly 6 numeric digits; Staff PIN = exactly 4 numeric digits, unique among active staff. Leading zeroes are preserved.
+- Required format: Admin and Staff PINs are exactly 4 numeric digits (`0000`–`9999`), unique across all active accounts. Leading zeroes are preserved as strings.
 - This is schema groundwork only. No login route, frontend login form, Apps Script behavior, existing D1 records, or production deployment has been changed yet.
 - Do not apply this migration to production until the remaining D1 authentication/session/API work and tests are complete.
+
+
+## Login screen design requirements
+- Redesign the login screen in a premium navy-blue and white banking style, retaining the A.S Aadhaar Desk brand mark.
+- Show one centered PIN entry area with four masked positions, clear focus/filled states, and a prominent Login button.
+- Keep support/help details visually secondary; remove the role picker and identity/mobile inputs from the login form.
+- The frontend must submit only the four-digit PIN. It must not infer or send the role/account identity.
+- Do not expose this screen until the PIN-only backend, account uniqueness, throttling, session validation, and Admin PIN assignment/reset flow are complete.
