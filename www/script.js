@@ -1844,17 +1844,17 @@ function ensureAgentRegistered(agentName) {
    const input = document.getElementById("agentNameInput");
    const suggestions = document.getElementById("agentNameSuggestions");
    if (!input || !suggestions) return;
-   const query = normalizeKey(input.value);
+   const current = input.value;
    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
    const unique = new Map();
    Object.values(agents && typeof agents === "object" ? agents : {}).forEach(agent => {
      const name = String(agent && agent.name || "").trim();
      const key = normalizeKey(name);
-     if (name && key && !["xxx", "yyy", "zzz"].includes(key) && (!query || key.includes(query)) && !unique.has(key)) unique.set(key, name);
+     if (name && key && !["xxx", "yyy", "zzz"].includes(key) && !unique.has(key)) unique.set(key, name);
    });
-   const names = [...unique.values()].sort((a,b) => a.localeCompare(b));
-   suggestions.innerHTML = names.map(name => '<button type="button" class="agent-suggestion" role="option">' + escapeHtml(name) + '</button>').join("");
-   suggestions.classList.toggle("hidden", !names.length);
+   suggestions.innerHTML = [...unique.entries()].sort((a,b) => a[1].localeCompare(b[1]))
+     .map(([key,name]) => '<option value="' + escapeHtml(name) + '"></option>').join("");
+   input.value = current;
  }
 
   function getSelectedWorkChips(containerId) {
@@ -6057,31 +6057,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
 
     const agentNameInput = document.getElementById("agentNameInput");
-    const agentNameSuggestions = document.getElementById("agentNameSuggestions");
     if (agentNameInput) {
-      agentNameInput.addEventListener("focus", () => {
-        refreshCloudAgents(true);
-        populateAgentDatalist();
-      });
+      agentNameInput.addEventListener("focus", () => refreshCloudAgents(true));
       agentNameInput.addEventListener("input", () => populateAgentDatalist());
-      agentNameInput.addEventListener("keydown", event => {
-        if (event.key === "Escape") agentNameSuggestions?.classList.add("hidden");
-        if (event.key === "Enter" && agentNameSuggestions && !agentNameSuggestions.classList.contains("hidden")) {
-          const first = agentNameSuggestions.querySelector(".agent-suggestion");
-          if (first) { event.preventDefault(); first.click(); }
-        }
-      });
-      agentNameSuggestions?.addEventListener("mousedown", event => {
-        const option = event.target.closest(".agent-suggestion");
-        if (!option) return;
-        event.preventDefault();
-        agentNameInput.value = option.textContent.trim();
-        agentNameSuggestions.classList.add("hidden");
-        agentNameInput.focus();
-      });
-      document.addEventListener("click", event => {
-        if (!event.target.closest(".associate-name-group")) agentNameSuggestions?.classList.add("hidden");
-      });
     }
     let keyboardViewportHeight = 0;
     const editableFieldSelector = 'input:not([type="file"]), textarea, select';
