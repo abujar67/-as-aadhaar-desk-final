@@ -12569,7 +12569,7 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
   left: 0 !important;
   right: 0 !important;
   z-index: 12000 !important;
-  max-height: 84px !important;
+  max-height: 168px !important;
   overflow-y: auto !important;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
