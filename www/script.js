@@ -1836,7 +1836,10 @@ function ensureAgentRegistered(agentName) {
       input.dataset.selectedAgent = "";
       showMatches();
     });
-    input.addEventListener("focus", () => {\n      input.scrollIntoView({ block: "center", behavior: "smooth" });\n      showMatches();\n    });
+    input.addEventListener("focus", () => {
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+      showMatches();
+    });
     input.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         list.classList.add("hidden");
