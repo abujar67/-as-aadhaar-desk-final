@@ -5049,7 +5049,7 @@ function handleAgentEntrySubmit(e) {
     const list=staffList.filter(s=>s.status!=="Deleted").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
     const chosen=list.find(s=>normalizeKey(s.id)===normalizeKey(prior));
     container.innerHTML=`<div class="admin-item admin-master-select"><label for="adminStaffSelect">Select Staff</label><select id="adminStaffSelect" data-staff-select><option value="">-- Select Staff --</option>${list.map(s=>`<option value="${escapeHtml(s.id)}" ${chosen&&chosen.id===s.id?"selected":""}>${escapeHtml(s.name)} · ${escapeHtml(s.mobileNumber||s.id)}</option>`).join("")}</select></div>
-    ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top admin-staff-selected-heading"><strong>${escapeHtml(chosen.name)}</strong><div class="admin-item-actions"><button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(chosen.id)}">Edit</button><button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(chosen.id)}">Delete</button><button type="button" class="btn btn-warning btn-xs" data-toggle-staff="${escapeHtml(chosen.id)}">${["Inactive","Blocked"].includes(chosen.status)?"Activate":"Inactive"}</button></div></div><div class="entry-meta">Status: ${escapeHtml(chosen.status||"Active")}</div><div class="entry-meta">Mobile: ${escapeHtml(chosen.mobileNumber||chosen.id)}</div><div class="entry-meta">Bank: ${escapeHtml(chosen.bankName||chosen.bank||"")} · Branch: ${escapeHtml(chosen.branchName||chosen.branch||"")}</div><div class="entry-meta">Daily salary rate: ${formatMoney(chosen.salaryDailyRate??((Number(chosen.salaryMonthly)||0)/30))}/day</div></div>`:`<div class="empty-state">Select a staff member to manage.</div>`}<button type="button" class="btn btn-primary btn-block admin-add-master-btn" id="adminAddStaffFromManage">＋ Add Staff</button>`;
+    ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top admin-staff-selected-heading"><strong>${escapeHtml(chosen.name)}</strong><div class="admin-item-actions"><button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(chosen.id)}">Edit</button><button type="button" class="btn btn-primary btn-xs" data-set-staff-pin="${escapeHtml(chosen.id)}">Set PIN</button><button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(chosen.id)}">Delete</button><button type="button" class="btn btn-warning btn-xs" data-toggle-staff="${escapeHtml(chosen.id)}">${["Inactive","Blocked"].includes(chosen.status)?"Activate":"Inactive"}</button></div></div><div class="entry-meta">Status: ${escapeHtml(chosen.status||"Active")}</div><div class="entry-meta">Mobile: ${escapeHtml(chosen.mobileNumber||chosen.id)}</div><div class="entry-meta">Bank: ${escapeHtml(chosen.bankName||chosen.bank||"")} · Branch: ${escapeHtml(chosen.branchName||chosen.branch||"")}</div><div class="entry-meta">Daily salary rate: ${formatMoney(chosen.salaryDailyRate??((Number(chosen.salaryMonthly)||0)/30))}/day</div></div>`:`<div class="empty-state">Select a staff member to manage.</div>`}<button type="button" class="btn btn-primary btn-block admin-add-master-btn" id="adminAddStaffFromManage">＋ Add Staff</button>`;
     container.querySelector("[data-staff-select]")?.addEventListener("change",renderAdminStaffList);
     container.querySelector("#adminAddStaffFromManage")?.addEventListener("click",()=>switchStaffManagementView("add"));
   }
@@ -6136,15 +6136,24 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const staffListContainer = document.getElementById("adminStaffList");
     if (staffListContainer) {
       document.getElementById("adminStaffList").addEventListener("click", (e) => {
-        const target = e.target.closest("[data-edit-staff], [data-toggle-staff], [data-del-staff], [data-restore-staff], [data-permanent-delete-staff]");
+        const target = e.target.closest("[data-edit-staff], [data-set-staff-pin], [data-toggle-staff], [data-del-staff], [data-restore-staff], [data-permanent-delete-staff]");
         if (!target) return;
         const editId = target.getAttribute("data-edit-staff");
+        const setPinId = target.getAttribute("data-set-staff-pin");
         const toggleId = target.getAttribute("data-toggle-staff");
         const delId = target.getAttribute("data-del-staff");
         const restoreId = target.getAttribute("data-restore-staff");
         const permanentDeleteId = target.getAttribute("data-permanent-delete-staff");
   
-        if (editId) {
+        if (setPinId) {
+          const pin = window.prompt("Set a new 4-digit PIN for this Staff member. Do not share it in chat.");
+          if (pin === null) return;
+          if (!/^[0-9]{4}$/.test(pin)) { showToast("PIN must contain exactly 4 digits.", "error"); return; }
+          try {
+            const result = await callCloudApi("setStaffPin", { staffId: setPinId, pin });
+            showToast(result.message || "Staff PIN updated successfully.");
+          } catch (error) { showToast(error.message || "Could not update Staff PIN.", "error"); }
+        } else if (editId) {
           const staffList = readJSON(STORAGE_KEYS.STAFF, []);
           const s = staffList.find((x) => normalizeKey(x.id) === normalizeKey(editId));
           if (!s) return;
