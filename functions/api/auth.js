@@ -94,7 +94,7 @@ async function sessionFor(request, env) {
 async function createCredential(env, role, accountId, pin, createdBy = null) {
   if (!validPin(pin)) throw new Error("PIN must contain exactly four digits.");
   const lookup = await hmac(String(env.AUTH_LOOKUP_SECRET), "AS-DESK-PIN:" + pin);
-  const exists = await env.DB.prepare("SELECT credential_id FROM app_auth_credentials WHERE lookup_digest=? AND is_active=1").bind(lookup).first();
+  const exists = await env.DB.prepare("SELECT credential_id FROM app_auth_credentials WHERE lookup_digest=?").bind(lookup).first();
   if (exists) throw new Error("This PIN is already assigned to another active account.");
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const verifier = await pinVerifier(pin, b64(salt), PIN_ITERATIONS);
