@@ -15,7 +15,11 @@ function json(data, status = 200) {
 
 export async function onRequestGet({ request, env }) {
   if (!env || !env.DB || !env.MIGRATION_SECRET) {
-    return json({ success: false, message: "Migration check is not configured." }, 503);
+    return json({
+      success: false,
+      code: !env || !env.DB ? "missing_d1_binding" : "missing_migration_secret",
+      message: "Migration check configuration is incomplete."
+    }, 503);
   }
 
   const supplied = request.headers.get("X-Migration-Secret") || "";
@@ -42,6 +46,6 @@ export async function onRequestGet({ request, env }) {
       readOnly: true
     });
   } catch (_) {
-    return json({ success: false, message: "D1 read-only check failed." }, 503);
+    return json({ success: false, code: "d1_query_failed", message: "D1 read-only query failed." }, 503);
   }
 }
