@@ -14522,3 +14522,57 @@ input:focus,select:focus,textarea:focus{
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}
 }
+
+
+/* V118 — BLUE + GREEN + ORANGE GLASS PALETTE */
+:root{
+  --brand-blue:#2675d8;
+  --brand-green:#19a879;
+  --brand-orange:#f39a32;
+}
+html{
+  background:
+    radial-gradient(ellipse at 8% 10%,rgba(49,133,231,.20),transparent 32rem),
+    radial-gradient(ellipse at 88% 28%,rgba(25,168,121,.16),transparent 29rem),
+    radial-gradient(ellipse at 55% 95%,rgba(243,154,50,.13),transparent 28rem),
+    linear-gradient(145deg,#edf5ff 0%,#eff9f5 52%,#fff6eb 100%) !important;
+}
+.app-header{
+  background:linear-gradient(112deg,#174f9b 0%,#247bd0 48%,#159b78 100%) !important;
+}
+.btn-primary,.login-btn,.cloud-sync-now-btn{
+  background:linear-gradient(140deg,#398de9,#1e63bd) !important;
+}
+.btn-success{
+  background:linear-gradient(140deg,#35c394,#11845e) !important;
+}
+.btn-warning{
+  background:linear-gradient(140deg,#ffbd59,#ed861e) !important;
+}
+.btn-danger{
+  background:linear-gradient(140deg,#ef7180,#c63d52) !important;
+}
+.admin-primary-item.active,.desk-period-tab.is-active,
+.payment-section-tab.active,.mode-btn.active,.subtab-btn.active,
+.admin-tab-btn.active,.chip-btn.selected{
+  background:linear-gradient(120deg,#2675d8 0%,#159b82 100%) !important;
+}
+.nav-item.active{
+  background:linear-gradient(145deg,rgba(38,117,216,.16),rgba(25,168,121,.14)) !important;
+  color:#1766a9 !important;
+}
+.counter-box:nth-child(3n+1),.summary-card:nth-child(3n+1){
+  border-top:3px solid rgba(38,117,216,.68) !important;
+}
+.counter-box:nth-child(3n+2),.summary-card:nth-child(3n+2){
+  border-top:3px solid rgba(25,168,121,.72) !important;
+}
+.counter-box:nth-child(3n),.summary-card:nth-child(3n){
+  border-top:3px solid rgba(243,154,50,.82) !important;
+}
+.heading-mark,.counter-icon,.settings-launch-icon{
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(224,239,255,.78)) !important;
+}
+.btn-outline,.btn-light,.btn-ghost,.mode-btn,.subtab-btn,.admin-tab-btn,.chip-btn,.status-btn{
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(235,246,244,.88)) !important;
+}
