@@ -2492,11 +2492,18 @@ function handleAgentEntrySubmit(e) {
   function renderTotalView() {
     const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const today = todayDateKey();
-    const todayCount = allEntries.filter((entry) => entry.dateKey === today).length;
+    const todayEntries = allEntries.filter((entry) => entry.dateKey === today);
+    const todayCount = todayEntries.length;
+    const todayRejectedCount = todayEntries.filter((entry) => String(entry.status || "").toLowerCase() === "rejected").length;
+    const allRejectedCount = allEntries.filter((entry) => String(entry.status || "").toLowerCase() === "rejected").length;
     const todayCountEl = document.getElementById("viewTodayEntryCount");
+    const todayRejectedCountEl = document.getElementById("viewTodayRejectedCount");
     const allCountEl = document.getElementById("viewAllEntryCount");
+    const allRejectedCountEl = document.getElementById("viewAllRejectedCount");
     if (todayCountEl) todayCountEl.textContent = String(todayCount);
+    if (todayRejectedCountEl) todayRejectedCountEl.textContent = String(todayRejectedCount);
     if (allCountEl) allCountEl.textContent = String(allEntries.length);
+    if (allRejectedCountEl) allRejectedCountEl.textContent = String(allRejectedCount);
 
     const filtered = getFilteredTotalEntries().sort((a, b) => {
       const timeA = new Date(a.timestamp || a.dateKey || 0).getTime() || 0;
