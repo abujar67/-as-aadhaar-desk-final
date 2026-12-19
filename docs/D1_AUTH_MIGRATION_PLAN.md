@@ -1,7 +1,7 @@
 # D1 Authentication Migration — Staged Implementation Plan
 
 ## Status
-Planning branch only. This document does not change production behavior, Apps Script authentication, D1 records, or Cloudflare deployment.
+Implementation in progress on the feature branch only. Production behavior, Apps Script authentication, existing D1 records, and Cloudflare deployment remain unchanged.
 
 ## Existing behavior confirmed from main
 - `/api/app-api` forwards every allowed action to Apps Script.
@@ -85,3 +85,11 @@ A D1-issued session cannot simply replace the Apps Script ScriptCache session: c
 - Staff PINs are exactly 4 numeric digits (`0000`–`9999`); leading zeroes are significant and must be preserved as strings.
 - Each active staff member must have a different 4-digit PIN. Enforce uniqueness server-side during Admin assignment/reset and reject duplicate PINs.
 - Because 4-digit PINs have limited entropy and are the only login factor, enforce strict server-side throttling/temporary lockout and generic failure messages. Never store or log plaintext PINs.
+
+
+## Implementation progress
+- Added `migrations/0003_d1_auth_credentials.sql` as an additive schema migration for server-only Admin/Staff credentials and login throttling.
+- The schema stores a server-keyed PIN lookup digest plus a salted PBKDF2 verifier; it does not store plaintext PINs.
+- Required formats: Admin PIN = exactly 6 numeric digits; Staff PIN = exactly 4 numeric digits, unique among active staff. Leading zeroes are preserved.
+- This is schema groundwork only. No login route, frontend login form, Apps Script behavior, existing D1 records, or production deployment has been changed yet.
+- Do not apply this migration to production until the remaining D1 authentication/session/API work and tests are complete.
