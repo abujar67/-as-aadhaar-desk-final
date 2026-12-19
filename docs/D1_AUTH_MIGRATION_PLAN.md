@@ -79,3 +79,9 @@ A D1-issued session cannot simply replace the Apps Script ScriptCache session: c
 - Admin authentication remains mobile number + Admin PIN.
 - This is an authentication change, not merely a visual form change. The API must identify the staff account server-side from the PIN and create the normal role-scoped session.
 - Do not deploy the PIN-only UI before server-side PIN validation, uniqueness checks, rate limiting, and session compatibility are complete.
+
+
+## Staff PIN format
+- Staff PINs are exactly 4 numeric digits (`0000`–`9999`); leading zeroes are significant and must be preserved as strings.
+- Each active staff member must have a different 4-digit PIN. Enforce uniqueness server-side during Admin assignment/reset and reject duplicate PINs.
+- Because 4-digit PINs have limited entropy and are the only login factor, enforce strict server-side throttling/temporary lockout and generic failure messages. Never store or log plaintext PINs.
