@@ -1272,20 +1272,24 @@ function ensureAgentRegistered(agentName) {
       const bglAmount = bglEntries.reduce((sum,e)=>sum+(Number(e.bglAmount)||0),0);
       const bglDeposit = bglEntries.reduce((sum,e)=>sum+(Number(e.bglDeposit)||0),0);
       const expenses = expenseEntries.reduce((sum,e)=>sum+(Number(e.total)||0),0);
-      const collected = records.payments.filter(p=>p.type!=="waiver").reduce((sum,p)=>sum+(Number(p.amount)||0),0);
-      const waived = records.payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
+      const associatePayments = records.payments.filter(p=>p.type!=="waiver" && (p.agentKey || p.agentName));
+      const associatePaid = associatePayments.reduce((sum,p)=>sum+(Number(p.amount)||0),0);
+      const associateWaived = records.payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
+      const associateDue = Math.max(0,associateAmount-associatePaid-associateWaived);
       const bglDue = Math.max(0,bglAmount-bglDeposit);
       const cards = [
         ["BANK ENTRY",bankEntries.length+" Pcs"],
         ["ASSOCIATE ENTRY",agentEntries.length+" Pcs"],
+        ["TOTAL ENTRY",(bankEntries.length+agentEntries.length)+" Pcs"],
         ["BANK AMOUNT",formatMoney(bankAmount)],
         ["ASSOCIATE AMOUNT",formatMoney(associateAmount)],
-        ["TOTAL ENTRY", (bankEntries.length+agentEntries.length)+" Pcs"],
         ["TOTAL AMOUNT",formatMoney(bankAmount+associateAmount)],
         ["BGL AMOUNT",formatMoney(bglAmount)],
         ["BGL DEPOSIT",formatMoney(bglDeposit)],
         ["BGL DUE",formatMoney(bglDue)],
-        ["EXPENSES",formatMoney(expenses)]
+        ["EXPENSES",formatMoney(expenses)],
+        ["ASSOCIATE PAID",formatMoney(associatePaid)],
+        ["ASSOCIATE DUE",formatMoney(associateDue)]
       ];
       const host=document.getElementById(period.host);
       if(host) host.innerHTML=cards.map(([label,value])=>'<article class="desk-metric-card"><span>'+label+'</span><strong>'+value+'</strong></article>').join("");
