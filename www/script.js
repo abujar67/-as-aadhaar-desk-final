@@ -1885,7 +1885,7 @@ function ensureAgentRegistered(agentName) {
       list.appendChild(option);
     });
 
-    const hasOptions = matches.length + placeholderMatches.length > 0;
+    const hasOptions = matches.length > 0;
     list.classList.toggle("hidden", !hasOptions);
     list.style.setProperty("display", hasOptions ? "block" : "none", "important");
     if (hasOptions) positionSuggestions();
