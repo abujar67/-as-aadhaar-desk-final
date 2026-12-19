@@ -278,16 +278,20 @@ function dataForRole_(data, user) {
       if (!recordBank || !recordBranch) {
         const owner = safe.staff.find(function (member) {
           const mobile = normalizeMobile_(member.mobileNumber || member.id);
-          return String(member.id || "") === String(item.staffId || "") ||
+          const recordStaffId = String(item.staffId || "").trim().toLowerCase();
+          const recordStaffName = normalizeScopeValue_(item.staffName || "");
+          return String(member.id || "").trim().toLowerCase() === recordStaffId ||
+            String(member.customId || "").trim().toLowerCase() === recordStaffId ||
             mobile === normalizeMobile_(item.staffMobileNumber || "") ||
-            mobile === normalizeMobile_(item.staffId || "");
+            mobile === normalizeMobile_(item.staffId || "") ||
+            (!!recordStaffName && normalizeScopeValue_(member.name || "") === recordStaffName);
         });
         if (owner) {
           recordBank = recordBank || owner.bankName || owner.bank || "";
           recordBranch = recordBranch || owner.branchName || owner.branch || "";
         }
       }
-      return normalizeScopeValue_(recordBank) === bank && normalizeScopeValue_(recordBranch) === branch;
+      return normalizeScopeValue_(recordBank) === bank && normalizeBranchScope_(recordBranch) === normalizeBranchScope_(branch);
     }
     safe.entries = safe.entries.filter(function (item) {
       return !!bank && !!branch && recordScope_(item);
@@ -312,6 +316,10 @@ function dataForRole_(data, user) {
 
 function normalizeScopeValue_(value) {
   return String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function normalizeBranchScope_(value) {
+  return normalizeScopeValue_(value).replace(/[._-]+/g, " ").replace(/\s+branch$/i, "").replace(/\s+/g, " ").trim();
 }
 
 function recordBelongsTo_(record, user) {
@@ -479,7 +487,12 @@ function upsertOwnRecords_(stored, incoming, user) {
     if (!id) return;
     const prior = map.get(id);
     if (prior && !recordBelongsTo_(prior, user)) return;
-    map.set(id, Object.assign({}, prior || {}, item, { staffId: user.id, staffMobileNumber: user.mobileNumber }));
+    map.set(id, Object.assign({}, prior || {}, item, {
+      staffId: user.id,
+      staffMobileNumber: user.mobileNumber,
+      bankName: item.bankName || item.bank || user.bankName || "",
+      branchName: item.branchName || item.branch || user.branchName || ""
+    }));
   });
   return Array.from(map.values());
 }
