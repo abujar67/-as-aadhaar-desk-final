@@ -62,3 +62,76 @@ function testD1ReadBridgeReadOnly() {
   console.log(JSON.stringify(summary));
   return summary;
 }
+
+
+/**
+ * Read every D1 collection into the app's normalized data shape.
+ * This is groundwork for a controlled primary-store cutover; it is NOT wired
+ * into loadData_ or saveData_ until the separate dual-store safety checks pass.
+ * Logs/returns counts only in the public test helper.
+ */
+function readD1AllData_() {
+  const collections = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings"];
+  const data = {
+    version: 3,
+    syncedAt: new Date().toISOString(),
+    staff: [],
+    entries: [],
+    agents: {},
+    payments: [],
+    salaryPayments: [],
+    attendance: [],
+    investments: [],
+    weeklyFundEvents: [],
+    weeklyClosings: []
+  };
+  const counts = {};
+  collections.forEach(function (collection) {
+    const all = [];
+    let offset = 0;
+    while (true) {
+      const page = readD1CollectionPage_(collection, 200, offset);
+      if (!page || page.success !== true || !Array.isArray(page.records)) {
+        throw new Error("D1 returned an invalid page for " + collection + ".");
+      }
+      page.records.forEach(function (record) {
+        if (!record || !record.payload || typeof record.payload !== "object") {
+          throw new Error("D1 returned an invalid record in " + collection + ".");
+        }
+        all.push(record.payload);
+      });
+      if (page.returned < 200) break;
+      offset += page.returned;
+      if (offset > 100000) throw new Error("D1 pagination safety limit reached.");
+    }
+    counts[collection] = all.length;
+    if (collection === "agents") {
+      all.forEach(function (agent) {
+        const key = String(agent.id || "").trim().toLowerCase();
+        if (!key) throw new Error("D1 contains an Associate without an ID.");
+        data.agents[key] = agent;
+      });
+    } else {
+      data[collection] = all;
+    }
+  });
+  return { data: data, counts: counts };
+}
+
+/** Count-only full read smoke test. Does not log or return customer payloads. */
+function testD1ReadAllCollectionsReadOnly() {
+  const result = readD1AllData_();
+  const summary = {
+    success: true,
+    counts: result.counts,
+    totalRecords: Object.keys(result.counts).reduce(function (sum, key) {
+      return sum + result.counts[key];
+    }, 0),
+    payloadReturnedToLog: false,
+    sourceSheetChanged: false,
+    d1Changed: false,
+    note: "Read-only complete D1 collection read; not yet connected to live app reads/writes."
+  };
+  console.log(JSON.stringify(summary));
+  return summary;
+}
