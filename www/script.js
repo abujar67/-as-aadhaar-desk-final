@@ -2963,16 +2963,26 @@ function handleAgentEntrySubmit(e) {
     const filename = "AS_" + selectedName.replace(/[^a-z0-9]+/gi,"_") + "_" + period + "_" + today + ".png";
     try {
       const blob = await canvasToBlob(canvas, "image/png");
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filename;
-      link.style.display = "none";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-      showToast("Associate report downloaded. Check your Downloads folder.");
+      const reportFile = new File([blob], filename, { type: "image/png" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [reportFile] })) {
+        await navigator.share({
+          files: [reportFile],
+          title: "AS Aadhaar Desk Associate Report",
+          text: "Associate Work Report - " + selectedName + " (" + dateText + ")"
+        });
+        showToast("Report shared. Select WhatsApp and send it to your contact.");
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast("This browser cannot share PNG files directly. Report downloaded instead.", "error");
+      }
     } catch (error) {
       showToast("Report download failed. " + (error?.message || ""), "error");
     }
