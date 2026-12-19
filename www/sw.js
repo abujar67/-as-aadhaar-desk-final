@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-entry-report-direct-download-v8";
+const CACHE_NAME = "as-aadhaar-desk-expense-layout-v9";
 const ASSETS = [
   './',
   './index.html',
