@@ -2540,14 +2540,78 @@ function handleAgentEntrySubmit(e) {
     }
   }
 
+  function renderDeskReport() {
+    const dateSelect = document.getElementById("deskReportDate");
+    const dailyHost = document.getElementById("deskDailyMetrics");
+    const chartHost = document.getElementById("deskWeeklyChart");
+    if (!dateSelect || !dailyHost || !chartHost) return;
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const dateKeys = [...new Set(entries.map(e => String(e.dateKey || "")).filter(Boolean))].sort().reverse();
+    const today = todayDateKey();
+    if (!dateKeys.includes(today)) dateKeys.unshift(today);
+    const previous = dateSelect.value;
+    dateSelect.innerHTML = dateKeys.map(key => '<option value="' + escapeHtml(key) + '">' +
+      new Date(key + "T12:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) + '</option>').join("");
+    dateSelect.value = dateKeys.includes(previous) ? previous : today;
+    const selectedDate = dateSelect.value || today;
+    const statsMap = getAgentStatsMap();
+    const dayEntries = entries.filter(e => e.dateKey === selectedDate);
+    const dayPayments = payments.filter(p => p.dateKey === selectedDate);
+    const bankEntries = dayEntries.filter(e => e.type === "bank");
+    const associateEntries = dayEntries.filter(e => e.type === "agent" && e.status !== "Rejected");
+    const bglEntries = dayEntries.filter(e => e.type === "bgl");
+    const expenseEntries = dayEntries.filter(e => e.type === "expense");
+    const bankAmount = bankEntries.reduce((sum,e)=>sum+(Number(e.amount)||0),0);
+    const associateAmount = associateEntries.reduce((sum,e)=>sum+getEntryAmount(e,statsMap),0);
+    const totalAmount = bankAmount + associateAmount;
+    const bglAmount = bglEntries.reduce((sum,e)=>sum+(Number(e.bglAmount)||0),0);
+    const bglDeposit = bglEntries.reduce((sum,e)=>sum+(Number(e.bglDeposit)||0),0);
+    const bglDue = Math.max(0,bglAmount-bglDeposit);
+    const expenseTotal = expenseEntries.reduce((sum,e)=>sum+(Number(e.total)||0),0);
+    const collected = dayPayments.reduce((sum,p)=>sum+(p.type==="waiver"?0:(Number(p.amount)||0)),0);
+    const associateDue = Math.max(0,associateAmount-collected);
+    const metrics = [
+      {label:"BANK ENTRY AMOUNT",value:formatMoney(bankAmount),detail:bankEntries.length+" entries"},
+      {label:"ASSOCIATE ENTRY AMOUNT",value:formatMoney(associateAmount),detail:associateEntries.length+" entries"},
+      {label:"TOTAL ENTRY AMOUNT",value:formatMoney(totalAmount),detail:(bankEntries.length+associateEntries.length)+" entries"},
+      {label:"BGL AMOUNT & DEPOSIT",value:formatMoney(bglAmount),detail:"Deposit "+formatMoney(bglDeposit)},
+      {label:"EXPENSES & BGL DUE",value:formatMoney(expenseTotal),detail:"BGL Due "+formatMoney(bglDue)},
+      {label:"ASSOCIATE COLLECTED & DUE",value:formatMoney(collected),detail:"Due "+formatMoney(associateDue)}
+    ];
+    dailyHost.innerHTML = metrics.map((item,index) =>
+      '<article class="desk-metric-card desk-metric-'+(index+1)+'"><span>'+item.label+'</span><strong>'+item.value+'</strong><small>'+item.detail+'</small></article>'
+    ).join("");
+    const anchor = new Date(selectedDate + "T12:00:00");
+    const mondayOffset = (anchor.getDay()+6)%7;
+    const monday = new Date(anchor); monday.setDate(anchor.getDate()-mondayOffset);
+    const days = Array.from({length:6},(_,i)=>{
+      const d=new Date(monday);d.setDate(monday.getDate()+i);
+      const key=dateKeyForDate(d);
+      const records=entries.filter(e=>e.dateKey===key);
+      return {label:["MON","TUE","WED","THU","FRI","SAT"][i],key,
+        associate:records.filter(e=>e.type==="agent"&&e.status!=="Rejected").length,
+        bank:records.filter(e=>e.type==="bank").length};
+    });
+    const saturday = new Date(monday); saturday.setDate(monday.getDate()+5);
+    const dateLabel = d => d.toLocaleDateString("en-IN",{day:"2-digit",month:"short"});
+    const weekLabel=document.getElementById("deskWeekLabel");
+    if(weekLabel)weekLabel.textContent=dateLabel(monday)+" – "+dateLabel(saturday);
+    const maxValue=Math.max(1,...days.map(d=>Math.max(d.associate,d.bank)));
+    chartHost.innerHTML=days.map(day=>{
+      const aHeight=day.associate?Math.max(4,Math.round(day.associate/maxValue*100)):0;
+      const bHeight=day.bank?Math.max(4,Math.round(day.bank/maxValue*100)):0;
+      return '<div class="desk-chart-day"><div class="desk-chart-values"><b>'+day.associate+'</b><b>'+day.bank+'</b></div><div class="desk-chart-bars"><i class="desk-bar-associate" style="height:'+aHeight+'%"></i><i class="desk-bar-bank" style="height:'+bHeight+'%"></i></div><strong>'+day.label+'</strong></div>';
+    }).join("");
+  }
+
   function renderViewTab() {
-    populateTodayAssociateExportSelect();
-    const isTotal = !document.getElementById("viewTotalPanel").classList.contains("hidden");
-    if (isTotal) {
-      renderTotalView();
-    } else {
-      renderAgentWiseView();
+    const dateSelect=document.getElementById("deskReportDate");
+    if(dateSelect && dateSelect.dataset.bound!=="1"){
+      dateSelect.dataset.bound="1";
+      dateSelect.addEventListener("change",renderDeskReport);
     }
+    renderDeskReport();
   }
 
   // ---------- JPG Export for WhatsApp ----------
