@@ -2964,14 +2964,14 @@ function handleAgentEntrySubmit(e) {
       if (line) lines.push(line);
       return lines.length ? lines : ["—"];
     };
-    const rowData = entries.map((entry, index) => {
-      const serial = String(index + 1).padStart(2, "0") + ".";
-      const customer = String(entry.customerName || "—").trim();
-      const details = (entry.workDetails || []).join(", ") || "—";
-      const line = serial + " " + customer + "   " + details;
-      const lines = wrapText(line, colWidth - 22);
-      return { entry, lines, height: Math.max(34, lines.length * 18 + 12), rejected: String(entry.status || "Executed").toLowerCase() === "rejected" };
-    });
+    const rowData = entries.map((entry, index) => ({
+      entry,
+      serial: String(index + 1).padStart(2, "0") + ".",
+      customer: String(entry.customerName || "—").trim(),
+      details: (entry.workDetails || []).join(", ") || "—",
+      height: 38,
+      rejected: String(entry.status || "Executed").toLowerCase() === "rejected"
+    }));
     const leftRows = rowData.slice(0, splitAt), rightRows = rowData.slice(splitAt);
     const rowsHeight = Math.max(leftRows.reduce((sum,row)=>sum+row.height,0), rightRows.reduce((sum,row)=>sum+row.height,0));
     const headerTop = 274, sectionH = 38, tableTop = headerTop + sectionH;
@@ -3034,9 +3034,19 @@ function handleAgentEntrySubmit(e) {
         ctx.fillRect(x, y, colWidth, row.height);
         ctx.strokeStyle = "#dbe3ee"; ctx.lineWidth = 0.8;
         ctx.beginPath(); ctx.moveTo(x, y + row.height); ctx.lineTo(x + colWidth, y + row.height); ctx.stroke();
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#17365d";
+        ctx.font = rowFont;
+        const baseY = y + 24;
+        // Fixed column positions create a clear, consistent gap (about seven spaces).
+        const nameX = x + 10;
+        const detailsX = x + 178;
+        const statusX = x + colWidth - 48;
+        ctx.fillText(row.serial + " " + row.customer, nameX, baseY, 158);
+        ctx.fillText(row.details, detailsX, baseY, Math.max(40, statusX - detailsX - 8));
         ctx.fillStyle = row.rejected ? "#dc2626" : "#15803d";
-        ctx.font = rowFont; ctx.textAlign = "left";
-        row.lines.forEach((line, lineIndex) => ctx.fillText(line, x + 10, y + 22 + lineIndex*18, colWidth - 20));
+        ctx.textAlign = "right";
+        ctx.fillText(row.rejected ? "Rej" : "Exe", x + colWidth - 10, baseY, 42);
         y += row.height;
       });
     };
