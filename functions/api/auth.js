@@ -124,6 +124,13 @@ async function recordFailure(env, key) {
 async function recordSuccess(env, key) {
   await env.DB.prepare("DELETE FROM app_auth_login_attempts WHERE attempt_key=?").bind(key).run();
 }
+async function logLoginFailure(env, request, reason) {
+  await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,details_json) VALUES(?,?,?,?)")
+    .bind(null, null, "LOGIN_FAILED", JSON.stringify({
+      reason: String(reason || "Invalid PIN").slice(0, 120),
+      userAgent: String(request.headers.get("User-Agent") || "").slice(0, 300)
+    })).run();
+}
 
 export async function onRequestPost({ request, env }) {
   if (!env?.DB || !env.AUTH_LOOKUP_SECRET || String(env.AUTH_LOOKUP_SECRET).length < 32 || !env.DATA_ENCRYPTION_KEY) {
@@ -139,11 +146,12 @@ export async function onRequestPost({ request, env }) {
       const pin = body.pin;
       if (!validPin(pin)) return json({ success: false, message: "Enter your 4-digit PIN." }, 400);
       const attempt = await attemptAllowed(env, request);
-      if (!attempt.allowed) return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429);
+      if (!attempt.allowed) { await logLoginFailure(env, request, "Rate limited"); return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429); }
       const lookup = await hmac(String(env.AUTH_LOOKUP_SECRET), "AS-DESK-PIN:" + pin);
       const credential = await env.DB.prepare("SELECT credential_id,account_id,role,pin_salt,pin_verifier,kdf_iterations FROM app_auth_credentials WHERE lookup_digest=? AND is_active=1 LIMIT 1").bind(lookup).first();
       if (!credential) {
         await recordFailure(env, attempt.key);
+        await logLoginFailure(env, request, "Invalid PIN or inactive account");
         return json({ success: false, message: "PIN is incorrect or the account is inactive." }, 401);
       }
       const candidate = await pinVerifier(pin, credential.pin_salt, Number(credential.kdf_iterations));
