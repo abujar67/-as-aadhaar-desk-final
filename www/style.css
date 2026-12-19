@@ -13270,3 +13270,7 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment #paymentAgentsSummary .payment-data-table td:nth-child(5) { width: 16% !important; }
   #tabPayment #paymentAgentsSummary .payment-data-table td.payment-name-cell { white-space: nowrap !important; overflow: visible !important; font-size: .7rem !important; letter-spacing: -.02em; }
 }
+
+
+/* Due Summary: align associate names to the left for easier scanning. */
+#tabPayment #paymentAgentsSummary .payment-data-table tbody td.payment-name-cell { text-align: left !important; padding-left: 10px !important; }
