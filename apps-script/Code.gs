@@ -218,6 +218,7 @@ function login_(request) {
   const adminMobile = normalizeMobile_(properties.getProperty("AS_AADHAAR_DESK_ADMIN_MOBILE"));
   const adminPin = String(properties.getProperty(ADMIN_PIN_PROPERTY) || "");
   let user;
+  let latestData = null;
   if (requestedRole === "ADMIN") {
     if (!adminMobile || !adminPin) throw new Error("Admin login is not configured in Script Properties.");
     if (mobileNumber !== adminMobile || pin !== adminPin) {
@@ -228,7 +229,9 @@ function login_(request) {
     }
     user = { id: adminMobile, mobileNumber: adminMobile, name: "ADMIN", role: "ADMIN", status: "Active" };
   } else {
-    const staff = loadData_().staff.find(function (member) {
+    // Load the shared dataset once and reuse it for both staff validation and login response.
+    latestData = loadData_();
+    const staff = latestData.staff.find(function (member) {
       return String(member.customId || "").trim().toLowerCase() === staffId && normalizeMobile_(member.mobileNumber || member.id) === mobileNumber;
     });
     const rawStoredRole = String(staff && staff.role || "STAFF").toUpperCase();
@@ -245,7 +248,7 @@ function login_(request) {
   cache.remove(attemptsKey);
   const sessionToken = Utilities.getUuid() + Utilities.getUuid();
   cache.put("desk_session_" + sessionToken, JSON.stringify({ mobileNumber: user.mobileNumber, role: user.role }), SESSION_TTL_SECONDS);
-  const latestData = loadData_();
+  if (!latestData) latestData = loadData_();
   logLoginActivity_({ status:"SUCCESS", staffId:user.role === "ADMIN" ? "ADMIN" : (staffId || user.id), staffName:user.name, mobileNumber:user.mobileNumber, role:user.role, device:request.userAgent, reason:"" });
   notifyLoginSafely_(user,request,"SUCCESS","");
   return { success: true, sessionToken: sessionToken, role: user.role, profile: { id: user.id, name: user.name, mobileNumber: user.mobileNumber, role: user.role, bankName: user.bankName || "", branchName: user.branchName || "" }, data: dataForRole_(latestData, user) };
