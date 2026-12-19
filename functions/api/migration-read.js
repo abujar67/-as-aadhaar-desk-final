@@ -66,7 +66,7 @@ export async function onRequestPost({ request, env }) {
       const collection = String(body.collection || "");
       const limit = Number(body.limit);
       const offset = Number(body.offset || 0);
-      if (!allowed.includes(collection) || !Number.isInteger(limit) || limit < 1 || limit > 20 ||
+      if (!allowed.includes(collection) || !Number.isInteger(limit) || limit < 1 || limit > 200 ||
           !Number.isInteger(offset) || offset < 0 || offset > 100000) {
         return json({ success: false, message: "Invalid D1 read request." }, 400);
       }
