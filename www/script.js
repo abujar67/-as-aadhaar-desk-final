@@ -233,9 +233,7 @@
 
   function reportCloudSyncError(error) {
     const message = String(error && error.message ? error.message : error || "Unknown cloud sync error").slice(0, 500);
-    callCloudApi("syncError", { message }).catch((reportError) => {
-      console.warn("Could not send cloud sync error notification:", reportError);
-    });
+    console.warn("D1 cloud sync error:", message);
   }
 
   function mergeCloudRecords(remoteRecords, localRecords, keyFor) {
@@ -1770,7 +1768,8 @@ function ensureAgentRegistered(agentName) {
     }
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    try { await callCloudApi("logout"); } catch (error) { console.warn("D1 logout request failed:", error); }
     sessionStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     adminUnlocked = false;
@@ -5746,7 +5745,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       updateCounters();
       localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
       renderAdminCloudSyncStatus();
-      if (!silent) showToast("Data synced with Google Apps Script.");
+      if (!silent) showToast("Data saved to D1 cloud.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
         sessionStorage.removeItem(CLOUD_SESSION_KEY);
@@ -6352,34 +6351,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     window.visualViewport?.addEventListener("resize", updateKeyboardLayout);
     window.addEventListener("resize", updateKeyboardLayout);
 
-    document.querySelectorAll("[data-login-role]").forEach((card) => {
-      const openRoleLogin = (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const role = card.dataset.loginRole;
-        const radio = document.querySelector(`input[name="loginRole"][value="${role}"]`);
-        if (radio) radio.checked = true;
-        const labels = { STAFF: "Staff", ADMIN: "Admin" };
-        const isAdminLogin = role === "ADMIN";
-        document.getElementById("loginPinRow").classList.toggle("hidden", !isAdminLogin);
-        document.getElementById("loginStaffMobileRow").classList.toggle("hidden", isAdminLogin);
-        document.getElementById("loginStaffMobile").required = !isAdminLogin;
-        document.getElementById("loginMobileNumber").placeholder = isAdminLogin ? "Enter Admin mobile number" : "Enter Staff ID";
-        document.getElementById("loginPin").required = isAdminLogin;
-        document.getElementById("loginHeading").textContent = labels[role] + " Login";
-        document.getElementById("loginRoleBadge").textContent = role + " LOGIN";
-        document.getElementById("loginRolePicker").classList.add("hidden");
-        document.getElementById("loginFormPanel").classList.remove("hidden");
-        document.getElementById("loginError").classList.add("hidden");
-        document.getElementById("loginMobileNumber").focus();
-      };
-      card.addEventListener("click", openRoleLogin);
-    });
-    document.getElementById("loginBackToRoles").addEventListener("click", () => {
-      document.getElementById("loginFormPanel").classList.add("hidden");
-      document.getElementById("loginRolePicker").classList.remove("hidden");
-      document.getElementById("loginForm").reset();
-      document.getElementById("loginError").classList.add("hidden");
+    const pinField = document.getElementById("loginPin");
+    pinField?.addEventListener("input", () => {
+      pinField.value = pinField.value.replace(/\\D/g, "").slice(0, 4);
     });
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
     const adminPrimaryNav = document.getElementById("adminPrimaryNav");
