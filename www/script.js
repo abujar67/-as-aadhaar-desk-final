@@ -1779,7 +1779,7 @@ function ensureAgentRegistered(agentName) {
 
     // Auto-complete the first matching registered Associate while keeping
     // the remaining characters selected, so continued typing replaces them.
-    if (search && matches.length && input.value === search) {
+    if (search && matches.length && normalizeKey(input.value) === search) {
       const firstMatch = matches[0];
       input.value = firstMatch;
       input.dataset.selectedAgent = normalizeKey(firstMatch);
