@@ -2010,12 +2010,17 @@ function handleAgentEntrySubmit(e) {
     if (!staff) return;
 
     const customerName = document.getElementById("bankCustomerName").value.trim();
+    const customerMobile = document.getElementById("bankCustomerMobile").value.trim();
     const workDetails = getSelectedWorkChips("bankWorkChips");
     const amountRaw = document.getElementById("bankAmount").value;
     const amount = Number(amountRaw);
 
     if (!customerName) {
       showToast("Please enter Customer Name.", "error");
+      return;
+    }
+    if (customerMobile && !/^[0-9]{10}$/.test(customerMobile)) {
+      showToast("Enter a valid 10-digit mobile number, or leave it blank.", "error");
       return;
     }
     if (workDetails.length === 0) {
@@ -2032,6 +2037,7 @@ function handleAgentEntrySubmit(e) {
       id: uid(),
       type: "bank",
       customerName,
+      customerMobile,
       workDetails,
       amount,
       timestamp: now.toISOString(),
