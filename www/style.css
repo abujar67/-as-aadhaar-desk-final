@@ -12968,3 +12968,45 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   html body #tabEntry #formExpenseEntry .expense-category-grid { gap: 6px !important; }
   html body #tabEntry #formExpenseEntry .expense-amount-row { padding: 6px !important; }
 }
+
+
+/* Bank Entry: compact side-by-side customer details */
+#tabEntry #formBankEntry .bank-customer-row {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
+  gap: 9px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#tabEntry #formBankEntry .bank-customer-row .form-group {
+  min-width: 0 !important;
+  margin: 0 0 10px !important;
+}
+#tabEntry #formBankEntry .bank-customer-row label {
+  display: block !important;
+  margin-bottom: 5px !important;
+  color: #294966 !important;
+  font-size: .76rem !important;
+  font-weight: 700 !important;
+}
+#tabEntry #formBankEntry .bank-customer-row input {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  padding: 8px 9px !important;
+  box-sizing: border-box !important;
+  border: 1px solid #d7e1ec !important;
+  border-radius: 8px !important;
+  background: #f9fbfe !important;
+  color: #173d70 !important;
+  font-size: .82rem !important;
+}
+#tabEntry #formBankEntry .bank-customer-row input:focus {
+  border-color: #28649e !important;
+  outline: 2px solid rgba(40,100,158,.12) !important;
+}
+@media (max-width: 360px) {
+  #tabEntry #formBankEntry .bank-customer-row { gap: 6px !important; }
+  #tabEntry #formBankEntry .bank-customer-row label { font-size: .68rem !important; }
+  #tabEntry #formBankEntry .bank-customer-row input { padding: 7px 6px !important; font-size: .76rem !important; }
+}
