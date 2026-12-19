@@ -64,7 +64,7 @@ The user has approved moving A.S Aadhaar Desk to a fully D1-based runtime becaus
 - Frontend login is now a single masked 4-digit PIN field. Role picker, Staff ID and mobile fields are removed. Admin Staff management has a Set PIN action.
 - D1 writes are upsert-only in this increment; omitted records are not deleted. This protects records but means delete/restore behavior is not yet synchronized with D1.
 - Entry `slipData` is deliberately excluded from D1 writes to avoid large base64 payload failures. BGL attachment storage/retrieval is not migrated; existing attachment references/data need a separate R2 or legacy export plan.
-- Remaining unsupported legacy actions include Drive backup status/creation, Suri import, and any other Apps Script-only features not explicitly ported. These must be ported or retired before cutover.
+- Admin reports (including login/audit activity), weekly fund events, and daily closing have D1 handlers. Remaining unsupported legacy actions include Drive backup status/creation, Suri import, and any other Apps Script-only features not explicitly ported. These must be ported or retired before cutover.
 - JavaScript syntax checks passed for the frontend, auth handler, and D1 data handler. No live D1 integration tests have run.
 - This code is only on `feature/d1-auth-migration`. It has not been deployed or runtime-tested against Cloudflare D1. Production is unchanged.
 - Preview testing requires the D1 binding and secrets `AUTH_LOOKUP_SECRET` (32+ chars), `DATA_ENCRYPTION_KEY`, `ADMIN_MOBILE_NUMBER`, and a one-time `ADMIN_BOOTSTRAP_SECRET`. After Admin PIN setup, remove the bootstrap secret.
