@@ -14761,7 +14761,7 @@ html body #loginSection .admin-whatsapp-link{
   body:has(#tabDashboard:not(.hidden)) #mainApp{
     position:fixed !important;
     top:62px !important;
-    bottom:78px !important;
+    bottom:70px !important;
     left:0 !important;
     right:0 !important;
     width:100% !important;
