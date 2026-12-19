@@ -112,6 +112,30 @@ async function writeCollection(env,name,rows,user,isAdmin){
   if(statements.length)await env.DB.batch(statements);
   return {upserted:count,skipped:rows.length-count};
 }
+async function upsertOne(env,collection,id,payload){
+  const envelope=await encryptPayload(env,payload);
+  await env.DB.prepare(`INSERT INTO app_records(collection,record_id,staff_id,bank_name,branch_name,record_type,created_at,updated_at,payload_json)
+    VALUES(?,?,?,?,?,?,?,datetime('now'),?)
+    ON CONFLICT(collection,record_id) DO UPDATE SET staff_id=excluded.staff_id,bank_name=excluded.bank_name,branch_name=excluded.branch_name,record_type=excluded.record_type,updated_at=datetime('now'),payload_json=excluded.payload_json`)
+    .bind(collection,id,String(payload.staffId||"").slice(0,200)||null,String(payload.bankName||"").slice(0,200)||null,String(payload.branchName||"").slice(0,200)||null,String(payload.type||payload.kind||collection).slice(0,100),String(payload.createdAt||payload.dateKey||"").slice(0,50)||null,envelope).run();
+}
+async function readCollection(env,collection){
+  const rows=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=? ORDER BY record_id").bind(collection).all();
+  const out=[];for(const row of rows.results||[])out.push(await decryptPayload(env,row.payload_json));return out;
+}
+async function adminReports(env){
+  const audit=await env.DB.prepare("SELECT actor_staff_id,actor_role,action,collection,record_id,details_json,created_at FROM app_audit_log ORDER BY id DESC LIMIT 500").all();
+  const loginActivity=[],auditHistory=[];
+  for(const row of audit.results||[]){
+    let details={};try{details=JSON.parse(row.details_json||"{}");}catch(_){}
+    if(String(row.action||"").startsWith("LOGIN_")){
+      loginActivity.push({timestamp:row.created_at,status:row.action==="LOGIN_SUCCESS"?"SUCCESS":"FAILED",staffId:details.staffId||row.actor_staff_id||"",staffName:details.staffName||"",mobileNumber:details.mobileNumber||"",role:row.actor_role||"",device:details.userAgent||"",reason:details.reason||""});
+    }else{
+      auditHistory.push({timestamp:row.created_at,action:row.action,recordType:row.collection||"",recordId:row.record_id||"",staffName:row.actor_staff_id||"",role:row.actor_role||"",summary:details.summary||""});
+    }
+  }
+  return {loginActivity,auditHistory,dailyClosings:await readCollection(env,"weeklyClosings"),weeklyFundEvents:await readCollection(env,"weeklyFundEvents")};
+}
 async function writeData(env,payload,user,isAdmin){
   const incoming=normalizePayload(payload);
   const totals={};
@@ -150,14 +174,30 @@ export async function onRequestPost({request,env}){
     const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
     return await authPost({request:authRequest,env});
   }
-  if(!["load","adminLoad","sync","adminSync","adminD1PrimaryReadiness"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
+  if(!["load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
   const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
   const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
   const session=await sessionFor(authRequest,env);
   if(!session)return json({success:false,message:"Session expired. Please log in again."},401);
   const user=session.profile;
-  if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
+  if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
   try{
+    if(action==="adminReportsLoad")return json({success:true,data:await adminReports(env)});
+    if(action==="weeklyFundAddEvent"){
+      const payload=body.data||{},kind=String(payload.kind||"").toUpperCase(),amount=Number(payload.amount),dateKey=String(payload.dateKey||"");
+      if(!["OPENING","WITHDRAWAL"].includes(kind)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey)||!Number.isFinite(amount)||amount<=0)return json({success:false,message:"Enter a valid fund transaction type, date and amount."},400);
+      if(kind==="OPENING"&&(await readCollection(env,"weeklyFundEvents")).some(x=>String(x.kind||"").toUpperCase()==="OPENING"))return json({success:false,message:"Opening Balance has already been set."},409);
+      const item={id:crypto.randomUUID(),dateKey,kind,amount,createdBy:user.name||"Admin",role:user.role,timestamp:new Date().toISOString()};
+      await upsertOne(env,"weeklyFundEvents",item.id,item);
+      return json({success:true,data:{saved:true,kind,amount}});
+    }
+    if(action==="saveDailyClosing"){
+      const payload=body.data||{},dateKey=String(payload.dateKey||"");
+      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey))return json({success:false,message:"Invalid closing date."},400);
+      const item={...payload,id:dateKey,dateKey,closedBy:user.name||"Admin",timestamp:new Date().toISOString(),notes:String(payload.notes||"").slice(0,1000)};
+      await upsertOne(env,"weeklyClosings",dateKey,item);
+      return json({success:true,data:{saved:true,dateKey}});
+    }
     if(action==="adminD1PrimaryReadiness"){
       const rows=await env.DB.prepare("SELECT collection,COUNT(*) AS total FROM app_records GROUP BY collection ORDER BY collection").all();
       const counts={};for(const row of rows.results||[])counts[row.collection]=Number(row.total)||0;
@@ -173,4 +213,4 @@ export async function onRequestPost({request,env}){
     return json({success:false,message:String(error?.message||"D1 data operation failed.")},500);
   }
 }
-export async function onRequestGet(){return json({success:true,service:"A.S Aadhaar Desk D1 Data API",actions:["login","logout","setStaffPin","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness"]});}
+export async function onRequestGet(){return json({success:true,service:"A.S Aadhaar Desk D1 Data API",actions:["login","logout","setStaffPin","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"]});}
