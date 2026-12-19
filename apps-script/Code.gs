@@ -46,6 +46,13 @@ function doPost(event) {
       return jsonOutput_({ success: true, data: verifyD1StaffDecryption() });
     }
 
+    if (action === "adminD1PrimaryReadiness") {
+      const data = loadData_();
+      const user = getSessionUser_(request.sessionToken, data);
+      requireRole_(user, "ADMIN");
+      return jsonOutput_({ success: true, data: checkD1PrimaryReadiness_() });
+    }
+
     if (action === "adminBackupStatus" || action === "adminBackupNow") {
       const data = loadData_();
       const user = getSessionUser_(request.sessionToken, data);
@@ -1319,3 +1326,59 @@ function verifyD1AllRecords() {
   return summary;
 }
 
+
+
+/**
+ * READ-ONLY pre-cutover gate. Confirms every source collection has the same
+ * record count in D1, all encrypted D1 rows decrypt, and sensitive fields
+ * remain excluded. This does NOT enable D1 Primary or modify either database.
+ */
+function checkD1PrimaryReadiness_() {
+  const source = normalizeData_(loadData_());
+  const audit = verifyD1AllRecords();
+  const sourceCounts = {
+    staff: source.staff.length,
+    entries: source.entries.length,
+    agents: Object.keys(source.agents || {}).length,
+    payments: source.payments.length,
+    salaryPayments: source.salaryPayments.length,
+    attendance: source.attendance.length,
+    investments: source.investments.length,
+    weeklyFundEvents: source.weeklyFundEvents.length,
+    weeklyClosings: source.weeklyClosings.length
+  };
+  const collectionChecks = {};
+  let countsMatch = true;
+  Object.keys(sourceCounts).forEach(function (name) {
+    const d1Count = Number(audit.counts && audit.counts[name] && audit.counts[name].decrypted || 0);
+    const matches = sourceCounts[name] === d1Count;
+    collectionChecks[name] = { source: sourceCounts[name], d1: d1Count, matches: matches };
+    if (!matches) countsMatch = false;
+  });
+  const safety = audit.safetyChecks || {};
+  const safetyPassed = safety.entriesWithoutSlipData === true &&
+    safety.staffWithoutCredentialFields === true &&
+    safety.agentsWithoutAgentKey === true;
+  const entryCountPreserved = Number(audit.counts && audit.counts.entries && audit.counts.entries.decrypted || 0) === 1322;
+  const ready = audit.success === true && countsMatch && safetyPassed && entryCountPreserved;
+  const report = {
+    success: ready,
+    readyForCutoverReview: ready,
+    readOnly: true,
+    d1PrimaryEnabled: false,
+    entryCountPreserved: entryCountPreserved,
+    collectionChecks: collectionChecks,
+    safetyChecks: {
+      entriesWithoutSlipData: safety.entriesWithoutSlipData === true,
+      staffWithoutCredentialFields: safety.staffWithoutCredentialFields === true,
+      agentsWithoutAgentKey: safety.agentsWithoutAgentKey === true
+    },
+    sourceSheetChanged: false,
+    d1Changed: false,
+    note: ready
+      ? "Read-only parity gate passed. This is not the D1 Primary switch; review write-path and BGL Sheet handling before cutover."
+      : "Read-only parity gate failed. Keep the existing backend; do not switch to D1."
+  };
+  console.log(JSON.stringify(report));
+  return report;
+}
