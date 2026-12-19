@@ -94,14 +94,22 @@ export async function sessionFor(request, env) {
 async function createCredential(env, role, accountId, pin, createdBy = null) {
   if (!validPin(pin)) throw new Error("PIN must contain exactly four digits.");
   const lookup = await hmac(String(env.AUTH_LOOKUP_SECRET), "AS-DESK-PIN:" + pin);
-  const exists = await env.DB.prepare("SELECT credential_id FROM app_auth_credentials WHERE lookup_digest=?").bind(lookup).first();
-  if (exists) throw new Error("This PIN is already assigned to another active account.");
+  const digestOwner = await env.DB.prepare("SELECT credential_id,role,account_id FROM app_auth_credentials WHERE lookup_digest=? LIMIT 1").bind(lookup).first();
+  if (digestOwner && (digestOwner.role !== role || digestOwner.account_id !== accountId)) {
+    throw new Error("This PIN is already assigned to another account.");
+  }
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const verifier = await pinVerifier(pin, b64(salt), PIN_ITERATIONS);
+  const saltText = b64(salt);
+  const verifier = await pinVerifier(pin, saltText, PIN_ITERATIONS);
+  const existing = await env.DB.prepare("SELECT credential_id FROM app_auth_credentials WHERE role=? AND account_id=? LIMIT 1").bind(role, accountId).first();
+  if (existing) {
+    await env.DB.prepare("UPDATE app_auth_credentials SET lookup_digest=?,pin_salt=?,pin_verifier=?,kdf_iterations=?,is_active=1,updated_at=datetime('now'),created_by=? WHERE credential_id=?")
+      .bind(lookup, saltText, verifier, PIN_ITERATIONS, createdBy, existing.credential_id).run();
+    return existing.credential_id;
+  }
   const id = crypto.randomUUID();
-  await env.DB.prepare("UPDATE app_auth_credentials SET is_active=0,updated_at=datetime('now') WHERE role=? AND account_id=? AND is_active=1").bind(role, accountId).run();
   await env.DB.prepare("INSERT INTO app_auth_credentials(credential_id,account_id,role,lookup_digest,pin_salt,pin_verifier,kdf_iterations,is_active,created_by) VALUES(?,?,?,?,?,?,?,1,?)")
-    .bind(id, accountId, role, lookup, b64(salt), verifier, PIN_ITERATIONS, createdBy).run();
+    .bind(id, accountId, role, lookup, saltText, verifier, PIN_ITERATIONS, createdBy).run();
   return id;
 }
 async function attemptAllowed(env, request) {
