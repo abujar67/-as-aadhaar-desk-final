@@ -30,8 +30,8 @@ function safeString(value, max = 200) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!env || !env.DB || !env.MIGRATION_SECRET) {
-    return json({ success: false, message: "Migration receiver is not configured." }, 503);
+  if (!env || !env.DB || !env.MIGRATION_SECRET || !env.DATA_ENCRYPTION_KEY) {
+    return json({ success: false, message: "Migration receiver or data encryption is not configured." }, 503);
   }
 
   const supplied = request.headers.get("X-Migration-Secret") || "";
@@ -66,6 +66,21 @@ export async function onRequestPost({ request, env }) {
     return json({ success: false, message: "Invalid migration batch metadata." }, 400);
   }
 
+  // Derive a 256-bit AES-GCM key from the server-only Cloudflare secret.
+  // This key is separate from MIGRATION_SECRET and is never returned.
+  let encryptionKey;
+  try {
+    const keyDigest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(String(env.DATA_ENCRYPTION_KEY))
+    );
+    encryptionKey = await crypto.subtle.importKey(
+      "raw", keyDigest, { name: "AES-GCM" }, false, ["encrypt"]
+    );
+  } catch (_) {
+    return json({ success: false, message: "D1 data encryption could not be initialized." }, 503);
+  }
+
   const statements = [];
   let totalBytes = 0;
   for (const item of records) {
@@ -80,6 +95,28 @@ export async function onRequestPost({ request, env }) {
     totalBytes += bytes;
     if (bytes > MAX_RECORD_BYTES || totalBytes > MAX_BATCH_BYTES) {
       return json({ success: false, message: "Batch exceeds the permitted size." }, 413);
+    }
+
+    let encryptedPayload;
+    try {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipher = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: iv },
+        encryptionKey,
+        new TextEncoder().encode(payloadJson)
+      );
+      const toBase64 = (bytes) => {
+        let binary = "";
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return btoa(binary);
+      };
+      encryptedPayload = JSON.stringify({
+        _encryption: "A256GCM",
+        iv: toBase64(iv),
+        ciphertext: toBase64(new Uint8Array(cipher))
+      });
+    } catch (_) {
+      return json({ success: false, message: "A record could not be encrypted; batch was not saved." }, 503);
     }
 
     statements.push(env.DB.prepare(
@@ -102,7 +139,7 @@ export async function onRequestPost({ request, env }) {
       safeString(item.branchName, 200) || null,
       safeString(item.recordType, 100) || null,
       safeString(item.createdAt, 50) || null,
-      payloadJson
+      encryptedPayload
     ));
   }
 
