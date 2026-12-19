@@ -557,7 +557,10 @@
           exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.jpg`, "jpg");
           break;
         case "downloadReportPdfBtn":
-          exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.pdf`, "pdf");
+          downloadReportPdfDirect().catch((error) => {
+            console.error("Entry Report PDF download failed:", error);
+            showToast("PDF download failed. " + (error && error.message ? error.message : "Please try again."), "error");
+          });
           break;
         case "backupJsonBtn": exportJsonBackup(); break;
         case "restoreJsonInput": {
@@ -6218,7 +6221,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
     document.getElementById("exportLedgerBtn")?.addEventListener("click", exportLedgerCsv);
     document.getElementById("reportGroupBy").addEventListener("change", renderReportsTab);
-    document.getElementById("downloadReportPdfBtn").addEventListener("click", () => exportHtmlCanvas(document.getElementById("tabReports"), `AS_Report_${todayDateKey()}.jpg`, "pdf"));
     document.getElementById("backupJsonBtn").addEventListener("click", exportJsonBackup);
     document.getElementById("restoreJsonInput").addEventListener("change", restoreJsonBackup);
     document.getElementById("downloadDailySalaryJpgBtn").addEventListener("click", () => exportDailySalary("jpg"));
