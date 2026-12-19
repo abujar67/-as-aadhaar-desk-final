@@ -2916,7 +2916,7 @@ function handleAgentEntrySubmit(e) {
     ctx.fillText(subtitle, 24, 85);
   }
 
-  async function exportCustomAssociateStyleJpg() {
+  async function exportCustomAssociateStylePng() {
     const today = todayDateKey();
     const selectedKey = document.getElementById("customReportAssociateSelect")?.value || "ALL";
     const period = document.getElementById("customReportPeriod")?.value || "today";
@@ -2948,8 +2948,8 @@ function handleAgentEntrySubmit(e) {
     measure.font="14px Arial, sans-serif";
     const heights=entries.map(e=>Math.max(56,Math.max(wrap(e.customerName||"—",117).length,wrap((e.workDetails||[]).join(", ")||"—",colWidth-180).length)*23+22));
     const left=entries.filter((_,i)=>i%2===0),right=entries.filter((_,i)=>i%2===1),lh=heights.filter((_,i)=>i%2===0),rh=heights.filter((_,i)=>i%2===1);
-    const tableH=Math.max(lh.reduce((a,b)=>a+b+rowGap,0),rh.reduce((a,b)=>a+b+rowGap,0)),height=Math.max(1280,tableTop+headH+tableH+footerH+30),canvas=document.createElement("canvas");canvas.width=width*4;canvas.height=height*4;
-    const ctx=canvas.getContext("2d");if(!ctx){showToast("Could not prepare the Associate PNG.","error");return;}ctx.scale(4,4);
+    const tableH=Math.max(lh.reduce((a,b)=>a+b+rowGap,0),rh.reduce((a,b)=>a+b+rowGap,0)),height=Math.max(1280,tableTop+headH+tableH+footerH+30),canvas=document.createElement("canvas");canvas.width=width*2;canvas.height=height*2;
+    const ctx=canvas.getContext("2d");if(!ctx){showToast("Could not prepare the Associate PNG.","error");return;}ctx.scale(2,2);
     ctx.fillStyle="#f1f5f9";ctx.fillRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(18,18,width-36,height-36);ctx.fillStyle="#0b2b52";ctx.fillRect(18,18,width-36,155);
     const logo=document.getElementById("brandLogo");if(logo&&logo.complete&&logo.naturalWidth>0){ctx.fillStyle="#fff";ctx.beginPath();ctx.roundRect(42,42,104,104,18);ctx.fill();const ratio=Math.min(82/logo.naturalWidth,82/logo.naturalHeight),w=logo.naturalWidth*ratio,h=logo.naturalHeight*ratio;ctx.drawImage(logo,42+(104-w)/2,42+(104-h)/2,w,h);}
     ctx.fillStyle="#fff";ctx.textAlign="left";ctx.font="bold 30px Arial, sans-serif";ctx.fillText("AS AADHAAR DESK",172,86);ctx.fillStyle="#dbeafe";ctx.font="16px Arial, sans-serif";ctx.fillText("ASSOCIATE WORK REPORT",174,122);
@@ -2960,17 +2960,17 @@ function handleAgentEntrySubmit(e) {
       items.forEach((entry,i)=>{const h=rows[i],bad=String(entry.status||"Executed").toLowerCase()==="rejected";ctx.fillStyle="#ffffff";ctx.fillRect(x,y,colWidth,h);ctx.strokeStyle="#dbe3ee";ctx.strokeRect(x,y,colWidth,h);ctx.fillStyle="#475569";ctx.font="bold 13px Arial, sans-serif";ctx.fillText(String(first+i+1),x+10,y+23);measure.font="14px Arial, sans-serif";const a=wrap(entry.customerName||"—",117),b=wrap((entry.workDetails||[]).join(", ")||"—",colWidth-180);ctx.fillStyle=bad?"#dc2626":"#15803d";ctx.font="bold 14px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,x+35,y+23+n*19));b.forEach((v,n)=>ctx.fillText(v,x+185,y+23+n*19));ctx.font="bold 12px Arial, sans-serif";ctx.textAlign="right";ctx.fillText(bad?"REJ":"EXE",x+colWidth-8,y+h-8);ctx.textAlign="left";y+=h+rowGap;});};
     drawCol(left,lh,margin,0);drawCol(right,rh,margin+colWidth+gap,1);
     const logoImg=document.getElementById("brandLogo");if(logoImg&&logoImg.complete&&logoImg.naturalWidth>0){ctx.save();ctx.globalAlpha=0.035;const wmSize=150,wmRatio=Math.min(wmSize/logoImg.naturalWidth,wmSize/logoImg.naturalHeight),wmW=logoImg.naturalWidth*wmRatio,wmH=logoImg.naturalHeight*wmRatio,stepX=220,stepY=250;for(let wy=70;wy<height;wy+=stepY){for(let wx=35;wx<width;wx+=stepX){ctx.drawImage(logoImg,wx,wy,wmW,wmH);}}ctx.restore();}const foot=height-footerH+8;ctx.fillStyle="#eff6ff";ctx.fillRect(margin,foot,width-margin*2,footerH-28);ctx.textAlign="center";ctx.fillStyle="#123b70";ctx.font="bold 22px Arial, sans-serif";ctx.fillText("THANK YOU FOR WORKING WITH US!",width/2,foot+42);ctx.fillStyle="#334155";ctx.font="17px Arial, sans-serif";ctx.fillText("We truly appreciate your support and cooperation.",width/2,foot+76);ctx.fillText("We are committed to serving your customers with care, accuracy and professionalism.",width/2,foot+105);ctx.fillText("Together, we deliver a smooth and reliable Aadhaar service experience.",width/2,foot+134);ctx.fillStyle="#16a34a";ctx.beginPath();ctx.arc(width/2-170,foot+177,19,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px Arial, sans-serif";ctx.fillText("☎",width/2-170,foot+184);ctx.fillStyle="#14532d";ctx.font="bold 21px Arial, sans-serif";ctx.fillText("WhatsApp Helpline: 9144607467",width/2+85,foot+184);ctx.textAlign="left";
-    const filename = "AS_" + selectedName.replace(/[^a-z0-9]+/gi,"_") + "_" + period + "_" + today + ".jpg";
+    const filename = "AS_" + selectedName.replace(/[^a-z0-9]+/gi,"_") + "_" + period + "_" + today + ".png";
     try {
-      const blob = await canvasToBlob(canvas, "image/jpeg", 0.98);
-      const reportFile = new File([blob], filename, { type: "image/jpeg" });
+      const blob = await canvasToBlob(canvas, "image/png");
+      const reportFile = new File([blob], filename, { type: "image/png" });
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [reportFile] })) {
         await navigator.share({
           files: [reportFile],
           title: "AS Aadhaar Desk Associate Report",
           text: "Associate Work Report - " + selectedName + " (" + dateText + ")"
         });
-        showToast("High-quality 4× JPG report ready. Select WhatsApp and send it to your contact.");
+        showToast("High-quality 2× PNG report ready. Select WhatsApp and send it to your contact.");
       } else {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -6053,7 +6053,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       reportDateMode.value = reportPeriod.value;
       renderCustomReportAssociateDetails();
     });
-    document.getElementById("customReportDownloadBtn").addEventListener("click", () => exportCustomAssociateStyleJpg());
+    document.getElementById("customReportDownloadBtn").addEventListener("click", () => exportCustomAssociateStylePng());
     document.getElementById("customReportAssociateSelect").addEventListener("change", renderCustomReportAssociateDetails);
     populateCustomReportAssociateSelect();
     renderCustomReportAssociateDetails();
