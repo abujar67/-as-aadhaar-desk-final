@@ -315,8 +315,10 @@
           return !!sameBank && !!sameBranch &&
             normalizeKey(itemBank) === sameBank && normalizeKey(itemBranch) === sameBranch;
         };
-        // Share only Associate work within the exact Bank + Branch for due calculations.
-        entries = entries.filter((item) => belongsToProfile(item) || (item.type === "agent" && inSameScope(item)));
+        // Share every entry type (Associate, Bank, BGL, Expenses) and
+        // Associate payments within the exact Bank + Branch, matching the
+        // server-side dataForRole_ access policy.
+        entries = sameBank && sameBranch ? entries.filter(inSameScope) : [];
         payments = sameBank && sameBranch ? payments.filter(inSameScope) : [];
         salaryPayments = [];
         attendance = [];
