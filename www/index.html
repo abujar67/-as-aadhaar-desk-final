@@ -271,18 +271,24 @@
         <form id="formBglEntry" class="card entry-form hidden">
           
           <h3 class="form-title">BGL Entry</h3>
-          <div class="form-group">
-            <label for="bglAmount">BGL Amount (&#8377;) *</label>
-            <input type="number" id="bglAmount" min="0" step="0.01" placeholder="Enter BGL amount" required />
-          </div>
-          <div class="form-group">
-            <label for="bglDeposit">BGL Deposit (&#8377;) *</label>
-            <input type="number" id="bglDeposit" min="0" step="0.01" placeholder="Enter BGL deposit" required />
-          </div>
-          <div class="form-group">
-            <label for="bglSlipFile">BGL Slip Attach</label>
-            <input type="file" id="bglSlipFile" accept="image/*,.pdf" />
-            <div id="bglSlipPreview" class="file-preview hidden"></div>
+          <div class="bgl-entry-grid">
+            <div class="form-group">
+              <label for="bglAmount">BGL Amount (&#8377;) *</label>
+              <input type="number" id="bglAmount" min="0" step="0.01" inputmode="decimal" placeholder="Amount" required />
+            </div>
+            <div class="form-group">
+              <label for="bglDeposit">Deposit (&#8377;) *</label>
+              <input type="number" id="bglDeposit" min="0" step="0.01" inputmode="decimal" placeholder="Deposit" required />
+            </div>
+            <div class="form-group">
+              <label for="bglSlipFile">Slip Attach</label>
+              <input type="file" id="bglSlipFile" accept="image/*,.pdf" />
+              <div id="bglSlipPreview" class="file-preview hidden"></div>
+            </div>
+            <div class="form-group bgl-due-group">
+              <label>BGL Due (Auto)</label>
+              <output id="bglDuePreview" class="bgl-due-value">₹0</output>
+            </div>
           </div>
           <button type="submit" id="submitBglEntryBtn" class="btn btn-primary btn-block">Submit BGL Entry</button>
           <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> Back</button>
