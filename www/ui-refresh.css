@@ -50,3 +50,8 @@ input:focus,select:focus,textarea:focus{outline:0!important;border-color:#6aa2df
 
 /* Keep main navigation hidden whenever the hidden class is present. */
 .bottom-nav.hidden{display:none!important}
+
+/* Monthly Entry Summary: full-width daily columns. */
+#tabDashboard #deskMonthlyEntryChart.desk-monthly-chart{grid-template-columns:repeat(var(--desk-month-columns,31),minmax(0,1fr))!important;}
+#tabDashboard #deskMonthlyEntryChart .desk-month-day{width:100%;}
+#tabDashboard #deskMonthlyEntryChart .desk-month-day small{text-align:center;white-space:nowrap;}
