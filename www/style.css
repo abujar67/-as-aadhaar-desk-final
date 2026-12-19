@@ -13191,3 +13191,46 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
     border-radius: 0;
   }
 }
+
+
+/* Due Summary: clean white ledger with centered cells. */
+#tabPayment #paymentAgentsSummary .payment-table-wrap {
+  background: #fff !important;
+  border-color: #dce4ee;
+}
+#tabPayment #paymentAgentsSummary .payment-data-table {
+  background: #fff !important;
+  text-align: center;
+}
+#tabPayment #paymentAgentsSummary .payment-data-table thead th,
+#tabPayment #paymentAgentsSummary .payment-data-table tbody td {
+  text-align: center !important;
+  vertical-align: middle;
+}
+#tabPayment #paymentAgentsSummary .payment-data-table tbody tr,
+#tabPayment #paymentAgentsSummary .payment-data-table tbody td,
+#tabPayment #paymentAgentsSummary .payment-data-table tbody tr:nth-child(even),
+#tabPayment #paymentAgentsSummary .payment-data-table tbody tr:hover {
+  background: #fff !important;
+}
+#tabPayment #paymentAgentsSummary .payment-data-table .payment-name-cell {
+  text-align: center !important;
+  white-space: normal;
+}
+#tabPayment #paymentAgentsSummary .payment-data-table .payment-due-value {
+  color: #dc2626 !important;
+}
+@media (max-width: 620px) {
+  #tabPayment #paymentAgentsSummary .payment-data-table { table-layout: fixed; width: 100%; }
+  #tabPayment #paymentAgentsSummary .payment-data-table th,
+  #tabPayment #paymentAgentsSummary .payment-data-table td {
+    padding: 8px 3px;
+    font-size: .68rem;
+    overflow-wrap: anywhere;
+  }
+  #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(1) { width: 25%; }
+  #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(2) { width: 17%; }
+  #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(3) { width: 21%; }
+  #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(4) { width: 18%; }
+  #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(5) { width: 19%; }
+}
