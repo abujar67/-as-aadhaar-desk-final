@@ -12209,3 +12209,46 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   }
   #viewTotalPanel .view-entry-counts strong { font-size: .88rem !important; }
 }
+
+
+/* Selected Associate details under the report controls */
+.custom-report-associate-details {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #dbe5f1;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+.custom-report-detail-heading {
+  margin-bottom: 10px;
+  color: #123b70;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.custom-report-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.custom-report-detail-grid > div {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #e2eaf4;
+  border-radius: 8px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.custom-report-detail-grid span {
+  color: #64748b;
+  font-size: .72rem;
+  font-weight: 650;
+}
+.custom-report-detail-grid strong {
+  color: #123b70;
+  font-size: .82rem;
+  font-weight: 850;
+  text-align: right;
+}
