@@ -306,30 +306,19 @@
           </span>
         </div>
         <!-- View: Today's entries and searchable history -->
-        <div id="viewTotalPanel" class="view-records-panel">
-          <div class="view-entry-counts">
-            <button type="button" class="view-count-card view-count-today active" id="viewTodayEntryBtn" aria-label="Show today's entries" aria-pressed="true">
-              <span>Today Entry</span>
-              <strong id="viewTodayEntryCount">0</strong>
-            </button>
-            <button type="button" class="view-count-card view-count-all" id="viewAllEntryBtn" aria-label="Show all entries" aria-pressed="false">
-              <span>All Entry</span>
-              <strong id="viewAllEntryCount">0</strong>
-            </button>
+        <div id="viewTotalPanel" class="view-records-panel desk-report-panel">
+          <div class="desk-date-filter">
+            <label for="deskReportDate">DAILY REPORT DATE</label>
+            <select id="deskReportDate" aria-label="Select report date"></select>
           </div>
-          <div class="view-search-panel">
-            <input type="hidden" id="filterEntryDate" value="" />
-            <div class="view-search-row">
-              <div class="view-search-input-wrap"><span aria-hidden="true">⌕</span><input type="text" id="filterEntrySearch" placeholder="Search customer, Associate or staff..." aria-label="Search records" /></div>
-              <button type="button" id="searchViewEntriesBtn" class="btn btn-primary btn-sm">Search</button>
-            </div>
-          </div>
-          <div id="totalEntriesContainer" class="entries-list view-entry-list"></div>
+          <div id="deskDailyMetrics" class="desk-daily-metrics"></div>
+          <section class="desk-weekly-section" aria-label="Weekly performance">
+            <div class="desk-weekly-heading"><strong>WEEKLY PERFORMANCE</strong><span id="deskWeekLabel">MON – SAT</span></div>
+            <div class="desk-chart-legend"><span><i class="desk-legend-associate"></i>Associate</span><span><i class="desk-legend-bank"></i>Bank</span></div>
+            <div id="deskWeeklyChart" class="desk-weekly-chart"></div>
+          </section>
         </div>
-        <div id="viewAgentPanel" class="hidden">
-          <div id="agentWiseSummaryContainer" class="agent-summary-list"></div>
-          <div id="agentWiseEntriesContainer" class="entries-list"></div>
-        </div>
+        <div id="viewAgentPanel" class="hidden"></div>
       </section>
 
       <!-- 3. PAYMENT TAB -->
