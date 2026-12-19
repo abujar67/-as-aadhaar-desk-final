@@ -2014,6 +2014,7 @@ function handleAgentEntrySubmit(e) {
     const workDetails = getSelectedWorkChips("bankWorkChips");
     const amountRaw = document.getElementById("bankAmount").value;
     const amount = Number(amountRaw);
+    const remarks = document.getElementById("bankRemarks").value.trim();
 
     if (!customerName) {
       showToast("Please enter Customer Name.", "error");
@@ -2040,6 +2041,7 @@ function handleAgentEntrySubmit(e) {
       customerMobile,
       workDetails,
       amount,
+      remarks,
       timestamp: now.toISOString(),
       dateKey: todayDateKey(),
       staffId: staff.id,
