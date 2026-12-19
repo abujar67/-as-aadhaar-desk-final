@@ -768,6 +768,28 @@ function ensureAgentRegistered(agentName) {
     if ([...select.options].some((option) => option.value === current)) select.value = current;
   }
 
+  function renderCustomReportAssociateDetails() {
+    const select = document.getElementById("customReportAssociateSelect");
+    const host = document.getElementById("customReportAssociateDetails");
+    if (!select || !host) return;
+    const selectedKey = select.value || "ALL";
+    if (selectedKey === "ALL") { host.classList.add("hidden"); host.innerHTML = ""; return; }
+    const stats = getAgentStatsMap()[selectedKey];
+    if (!stats) { host.classList.add("hidden"); host.innerHTML = ""; return; }
+    host.classList.remove("hidden");
+    const cells = [
+      ["Total Entry", Number(stats.totalEntries) || 0],
+      ["Rejected", Number(stats.rejectedCount) || 0],
+      ["Entry Amount", formatMoney(stats.totalAmount)],
+      ["Paid", formatMoney(stats.paidAmount)],
+      ["Waived", formatMoney(stats.waivedAmount)],
+      ["Due", formatMoney(Math.max(0, Number(stats.dueAmount) || 0))]
+    ];
+    host.innerHTML = '<div class="custom-report-detail-heading">' + escapeHtml(stats.name) + '</div>' +
+      '<div class="custom-report-detail-grid">' + cells.map(function(cell) {
+        return '<div><span>' + escapeHtml(cell[0]) + '</span><strong>' + escapeHtml(cell[1]) + '</strong></div>';
+      }).join("") + '</div>';
+  }
   function getAgentStatsMap() {
     const storedAgents = readJSON(STORAGE_KEYS.AGENTS, {});
     const agents = storedAgents && typeof storedAgents === "object" ? storedAgents : {};
@@ -5923,7 +5945,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       reportDateMode.value = reportPeriod.value;
     });
     document.getElementById("customReportDownloadBtn").addEventListener("click", () => exportCustomAssociateStyleJpg());
+    document.getElementById("customReportAssociateSelect").addEventListener("change", renderCustomReportAssociateDetails);
     populateCustomReportAssociateSelect();
+    renderCustomReportAssociateDetails();
     initDefaults();
     populateAccountingPeriodSelectors();
     if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) {
