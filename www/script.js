@@ -774,22 +774,35 @@ function ensureAgentRegistered(agentName) {
     if (!select || !host) return;
     const selectedKey = select.value || "ALL";
     if (selectedKey === "ALL") { host.classList.add("hidden"); host.innerHTML = ""; return; }
-    const stats = getAgentStatsMap()[selectedKey];
-    if (!stats) { host.classList.add("hidden"); host.innerHTML = ""; return; }
+    const agent = getAgentStatsMap()[selectedKey];
+    if (!agent) { host.classList.add("hidden"); host.innerHTML = ""; return; }
+    const today = todayDateKey();
+    const period = document.getElementById("customReportPeriod")?.value || "today";
+    const todayDate = new Date(today + "T12:00:00");
+    const weekStart = new Date(todayDate);
+    weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+    const monthStart = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+    const toKey = (date) => date.getFullYear() + "-" + String(date.getMonth()+1).padStart(2,"0") + "-" + String(date.getDate()).padStart(2,"0");
+    const startKey = period === "weekly" ? toKey(weekStart) : period === "monthly" ? toKey(monthStart) : today;
+    const inPeriod = (dateKey) => period === "all" || (period === "today" ? dateKey === today : dateKey >= startKey && dateKey <= today);
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(e => e.type === "agent" && normalizeKey(e.agentName) === selectedKey && inPeriod(String(e.dateKey || "")));
+    const rejected = entries.filter(e => String(e.status || "").toLowerCase() === "rejected").length;
+    const valid = entries.length - rejected;
+    const earned = valid * (Number(agent.rate) || 0);
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => (p.agentKey || normalizeKey(p.agentName)) === selectedKey && inPeriod(String(p.dateKey || "")));
+    const paid = payments.filter(p => p.type !== "waiver").reduce((sum,p) => sum + (Number(p.amount) || 0), 0);
+    const waived = payments.filter(p => p.type === "waiver").reduce((sum,p) => sum + (Number(p.waivedAmount) || 0), 0);
+    const due = Math.max(0, earned - paid - waived);
+    const periodLabel = period === "today" ? "TODAY" : period === "weekly" ? "THIS WEEK" : period === "monthly" ? "THIS MONTH" : "ALL TIME";
+    const cells = [["Total Entry",entries.length],["Rejected",rejected],["Entry Amount",formatMoney(earned)],["Paid",formatMoney(paid)],["Waived",formatMoney(waived)],["Due",formatMoney(due)]];
     host.classList.remove("hidden");
-    const cells = [
-      ["Total Entry", Number(stats.totalEntries) || 0],
-      ["Rejected", Number(stats.rejectedCount) || 0],
-      ["Entry Amount", formatMoney(stats.totalAmount)],
-      ["Paid", formatMoney(stats.paidAmount)],
-      ["Waived", formatMoney(stats.waivedAmount)],
-      ["Due", formatMoney(Math.max(0, Number(stats.dueAmount) || 0))]
-    ];
-    host.innerHTML = '<div class="custom-report-detail-heading">' + escapeHtml(stats.name) + '</div>' +
+    host.innerHTML = '<div class="custom-report-detail-heading">' + escapeHtml(agent.name) + '</div>' +
+      '<div class="custom-report-detail-period">' + periodLabel + '</div>' +
       '<div class="custom-report-detail-grid">' + cells.map(function(cell) {
         return '<div><span>' + escapeHtml(cell[0]) + '</span><strong>' + escapeHtml(cell[1]) + '</strong></div>';
       }).join("") + '</div>';
   }
+
   function getAgentStatsMap() {
     const storedAgents = readJSON(STORAGE_KEYS.AGENTS, {});
     const agents = storedAgents && typeof storedAgents === "object" ? storedAgents : {};
@@ -5943,6 +5956,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     reportDateMode.value = "today";
     reportPeriod.addEventListener("change", () => {
       reportDateMode.value = reportPeriod.value;
+      renderCustomReportAssociateDetails();
     });
     document.getElementById("customReportDownloadBtn").addEventListener("click", () => exportCustomAssociateStyleJpg());
     document.getElementById("customReportAssociateSelect").addEventListener("change", renderCustomReportAssociateDetails);
