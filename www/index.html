@@ -205,7 +205,7 @@
 
         <!-- Mode 1: Associate Entry -->
         <form id="formAgentEntry" class="card entry-form hidden">
-          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
+          
           <h3 class="form-title">Associate Work Entry</h3>
           <div class="agent-name-row">
             <div class="form-group customer-name-group">
@@ -237,11 +237,12 @@
             </div>
           </div>
           <button type="submit" id="submitAgentEntryBtn" class="btn btn-primary btn-block">Submit Associate Entry</button>
+          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> Back</button>
         </form>
 
         <!-- Mode 2: Bank Entry -->
         <form id="formBankEntry" class="card entry-form hidden">
-          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
+          
           <h3 class="form-title">Bank Work Entry</h3>
           <div class="form-group">
             <label for="bankCustomerName">Customer Name *</label>
@@ -263,11 +264,12 @@
             <input type="number" id="bankAmount" min="0" step="0.01" placeholder="" required />
           </div>
           <button type="submit" id="submitBankEntryBtn" class="btn btn-primary btn-block">Submit Bank Entry</button>
+          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> Back</button>
         </form>
 
         <!-- Mode 3: BGL Entry -->
         <form id="formBglEntry" class="card entry-form hidden">
-          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
+          
           <h3 class="form-title">BGL Entry</h3>
           <div class="form-group">
             <label for="bglAmount">BGL Amount (&#8377;) *</label>
@@ -283,10 +285,11 @@
             <div id="bglSlipPreview" class="file-preview hidden"></div>
           </div>
           <button type="submit" id="submitBglEntryBtn" class="btn btn-primary btn-block">Submit BGL Entry</button>
+          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> Back</button>
         </form>
 
         <form id="formExpenseEntry" class="card entry-form hidden">
-          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
+          
           <h3 class="form-title">Daily Expenses</h3>
           <div class="form-group expense-date-group"><label for="expenseEntryDate">Expense Date</label><input type="date" id="expenseEntryDate" required /></div>
           <p class="expense-form-hint">Enter the amount for each category. Leave unused categories at zero.</p>
@@ -307,6 +310,7 @@
           </div>
           <div class="expense-total-row"><span>Total Expenses</span><strong id="expenseTotalAmount">₹0</strong></div>
           <button type="submit" id="submitExpenseEntryBtn" class="btn btn-primary btn-block">Save Expenses</button>
+          <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> Back</button>
         </form>
       </section>
 
