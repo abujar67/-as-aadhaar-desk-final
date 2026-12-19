@@ -12823,3 +12823,148 @@ body > #agentNameSuggestions.associate-suggestion-list button:last-child {
   min-width: 0 !important;
   width: 100% !important;
 }
+
+
+/* Daily Expenses — compact premium navy banking theme */
+html body #tabEntry #formExpenseEntry {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 9px 10px !important;
+  padding: 14px !important;
+  border: 1px solid #dce6f2 !important;
+  border-top: 3px solid #1d4f89 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(155deg,#ffffff 0%,#f7faff 100%) !important;
+  box-shadow: 0 7px 20px rgba(23,61,112,.07) !important;
+}
+html body #tabEntry #formExpenseEntry > .form-title,
+html body #tabEntry #formExpenseEntry > .expense-date-group,
+html body #tabEntry #formExpenseEntry > .expense-form-hint,
+html body #tabEntry #formExpenseEntry > #submitExpenseEntryBtn,
+html body #tabEntry #formExpenseEntry > .entry-back-btn {
+  grid-column: 1 / -1 !important;
+}
+html body #tabEntry #formExpenseEntry > .form-title {
+  margin: 0 0 2px !important;
+  padding-bottom: 8px !important;
+  color: #173d70 !important;
+  font-size: 1rem !important;
+  border-bottom: 1px solid #e4ebf4 !important;
+}
+html body #tabEntry #formExpenseEntry .expense-date-group {
+  margin: 0 !important;
+}
+html body #tabEntry #formExpenseEntry .expense-form-hint {
+  margin: -3px 0 0 !important;
+  color: #718198 !important;
+  font-size: .7rem !important;
+}
+html body #tabEntry #formExpenseEntry .expense-category-grid {
+  grid-column: 1 / -1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  grid-template-areas: "welfare fuel" "stationery total" !important;
+  gap: 8px !important;
+}
+html body #tabEntry #formExpenseEntry .expense-amount-row {
+  min-height: 76px !important;
+  padding: 8px !important;
+  display: grid !important;
+  grid-template-columns: 24px minmax(0,1fr) !important;
+  grid-template-areas: "label label" "icon amount" !important;
+  gap: 5px 6px !important;
+  align-content: center !important;
+  border: 1px solid #dce6f2 !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: 0 2px 7px rgba(23,61,112,.045) !important;
+}
+html body #tabEntry #formExpenseEntry .expense-amount-row:nth-child(1) { grid-area: welfare !important; }
+html body #tabEntry #formExpenseEntry .expense-amount-row:nth-child(2) { grid-area: fuel !important; }
+html body #tabEntry #formExpenseEntry .expense-amount-row:nth-child(3) { grid-area: stationery !important; }
+html body #tabEntry #formExpenseEntry .expense-amount-row label {
+  grid-area: label !important;
+  margin: 0 !important;
+  color: #294966 !important;
+  font-size: .72rem !important;
+  font-weight: 750 !important;
+}
+html body #tabEntry #formExpenseEntry .expense-category-icon {
+  grid-area: icon !important;
+  width: 23px !important;
+  height: 23px !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  color: #1d4f89 !important;
+  background: #edf4fc !important;
+  border-radius: 6px !important;
+}
+html body #tabEntry #formExpenseEntry .expense-input-wrap {
+  grid-area: amount !important;
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  padding: 0 6px !important;
+  border: 1px solid #d7e1ec !important;
+  border-radius: 7px !important;
+  background: #f9fbfe !important;
+  color: #526a84 !important;
+  font-size: .75rem !important;
+}
+html body #tabEntry #formExpenseEntry .expense-input-wrap input {
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 29px !important;
+  padding: 4px 3px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  font-size: .82rem !important;
+}
+html body #tabEntry #formExpenseEntry .expense-total-row {
+  grid-area: total !important;
+  min-width: 0 !important;
+  min-height: 76px !important;
+  margin: 0 !important;
+  padding: 9px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  border: 1px solid #cbdced !important;
+  border-radius: 10px !important;
+  background: linear-gradient(145deg,#edf4fc,#e3edf9) !important;
+  color: #294966 !important;
+  font-size: .72rem !important;
+}
+html body #tabEntry #formExpenseEntry .expense-total-row strong {
+  color: #173d70 !important;
+  font-size: 1.05rem !important;
+  font-weight: 850 !important;
+}
+html body #tabEntry #formExpenseEntry #submitExpenseEntryBtn {
+  min-height: 40px !important;
+  padding: 8px 12px !important;
+  border: 1px solid #173d70 !important;
+  border-radius: 9px !important;
+  background: linear-gradient(110deg,#15345c,#28649e) !important;
+  color: #fff !important;
+  font-size: .82rem !important;
+  box-shadow: 0 4px 10px rgba(23,61,112,.15) !important;
+}
+html body #tabEntry #formExpenseEntry > .entry-back-btn {
+  justify-self: start !important;
+  min-height: 32px !important;
+  padding: 5px 10px !important;
+  border-radius: 8px !important;
+  font-size: .75rem !important;
+}
+@media (max-width: 360px) {
+  html body #tabEntry #formExpenseEntry { padding: 11px !important; }
+  html body #tabEntry #formExpenseEntry .expense-category-grid { gap: 6px !important; }
+  html body #tabEntry #formExpenseEntry .expense-amount-row { padding: 6px !important; }
+}
