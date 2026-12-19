@@ -12080,3 +12080,31 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   z-index: 1306;
   pointer-events: auto !important;
 }
+
+
+/* Compact mobile-first Desk daily report */
+.desk-report-panel{padding:12px!important}
+.desk-date-filter{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+.desk-date-filter label{font-size:10px;font-weight:850;letter-spacing:1.1px;color:#d9c28e}
+.desk-date-filter select{width:100%;min-height:40px;font-size:13px;font-weight:750}
+.desk-daily-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.desk-metric-card{min-width:0;min-height:92px;padding:9px 7px;border-radius:11px;background:linear-gradient(150deg,#25221c,#111215);border:1px solid rgba(203,166,91,.34);box-shadow:0 5px 13px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,230,174,.06);display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+.desk-metric-card span{font-size:9px;line-height:1.25;font-weight:850;letter-spacing:.35px;color:#cdb982;overflow-wrap:anywhere}
+.desk-metric-card strong{font-size:clamp(12px,3.2vw,16px);line-height:1.15;color:#fff0c9;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desk-metric-card small{font-size:9px;line-height:1.25;color:#b9b09e;overflow-wrap:anywhere}
+.desk-weekly-section{margin-top:14px;padding:12px 10px 10px;border-radius:13px;background:linear-gradient(150deg,#25221c,#111215);border:1px solid rgba(203,166,91,.3);box-shadow:0 8px 20px rgba(0,0,0,.22)}
+.desk-weekly-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#f0d28b;font-size:12px;font-weight:900;letter-spacing:.55px}
+.desk-weekly-heading span{font-size:10px;color:#b9b09e;font-weight:700;letter-spacing:0}
+.desk-chart-legend{display:flex;gap:14px;margin:9px 0 4px;font-size:10px;color:#d7c9a8}
+.desk-chart-legend span{display:flex;align-items:center;gap:5px}
+.desk-chart-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.desk-legend-associate,.desk-bar-associate{background:#d5ad62}
+.desk-legend-bank,.desk-bar-bank{background:#70a9e8}
+.desk-weekly-chart{height:158px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:8px 2px 0;border-bottom:1px solid rgba(220,205,170,.28);background:repeating-linear-gradient(to bottom,transparent 0,transparent 36px,rgba(220,205,170,.12) 37px)}
+.desk-chart-day{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+.desk-chart-values{width:100%;display:flex;justify-content:center;gap:5px;font-size:9px;line-height:1;color:#f0e5cc}
+.desk-chart-values b{font-weight:800}
+.desk-chart-bars{height:116px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px}
+.desk-chart-bars i{width:min(30%,13px);min-height:0;border-radius:4px 4px 0 0;display:block}
+.desk-chart-day>strong{font-size:9px;letter-spacing:.3px;color:#e3d5b5}
+@media(max-width:360px){.desk-report-panel{padding:8px!important}.desk-daily-metrics{gap:5px}.desk-metric-card{padding:8px 5px;min-height:88px}.desk-metric-card span{font-size:8px}.desk-metric-card small{font-size:8px}.desk-chart-bars{gap:2px}}
