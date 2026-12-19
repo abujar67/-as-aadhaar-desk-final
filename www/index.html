@@ -299,6 +299,7 @@
           <h3 class="form-title">Daily Expenses</h3>
           <div class="form-group expense-date-group"><label for="expenseEntryDate">Expense Date</label><input type="date" id="expenseEntryDate" required /></div>
           <p class="expense-form-hint">Enter the amount for each category. Leave unused categories at zero.</p>
+          <div class="expense-category-grid">
           <div class="expense-amount-row">
             <label for="expenseWelfare">Welfare</label>
             <span class="expense-category-icon">♡</span>
@@ -313,6 +314,7 @@
             <label for="expenseStationery">Stationery</label>
             <span class="expense-category-icon">▤</span>
             <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseStationery" min="0" max="9999" step="1" placeholder="0" inputmode="numeric" required /></div>
+          </div>
           </div>
           <div class="expense-total-row"><span>Total Expenses</span><strong id="expenseTotalAmount">₹0</strong></div>
           <button type="submit" id="submitExpenseEntryBtn" class="btn btn-primary btn-block">Save Expenses</button>
