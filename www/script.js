@@ -1138,10 +1138,12 @@ function ensureAgentRegistered(agentName) {
     const associateWaived = day.payments.filter(p => p.type === "waiver").reduce((sum,p) => sum + (Number(p.waivedAmount)||0),0);
     const associateDue = Math.max(0, associateAmount - associateCollected - associateWaived);
     const bglDue = Math.max(0, bglAmount - bglDeposit);
+    const validAgentEntries = agentEntries.filter(e => e.status !== "Rejected");
+    const totalEntryCount = bankEntries.length + validAgentEntries.length;
     const cards = [
-      ["1. BANK ENTRY AMOUNT", formatMoney(bankAmount)],
-      ["2. ASSOCIATE ENTRY AMOUNT", formatMoney(associateAmount)],
-      ["3. TOTAL ENTRY AMOUNT", formatMoney(bankAmount + associateAmount)],
+      ["1. BANK ENTRY", bankEntries.length + " ENTRY · " + formatMoney(bankAmount)],
+      ["2. ASSOCIATE ENTRY", validAgentEntries.length + " ENTRY · " + formatMoney(associateAmount)],
+      ["3. TOTAL ENTRY", totalEntryCount + " ENTRY · " + formatMoney(bankAmount + associateAmount)],
       ["4. BGL AMOUNT & DEPOSIT", formatMoney(bglAmount) + " / " + formatMoney(bglDeposit)],
       ["5. EXPENSES & BGL DUE", formatMoney(expenseTotal) + " / " + formatMoney(bglDue)],
       ["6. ASSOCIATE COLLECTED & DUE", formatMoney(associateCollected) + " / " + formatMoney(associateDue)]
