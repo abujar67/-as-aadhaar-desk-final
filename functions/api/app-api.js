@@ -136,11 +136,22 @@ async function adminReports(env){
   }
   return {loginActivity,auditHistory,dailyClosings:await readCollection(env,"weeklyClosings"),weeklyFundEvents:await readCollection(env,"weeklyFundEvents")};
 }
+async function syncStaffCredentialStates(env,staffRows){
+  const activeIds=new Set(staffRows.filter(x=>String(x.status||"Active").toLowerCase()==="active").map(x=>String(x.id||"")).filter(Boolean));
+  const all=await env.DB.prepare("SELECT account_id FROM app_auth_credentials WHERE role='STAFF'").all();
+  for(const row of all.results||[]){
+    const id=String(row.account_id||"");
+    const active=activeIds.has(id);
+    await env.DB.prepare("UPDATE app_auth_credentials SET is_active=?,updated_at=datetime('now') WHERE role='STAFF' AND account_id=?").bind(active?1:0,id).run();
+    if(!active)await env.DB.prepare("DELETE FROM app_sessions WHERE role='STAFF' AND staff_id=?").bind(id).run();
+  }
+}
 async function writeData(env,payload,user,isAdmin){
   const incoming=normalizePayload(payload);
   const totals={};
   const names=isAdmin?COLLECTIONS:["entries","payments"];
   for(const name of names)totals[name]=await writeCollection(env,name,rowsFor(incoming,name),user,isAdmin);
+  if(isAdmin&&Array.isArray(payload.staff))await syncStaffCredentialStates(env,incoming.staff);
   await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,details_json) VALUES(?,?,?,?)")
     .bind(user.id,user.role,isAdmin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",JSON.stringify(totals)).run();
   return totals;
