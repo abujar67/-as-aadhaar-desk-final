@@ -13820,3 +13820,170 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
     margin-top:auto !important;
   }
 }
+
+
+/* V112 — App-wide light Pearl UI correction.
+   Overrides legacy Black/Gold panels that were still forcing black backgrounds. */
+:root{
+  color-scheme:light!important;
+  --primary:#234b83!important;
+  --primary-light:#4778b8!important;
+  --accent:#c99d3d!important;
+  --bg:#eef1f7!important;
+  --surface:#ffffff!important;
+  --text:#26364e!important;
+  --muted:#68758a!important;
+  --border:#dce2ec!important;
+}
+html,html body,body{
+  color-scheme:light!important;
+  background:#eef1f7!important;
+  color:#26364e!important;
+}
+body{
+  background:linear-gradient(145deg,#f8f9fc 0%,#edf0f6 58%,#e9edf5 100%)!important;
+}
+.app-container,.main-app,.screen-section,#app{
+  background:transparent!important;color:#26364e!important;
+}
+.app-header{
+  background:linear-gradient(118deg,#15345c 0%,#1d4f89 55%,#3479c9 100%)!important;
+  color:#fff!important;border:0!important;
+}
+.app-header .brand-text h1,.app-header .brand-text p,
+.app-header .staff-profile-name,.app-header .staff-profile-role{color:#fff!important}
+html body :is(.card,.login-card,.entry-form,.entry-item,.agent-card,.admin-item,
+.counter-box,.summary-card,.dashboard-chart-panel,.dashboard-table-card,
+.dashboard-total-card,.period-toolbar,.view-records-panel,.view-search-panel,
+.filter-card,.associate-ledger-panel,.admin-form-box,.payment-inline-form,
+.snapshot-box,.metric-pill,.empty-state,.associate-slip-card,.custom-report-card,
+.entry-type-card,.dashboard-amount-card,.desk-monthly-section,.desk-metric-card,
+.payment-box,.waive-box,.ledger-summary,.login-role-card,.settings-launch-card,
+.settings-control-header,.settings-detail-panel,.performance-monitor-panel,
+.performance-detail-card,.performance-metric-card,.performance-history-row,
+.performance-stat-grid>div,.system-health-overall,.system-health-row,
+.cloud-sync-metric,.settings-history-box,.admin-control-card,.admin-sub-nav,
+.admin-sub-nav-item,.report-card,.weekly-card,.ledger-card,.payment-card,
+.associate-tool-card,.expense-card,.history-card,.list-card,.data-card,.stat-card,
+.accounting-card,.accounting-cards>*,.view-count-card,.table-responsive){
+  background:linear-gradient(145deg,#ffffff 0%,#f4f6fa 70%,#edf0f6 100%)!important;
+  color:#26364e!important;border-color:#dce2ec!important;
+  box-shadow:0 5px 16px rgba(105,123,153,.12),inset 1px 1px 0 #fff!important;
+}
+html body :is(h1,h2,h3,h4,h5,h6,.page-heading,.section-heading,
+.dashboard-section-title,.form-title,.finance-page-heading,.weekly-report-heading,
+.system-health-heading,.performance-monitor-heading,.settings-control-header,
+.associate-tool-heading,.associate-ledger-section-title,.admin-start-choice-heading,
+.login-role-picker-heading,.admin-section-top,.card-header h2){
+  color:#234b83!important;text-shadow:none!important;
+}
+html body :is(p,small,label,.hint,.muted,.text-muted,.form-group label,
+.subtitle,.helper-note,.counter-label,.entry-meta,.section-subtitle){
+  color:#59677d!important;
+}
+html body input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]),
+html body textarea,html body select,html body .form-control,
+#adminPanelModal input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=hidden]),
+#adminPanelModal textarea,#adminPanelModal select{
+  color:#26364e!important;-webkit-text-fill-color:#26364e!important;
+  background:#fff!important;border:1px solid #d5dce8!important;
+  color-scheme:light!important;
+}
+html body select option,html body select optgroup{
+  background:#fff!important;color:#26364e!important;
+}
+html body :is(.btn,.primary-btn,.secondary-btn,.mode-btn,.subtab-btn,
+.admin-tab-btn,.chip-btn,.status-btn,.management-choice-btn,.logs-tab-btn,
+.admin-back-btn,.staff-view-back,.settings-back-btn,.settings-history-btn){
+  background:linear-gradient(145deg,#fff,#edf1f7)!important;
+  color:#234b83!important;border:1px solid #d5dce8!important;
+  text-shadow:none!important;
+}
+html body :is(.btn-primary,.primary-btn,.mode-btn.active,.subtab-btn.active,
+.admin-tab-btn.active,.chip-btn.selected,.management-choice-btn.active,
+.admin-primary-item.active,.admin-sub-nav-item.active){
+  background:linear-gradient(120deg,#234b83,#4778b8)!important;
+  color:#fff!important;border-color:#234b83!important;
+}
+html body .btn-success{background:linear-gradient(110deg,#16825d,#21a276)!important;color:#fff!important}
+html body .btn-danger{background:linear-gradient(110deg,#c73c4b,#dd5660)!important;color:#fff!important}
+html body .btn-warning{background:linear-gradient(110deg,#b86c17,#d08b2c)!important;color:#fff!important}
+html body .status-btn.active[data-status="Executed"]{background:#e9f7f1!important;color:#177553!important;border-color:#68b99b!important}
+html body .status-btn.active[data-status="Rejected"]{background:#fff0f1!important;color:#b93e4a!important;border-color:#e9a1a7!important}
+.bottom-nav{
+  background:rgba(248,250,253,.98)!important;border-color:#dce2ec!important;
+  box-shadow:0 -5px 18px rgba(105,123,153,.16)!important;
+}
+.bottom-nav .nav-item{background:transparent!important;color:#68758a!important;border-color:transparent!important}
+.bottom-nav .nav-item.active{background:#e8eff9!important;color:#234b83!important;border-top-color:#234b83!important}
+.modal-overlay{background:rgba(32,47,69,.38)!important;backdrop-filter:blur(5px)!important}
+.modal-card{background:#f8f9fc!important;color:#26364e!important;border-color:#dce2ec!important}
+.modal-header{background:#edf2f8!important;color:#234b83!important;border-color:#dce2ec!important}
+.modal-header h3{color:#234b83!important}
+.toast{background:#fff!important;color:#26364e!important;border:1px solid #dce2ec!important}
+
+/* Admin panel: explicitly replace all remaining black/gold legacy surfaces. */
+#adminPanelModal .modal-card.modal-lg,
+#adminPanelModal>.modal-card.modal-lg{
+  background:#f1f4f9!important;color:#26364e!important;
+  border-color:#dce2ec!important;
+}
+#adminPanelModal .modal-header,
+#adminPanelModal .admin-section-top{
+  background:linear-gradient(110deg,#15345c,#24588e)!important;
+  color:#fff!important;border-color:#d5e0ed!important;
+}
+#adminPanelModal .modal-header h3,
+#adminPanelModal .admin-section-top,
+#adminPanelModal .admin-section-top *{color:#fff!important}
+#adminPanelModal .admin-tab-content,
+#adminPanelModal .admin-tab-pane,
+#adminPanelModal .admin-tab-content.active{
+  background:#f1f4f9!important;color:#26364e!important;
+}
+#adminPanelModal :is(.admin-form-box,.admin-control-card,.admin-welcome-content,
+.admin-home-welcome-card,.admin-primary-nav,.admin-sub-nav,.staff-management-switch,
+.staff-management-tab,.admin-setting-row,.admin-report-shortcuts,.admin-start-choice-card,
+.settings-detail-panel,.settings-history-box,.admin-control-panel,.admin-section-content){
+  background:linear-gradient(145deg,#fff,#edf1f7)!important;
+  color:#26364e!important;border-color:#dce2ec!important;
+  box-shadow:0 5px 16px rgba(105,123,153,.12)!important;
+}
+#adminPanelModal #adminHomeWelcome,
+#adminPanelModal .admin-welcome-content,
+#adminPanelModal .staff-welcome-screen{
+  background:linear-gradient(145deg,#f8f9fc,#e9edf5)!important;color:#26364e!important;
+}
+#adminPanelModal #adminHomeWelcome :is(h1,h2,h3,h4,strong,.admin-home-welcome-kicker,
+.admin-home-welcome-brand,.admin-home-welcome-note),
+#adminPanelModal .staff-welcome-screen :is(h1,h2,h3,h4,strong,.staff-welcome-word,
+.staff-welcome-description,.staff-welcome-note){color:#234b83!important;text-shadow:none!important}
+#adminPanelModal #adminPrimaryNav,
+#adminPanelModal .admin-primary-nav{
+  background:linear-gradient(145deg,#f8f9fc,#e8edf5)!important;
+  border:1px solid #dce2ec!important;box-shadow:0 -4px 16px rgba(105,123,153,.14)!important;
+}
+#adminPanelModal #adminPrimaryNav .admin-primary-item,
+#adminPanelModal .admin-primary-nav .admin-primary-item{
+  background:linear-gradient(145deg,#fff,#edf1f7)!important;
+  color:#234b83!important;border:1px solid #d5dce8!important;
+}
+#adminPanelModal #adminPrimaryNav .admin-primary-item.active,
+#adminPanelModal .admin-primary-nav .admin-primary-item.active{
+  background:linear-gradient(120deg,#234b83,#4778b8)!important;color:#fff!important;
+}
+#adminPanelModal #adminPrimaryNav .admin-primary-item strong,
+#adminPanelModal .admin-primary-nav .admin-primary-item strong{color:inherit!important}
+#adminPanelModal table,#adminPanelModal thead,#adminPanelModal tbody,
+#adminPanelModal .table-responsive{
+  background:#fff!important;color:#26364e!important;
+}
+#adminPanelModal th{
+  background:#e8eff8!important;color:#234b83!important;border-color:#d5dfeB!important;
+}
+#adminPanelModal td{
+  background:#fff!important;color:#34445d!important;border-color:#dce2ec!important;
+}
+#adminPanelModal .admin-primary-item:not(.active) *,
+#adminPanelModal .admin-sub-nav-item:not(.active) *{color:inherit!important}
+#adminPanelModal .admin-master-select select{background:#fff!important;color:#26364e!important;color-scheme:light!important}
