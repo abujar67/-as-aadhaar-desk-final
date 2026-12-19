@@ -1,102 +1,146 @@
 /**
- * A.S Aadhaar Desk — same-origin application API gateway.
+ * A.S Aadhaar Desk — D1-native application data API.
  *
- * Keeps browser requests on Cloudflare Pages while delegating authentication,
- * role checks, legacy business rules and Sheet-backed BGL slip handling to the
- * existing Apps Script service. D1 is NOT made primary by this gateway alone.
- * The D1 write-through is enabled separately after record-level validation.
+ * This endpoint is the replacement target for the old Apps Script proxy.
+ * It uses D1 encrypted app_records and D1 sessions only.
+ *
+ * Supported actions in this first data-API increment: load, adminLoad,
+ * sync, adminSync. Other legacy actions remain deliberately unsupported
+ * until their D1 equivalents are ported.
  */
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyAALgizHeo1flWqw0JkfDE2XU_bYkz_mMAQI1ixj_rutOO7dK5lTqb5enG83cf70G4oQ/exec";
-const MAX_REQUEST_BYTES = 8 * 1024 * 1024;
+import { sessionFor, decryptPayload } from "./auth.js";
 
-const ALLOWED_ACTIONS = new Set([
-  "login", "load", "adminLoad", "sync", "adminSync", "syncError",
-  "adminMigrationCheck", "adminD1StaffReadTest", "adminD1PrimaryReadiness", "adminBackupStatus",
-  "adminBackupNow", "adminImportSuriDataset", "weeklyFundAddEvent",
-  "adminReportsLoad", "saveDailyClosing"
-]);
+const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings"];
+const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings"]);
+const MAX_BATCH = 2500;
+const MAX_RECORD_BYTES = 180000;
 
-function apiJson(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store, no-cache, must-revalidate",
-      "Pragma": "no-cache",
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer"
-    }
-  });
-}
-
-export async function onRequestPost({ request }) {
-  if (request.method !== "POST") {
-    return apiJson({ success: false, message: "Method not allowed." }, 405);
-  }
-
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > MAX_REQUEST_BYTES) {
-    return apiJson({ success: false, message: "Request is too large." }, 413);
-  }
-
-  let rawBody = "";
-  try {
-    rawBody = await request.text();
-    if (new TextEncoder().encode(rawBody).length > MAX_REQUEST_BYTES) {
-      return apiJson({ success: false, message: "Request is too large." }, 413);
-    }
-  } catch (_) {
-    return apiJson({ success: false, message: "Could not read request." }, 400);
-  }
-
-  let body;
-  try {
-    body = JSON.parse(rawBody || "{}");
-  } catch (_) {
-    return apiJson({ success: false, message: "Invalid JSON request." }, 400);
-  }
-
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return apiJson({ success: false, message: "Invalid request body." }, 400);
-  }
-
-  const action = String(body.action || "");
-  if (!ALLOWED_ACTIONS.has(action)) {
-    return apiJson({ success: false, message: "Unsupported application action." }, 400);
-  }
-
-  // Never log credentials, session tokens, customer records or slip images.
-  try {
-    const upstream = await fetch(APPS_SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: rawBody,
-      redirect: "follow"
+function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store, no-cache, must-revalidate","Pragma":"no-cache","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});}
+function normalize(value){return String(value||"").trim().replace(/\s+/g," ").toLowerCase();}
+function branchNorm(value){return normalize(value).replace(/[._-]+/g," ").replace(/\s+branch$/i,"").replace(/\s+/g," ").trim();}
+function mobile(value){return String(value||"").replace(/\D/g,"").slice(-10);}
+function recordBelongs(record,user){return String(record.staffId||"")===String(user.id||"")||String(record.staffId||"")===String(user.mobileNumber||"")||mobile(record.staffMobileNumber)===mobile(user.mobileNumber);}
+function recordBranchScope(record,user,staffRows){
+  let bank=record.bankName||record.bank||"", branch=record.branchName||record.branch||"";
+  if(!bank||!branch){
+    const owner=staffRows.find(member=>{
+      const rid=String(record.staffId||"").trim().toLowerCase();
+      return String(member.id||"").trim().toLowerCase()===rid ||
+        String(member.customId||"").trim().toLowerCase()===rid ||
+        mobile(member.mobileNumber||member.id)===mobile(record.staffMobileNumber||record.staffId) ||
+        (!!record.staffName && normalize(member.name)===normalize(record.staffName));
     });
-
-    const responseText = await upstream.text();
-    let result;
-    try {
-      result = JSON.parse(responseText || "{}");
-    } catch (_) {
-      return apiJson({
-        success: false,
-        message: "Application service returned an unreadable response. Please retry."
-      }, 502);
+    if(owner){bank=bank||owner.bankName||owner.bank||"";branch=branch||owner.branchName||owner.branch||"";}
+  }
+  return !!normalize(user.bankName)&&!!normalize(user.branchName)&&normalize(bank)===normalize(user.bankName)&&branchNorm(branch)===branchNorm(user.branchName);
+}
+function cleanStaff(member){const safe={...member};["pin","password","passcode","passwordHash","pinHash"].forEach(k=>delete safe[k]);return safe;}
+function normalizePayload(payload){
+  if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Invalid data payload.");
+  const result={version:Number(payload.version)||3,syncedAt:String(payload.syncedAt||new Date().toISOString())};
+  for(const name of COLLECTIONS){
+    if(name==="agents")result.agents=payload.agents&&typeof payload.agents==="object"&&!Array.isArray(payload.agents)?payload.agents:{};
+    else result[name]=Array.isArray(payload[name])?payload[name]:[];
+  }
+  return result;
+}
+function rowsFor(data,name){
+  if(name==="agents")return Object.keys(data.agents||{}).map(key=>{const v=data.agents[key];return Object.assign({id:key},v&&typeof v==="object"?v:{value:v});});
+  return Array.isArray(data[name])?data[name]:[];
+}
+function idOf(row){return String(row&&row.id||"").trim();}
+function b64(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s);}
+async function encryptPayload(env,payload){
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(env.DATA_ENCRYPTION_KEY)));
+  const key=await crypto.subtle.importKey("raw",digest,{name:"AES-GCM"},false,["encrypt"]);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+  return JSON.stringify({_encryption:"A256GCM",iv:b64(iv),ciphertext:b64(new Uint8Array(cipher))});
+}
+async function readAll(env){
+  const result={version:3,syncedAt:new Date().toISOString(),staff:[],entries:[],agents:{},payments:[],salaryPayments:[],attendance:[],investments:[],weeklyFundEvents:[],weeklyClosings:[]};
+  for(const name of COLLECTIONS){
+    const query=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=? ORDER BY record_id").bind(name).all();
+    const rows=query.results||[];
+    if(rows.length>MAX_BATCH*2)throw new Error("Collection exceeds safe response limit; pagination is required.");
+    for(const row of rows){
+      const payload=await decryptPayload(env,row.payload_json);
+      if(name==="agents"){const key=String(payload.id||row.record_id);delete payload.id;result.agents[key]=payload;}
+      else result[name].push(payload);
     }
-
-    if (!upstream.ok && result && result.success === true) {
-      return apiJson({ success: false, message: "Application service request failed." }, 502);
+  }
+  result.staff=result.staff.map(cleanStaff);
+  return result;
+}
+function forRole(data,user){
+  if(user.role==="ADMIN")return data;
+  const staff=data.staff;
+  data.entries=data.entries.filter(item=>recordBranchScope(item,user,staff));
+  data.payments=data.payments.filter(item=>recordBranchScope(item,user,staff));
+  for(const name of ADMIN_ONLY)data[name]=[];
+  return data;
+}
+async function writeCollection(env,name,rows,user,isAdmin){
+  if(!Array.isArray(rows)||rows.length>MAX_BATCH)throw new Error("Invalid or oversized collection: "+name);
+  if(isAdmin===false && !["entries","payments"].includes(name))return {upserted:0,skipped:rows.length};
+  let statements=[],count=0;
+  for(const original of rows){
+    if(!original||typeof original!=="object"||Array.isArray(original))continue;
+    const id=idOf(original);if(!id||id.length>200)continue;
+    const existing=await env.DB.prepare("SELECT payload_json FROM app_records WHERE collection=? AND record_id=?").bind(name,id).first();
+    let prior=null;
+    if(existing)prior=await decryptPayload(env,existing.payload_json);
+    if(!isAdmin){
+      if(prior&&!recordBelongs(prior,user))continue;
+      if(name==="entries"||name==="payments"){
+        original={...original,staffId:user.id,staffMobileNumber:user.mobileNumber,bankName:original.bankName||original.bank||prior?.bankName||user.bankName||"",branchName:original.branchName||original.branch||prior?.branchName||user.branchName||""};
+      }
     }
-    return apiJson(result, upstream.ok ? 200 : 502);
-  } catch (_) {
-    return apiJson({
-      success: false,
-      message: "Could not reach the application service. Your data has not been confirmed as saved."
-    }, 502);
+    if(name==="staff")original=cleanStaff(original);
+    const raw=JSON.stringify(original);
+    if(new TextEncoder().encode(raw).length>MAX_RECORD_BYTES)throw new Error("A record is too large to save.");
+    const envelope=await encryptPayload(env,original);
+    statements.push(env.DB.prepare(`INSERT INTO app_records(collection,record_id,staff_id,bank_name,branch_name,record_type,created_at,updated_at,payload_json)
+      VALUES(?,?,?,?,?,?,?,datetime('now'),?)
+      ON CONFLICT(collection,record_id) DO UPDATE SET staff_id=excluded.staff_id,bank_name=excluded.bank_name,branch_name=excluded.branch_name,record_type=excluded.record_type,updated_at=datetime('now'),payload_json=excluded.payload_json`)
+      .bind(name,id,String(original.staffId||original.staffMobileNumber||"").slice(0,200)||null,String(original.bankName||original.bank||"").slice(0,200)||null,String(original.branchName||original.branch||"").slice(0,200)||null,String(original.type||original.kind||name).slice(0,100),String(original.createdAt||original.date||original.timestamp||"").slice(0,50)||null,envelope));
+    count++;
+    if(statements.length===50){await env.DB.batch(statements);statements=[];}
+  }
+  if(statements.length)await env.DB.batch(statements);
+  return {upserted:count,skipped:rows.length-count};
+}
+async function writeData(env,payload,user,isAdmin){
+  const incoming=normalizePayload(payload);
+  const totals={};
+  const names=isAdmin?COLLECTIONS:["entries","payments"];
+  for(const name of names)totals[name]=await writeCollection(env,name,rowsFor(incoming,name),user,isAdmin);
+  await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,details_json) VALUES(?,?,?,?)")
+    .bind(user.id,user.role,isAdmin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",JSON.stringify(totals)).run();
+  return totals;
+}
+
+export async function onRequestPost({request,env}){
+  if(!env?.DB||!env.DATA_ENCRYPTION_KEY)return json({success:false,message:"D1 application database is not configured."},503);
+  let body;try{body=await request.json();}catch(_){return json({success:false,message:"Invalid JSON request."},400);}
+  if(!body||typeof body!=="object"||Array.isArray(body))return json({success:false,message:"Invalid request body."},400);
+  const action=String(body.action||"");
+  if(!["load","adminLoad","sync","adminSync"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
+  const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
+  const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
+  const session=await sessionFor(authRequest,env);
+  if(!session)return json({success:false,message:"Session expired. Please log in again."},401);
+  const user=session.profile;
+  if((action==="adminLoad"||action==="adminSync")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
+  try{
+    if(action==="load"||action==="adminLoad"){
+      const data=await readAll(env);
+      return json({success:true,data:action==="adminLoad"?data:forRole(data,user)});
+    }
+    const totals=await writeData(env,body.data,user,user.role==="ADMIN");
+    return json({success:true,role:user.role,syncedAt:new Date().toISOString(),d1Write:totals});
+  }catch(error){
+    return json({success:false,message:String(error?.message||"D1 data operation failed.")},500);
   }
 }
-
-export async function onRequestGet() {
-  return apiJson({ success: true, service: "AS Aadhaar Desk App API", method: "POST only" });
-}
+export async function onRequestGet(){return json({success:true,service:"A.S Aadhaar Desk D1 Data API",actions:["load","adminLoad","sync","adminSync"]});}
