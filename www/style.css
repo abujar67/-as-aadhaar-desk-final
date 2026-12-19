@@ -13274,3 +13274,31 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
 
 /* Due Summary: align associate names to the left for easier scanning. */
 #tabPayment #paymentAgentsSummary .payment-data-table tbody td.payment-name-cell { text-align: left !important; padding-left: 10px !important; }
+
+
+/* Payment History: match the Due Summary ledger styling. */
+#tabPayment #paymentHistoryList .payment-table-wrap { background:#fff !important; border:1px solid #dce4ee; border-radius:11px; overflow-x:auto; }
+#tabPayment #paymentHistoryList .payment-history-table { width:100%; background:#fff !important; text-align:center; }
+#tabPayment #paymentHistoryList .payment-history-table thead th { text-align:center !important; vertical-align:middle; background:linear-gradient(105deg,#173d70,#285b91); color:#fff; }
+#tabPayment #paymentHistoryList .payment-history-table tbody tr,
+#tabPayment #paymentHistoryList .payment-history-table tbody td,
+#tabPayment #paymentHistoryList .payment-history-table tbody tr:nth-child(even),
+#tabPayment #paymentHistoryList .payment-history-table tbody tr:hover { background:#fff !important; }
+#tabPayment #paymentHistoryList .payment-history-table tbody td { text-align:center !important; vertical-align:middle; border-bottom:1px solid #e8eef5; }
+#tabPayment #paymentHistoryList .payment-history-table tbody td.payment-name-cell { text-align:left !important; padding-left:10px !important; white-space:normal; font-weight:800; }
+#tabPayment #paymentHistoryList .payment-history-table .payment-history-amount,
+#tabPayment #paymentHistoryList .payment-history-table .payment-history-amount strong { color:#15803d !important; font-weight:850 !important; white-space:nowrap; }
+#tabPayment #paymentHistoryList .payment-history-table .payment-history-note { display:block; color:#64748b; font-weight:400; white-space:normal; }
+@media (max-width:620px) {
+  #tabPayment #paymentHistoryList .payment-history-table { table-layout:fixed; min-width:0; }
+  #tabPayment #paymentHistoryList .payment-history-table th,
+  #tabPayment #paymentHistoryList .payment-history-table td { padding:8px 4px; font-size:.7rem; overflow-wrap:anywhere; }
+  #tabPayment #paymentHistoryList .payment-history-table th:nth-child(1),
+  #tabPayment #paymentHistoryList .payment-history-table td:nth-child(1) { width:31%; }
+  #tabPayment #paymentHistoryList .payment-history-table th:nth-child(2),
+  #tabPayment #paymentHistoryList .payment-history-table td:nth-child(2) { width:25%; }
+  #tabPayment #paymentHistoryList .payment-history-table th:nth-child(3),
+  #tabPayment #paymentHistoryList .payment-history-table td:nth-child(3) { width:22%; }
+  #tabPayment #paymentHistoryList .payment-history-table th:nth-child(4),
+  #tabPayment #paymentHistoryList .payment-history-table td:nth-child(4) { width:22%; }
+}
