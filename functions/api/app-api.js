@@ -138,6 +138,11 @@ export async function onRequestPost({request,env}){
       return json({success:false,message:"Login succeeded but D1 data could not be loaded. Please retry."},503);
     }
   }
+  if(action==="setStaffPin"){
+    const token=request.headers.get("Authorization")?.replace(/^Bearer\\s+/i,"")||String(body.sessionToken||"");
+    const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"setStaffPin",staffId:body.data?.staffId,pin:body.data?.pin})});
+    return await authPost({request:authRequest,env});
+  }
   if(action==="logout"){
     const token=request.headers.get("Authorization")?.replace(/^Bearer\\s+/i,"")||String(body.sessionToken||"");
     const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
