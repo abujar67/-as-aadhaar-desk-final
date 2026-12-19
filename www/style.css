@@ -13302,3 +13302,40 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment #paymentHistoryList .payment-history-table th:nth-child(4),
   #tabPayment #paymentHistoryList .payment-history-table td:nth-child(4) { width:22%; }
 }
+
+
+/* Payment page compact layout: show five table rows, scroll the rest inside each table. */
+#tabPayment #paymentAgentsSummary .payment-table-wrap,
+#tabPayment #paymentHistoryList .payment-table-wrap {
+  max-height: 286px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin;
+  scrollbar-color: #9aacc2 #edf2f7;
+  overscroll-behavior: contain;
+}
+#tabPayment #paymentAgentsSummary .payment-data-table thead,
+#tabPayment #paymentHistoryList .payment-history-table thead { position: sticky; top: 0; z-index: 2; }
+#tabPayment #paymentAgentsSummary .payment-data-table thead th,
+#tabPayment #paymentHistoryList .payment-history-table thead th { position: sticky; top: 0; z-index: 2; }
+#tabPayment .page-heading h2 { font-size: 1.12rem !important; }
+#tabPayment .page-heading .eyebrow { font-size: .62rem !important; letter-spacing: .06em; }
+#tabPayment .payment-action-grid > .card { padding: 9px !important; }
+#tabPayment .payment-box-title, #tabPayment .waive-box-title { font-size: .78rem !important; margin-bottom: 6px !important; }
+#tabPayment .payment-inline-save, #tabPayment #adminWaiveSelectedBtn {
+  min-height: 30px !important; height: 30px !important; padding: 0 8px !important; font-size: .68rem !important; border-radius: 7px !important;
+}
+#tabPayment .payment-inline-form select, #tabPayment .payment-inline-form input,
+#tabPayment .admin-waive-controls select, #tabPayment .admin-waive-controls input {
+  min-height: 32px !important; height: 32px !important; padding: 5px 6px !important; font-size: .72rem !important;
+}
+#tabPayment .card:has(#paymentAgentsSummary), #tabPayment .card:has(#paymentHistoryList) { padding: 10px !important; margin-top: 8px !important; }
+#tabPayment .card:has(#paymentAgentsSummary) .form-title,
+#tabPayment .card:has(#paymentHistoryList) .form-title { font-size: .82rem !important; margin-bottom: 7px !important; }
+@media (max-width:620px) {
+  #tabPayment #paymentAgentsSummary .payment-table-wrap,
+  #tabPayment #paymentHistoryList .payment-table-wrap { max-height: 270px !important; }
+  #tabPayment .payment-action-grid { gap: 6px !important; margin-bottom: 8px !important; }
+  #tabPayment .payment-action-grid > .card { padding: 8px !important; }
+  #tabPayment .page-heading { margin-bottom: 7px !important; }
+}
