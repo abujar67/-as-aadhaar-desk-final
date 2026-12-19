@@ -6035,7 +6035,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         document.getElementById("loginMobileNumber").focus();
       };
       card.onclick = openRoleLogin;
-      card.addEventListener("click", openRoleLogin, true);
     });
     document.getElementById("loginBackToRoles").addEventListener("click", () => {
       document.getElementById("loginFormPanel").classList.add("hidden");
