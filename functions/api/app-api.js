@@ -8,7 +8,7 @@
  * sync, adminSync. Other legacy actions remain deliberately unsupported
  * until their D1 equivalents are ported.
  */
-import { sessionFor, decryptPayload } from "./auth.js";
+import { sessionFor, decryptPayload, onRequestPost as authPost } from "./auth.js";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings"]);
@@ -125,6 +125,24 @@ export async function onRequestPost({request,env}){
   let body;try{body=await request.json();}catch(_){return json({success:false,message:"Invalid JSON request."},400);}
   if(!body||typeof body!=="object"||Array.isArray(body))return json({success:false,message:"Invalid request body."},400);
   const action=String(body.action||"");
+  if(action==="login"){
+    const authRequest=new Request(request.url,{method:"POST",headers:{"Content-Type":"application/json","User-Agent":request.headers.get("User-Agent")||""},body:JSON.stringify({action:"login",pin:body.pin})});
+    const authResponse=await authPost({request:authRequest,env});
+    const authResult=await authResponse.json();
+    if(!authResponse.ok||authResult.success!==true)return json(authResult,authResponse.status);
+    try{
+      const data=await readAll(env);
+      const profile=authResult.profile;
+      return json({...authResult,data:profile.role==="ADMIN"?data:forRole(data,profile)});
+    }catch(error){
+      return json({success:false,message:"Login succeeded but D1 data could not be loaded. Please retry."},503);
+    }
+  }
+  if(action==="logout"){
+    const token=request.headers.get("Authorization")?.replace(/^Bearer\\s+/i,"")||String(body.sessionToken||"");
+    const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
+    return await authPost({request:authRequest,env});
+  }
   if(!["load","adminLoad","sync","adminSync"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
   const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
   const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
