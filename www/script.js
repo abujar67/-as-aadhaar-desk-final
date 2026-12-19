@@ -1823,6 +1823,9 @@ function ensureAgentRegistered(agentName) {
       if (!form) return;
       const active = Boolean(mode) && key === mode;
       form.classList.toggle("hidden", !active);
+      form.toggleAttribute("hidden", !active);
+      form.setAttribute("aria-hidden", String(!active));
+      // Inline important display is the single source of truth for entry-mode visibility.
       form.style.setProperty("display", active ? "grid" : "none", "important");
     });
     if (picker) {
