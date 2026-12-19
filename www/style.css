@@ -13141,3 +13141,53 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment .payment-data-table td { padding: 7px 3px !important; }
   #tabPayment .payment-data-table th { font-size: .59rem !important; }
 }
+
+
+/* Premium accounting table finish — clear hierarchy and red outstanding dues. */
+#tabPayment .card:has(#paymentAgentsSummary),
+#tabPayment .card:has(#paymentHistoryList) {
+  padding: 14px;
+  border: 1px solid #dce6f2;
+  border-radius: 14px;
+  background: linear-gradient(160deg,#ffffff 0%,#f8fbff 100%);
+  box-shadow: 0 5px 16px rgba(23,61,112,.06);
+}
+#tabPayment .payment-table-wrap {
+  border: 1px solid #d8e3ef;
+  border-radius: 11px;
+  box-shadow: 0 2px 8px rgba(23,61,112,.045);
+  background: #fff;
+}
+#tabPayment .payment-data-table thead th {
+  padding-top: 11px;
+  padding-bottom: 11px;
+  background: linear-gradient(105deg,#173d70,#285b91);
+  color: #fff;
+  border-bottom: 0;
+  font-size: .74rem;
+  letter-spacing: .015em;
+}
+#tabPayment .payment-data-table tbody tr:nth-child(even) { background: #f6f9fd; }
+#tabPayment .payment-data-table tbody tr:hover { background: #edf4fc; }
+#tabPayment .payment-data-table tbody td { border-bottom: 1px solid #e8eef5; }
+#tabPayment .payment-data-table .payment-due-value {
+  color: #dc2626 !important;
+  font-weight: 850 !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#tabPayment #paymentAgentsSummary .payment-data-table td:last-child {
+  background: rgba(220,38,38,.045);
+}
+#tabPayment #paymentAgentsSummary .payment-data-table th:last-child {
+  background: linear-gradient(105deg,#b91c1c,#dc2626);
+}
+#tabPayment .payment-data-table .payment-name-cell { font-weight: 800; }
+@media (max-width: 620px) {
+  #tabPayment .card:has(#paymentAgentsSummary),
+  #tabPayment .card:has(#paymentHistoryList) { padding: 10px; }
+  #tabPayment .payment-data-table thead th { padding-top: 9px; padding-bottom: 9px; }
+  #tabPayment #paymentAgentsSummary .payment-data-table td:last-child {
+    border-radius: 0;
+  }
+}
