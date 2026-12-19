@@ -1128,6 +1128,7 @@ function ensureAgentRegistered(agentName) {
     const dateLabel = todayDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", weekday: "short" });
     const dateNode = document.getElementById("dailySummaryDate");
     if (dateNode) dateNode.textContent = dateLabel;
+    return; // Desk now uses only the date-based report and weekly performance chart.
     const todayRecords = accountingRecords(today, today);
     const allStats = getAgentStatsMap();
     const allRecords = accountingRecords("1900-01-01", today);
