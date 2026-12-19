@@ -14131,3 +14131,157 @@ html body .admin-tab-content :is(.admin-form-box,.card,.admin-list>*){
 }
 html body .admin-tab-content :is(h1,h2,h3,h4,strong,label){color:#234b83!important}
 html body .admin-tab-content :is(p,small,span){color:#59677d}
+
+
+/* V114 — FULL APP PEARL WHITE + NAVY THEME RESET.
+   Final override for legacy Black/Gold rules retained in older screen styles. */
+html,body{
+  background:#f3f6fb!important;
+  color:#26364e!important;
+  color-scheme:light!important;
+}
+body .app-container,
+body .main-app,
+body .screen-section,
+body .tab-panel,
+body #staffWelcomeScreen,
+body #tabDashboard,
+body #tabEntry,
+body #tabView,
+body #tabPayment,
+body #tabDue,
+body .admin-tab-content,
+body .admin-panel-content{
+  background:#f3f6fb!important;
+  color:#26364e!important;
+}
+/* All common content surfaces across every app module. */
+html body :is(
+  .card,.login-card,.entry-form,.entry-type-card,.form-section,.form-card,
+  .summary-card,.snapshot-box,.metric-pill,.metric-card,.stat-card,
+  .dashboard-chart-panel,.dashboard-amount-card,.accounting-card,
+  .period-toolbar,.dashboard-period-switch,.dashboard-period-section,
+  .dashboard-daily-section,.dashboard-analytics-section,
+  .admin-form-box,.admin-tab-content .card,.admin-section-card,
+  .admin-settings-card,.admin-report-card,.admin-staff-card,
+  .admin-agent-card,.admin-salary-card,.admin-cloud-card,
+  .admin-primary-nav,.admin-primary-nav.luxury-icon-nav,
+  .admin-start-choice-card,.modal-card,.modal-content,
+  .staff-welcome-content,.staff-welcome-screen,
+  .payment-section,.payment-entry-card,.payment-summary-card,
+  .payment-history-card,.due-summary-card,.table-card,
+  .report-card,.report-summary-card,.report-filter-card,
+  .settings-card,.management-card,.cloud-sync-card,
+  .attendance-card,.ledger-card,.salary-card,.investment-card,
+  .login-role-card,.login-field-row input,.form-group input,
+  .form-group select,.form-group textarea,
+  .admin-tab-content input,.admin-tab-content select,
+  .admin-tab-content textarea
+){
+  background:#fff!important;
+  background-image:none!important;
+  color:#26364e!important;
+  border-color:#dce4ef!important;
+  box-shadow:0 2px 9px rgba(28,55,91,.055)!important;
+}
+/* Inner panels and repeated rows. */
+html body :is(
+  .dashboard-associate-row,.dashboard-associate-code,
+  .admin-primary-item,.admin-section-top,.admin-form-row,
+  .admin-list-item,.admin-staff-row,.admin-agent-row,
+  .admin-setting-row,.admin-report-row,.admin-summary-row,
+  .payment-history-row,.payment-data-row,.due-agent-row,
+  .summary-row,.snapshot-row,.metric-row,
+  .form-control-wrap,.login-role-options,.login-field-row,
+  .entry-type-picker,.entry-picker-heading,
+  .report-toolbar,.filter-row,.search-row,
+  .table-wrap,.table-responsive,.data-table-wrap
+){
+  background:#fff!important;
+  color:#26364e!important;
+  border-color:#e0e7f0!important;
+}
+/* Keep table surfaces consistently white with readable navy text. */
+html body :is(table,.data-table,.payment-data-table,.payment-history-table){
+  background:#fff!important;
+  color:#26364e!important;
+  border-color:#dce4ef!important;
+}
+html body :is(table, .data-table, .payment-data-table, .payment-history-table) thead,
+html body :is(table, .data-table, .payment-data-table, .payment-history-table) th{
+  background:#eaf0f8!important;
+  color:#173d70!important;
+  border-color:#d5dfeb!important;
+}
+html body :is(table, .data-table, .payment-data-table, .payment-history-table) td{
+  background:#fff!important;
+  color:#26364e!important;
+  border-color:#e6ebf2!important;
+}
+/* Headings and labels use navy; preserve semantic success/error colors. */
+html body :is(
+  .card-header,.section-heading,.form-title,.dashboard-section-title,
+  .admin-form-box h1,.admin-form-box h2,.admin-form-box h3,.admin-form-box h4,
+  .admin-tab-content h1,.admin-tab-content h2,.admin-tab-content h3,
+  .admin-tab-content h4,.modal-header,.modal-header h3,
+  .admin-section-top,.login-section-kicker,.login-role-picker-heading h2,
+  .entry-picker-heading h3,.desk-section-heading
+){
+  color:#234b83!important;
+  text-shadow:none!important;
+}
+html body :is(label,.subtitle,.helper-note,.form-hint,.field-hint,.muted-text){
+  color:#52657d!important;
+}
+/* Inputs, selects and editable fields must never inherit dark legacy fills. */
+html body input:not([type="checkbox"]):not([type="radio"]),
+html body select,
+html body textarea,
+html body .admin-tab-content input,
+html body .admin-tab-content select,
+html body .admin-tab-content textarea{
+  background:#fff!important;
+  color:#26364e!important;
+  -webkit-text-fill-color:#26364e!important;
+  border-color:#cfd9e6!important;
+  color-scheme:light!important;
+}
+html body input::placeholder,
+html body textarea::placeholder{color:#8492a5!important;opacity:1!important}
+/* Main navigation and action controls remain premium navy/blue, not black. */
+html body .app-header,
+html body .bottom-nav,
+html body #adminPanelModal .modal-header,
+html body .admin-primary-nav{
+  background:linear-gradient(110deg,#15345c,#285f9d)!important;
+  color:#fff!important;
+  border-color:#d4dfed!important;
+}
+html body .bottom-nav .nav-item{background:transparent!important;color:#e5edf8!important}
+html body .bottom-nav .nav-item.active{background:#e7effa!important;color:#174b86!important;border-top-color:#174b86!important}
+html body :is(.btn-primary,.btn-secondary,.btn-action,.admin-primary-item.active,
+  .login-role-card.admin-role-card,.login-role-card.staff-role-card,
+  .desk-period-tab.is-active,.admin-whatsapp-link,.cloud-sync-now-btn){
+  background:linear-gradient(110deg,#234b83,#477fc0)!important;
+  color:#fff!important;
+  border-color:#234b83!important;
+}
+html body :is(.btn-primary,.btn-secondary,.btn-action,.admin-primary-item.active) :is(span,strong,small){
+  color:inherit!important;
+}
+/* Modal dimmer stays translucent; modal itself stays white. */
+html body .modal-overlay{background:rgba(20,35,55,.42)!important}
+html body .modal-card,html body .modal-content,
+html body #adminPanelModal .modal-card,
+html body #adminPanelModal .modal-content{
+  background:#fff!important;color:#26364e!important;border-color:#dce4ef!important;
+}
+/* Keep status and financial meaning colors intact. */
+html body :is(.status-executed,.badge-executed,.badge-active,.text-success,.success-text,.paid-amount,.payment-clear-value){color:#16804f!important}
+html body :is(.status-rejected,.badge-rejected,.badge-blocked,.text-danger,.error-text,.due-amount,.payment-due-value){color:#c62828!important}
+html body .status-btn.active[data-status="Executed"]{background:#e7f6ee!important;color:#16734b!important;border-color:#7bc49f!important}
+html body .status-btn.active[data-status="Rejected"]{background:#fff0ef!important;color:#bd3028!important;border-color:#e6a09a!important}
+/* Do not allow legacy decorative shadows to make white surfaces look black. */
+html body :is(.card,.modal-card,.admin-form-box,.admin-tab-content,.bottom-nav){
+  text-shadow:none!important;
+}
