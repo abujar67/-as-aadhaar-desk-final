@@ -37,7 +37,7 @@ The user has approved moving A.S Aadhaar Desk to a fully D1-based runtime becaus
 ## BGL slipData and legacy records
 - Do not blindly place base64 slip images into D1.
 - Inspect the actual BGL `slipData` shape and existing links before choosing storage. Prefer Cloudflare R2 only if the bucket is configured and tested; otherwise retain a safe migration/legacy retrieval plan that does not require Apps Script at runtime.
-- Preserve all existing BGL records and attachments during transition.
+- Preserve all existing BGL records during transition. BGL `slipData` attachments require a separate storage migration; do not claim they are migrated merely because entry rows are in D1.
 - Preserve the verified original 1,293 entries and separately identify the additional 29 test records. Do not delete any records without exact ID comparison and separate user approval.
 
 ## Implementation sequence
@@ -58,9 +58,13 @@ The user has approved moving A.S Aadhaar Desk to a fully D1-based runtime becaus
 
 ## Current status (feature branch only)
 - D1 schema groundwork exists for encrypted records, sessions, audit logs, credentials, and login throttling.
-- Added `functions/api/auth.js` with D1 PIN login, hashed D1 sessions, session introspection/logout, one-time Admin bootstrap, Admin-only Staff PIN reset, PBKDF2-SHA-256 PIN verification, HMAC PIN lookup, and IP-based attempt throttling.
-- Updated `functions/api/db-status.js` to report the authentication tables.
-- Authentication endpoint is not yet wired into the frontend or the legacy application API. It has not been deployed or runtime-tested against the production D1 binding.
-- The live `functions/api/app-api.js` still forwards to Apps Script. The app is not yet D1-only and must not be considered restored.
-- Before preview testing, configure and verify `AUTH_LOOKUP_SECRET`, `ADMIN_BOOTSTRAP_SECRET` (one-time), `ADMIN_MOBILE_NUMBER`, `DATA_ENCRYPTION_KEY`, and the D1 binding. Remove the bootstrap secret immediately after the first Admin PIN is configured.
-- Next implementation step: shared D1 session/authorization module and D1-native collection API; then migrate the frontend away from Apps Script. A D1 Primary flag alone is not a valid cutover.
+- Added `functions/api/auth.js` with D1 PIN login, hashed D1 sessions, logout, one-time Admin bootstrap, Admin-only Staff PIN reset, PBKDF2-SHA-256 PIN verification, HMAC PIN lookup, IP-based attempt throttling, and login audit events. Plain PINs are not stored or logged.
+- Replaced `functions/api/app-api.js` with a D1-native API for PIN login, logout, Admin Staff PIN reset, load/adminLoad, sync/adminSync, and a read-only D1 readiness report.
+- The D1 data API reads/writes encrypted `app_records` and enforces Admin-only collections plus Staff branch-scoped entry/payment reads and Staff-owned writes.
+- Frontend login has been changed to one masked 4-digit PIN field. The role picker, Staff ID, and mobile number are removed from the login screen. Admin Staff management now has a Set PIN action.
+- D1 writes are upsert-only in this increment; omitted records are not deleted. This intentionally protects records but means legacy delete/restore behavior is not yet fully synchronized.
+- Entry `slipData` is deliberately excluded from D1 writes to avoid large base64 payload failures. The BGL attachment storage/retrieval path is not migrated yet; do not use this build as a complete replacement until attachments are addressed.
+- Several legacy actions remain unsupported by the D1 API, including Drive backup/import, reports, daily closing, and other Apps Script-only workflows. Those must be ported or clearly retired before cutover.
+- This code is only on `feature/d1-auth-migration`. It has not been deployed or runtime-tested against the Cloudflare D1 binding. Production is unchanged.
+- Preview testing requires the D1 binding and secrets `AUTH_LOOKUP_SECRET` (32+ chars), `DATA_ENCRYPTION_KEY`, `ADMIN_MOBILE_NUMBER`, and a one-time `ADMIN_BOOTSTRAP_SECRET`. After the Admin PIN is configured, remove the bootstrap secret.
+- Next: complete the remaining D1 actions, BGL attachment storage, staff PIN provisioning verification, API/frontend regression tests, and preview validation. Do not enable production cutover or delete data before explicit approval.
