@@ -714,6 +714,65 @@
     }
   }, true);
 
+  // Treat "Munna" as the same Associate as the canonical "Munna P".
+  // Migrate old local history and payment references without dropping records.
+  function canonicalAssociateName(name) {
+    const clean = String(name || "").trim();
+    return normalizeKey(clean) === normalizeKey("Munna") ? "Munna P" : clean;
+  }
+
+  function migrateMunnaAssociateAlias() {
+    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+    const munnaKey = normalizeKey("Munna");
+    const canonicalKey = normalizeKey("Munna P");
+    const oldProfile = Object.entries(agents).find(([key, value]) =>
+      normalizeKey(key) === munnaKey || (value && normalizeKey(value.name) === munnaKey)
+    );
+    const canonicalProfile = Object.entries(agents).find(([key, value]) =>
+      normalizeKey(key) === canonicalKey || (value && normalizeKey(value.name) === canonicalKey)
+    );
+    let changed = false;
+    if (oldProfile) {
+      const profile = canonicalProfile ? canonicalProfile[1] : oldProfile[1];
+      agents[canonicalKey] = { ...(profile || {}), name: "Munna P", rate: 200 };
+      Object.keys(agents).forEach(key => {
+        if (normalizeKey(key) === munnaKey) delete agents[key];
+      });
+      changed = true;
+    }
+    if (canonicalProfile && canonicalProfile[1] && canonicalProfile[1].name !== "Munna P") {
+      agents[canonicalKey] = { ...agents[canonicalKey], ...canonicalProfile[1], name: "Munna P", rate: 200 };
+      changed = true;
+    }
+    if (changed) writeJSON(STORAGE_KEYS.AGENTS, agents);
+
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    let entriesChanged = false;
+    const migratedEntries = entries.map(item => {
+      if (item && item.type === "agent" && normalizeKey(item.agentName) === munnaKey) {
+        entriesChanged = true;
+        return { ...item, agentName: "Munna P" };
+      }
+      return item;
+    });
+    if (entriesChanged) writeJSON(STORAGE_KEYS.ENTRIES, migratedEntries);
+
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    let paymentsChanged = false;
+    const migratedPayments = payments.map(item => {
+      if (item && (normalizeKey(item.agentName) === munnaKey || normalizeKey(item.agentKey) === munnaKey)) {
+        paymentsChanged = true;
+        return { ...item, agentName: "Munna P", agentKey: canonicalKey };
+      }
+      return item;
+    });
+    if (paymentsChanged) writeJSON(STORAGE_KEYS.PAYMENTS, migratedPayments);
+    if (changed || entriesChanged || paymentsChanged) {
+      populateAgentDatalist();
+      refreshAllViews();
+    }
+  }
+
   // ---------- Core Calculations ----------
 function ensureAgentRegistered(agentName) {
     const cleanName = String(agentName || "").trim();
@@ -1957,7 +2016,7 @@ function handleAgentEntrySubmit(e) {
     // automatically on successful submission, without changing existing records.
     const finalAssociateName = isReservedAssociate
       ? selectedAgentKey.toUpperCase()
-      : (registeredAgentName || agentName);
+      : canonicalAssociateName(registeredAgentName || agentName);
     const now = new Date();
     const entry = {
       id: uid(),
@@ -1974,10 +2033,11 @@ function handleAgentEntrySubmit(e) {
       branchName: staff.branch
     };
 
+    migrateMunnaAssociateAlias();
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     if (confirmDuplicateEntryBeforeSave(entry, entries, "formAgentEntry")) return;
 
-    if (!isReservedAssociate && !registeredAgentName) {
+    if (!isReservedAssociate && !getRegisteredAgentName(finalAssociateName)) {
       const agents = readJSON(STORAGE_KEYS.AGENTS, {});
       const newKey = normalizeKey(finalAssociateName);
       if (!Object.values(agents).some((item) => item && normalizeKey(item.name) === newKey)) {
