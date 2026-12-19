@@ -1288,6 +1288,23 @@ function ensureAgentRegistered(agentName) {
     const max = Math.max(1,...days.map(d=>d.assoc),...days.map(d=>d.bank));
     const chart = document.getElementById("deskWeeklyChart");
     if (chart) chart.innerHTML = days.map(d => '<div class="desk-chart-day"><div class="desk-chart-values"><b>'+d.assoc+'</b><b>'+d.bank+'</b></div><div class="desk-chart-bars"><i class="assoc" style="height:'+Math.max(d.assoc?4:0,d.assoc/max*104)+'px"></i><i class="bank" style="height:'+Math.max(d.bank?4:0,d.bank/max*104)+'px"></i></div><small>'+d.label+'</small></div>').join("");
+
+    // Month view follows the month of the selected report date.
+    const monthStart = new Date(chosen.getFullYear(), chosen.getMonth(), 1);
+    const monthDays = new Date(chosen.getFullYear(), chosen.getMonth()+1, 0).getDate();
+    const monthData = Array.from({length:monthDays},(_,i) => {
+      const d = new Date(monthStart); d.setDate(i+1);
+      const key = dateKeyForDate(d), rec = accountingRecords(key,key);
+      return {day:i+1, assoc:rec.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").length,
+        bank:rec.entries.filter(e=>e.type==="bank").length};
+    });
+    const monthMax = Math.max(1,...monthData.map(d=>d.assoc),...monthData.map(d=>d.bank));
+    const monthChart = document.getElementById("deskMonthlyChart");
+    if (monthChart) {
+      const monthLabel = monthStart.toLocaleDateString("en-IN",{month:"short",year:"numeric"});
+      monthChart.setAttribute("aria-label", monthLabel+" daily associate and bank entries");
+      monthChart.innerHTML = monthData.map(d => '<div class="desk-month-day" title="'+d.day+' '+monthLabel+': Associate '+d.assoc+', Bank '+d.bank+'"><div class="desk-month-bars"><i class="assoc" style="height:'+Math.max(d.assoc?2:0,d.assoc/monthMax*100)+'%"></i><i class="bank" style="height:'+Math.max(d.bank?2:0,d.bank/monthMax*100)+'%"></i></div><small>'+((d.day===1 || d.day%5===0 || d.day===monthDays)?d.day:"")+'</small></div>').join("");
+    }
   }
 
   function renderDashboard() {
