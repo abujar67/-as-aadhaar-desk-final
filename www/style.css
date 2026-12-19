@@ -12764,3 +12764,22 @@ body > #agentNameSuggestions.associate-suggestion-list button:last-child {
 @media (max-width: 360px) {
   #formExpenseEntry .expense-category-grid { gap: 8px !important; }
 }
+
+
+/* Keep Total Expenses as the second-row right tile beside Stationery */
+#formExpenseEntry .expense-category-grid > .expense-total-row {
+  grid-column: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  min-height: 88px !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  box-sizing: border-box !important;
+}
+#formExpenseEntry .expense-category-grid > .expense-total-row strong {
+  font-size: 1.15rem !important;
+}
