@@ -6468,7 +6468,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           "D1 Primary enabled: " + (report.d1PrimaryEnabled ? "YES" : "NO"),
           report.note || ""
         ];
-        if (output) output.textContent = lines.join("\\n");
+        if (output) output.textContent = lines.join(" | ");
       } catch (error) {
         if (output) output.textContent = "CHECK FAILED: " + String(error && error.message || error);
       } finally {
