@@ -207,33 +207,27 @@
         <form id="formAgentEntry" class="card entry-form hidden">
           <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> All Entry Types</button>
           <h3 class="form-title">Associate Work Entry</h3>
-          <div class="form-group">
+          <div class="form-group associate-name-group">
+            <label for="agentNameInput">Associate Name *</label>
+            <input type="text" id="agentNameInput" placeholder="Type first letter to search Associate" autocomplete="off" required />
+            <div id="agentNameSuggestions" class="agent-suggestions hidden"></div>
+          </div>
+          <div class="form-group customer-name-group">
             <label for="agentCustomerName">Customer Name *</label>
             <input type="text" id="agentCustomerName" placeholder="Enter customer full name" required />
           </div>
-          <div class="form-group">
+          <div class="form-group entry-work-group">
             <label>Work Details * <span class="hint">(Select one only)</span></label>
             <div class="chips-group" id="agentWorkChips">
               <button type="button" class="chip-btn" data-work="NEW">NEW</button>
-              <button type="button" class="chip-btn" data-work="BIO">BIO</button>
               <button type="button" class="chip-btn" data-work="NAME">NAME</button>
+              <button type="button" class="chip-btn" data-work="BIO">BIO</button>
               <button type="button" class="chip-btn" data-work="DOB">DOB</button>
               <button type="button" class="chip-btn" data-work="GEN">GEN</button>
               <button type="button" class="chip-btn" data-work="MOB">MOB</button>
             </div>
           </div>
-          <div class="form-group">
-  <label for="agentNameInput">Associate Name *</label>
-  <input
-    type="text"
-    id="agentNameInput"
-    placeholder="Type first letter to search Associate"
-    autocomplete="off"
-    required
-  />
-  <div id="agentNameSuggestions" class="agent-suggestions hidden"></div>
-</div>
-          <div class="form-group">
+          <div class="form-group entry-status-group">
             <label>Status *</label>
             <div class="status-toggle" id="agentStatusGroup">
               <button type="button" class="status-btn" data-status="Executed">Executed</button>
