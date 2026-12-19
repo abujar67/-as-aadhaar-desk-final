@@ -47,3 +47,6 @@ input:focus,select:focus,textarea:focus{outline:0!important;border-color:#6aa2df
 @media(max-width:430px){.login-role-cards,.entry-type-grid,.settings-launch-grid{gap:8px!important}.login-role-card,.entry-type-card{padding:11px!important}.login-role-card-icon,.entry-type-icon{flex-basis:36px!important;width:36px!important;height:36px!important}.login-role-card-copy strong,.entry-type-name{font-size:11px!important}.login-role-card-copy small,.entry-type-note{font-size:10px!important}.form-row-2,.agent-name-row,.bank-customer-row,.bank-amount-remarks-row,.bgl-entry-grid,.expense-amount-row,.admin-waive-fields{grid-template-columns:1fr!important}}
 @media(max-width:350px){.desk-daily-grid,.accounting-cards,.investment-summary-grid,.performance-metric-grid,.performance-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.brand-text h1{font-size:13px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Keep main navigation hidden whenever the hidden class is present. */
+.bottom-nav.hidden{display:none!important}
