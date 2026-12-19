@@ -8465,7 +8465,7 @@ svg text{fill:currentColor}
 #tabDashboard #monthlyEntryTrend .monthly-vertical-scroll{display:block!important;width:100%!important;overflow:visible!important}
 #tabDashboard #monthlyEntryTrend .monthly-vertical-chart{
   display:grid!important;
-  grid-template-columns:repeat(7,minmax(0,1fr))!important;
+  grid-template-columns:repeat(var(--monthly-chart-columns,7),minmax(0,1fr))!important;
   grid-auto-flow:row!important;
   grid-auto-columns:unset!important;
   gap:5px 3px!important;
