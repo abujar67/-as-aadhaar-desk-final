@@ -1301,29 +1301,26 @@ function ensureAgentRegistered(agentName) {
     periods.forEach(renderCards);
 
 
-    // Daily BGL charts: each saved BGL entry is shown in submission order.
+    // One combined daily BGL chart: vertical Amount/Deposit bars with Due line overlay.
     const dailyBglEntries = accountingRecords(selected,selected).entries
       .filter(e=>e.type==="bgl")
       .sort((a,b)=>String(a.createdAt||a.timestamp||"").localeCompare(String(b.createdAt||b.timestamp||"")));
-    const amountChart = document.getElementById("deskDailyBglAmountChart");
-    const dueChart = document.getElementById("deskDailyBglDueChart");
-    if (amountChart) {
-      const maxBgl = Math.max(1,...dailyBglEntries.flatMap(e=>[Number(e.bglAmount)||0,Number(e.bglDeposit)||0]));
-      amountChart.innerHTML = dailyBglEntries.length ? dailyBglEntries.map((e,i)=>{
-        const amount=Number(e.bglAmount)||0, deposit=Number(e.bglDeposit)||0;
-        const ah=amount?Math.max(3,amount/maxBgl*112):0, dh=deposit?Math.max(3,deposit/maxBgl*112):0;
-        return '<div class="desk-bgl-column-item" title="Entry '+(i+1)+' · Amount '+formatMoney(amount)+' · Deposit '+formatMoney(deposit)+'"><div class="desk-bgl-column-values"><b>'+formatMoney(amount)+'</b><b>'+formatMoney(deposit)+'</b></div><div class="desk-bgl-column-track"><i class="bgl-amount" style="height:'+ah+'px"></i><i class="bgl-deposit" style="height:'+dh+'px"></i></div><small>#'+(i+1)+'</small></div>';
-      }).join("") : '<div class="desk-bgl-empty">আজ কোনো BGL Entry নেই</div>';
-    }
-    if (dueChart) {
-      const dues=dailyBglEntries.map((e,i)=>({label:"#"+(i+1),due:Math.max(0,(Number(e.bglAmount)||0)-(Number(e.bglDeposit)||0))}));
-      if (!dues.length) dueChart.innerHTML='<div class="desk-bgl-empty">আজ কোনো BGL Entry নেই</div>';
+    const bglChartHost = document.getElementById("deskDailyBglAmountChart");
+    if (bglChartHost) {
+      if (!dailyBglEntries.length) bglChartHost.innerHTML='<div class="desk-bgl-empty">আজ কোনো BGL Entry নেই</div>';
       else {
-        const maxDue=Math.max(1,...dues.map(x=>x.due)), w=Math.max(320,dues.length*76), h=160, left=12, right=w-12;
-        const pts=dues.map((x,i)=>({x:dues.length===1?w/2:left+i*(right-left)/(dues.length-1),y:126-(x.due/maxDue*96)}));
-        const points=pts.map(p=>p.x+","+p.y).join(" ");
-        const dots=pts.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#f59e0b" stroke="white" stroke-width="2"><title>'+dues[i].label+' · '+formatMoney(dues[i].due)+'</title></circle>').join("");
-        dueChart.innerHTML='<div class="desk-bgl-due-scroll"><svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="BGL due by entry"><line x1="8" y1="126" x2="'+(w-8)+'" y2="126" stroke="currentColor" opacity=".18"/><polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+dues.map((x,i)=>'<text x="'+pts[i].x+'" y="151" text-anchor="middle" font-size="11" fill="currentColor">'+x.label+'</text>').join("")+dues.map((x,i)=>'<text x="'+pts[i].x+'" y="'+Math.max(13,pts[i].y-10)+'" text-anchor="middle" font-size="10" fill="currentColor">'+Math.round(x.due)+'</text>').join("")+'</svg></div>';
+        const values=dailyBglEntries.map((e,i)=>({label:"#"+(i+1),amount:Number(e.bglAmount)||0,deposit:Number(e.bglDeposit)||0,due:Math.max(0,(Number(e.bglAmount)||0)-(Number(e.bglDeposit)||0))}));
+        const maxValue=Math.max(1,...values.flatMap(x=>[x.amount,x.deposit,x.due]));
+        const width=Math.max(340,values.length*88), height=205, base=157, plotTop=24, plotHeight=116;
+        const step=width/values.length, barWidth=Math.min(18,step*.22);
+        const y=v=>base-(v/maxValue*plotHeight);
+        const bars=values.map((v,i)=>{
+          const cx=step*(i+.5), ah=v.amount?Math.max(2,base-y(v.amount)):0, dh=v.deposit?Math.max(2,base-y(v.deposit)):0;
+          return '<rect x="'+(cx-barWidth-2)+'" y="'+y(v.amount)+'" width="'+barWidth+'" height="'+ah+'" rx="4" fill="#2563eb"><title>'+v.label+' BGL AMT '+formatMoney(v.amount)+'</title></rect><rect x="'+(cx+2)+'" y="'+y(v.deposit)+'" width="'+barWidth+'" height="'+dh+'" rx="4" fill="#059669"><title>'+v.label+' BGL DEP '+formatMoney(v.deposit)+'</title></rect><text x="'+cx+'" y="178" text-anchor="middle" font-size="11" fill="currentColor">'+v.label+'</text>';
+        }).join("");
+        const points=values.map((v,i)=>(step*(i+.5))+","+y(v.due)).join(" ");
+        const dueDots=values.map((v,i)=>'<circle cx="'+(step*(i+.5))+'" cy="'+y(v.due)+'" r="4" fill="#f59e0b" stroke="white" stroke-width="2"><title>'+v.label+' BGL DUE '+formatMoney(v.due)+'</title></circle><text x="'+(step*(i+.5))+'" y="'+Math.max(13,y(v.due)-9)+'" text-anchor="middle" font-size="10" fill="#d97706">'+Math.round(v.due)+'</text>').join("");
+        bglChartHost.innerHTML='<div class="desk-bgl-combined-scroll"><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="BGL Amount and Deposit vertical bars with BGL Due line" style="width:100%;min-width:'+width+'px;height:205px"><line x1="6" y1="'+base+'" x2="'+(width-6)+'" y2="'+base+'" stroke="currentColor" opacity=".2"/>'+bars+'<polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dueDots+'</svg></div>';
       }
     }
 
