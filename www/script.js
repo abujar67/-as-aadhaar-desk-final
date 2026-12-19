@@ -3759,7 +3759,7 @@ function handleAgentEntrySubmit(e) {
       summaryEl.innerHTML = `
         <div class="payment-table-wrap">
           <table class="payment-data-table">
-            <thead><tr><th>Name</th><th>Entry Count</th><th>Entry Amount</th><th>Paid</th><th>Due</th></tr></thead>
+            <thead><tr><th>Name</th><th>Entry</th><th>Amount</th><th>Paid</th><th>Due</th></tr></thead>
             <tbody>${associatesWithDue.map((a, index) => `
               <tr><td class="payment-name-cell">${String(index + 1).padStart(2, "0")}. ${escapeHtml(a.name)}</td><td>${Number(a.totalEntries) || 0}</td><td>${formatMoney(a.totalAmount)}</td><td>${formatMoney(a.paidAmount)}</td><td class="payment-due-value">${formatMoney(a.dueAmount)}</td></tr>
             `).join("")}</tbody>
