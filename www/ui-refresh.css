@@ -55,3 +55,21 @@ input:focus,select:focus,textarea:focus{outline:0!important;border-color:#6aa2df
 #tabDashboard #deskMonthlyEntryChart.desk-monthly-chart{grid-template-columns:repeat(var(--desk-month-columns,31),minmax(0,1fr))!important;}
 #tabDashboard #deskMonthlyEntryChart .desk-month-day{width:100%;}
 #tabDashboard #deskMonthlyEntryChart .desk-month-day small{text-align:center;white-space:nowrap;}
+
+
+/* Daily BGL dashboard charts */
+#tabDashboard .desk-bgl-column-chart{display:flex;align-items:stretch;gap:8px;min-height:178px;overflow-x:auto;padding:12px 8px 8px;border-radius:16px;background:rgba(120,140,170,.06)}
+#tabDashboard .desk-bgl-column-item{flex:1 0 76px;min-width:76px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;text-align:center}
+#tabDashboard .desk-bgl-column-values{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;font-size:10px;color:var(--text-secondary,#64748b)}
+#tabDashboard .desk-bgl-column-track{height:116px;display:flex;align-items:flex-end;justify-content:center;gap:7px;border-bottom:1px solid rgba(120,140,170,.25)}
+#tabDashboard .desk-bgl-column-track i{display:block;width:17px;max-height:112px;border-radius:6px 6px 2px 2px}
+#tabDashboard .desk-bgl-column-track i.bgl-amount{background:linear-gradient(180deg,#38bdf8,#2563eb)}
+#tabDashboard .desk-bgl-column-track i.bgl-deposit{background:linear-gradient(180deg,#34d399,#059669)}
+#tabDashboard .desk-bgl-column-item small{font-size:11px;color:var(--text-secondary,#64748b)}
+#tabDashboard .desk-bgl-due-chart{padding:10px 8px;border-radius:16px;background:rgba(120,140,170,.06)}
+#tabDashboard .desk-bgl-due-scroll{overflow-x:auto}
+#tabDashboard .desk-bgl-due-scroll svg{display:block;width:100%;min-width:320px;height:160px;overflow:visible}
+#tabDashboard .desk-bgl-empty{width:100%;padding:28px 12px;text-align:center;color:var(--text-secondary,#64748b);font-size:13px}
+#tabDashboard .desk-chart-legend i.bgl-amount{background:#2563eb}
+#tabDashboard .desk-chart-legend i.bgl-deposit{background:#059669}
+#tabDashboard .desk-chart-legend i.bgl-due{background:#f59e0b}
