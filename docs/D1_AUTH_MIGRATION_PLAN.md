@@ -6,7 +6,7 @@ Planning branch only. This document does not change production behavior, Apps Sc
 ## Existing behavior confirmed from main
 - `/api/app-api` forwards every allowed action to Apps Script.
 - Admin login validates the mobile number and PIN against Apps Script Script Properties.
-- Staff login validates Staff ID + mobile number against the staff list loaded from Google Sheets; Staff does not use a PIN.
+- Staff records already carry a PIN field in the Sheets-backed dataset, but the current server login ignores it and validates Staff ID + mobile number instead. The public staff data response strips the PIN.
 - Apps Script creates sessions in ScriptCache and subsequent Apps Script actions validate those sessions.
 - D1 already has `app_records`, `app_sessions`, `app_login_attempts`, and `app_audit_log`.
 - Staff credentials are intentionally stripped from D1 records.
@@ -18,7 +18,7 @@ A D1-issued session cannot simply replace the Apps Script ScriptCache session: c
 ## Implementation stages
 1. **Authentication primitives (Cloudflare Worker/Pages Functions)**
    - Verify D1 binding and required secrets exist.
-   - Use Web Crypto PBKDF2-SHA-256 with a unique random salt and a suitably high iteration count for the Admin PIN verifier.
+   - Use Web Crypto PBKDF2-SHA-256 with a unique random salt and a suitably high iteration count for Admin and Staff PIN verifiers.
    - Never store or log the plaintext PIN.
    - Use constant-time verifier comparison.
    - Hash opaque session tokens before storing them in `app_sessions`; return the raw token only once.
@@ -33,9 +33,13 @@ A D1-issued session cannot simply replace the Apps Script ScriptCache session: c
    - Keep the existing Apps Script verifier as rollback until cutover is explicitly approved.
 
 3. **Staff authentication**
-   - Keep Staff ID + mobile number; no PIN reset or PIN storage.
-   - Validate against the current active staff record in D1, including normalized Staff ID, normalized mobile, active status, role, and bank/branch scope.
-   - Fail closed if staff data is missing, stale, ambiguous, or duplicated.
+   - **Staff login is PIN-only:** the staff member enters one PIN; no Staff ID, mobile number, or other identifier is requested.
+   - Each active staff member must have a unique PIN. If a PIN matches zero or multiple active staff accounts, reject login and ask Admin to resolve the PIN assignment; never choose an arbitrary account.
+   - Validate the PIN against a dedicated D1 authentication table, then load the linked active staff profile from D1 to derive role and bank/branch scope. Never accept role, staff ID, or scope from the browser.
+   - Store only a salted PIN verifier plus a server-keyed lookup digest needed to locate the account; never store plaintext PINs in D1, browser storage, logs, or audit events.
+   - Apply rate limiting by client/network and keyed PIN digest; avoid revealing whether a PIN belongs to an account.
+   - Staff PIN enrollment/reset is Admin-only. Existing Sheets PINs may be used only during a controlled one-time enrollment; they must not be copied into public staff records or returned to the browser.
+   - Fail closed if a PIN is missing, duplicated, stale, or linked to an inactive staff account.
    - Staff and Agent directory visibility must remain as currently approved; do not narrow it as part of this change.
 
 4. **Session and API compatibility**
@@ -68,3 +72,10 @@ A D1-issued session cannot simply replace the Apps Script ScriptCache session: c
 - Do not change staff directory visibility.
 - Do not store PINs/passwords in `app_records` or browser storage.
 - Do not remove Google Sheets rollback until the user explicitly approves a later cutover.
+
+
+## User-approved login behavior update
+- Staff authentication must become PIN-only: entering the unique Staff PIN is the only staff login input.
+- Admin authentication remains mobile number + Admin PIN.
+- This is an authentication change, not merely a visual form change. The API must identify the staff account server-side from the PIN and create the normal role-scoped session.
+- Do not deploy the PIN-only UI before server-side PIN validation, uniqueness checks, rate limiting, and session compatibility are complete.
