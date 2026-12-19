@@ -12080,3 +12080,34 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   z-index: 1306;
   pointer-events: auto !important;
 }
+
+
+/* Compact Desk Page — date-wise six-card daily report and one weekly chart */
+#tabDashboard{padding:10px 9px 16px!important;background:#f3f6fb!important;color:#152b49!important}
+#tabDashboard .desk-date-toolbar{display:grid;grid-template-columns:1fr 1.25fr;gap:6px 9px;align-items:center;margin:0 0 10px;padding:9px 10px;border:1px solid #d7e1ef;border-radius:11px;background:#fff;box-shadow:0 2px 8px rgba(22,48,82,.06)}
+#tabDashboard .desk-date-toolbar label{grid-column:1/-1;font-size:.64rem;font-weight:900;letter-spacing:.08em;color:#49617f}
+#tabDashboard .desk-date-toolbar select,#tabDashboard .desk-date-toolbar input{width:100%;min-width:0;height:35px;padding:0 9px;border:1px solid #ccd8e8;border-radius:8px;background:#f8faff;color:#18375f;font-size:.76rem;font-weight:800}
+#tabDashboard .desk-section-heading{margin:0 0 8px;padding:8px 10px;border-radius:9px;background:linear-gradient(100deg,#123c78,#1766b3);color:#fff;font-size:.78rem;font-weight:900;letter-spacing:.07em}
+#tabDashboard .desk-daily-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#tabDashboard .desk-metric-card{min-width:0;min-height:76px;display:flex;flex-direction:column;justify-content:space-between;gap:7px;padding:8px 6px;border:1px solid #d5e0ed;border-radius:10px;background:linear-gradient(150deg,#fff,#f3f7fc);box-shadow:0 3px 9px rgba(21,54,91,.07)}
+#tabDashboard .desk-metric-card span{font-size:.58rem;line-height:1.25;font-weight:850;color:#526984;overflow-wrap:anywhere}
+#tabDashboard .desk-metric-card strong{font-size:.78rem;line-height:1.2;font-weight:900;color:#123d78;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#tabDashboard .desk-weekly-section{margin-top:11px;padding:9px;border:1px solid #d5e0ed;border-radius:11px;background:#fff;box-shadow:0 3px 10px rgba(21,54,91,.06)}
+#tabDashboard .desk-weekly-section .desk-section-heading{margin:-1px -1px 8px}
+#tabDashboard .desk-chart-legend{display:flex;justify-content:center;gap:14px;margin:3px 0 7px;font-size:.62rem;font-weight:800;color:#50647d}
+#tabDashboard .desk-chart-legend span{display:flex;align-items:center;gap:5px}
+#tabDashboard .desk-chart-legend i{width:8px;height:8px;border-radius:3px;display:inline-block}
+#tabDashboard .desk-legend-assoc{background:#15985b}
+#tabDashboard .desk-legend-bank{background:#176ac1}
+#tabDashboard .desk-weekly-chart{height:154px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;align-items:end;padding:6px 3px 0;border-bottom:1px solid #dce5f0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#eaf0f7 36px)}
+#tabDashboard .desk-chart-day{height:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+#tabDashboard .desk-chart-values{width:100%;display:flex;justify-content:center;gap:5px;font-size:.59rem;color:#425a75}
+#tabDashboard .desk-chart-values b:first-child{color:#12814c}
+#tabDashboard .desk-chart-values b:last-child{color:#176ac1}
+#tabDashboard .desk-chart-bars{height:108px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+#tabDashboard .desk-chart-bars i{display:block;width:9px;max-width:34%;border-radius:4px 4px 0 0}
+#tabDashboard .desk-chart-bars i.assoc{background:linear-gradient(#54c58b,#14804c)}
+#tabDashboard .desk-chart-bars i.bank{background:linear-gradient(#83b9f0,#176ac1)}
+#tabDashboard .desk-chart-day small{padding-bottom:5px;font-size:.58rem;font-weight:900;color:#425a75}
+#tabDashboard #legacyDashboardData{display:none!important}
+@media(min-width:700px){#tabDashboard{max-width:760px;margin:0 auto!important}#tabDashboard .desk-daily-grid{gap:9px}#tabDashboard .desk-metric-card{min-height:88px;padding:11px}#tabDashboard .desk-metric-card span{font-size:.68rem}#tabDashboard .desk-metric-card strong{font-size:.95rem}}
