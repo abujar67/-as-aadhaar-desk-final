@@ -2966,9 +2966,10 @@ function handleAgentEntrySubmit(e) {
       const reportFile = new File([blob], filename, { type: "image/png" });
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [reportFile] })) {
         const rejectedCount = entries.filter(entry => String(entry.status || "Executed").toLowerCase() === "rejected").length;
-        const shareMessage = "SHARE BY :- " + staffName + " • " + staffMobile +
-          "\nDATE :- " + dateText +
-          "\nENTRY :- Total - " + entries.length + " • Reject " + String(rejectedCount).padStart(2, "0");
+        const displayStaffName = String(staffName || "—").trim().replace(/^\\p{L}/u, ch => ch.toUpperCase());
+        const shareMessage = "Share by :- " + displayStaffName + " • " + staffMobile +
+          "\nDate :- " + dateText +
+          "\nEntry :- Total - " + String(entries.length).padStart(2, "0") + " • Reject " + String(rejectedCount).padStart(2, "0");
         await navigator.share({
           files: [reportFile],
           title: "AS Aadhaar Desk Associate Report",
