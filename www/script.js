@@ -1812,11 +1812,23 @@ function ensureAgentRegistered(agentName) {
 
   function switchEntryMode(mode) {
     const picker = document.getElementById("entryTypePicker");
-    picker.classList.toggle("hidden", Boolean(mode));
-    document.getElementById("formAgentEntry").classList.toggle("hidden", mode !== "agent");
-    document.getElementById("formBankEntry").classList.toggle("hidden", mode !== "bank");
-    document.getElementById("formBglEntry").classList.toggle("hidden", mode !== "bgl");
-    document.getElementById("formExpenseEntry").classList.toggle("hidden", mode !== "expense");
+    const entryForms = {
+      agent: document.getElementById("formAgentEntry"),
+      bank: document.getElementById("formBankEntry"),
+      bgl: document.getElementById("formBglEntry"),
+      expense: document.getElementById("formExpenseEntry")
+    };
+    // Always close every entry form first, then open only the selected one.
+    Object.entries(entryForms).forEach(([key, form]) => {
+      if (!form) return;
+      const active = Boolean(mode) && key === mode;
+      form.classList.toggle("hidden", !active);
+      form.style.setProperty("display", active ? "grid" : "none", "important");
+    });
+    if (picker) {
+      picker.classList.toggle("hidden", Boolean(mode));
+      picker.style.setProperty("display", mode ? "none" : "", "important");
+    }
     if (mode === "expense" && !document.getElementById("expenseEntryDate").value) {
       document.getElementById("expenseEntryDate").value = todayDateKey();
     }
