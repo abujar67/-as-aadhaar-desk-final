@@ -1276,21 +1276,35 @@ function ensureAgentRegistered(agentName) {
       const waived = records.payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
       const bglDue = Math.max(0,bglAmount-bglDeposit);
       const cards = [
-        ["1. BANK ENTRY",bankEntries.length+" Pcs"],
-        ["2. ASSOCIATE ENTRY",agentEntries.length+" Pcs"],
-        ["3. BANK AMOUNT",formatMoney(bankAmount)],
-        ["4. ASSOCIATE AMOUNT",formatMoney(associateAmount)],
-        ["5. TOTAL ENTRY", (bankEntries.length+agentEntries.length)+" Pcs"],
-        ["6. TOTAL AMOUNT",formatMoney(bankAmount+associateAmount)],
-        ["7. BGL AMOUNT",formatMoney(bglAmount)],
-        ["8. BGL DEPOSIT",formatMoney(bglDeposit)],
-        ["9. BGL DUE",formatMoney(bglDue)],
-        ["10. EXPENSES",formatMoney(expenses)]
+        ["BANK ENTRY",bankEntries.length+" Pcs"],
+        ["ASSOCIATE ENTRY",agentEntries.length+" Pcs"],
+        ["BANK AMOUNT",formatMoney(bankAmount)],
+        ["ASSOCIATE AMOUNT",formatMoney(associateAmount)],
+        ["TOTAL ENTRY", (bankEntries.length+agentEntries.length)+" Pcs"],
+        ["TOTAL AMOUNT",formatMoney(bankAmount+associateAmount)],
+        ["BGL AMOUNT",formatMoney(bglAmount)],
+        ["BGL DEPOSIT",formatMoney(bglDeposit)],
+        ["BGL DUE",formatMoney(bglDue)],
+        ["EXPENSES",formatMoney(expenses)]
       ];
       const host=document.getElementById(period.host);
       if(host) host.innerHTML=cards.map(([label,value])=>'<article class="desk-metric-card"><span>'+label+'</span><strong>'+value+'</strong></article>').join("");
     };
     periods.forEach(renderCards);
+
+    const mode = document.getElementById("deskDateMode")?.value || "daily";
+    const reportSections = {
+      daily: ["deskDailyCards","desk-daily-report"],
+      weekly: ["deskWeeklyCards","desk-period-report"],
+      monthly: ["deskMonthlyCards","desk-period-report"]
+    };
+    document.querySelectorAll("#tabDashboard .desk-daily-report, #tabDashboard .desk-period-report").forEach(section => {
+      const host = section.querySelector(".desk-daily-grid");
+      const visibleHostId = reportSections[mode]?.[0] || "deskDailyCards";
+      section.classList.toggle("hidden", host?.id !== visibleHostId);
+    });
+    const weeklyChartSection = document.querySelector("#tabDashboard .desk-weekly-section");
+    if (weeklyChartSection) weeklyChartSection.classList.toggle("hidden", mode !== "weekly");
 
     const days = Array.from({length:7},(_,i) => {
       const d = new Date(monday); d.setDate(monday.getDate()+i);
@@ -6655,7 +6669,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   // Weekly Closing controls use document-level delegation so they remain active
   // even if another optional Admin binding fails during initialization.
   document.addEventListener("change", (event) => {
-    if (event.target?.id === "deskReportDate") renderCompactDeskDashboard();
+    if (event.target?.id === "deskReportDate" || event.target?.id === "deskDateMode") renderCompactDeskDashboard();
     if (event.target?.id === "dailyClosingDate") renderDailyClosingTab();
     if (event.target?.id === "weeklyBankSelect") {
       const branch = document.getElementById("weeklyBranchSelect");
