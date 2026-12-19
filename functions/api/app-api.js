@@ -58,7 +58,7 @@ async function encryptPayload(env,payload){
   return JSON.stringify({_encryption:"A256GCM",iv:b64(iv),ciphertext:b64(new Uint8Array(cipher))});
 }
 async function readAll(env){
-  const result={version:3,syncedAt:new Date().toISOString(),staff:[],entries:[],agents:{},payments:[],salaryPayments:[],attendance:[],investments:[],weeklyFundEvents:[],weeklyClosings:[]};
+  const result={version:3,syncedAt:new Date().toISOString(),staff:[],entries:[],agents:{},payments:[],salaryPayments:[],attendance:[],investments:[],weeklyFundEvents:[],weeklyClosings:[],dailyClosings:[]};
   for(const name of COLLECTIONS){
     const query=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=? ORDER BY record_id").bind(name).all();
     const rows=query.results||[];
