@@ -1802,17 +1802,20 @@ function ensureAgentRegistered(agentName) {
     if (list.classList.contains("hidden")) return;
     const rect = input.getBoundingClientRect();
     const viewport = window.visualViewport;
+    const visibleTop = viewport ? viewport.offsetTop : 0;
     const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-    const maxHeight = Math.max(80, Math.min(180, Math.floor((viewport ? viewport.height : window.innerHeight) * 0.34)));
-    const listHeight = Math.min(list.scrollHeight || maxHeight, maxHeight);
+    const dropdownTop = Math.max(6, rect.bottom + 4);
+    const availableBelow = Math.max(0, visibleBottom - dropdownTop - 8);
+    const maxHeight = Math.min(180, availableBelow);
     list.style.setProperty("position", "fixed", "important");
     list.style.setProperty("left", Math.max(6, rect.left) + "px", "important");
     list.style.setProperty("width", Math.min(rect.width, window.innerWidth - 12) + "px", "important");
-    list.style.setProperty("max-height", maxHeight + "px", "important");
+    list.style.setProperty("max-height", Math.max(0, maxHeight) + "px", "important");
     list.style.setProperty("overflow-y", "auto", "important");
     list.style.setProperty("z-index", "2147483000", "important");
-    list.style.setProperty("top", Math.max(6, Math.min(rect.top - listHeight - 6, visibleBottom - listHeight - 6)) + "px", "important");
+    list.style.setProperty("top", dropdownTop + "px", "important");
     list.style.setProperty("bottom", "auto", "important");
+    list.style.setProperty("visibility", maxHeight >= 36 ? "visible" : "hidden", "important");
   };
 
   // Put the suggestion layer directly under BODY to avoid form/card overflow clipping.
