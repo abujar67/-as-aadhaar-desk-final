@@ -299,13 +299,18 @@
         const sameBank = normalizeKey(profile.bankName || profile.bank || "");
         const sameBranch = normalizeKey(profile.branchName || profile.branch || "");
         const staffProfiles = Array.isArray(staff) ? staff : [];
+        const canonicalBranch = (value) => normalizeKey(String(value || "").replace(/[._-]+/g, " ").replace(/\s+branch$/i, "").trim());
         const inSameScope = (item) => {
           let itemBank = item.bankName || item.bank || "";
           let itemBranch = item.branchName || item.branch || "";
           if (!itemBank || !itemBranch) {
+            const recordStaffId = String(item.staffId || "").trim().toLowerCase();
+            const recordStaffName = normalizeKey(item.staffName || "");
             const owner = staffProfiles.find((member) =>
-              String(member.id || "") === String(item.staffId || "") ||
-              normalizeMobileNumber(member.mobileNumber || member.id || "") === normalizeMobileNumber(item.staffMobileNumber || item.staffId || "")
+              String(member.id || "").trim().toLowerCase() === recordStaffId ||
+              String(member.customId || "").trim().toLowerCase() === recordStaffId ||
+              normalizeMobileNumber(member.mobileNumber || member.id || "") === normalizeMobileNumber(item.staffMobileNumber || item.staffId || "") ||
+              (!!recordStaffName && normalizeKey(member.name || "") === recordStaffName)
             );
             if (owner) {
               itemBank = itemBank || owner.bankName || owner.bank || "";
@@ -313,7 +318,7 @@
             }
           }
           return !!sameBank && !!sameBranch &&
-            normalizeKey(itemBank) === sameBank && normalizeKey(itemBranch) === sameBranch;
+            normalizeKey(itemBank) === sameBank && canonicalBranch(itemBranch) === canonicalBranch(sameBranch);
         };
         // Share every entry type (Associate, Bank, BGL, Expenses) and
         // Associate payments within the exact Bank + Branch, matching the
