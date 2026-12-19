@@ -1244,10 +1244,7 @@ function ensureAgentRegistered(agentName) {
   }
   function renderDashboardAmountCards(x){return '<div class="dashboard-amount-grid">'+[['ASSOCIATE AMOUNT',x.associateAmount],['BANK AMOUNT',x.bankAmount],['TOTAL AMOUNT',x.totalAmount],['ASSOCIATE DUE',x.associateDue]].map((v,i)=>'<article class="dashboard-amount-card '+(i===3?'due':'')+'"><span>'+v[0]+'</span><strong>'+formatMoney(v[1])+'</strong></article>').join("")+'</div>';}
   function renderCompactDeskDashboard() {
-    const dateInput = document.getElementById("deskReportDate");
-    if (!dateInput) return;
-    const selected = dateInput.value || todayDateKey();
-    if (!dateInput.value) dateInput.value = selected;
+    const selected = todayDateKey();
     const stats = getAgentStatsMap();
     const chosen = new Date(selected + "T12:00:00");
     const monday = new Date(chosen);
