@@ -12066,3 +12066,17 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
  html body #loginSection .login-card{padding:20px 15px 17px!important;border-radius:22px!important}
  html body #loginSection .login-role-card{border-radius:16px!important}
 }
+
+
+/* Admin View edit/delete dialogs must appear above the full-screen Admin Panel. */
+#confirmModal.modal-overlay,
+#agentEntryEditModal.modal-overlay{
+  z-index: 1305 !important;
+  pointer-events: auto !important;
+}
+#confirmModal .modal-card,
+#agentEntryEditModal .modal-card{
+  position: relative;
+  z-index: 1306;
+  pointer-events: auto !important;
+}
