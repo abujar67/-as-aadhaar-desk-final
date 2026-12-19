@@ -12446,3 +12446,28 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
     box-sizing: border-box !important;
   }
 }
+
+
+/* Reliable mobile layout: keep both name inputs inside one dedicated row */
+#tabEntry #formAgentEntry > .agent-name-row {
+  grid-column: 1 / -1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#tabEntry #formAgentEntry > .agent-name-row > .form-group {
+  display: block !important;
+  grid-column: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+#tabEntry #formAgentEntry > .agent-name-row input {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
