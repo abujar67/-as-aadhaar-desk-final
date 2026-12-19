@@ -14338,3 +14338,60 @@ html body #mainApp :is(.page-heading,.section-heading,.form-title) *{
     letter-spacing:normal !important;
   }
 }
+
+
+/* V116 — APP-WIDE TEXT CONTRAST FIX.
+   Legacy components still set pale text on the new white surfaces. */
+html body #mainApp :is(
+  h1,h2,h3,h4,h5,h6,p,span,strong,b,small,em,i,label,a,
+  li,dt,dd,th,td,legend,figcaption,caption,
+  .hint,.subtitle,.muted,.muted-text,.helper-note,.form-hint,
+  .field-hint,.empty-state,.description,.note,.eyebrow,
+  .page-heading,.page-heading *, .form-title,.section-heading,
+  .desk-section-heading,.card-header,.entry-picker-heading,
+  .payment-box-title,.admin-form-box h1,.admin-form-box h2,
+  .admin-form-box h3,.admin-form-box h4,.admin-form-box h5,
+  .admin-tab-content h1,.admin-tab-content h2,.admin-tab-content h3,
+  .admin-tab-content h4,.admin-tab-content h5
+){
+  color:#26364e !important;
+  -webkit-text-fill-color:#26364e !important;
+  text-shadow:none !important;
+}
+html body #mainApp :is(h1,h2,h3,h4,h5,h6,.form-title,
+  .section-heading,.desk-section-heading,.page-heading,
+  .card-header,.entry-picker-heading,.payment-box-title,th){
+  color:#173f73 !important;
+  -webkit-text-fill-color:#173f73 !important;
+}
+html body #mainApp :is(
+  .btn-primary,.btn-secondary,.btn-action,.btn-danger,
+  .login-btn,.login-role-card,.admin-primary-item.active,
+  .desk-period-tab.is-active,.payment-section-tab.active,
+  .nav-item.active,.admin-whatsapp-link,.cloud-sync-now-btn,
+  .status-btn.active
+),
+html body #mainApp :is(
+  .btn-primary,.btn-secondary,.btn-action,.btn-danger,
+  .login-btn,.login-role-card,.admin-primary-item.active,
+  .desk-period-tab.is-active,.payment-section-tab.active,
+  .nav-item.active,.admin-whatsapp-link,.cloud-sync-now-btn,
+  .status-btn.active
+) *{
+  color:#fff !important;-webkit-text-fill-color:#fff !important;
+}
+html body #mainApp :is(.btn-outline,.btn-light,.btn-ghost,.settings-back-btn){
+  color:#234b83 !important;-webkit-text-fill-color:#234b83 !important;
+}
+html body #mainApp :is(.text-success,.success-text,.paid-amount,
+  .payment-clear-value,.status-executed,.badge-executed,.badge-active){
+  color:#16804f !important;-webkit-text-fill-color:#16804f !important;
+}
+html body #mainApp :is(.text-danger,.error-text,.due-amount,
+  .payment-due-value,.status-rejected,.badge-rejected,.badge-blocked){
+  color:#c62828 !important;-webkit-text-fill-color:#c62828 !important;
+}
+html body #mainApp input::placeholder,
+html body #mainApp textarea::placeholder{
+  color:#8492a5 !important;-webkit-text-fill-color:#8492a5 !important;opacity:1 !important;
+}
