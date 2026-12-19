@@ -2846,7 +2846,22 @@ function handleAgentEntrySubmit(e) {
       items.forEach((entry,i)=>{const h=rows[i],bad=String(entry.status||"Executed").toLowerCase()==="rejected";ctx.fillStyle="#ffffff";ctx.fillRect(x,y,colWidth,h);ctx.strokeStyle="#dbe3ee";ctx.strokeRect(x,y,colWidth,h);ctx.fillStyle="#475569";ctx.font="bold 13px Arial, sans-serif";ctx.fillText(String(first+i+1),x+10,y+23);measure.font="14px Arial, sans-serif";const a=wrap(entry.customerName||"—",117),b=wrap((entry.workDetails||[]).join(", ")||"—",colWidth-180);ctx.fillStyle=bad?"#dc2626":"#15803d";ctx.font="bold 14px Arial, sans-serif";a.forEach((v,n)=>ctx.fillText(v,x+35,y+23+n*19));b.forEach((v,n)=>ctx.fillText(v,x+185,y+23+n*19));ctx.font="bold 12px Arial, sans-serif";ctx.textAlign="right";ctx.fillText(bad?"REJ":"EXE",x+colWidth-8,y+h-8);ctx.textAlign="left";y+=h+rowGap;});};
     drawCol(left,lh,margin,0);drawCol(right,rh,margin+colWidth+gap,1);
     const logoImg=document.getElementById("brandLogo");if(logoImg&&logoImg.complete&&logoImg.naturalWidth>0){ctx.save();ctx.globalAlpha=0.035;const wmSize=150,wmRatio=Math.min(wmSize/logoImg.naturalWidth,wmSize/logoImg.naturalHeight),wmW=logoImg.naturalWidth*wmRatio,wmH=logoImg.naturalHeight*wmRatio,stepX=220,stepY=250;for(let wy=70;wy<height;wy+=stepY){for(let wx=35;wx<width;wx+=stepX){ctx.drawImage(logoImg,wx,wy,wmW,wmH);}}ctx.restore();}const foot=height-footerH+8;ctx.fillStyle="#eff6ff";ctx.fillRect(margin,foot,width-margin*2,footerH-28);ctx.textAlign="center";ctx.fillStyle="#123b70";ctx.font="bold 22px Arial, sans-serif";ctx.fillText("THANK YOU FOR WORKING WITH US!",width/2,foot+42);ctx.fillStyle="#334155";ctx.font="17px Arial, sans-serif";ctx.fillText("We truly appreciate your support and cooperation.",width/2,foot+76);ctx.fillText("We are committed to serving your customers with care, accuracy and professionalism.",width/2,foot+105);ctx.fillText("Together, we deliver a smooth and reliable Aadhaar service experience.",width/2,foot+134);ctx.fillStyle="#16a34a";ctx.beginPath();ctx.arc(width/2-170,foot+177,19,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 20px Arial, sans-serif";ctx.fillText("☎",width/2-170,foot+184);ctx.fillStyle="#14532d";ctx.font="bold 21px Arial, sans-serif";ctx.fillText("WhatsApp Helpline: 9144607467",width/2+85,foot+184);ctx.textAlign="left";
-    await exportCanvas(canvas,"AS_"+selectedName.replace(/[^a-z0-9]+/gi,"_")+"_"+period+"_"+today+".png","png");
+    const filename = "AS_" + selectedName.replace(/[^a-z0-9]+/gi,"_") + "_" + period + "_" + today + ".png";
+    try {
+      const blob = await canvasToBlob(canvas, "image/png");
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast("Associate report downloaded. Check your Downloads folder.");
+    } catch (error) {
+      showToast("Report download failed. " + (error?.message || ""), "error");
+    }
   }
 
   function exportTotalEntryJpg(scope = "all") {
