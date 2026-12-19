@@ -1795,21 +1795,40 @@ function ensureAgentRegistered(agentName) {
     const hasOptions = matches.length + placeholderMatches.length > 0;
     list.classList.toggle("hidden", !hasOptions);
     list.style.setProperty("display", hasOptions ? "block" : "none", "important");
-    if (hasOptions) {
-      // Render outside the form so parent overflow/keyboard cannot clip the list.
-      const rect = input.getBoundingClientRect();
-      const maxHeight = Math.min(180, Math.floor(window.innerHeight * 0.34));
-      list.style.setProperty("position", "fixed", "important");
-      list.style.setProperty("left", Math.max(6, rect.left) + "px", "important");
-      list.style.setProperty("width", Math.min(rect.width, window.innerWidth - 12) + "px", "important");
-      list.style.setProperty("max-height", maxHeight + "px", "important");
-      list.style.setProperty("overflow-y", "auto", "important");
-      list.style.setProperty("z-index", "2147483000", "important");
-      const listHeight = Math.min(list.scrollHeight || maxHeight, maxHeight);
-      const top = Math.max(6, rect.top - listHeight - 6);
-      list.style.setProperty("top", top + "px", "important");
-      list.style.setProperty("bottom", "auto", "important");
+    if (hasOptions) positionSuggestions();
+  };
+
+  const positionSuggestions = () => {
+    if (list.classList.contains("hidden")) return;
+    const rect = input.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    const maxHeight = Math.max(80, Math.min(180, Math.floor((viewport ? viewport.height : window.innerHeight) * 0.34)));
+    const listHeight = Math.min(list.scrollHeight || maxHeight, maxHeight);
+    list.style.setProperty("position", "fixed", "important");
+    list.style.setProperty("left", Math.max(6, rect.left) + "px", "important");
+    list.style.setProperty("width", Math.min(rect.width, window.innerWidth - 12) + "px", "important");
+    list.style.setProperty("max-height", maxHeight + "px", "important");
+    list.style.setProperty("overflow-y", "auto", "important");
+    list.style.setProperty("z-index", "2147483000", "important");
+    list.style.setProperty("top", Math.max(6, Math.min(rect.top - listHeight - 6, visibleBottom - listHeight - 6)) + "px", "important");
+    list.style.setProperty("bottom", "auto", "important");
+  };
+
+  // Put the suggestion layer directly under BODY to avoid form/card overflow clipping.
+  if (list.parentElement !== document.body) document.body.appendChild(list);
+  if (!input.dataset.viewportWatch) {
+    input.dataset.viewportWatch = "true";
+    const reposition = () => {
+      if (document.activeElement === input && !list.classList.contains("hidden")) positionSuggestions();
+    };
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", reposition);
+      window.visualViewport.addEventListener("scroll", reposition);
     }
+  }
 
   if (!input.dataset.searchReady) {
     input.dataset.searchReady = "true";
@@ -1817,7 +1836,7 @@ function ensureAgentRegistered(agentName) {
       input.dataset.selectedAgent = "";
       showMatches();
     });
-    input.addEventListener("focus", showMatches);
+    input.addEventListener("focus", () => {\n      input.scrollIntoView({ block: "center", behavior: "smooth" });\n      showMatches();\n    });
     input.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         list.classList.add("hidden");
