@@ -185,7 +185,7 @@ export async function onRequestPost({request,env}){
     if(action==="adminReportsLoad")return json({success:true,data:await adminReports(env)});
     if(action==="weeklyFundAddEvent"){
       const payload=body.data||{},kind=String(payload.kind||"").toUpperCase(),amount=Number(payload.amount),dateKey=String(payload.dateKey||"");
-      if(!["OPENING","WITHDRAWAL"].includes(kind)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey)||!Number.isFinite(amount)||amount<=0)return json({success:false,message:"Enter a valid fund transaction type, date and amount."},400);
+      if(!["OPENING","WITHDRAWAL"].includes(kind)||!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)||!Number.isFinite(amount)||amount<=0)return json({success:false,message:"Enter a valid fund transaction type, date and amount."},400);
       if(kind==="OPENING"&&(await readCollection(env,"weeklyFundEvents")).some(x=>String(x.kind||"").toUpperCase()==="OPENING"))return json({success:false,message:"Opening Balance has already been set."},409);
       const item={id:crypto.randomUUID(),dateKey,kind,amount,createdBy:user.name||"Admin",role:user.role,timestamp:new Date().toISOString()};
       await upsertOne(env,"weeklyFundEvents",item.id,item);
@@ -193,7 +193,7 @@ export async function onRequestPost({request,env}){
     }
     if(action==="saveDailyClosing"){
       const payload=body.data||{},dateKey=String(payload.dateKey||"");
-      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey))return json({success:false,message:"Invalid closing date."},400);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dateKey))return json({success:false,message:"Invalid closing date."},400);
       const item={...payload,id:dateKey,dateKey,closedBy:user.name||"Admin",timestamp:new Date().toISOString(),notes:String(payload.notes||"").slice(0,1000)};
       await upsertOne(env,"weeklyClosings",dateKey,item);
       return json({success:true,data:{saved:true,dateKey}});
