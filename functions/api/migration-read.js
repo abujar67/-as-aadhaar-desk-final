@@ -3,7 +3,7 @@
  *
  * This endpoint is for trusted server callers only (for example Apps Script).
  * Never call it directly from browser/client code or expose MIGRATION_SECRET.
- * It intentionally supports only the staff collection.
+ * Read actions are restricted to authenticated server callers; never expose the secret to clients.
  */
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -48,7 +48,7 @@ export async function onRequestPost({ request, env }) {
   catch (_) { return json({ success: false, message: "Invalid JSON." }, 400); }
 
   const action = String(body && body.action || "");
-  if (action !== "verify" && action !== "verifyAll") {
+  if (action !== "verify" && action !== "verifyAll" && action !== "readBatch") {
     return json({ success: false, message: "Unsupported action." }, 400);
   }
 
@@ -60,6 +60,54 @@ export async function onRequestPost({ request, env }) {
     const key = await crypto.subtle.importKey(
       "raw", digest, { name: "AES-GCM" }, false, ["decrypt"]
     );
+
+    if (action === "readBatch") {
+      const allowed = ["staff", "entries", "agents", "payments", "salaryPayments", "attendance", "investments", "weeklyFundEvents", "weeklyClosings"];
+      const collection = String(body.collection || "");
+      const limit = Number(body.limit);
+      const offset = Number(body.offset || 0);
+      if (!allowed.includes(collection) || !Number.isInteger(limit) || limit < 1 || limit > 20 ||
+          !Number.isInteger(offset) || offset < 0 || offset > 100000) {
+        return json({ success: false, message: "Invalid D1 read request." }, 400);
+      }
+      const rows = await env.DB.prepare(
+        "SELECT record_id, staff_id, bank_name, branch_name, record_type, created_at, payload_json FROM app_records WHERE collection = ? ORDER BY record_id LIMIT ? OFFSET ?"
+      ).bind(collection, limit, offset).all();
+      const records = [];
+      for (const row of (rows.results || [])) {
+        const envelope = JSON.parse(row.payload_json);
+        if (!envelope || envelope._encryption !== "A256GCM" || !envelope.iv || !envelope.ciphertext) {
+          return json({ success: false, message: "An invalid encrypted record was found." }, 422);
+        }
+        const plaintext = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: fromBase64(envelope.iv) },
+          key,
+          fromBase64(envelope.ciphertext)
+        );
+        const payload = JSON.parse(new TextDecoder().decode(plaintext));
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+          return json({ success: false, message: "A decrypted record is invalid." }, 422);
+        }
+        records.push({
+          id: row.record_id,
+          staffId: row.staff_id || "",
+          bankName: row.bank_name || "",
+          branchName: row.branch_name || "",
+          recordType: row.record_type || "",
+          createdAt: row.created_at || "",
+          payload
+        });
+      }
+      return json({
+        success: true,
+        collection,
+        offset,
+        limit,
+        returned: records.length,
+        records,
+        note: "Server-to-server D1 read. Keep MIGRATION_SECRET on the server; never call from browser code."
+      });
+    }
 
     if (action === "verify") {
       const rows = await env.DB.prepare(
