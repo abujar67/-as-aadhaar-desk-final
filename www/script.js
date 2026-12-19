@@ -1300,6 +1300,33 @@ function ensureAgentRegistered(agentName) {
     };
     periods.forEach(renderCards);
 
+
+    // Daily BGL charts: each saved BGL entry is shown in submission order.
+    const dailyBglEntries = accountingRecords(selected,selected).entries
+      .filter(e=>e.type==="bgl")
+      .sort((a,b)=>String(a.createdAt||a.timestamp||"").localeCompare(String(b.createdAt||b.timestamp||"")));
+    const amountChart = document.getElementById("deskDailyBglAmountChart");
+    const dueChart = document.getElementById("deskDailyBglDueChart");
+    if (amountChart) {
+      const maxBgl = Math.max(1,...dailyBglEntries.flatMap(e=>[Number(e.bglAmount)||0,Number(e.bglDeposit)||0]));
+      amountChart.innerHTML = dailyBglEntries.length ? dailyBglEntries.map((e,i)=>{
+        const amount=Number(e.bglAmount)||0, deposit=Number(e.bglDeposit)||0;
+        const ah=amount?Math.max(3,amount/maxBgl*112):0, dh=deposit?Math.max(3,deposit/maxBgl*112):0;
+        return '<div class="desk-bgl-column-item" title="Entry '+(i+1)+' · Amount '+formatMoney(amount)+' · Deposit '+formatMoney(deposit)+'"><div class="desk-bgl-column-values"><b>'+formatMoney(amount)+'</b><b>'+formatMoney(deposit)+'</b></div><div class="desk-bgl-column-track"><i class="bgl-amount" style="height:'+ah+'px"></i><i class="bgl-deposit" style="height:'+dh+'px"></i></div><small>#'+(i+1)+'</small></div>';
+      }).join("") : '<div class="desk-bgl-empty">আজ কোনো BGL Entry নেই</div>';
+    }
+    if (dueChart) {
+      const dues=dailyBglEntries.map((e,i)=>({label:"#"+(i+1),due:Math.max(0,(Number(e.bglAmount)||0)-(Number(e.bglDeposit)||0))}));
+      if (!dues.length) dueChart.innerHTML='<div class="desk-bgl-empty">আজ কোনো BGL Entry নেই</div>';
+      else {
+        const maxDue=Math.max(1,...dues.map(x=>x.due)), w=Math.max(320,dues.length*76), h=160, left=12, right=w-12;
+        const pts=dues.map((x,i)=>({x:dues.length===1?w/2:left+i*(right-left)/(dues.length-1),y:126-(x.due/maxDue*96)}));
+        const points=pts.map(p=>p.x+","+p.y).join(" ");
+        const dots=pts.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#f59e0b" stroke="white" stroke-width="2"><title>'+dues[i].label+' · '+formatMoney(dues[i].due)+'</title></circle>').join("");
+        dueChart.innerHTML='<div class="desk-bgl-due-scroll"><svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="BGL due by entry"><line x1="8" y1="126" x2="'+(w-8)+'" y2="126" stroke="currentColor" opacity=".18"/><polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+dues.map((x,i)=>'<text x="'+pts[i].x+'" y="151" text-anchor="middle" font-size="11" fill="currentColor">'+x.label+'</text>').join("")+dues.map((x,i)=>'<text x="'+pts[i].x+'" y="'+Math.max(13,pts[i].y-10)+'" text-anchor="middle" font-size="10" fill="currentColor">'+Math.round(x.due)+'</text>').join("")+'</svg></div>';
+      }
+    }
+
     // Monthly daily entry trend for the lower dashboard chart.
     const monthDays = monthEnd.getDate();
     const monthTrend = Array.from({length:monthDays},(_,i)=>{
