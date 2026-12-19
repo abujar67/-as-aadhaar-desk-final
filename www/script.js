@@ -1371,9 +1371,9 @@ function ensureAgentRegistered(agentName) {
     if (weeklyReportSection) weeklyReportSection.classList.toggle("hidden", mode !== "weekly");
     if (monthlyReportSection) monthlyReportSection.classList.toggle("hidden", mode !== "monthly");
     const weeklyChartSection = document.querySelector("#tabDashboard .desk-weekly-section");
-    if (weeklyChartSection) weeklyChartSection.classList.toggle("hidden", mode !== "weekly");
+    if (weeklyChartSection) { const showWeekly = mode === "weekly"; weeklyChartSection.classList.toggle("hidden", !showWeekly); weeklyChartSection.style.setProperty("display", showWeekly ? "block" : "none", "important"); }
     const monthlyChartSection = document.querySelector("#tabDashboard .desk-monthly-section");
-    if (monthlyChartSection) monthlyChartSection.classList.toggle("hidden", mode !== "monthly");
+    if (monthlyChartSection) { const showMonthly = mode === "monthly"; monthlyChartSection.classList.toggle("hidden", !showMonthly); monthlyChartSection.style.setProperty("display", showMonthly ? "block" : "none", "important"); }
     document.querySelectorAll("#tabDashboard .desk-daily-bgl-section").forEach(section => section.classList.toggle("hidden", mode !== "daily"));
 
     const days = Array.from({length:7},(_,i) => {
