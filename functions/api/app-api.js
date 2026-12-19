@@ -4,9 +4,9 @@
  * This endpoint is the replacement target for the old Apps Script proxy.
  * It uses D1 encrypted app_records and D1 sessions only.
  *
- * Supported actions in this first data-API increment: load, adminLoad,
- * sync, adminSync. Other legacy actions remain deliberately unsupported
- * until their D1 equivalents are ported.
+ * D1 actions: PIN login/logout, Staff PIN reset, load/adminLoad, sync/adminSync,
+ * readiness, Admin reports, weekly fund events, and daily closing. Legacy Drive
+ * backup and Suri import actions are not implemented in this runtime.
  */
 import { sessionFor, decryptPayload, onRequestPost as authPost } from "./auth.js";
 
