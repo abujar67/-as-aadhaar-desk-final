@@ -328,15 +328,9 @@
         </div>
         <!-- View: Today's entries and searchable history -->
         <div id="viewTotalPanel" class="view-records-panel">
-          <div class="view-entry-counts">
-            <button type="button" class="view-count-card view-count-today active" id="viewTodayEntryBtn" aria-label="Show today's entries" aria-pressed="true">
-              <span>Today Entry</span>
-              <strong id="viewTodayEntryCount">0</strong>
-            </button>
-            <button type="button" class="view-count-card view-count-all" id="viewAllEntryBtn" aria-label="Show all entries" aria-pressed="false">
-              <span>All Entry</span>
-              <strong id="viewAllEntryCount">0</strong>
-            </button>
+          <div class="view-entry-counts" aria-label="Entry counts">
+            <span>Today Entry <strong id="viewTodayEntryCount">0</strong></span>
+            <span>All Entry <strong id="viewAllEntryCount">0</strong></span>
           </div>
           <div class="view-search-panel">
             <input type="hidden" id="filterEntryDate" value="" />
