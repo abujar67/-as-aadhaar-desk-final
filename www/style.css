@@ -12643,3 +12643,36 @@ body > #agentNameSuggestions.associate-suggestion-list button + button {
 body > #agentNameSuggestions.associate-suggestion-list button:last-child {
   border-bottom: 0 !important;
 }
+
+
+/* Compact two-row BGL entry layout */
+#formBglEntry .bgl-entry-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 12px;
+}
+#formBglEntry .bgl-entry-grid .form-group {
+  min-width: 0;
+  margin: 0;
+}
+#formBglEntry .bgl-entry-grid input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#formBglEntry .bgl-due-value {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid #c8d6e6;
+  border-radius: 8px;
+  background: #f1f6fb;
+  color: #173653;
+  font-weight: 700;
+}
+@media (max-width: 360px) {
+  #formBglEntry .bgl-entry-grid { gap: 8px; }
+  #formBglEntry .bgl-entry-grid label { font-size: 12px; }
+}
