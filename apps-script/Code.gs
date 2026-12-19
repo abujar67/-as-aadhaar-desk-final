@@ -828,3 +828,118 @@ function previewD1Migration() {
     lock.releaseLock();
   }
 }
+
+
+/**
+ * Copies the current Apps Script dataset into D1 in small, repeatable batches.
+ * Source Sheets are only read. D1 writes are idempotent by (collection, id).
+ * Run manually after reviewing previewD1Migration().
+ */
+function migrateD1Data() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const secret = PropertiesService.getScriptProperties().getProperty("MIGRATION_SECRET");
+    if (!secret || String(secret).length < 32) throw new Error("Migration secret is missing or too short in Script Properties.");
+
+    const data = normalizeData_(loadData_());
+    const endpoint = "https://as-aadhaar-desk.pages.dev/api/migration-batch";
+    const migrationName = "as-aadhaar-desk-" + Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyyMMdd");
+    const collections = [
+      { name: "staff", rows: Array.isArray(data.staff) ? data.staff : [] },
+      { name: "entries", rows: Array.isArray(data.entries) ? data.entries : [] },
+      { name: "agents", rows: Object.keys(data.agents || {}).map(function (key) {
+          const value = data.agents[key];
+          return Object.assign({ id: key, agentKey: key }, value && typeof value === "object" ? value : { value: value });
+        }) },
+      { name: "payments", rows: Array.isArray(data.payments) ? data.payments : [] },
+      { name: "salaryPayments", rows: Array.isArray(data.salaryPayments) ? data.salaryPayments : [] },
+      { name: "attendance", rows: Array.isArray(data.attendance) ? data.attendance : [] },
+      { name: "investments", rows: Array.isArray(data.investments) ? data.investments : [] },
+      { name: "weeklyFundEvents", rows: Array.isArray(data.weeklyFundEvents) ? data.weeklyFundEvents : [] },
+      { name: "weeklyClosings", rows: Array.isArray(data.weeklyClosings) ? data.weeklyClosings : [] }
+    ];
+
+    const summary = { migrationName: migrationName, source: "Google Apps Script", sourceReadOnly: true, collections: {}, totalSent: 0 };
+    collections.forEach(function (collection) {
+      const rows = collection.rows;
+      const prepared = rows.map(function (row, index) {
+        if (!row || typeof row !== "object" || Array.isArray(row)) throw new Error("Invalid source record in " + collection.name + " at row " + (index + 1) + ".");
+        const id = row.id != null && String(row.id).trim() ? String(row.id).trim() : (collection.name === "agents" ? String(row.agentKey || "").trim() : "");
+        if (!id) throw new Error("Missing record ID in " + collection.name + " at row " + (index + 1) + ".");
+        const payload = Object.assign({}, row);
+        delete payload.agentKey;
+        const payloadJson = JSON.stringify(payload);
+        const byteLength = Utilities.newBlob(payloadJson).getBytes().length;
+        if (byteLength > 180000) throw new Error("One record in " + collection.name + " exceeds the safe migration size limit.");
+        return {
+          id: id,
+          staffId: row.staffId || row.staffMobileNumber || (collection.name === "staff" ? (row.customId || row.id) : ""),
+          bankName: row.bankName || row.bank || "",
+          branchName: row.branchName || row.branch || "",
+          recordType: row.type || row.kind || collection.name,
+          createdAt: row.createdAt || row.date || row.timestamp || "",
+          payload: payload,
+          _bytes: byteLength
+        };
+      });
+
+      const batches = [];
+      let current = [];
+      let currentBytes = 0;
+      prepared.forEach(function (record) {
+        if (current.length && (current.length >= 20 || currentBytes + record._bytes > 650000)) {
+          batches.push(current);
+          current = [];
+          currentBytes = 0;
+        }
+        current.push(record);
+        currentBytes += record._bytes;
+      });
+      if (current.length) batches.push(current);
+
+      let accepted = 0;
+      for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+        const batch = batches[batchIndex].map(function (record) {
+          return {
+            id: record.id,
+            staffId: record.staffId,
+            bankName: record.bankName,
+            branchName: record.branchName,
+            recordType: record.recordType,
+            createdAt: record.createdAt,
+            payload: record.payload
+          };
+        });
+        const response = UrlFetchApp.fetch(endpoint, {
+          method: "post",
+          contentType: "application/json",
+          headers: { "X-Migration-Secret": String(secret) },
+          payload: JSON.stringify({
+            migrationName: migrationName,
+            collection: collection.name,
+            batchIndex: batchIndex,
+            batchCount: batches.length,
+            records: batch
+          }),
+          muteHttpExceptions: true,
+          followRedirects: false
+        });
+        const status = response.getResponseCode();
+        let result = {};
+        try { result = JSON.parse(response.getContentText() || "{}"); } catch (_) {}
+        if (status !== 200 || result.success !== true || Number(result.acceptedRecords) !== batch.length) {
+          throw new Error("D1 migration stopped at " + collection.name + " batch " + (batchIndex + 1) + "/" + batches.length + " (HTTP " + status + "). Check D1 migration status before retrying; source data was not changed.");
+        }
+        accepted += Number(result.acceptedRecords);
+      }
+      summary.collections[collection.name] = { source: rows.length, accepted: accepted, batches: batches.length };
+      summary.totalSent += accepted;
+    });
+
+    console.log(JSON.stringify(summary));
+    return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
