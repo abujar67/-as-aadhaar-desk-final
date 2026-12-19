@@ -13597,3 +13597,35 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   }
   #tabDashboard .desk-monthly-chart { height:80px !important; min-height:80px !important; }
 }
+
+
+/* Weekly Entry Performance: use the available dashboard space for a readable 7-day chart. */
+#tabDashboard .desk-weekly-section {
+  display:flex !important; flex-direction:column !important;
+  flex:1 1 auto !important; min-height:180px !important;
+  margin-top:7px !important; padding:8px 9px 7px !important;
+  overflow:hidden !important;
+}
+#tabDashboard .desk-weekly-section .desk-section-heading,
+#tabDashboard .desk-weekly-section .desk-chart-legend {
+  flex:0 0 auto !important;
+}
+#tabDashboard .desk-weekly-chart {
+  flex:1 1 auto !important; height:auto !important; min-height:110px !important;
+  grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+  align-items:end !important; gap:8px !important;
+}
+#tabDashboard .desk-weekly-chart .desk-chart-day { min-width:0 !important; }
+#tabDashboard .desk-weekly-chart .desk-chart-bars { min-height:58px !important; }
+#tabDashboard .desk-weekly-chart .desk-chart-values { font-size:.7rem !important; }
+#tabDashboard .desk-weekly-chart .desk-chart-day small { font-size:.68rem !important; }
+@media(max-width:520px) {
+  #tabDashboard .desk-weekly-section {
+    flex:1 1 auto !important; min-height:170px !important;
+    padding:7px 7px 6px !important;
+  }
+  #tabDashboard .desk-weekly-chart {
+    flex:1 1 auto !important; min-height:100px !important; gap:4px !important;
+  }
+  #tabDashboard .desk-weekly-chart .desk-chart-bars { min-height:52px !important; }
+}
