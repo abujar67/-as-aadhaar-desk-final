@@ -11,7 +11,7 @@ const MAX_REQUEST_BYTES = 8 * 1024 * 1024;
 
 const ALLOWED_ACTIONS = new Set([
   "login", "load", "adminLoad", "sync", "adminSync", "syncError",
-  "adminMigrationCheck", "adminD1StaffReadTest", "adminBackupStatus",
+  "adminMigrationCheck", "adminD1StaffReadTest", "adminD1PrimaryReadiness", "adminBackupStatus",
   "adminBackupNow", "adminImportSuriDataset", "weeklyFundAddEvent",
   "adminReportsLoad", "saveDailyClosing"
 ]);
