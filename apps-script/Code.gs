@@ -831,6 +831,98 @@ function previewD1Migration() {
 
 
 /**
+ * Migrates ONLY staff records to D1, using the encrypted receiver.
+ * Idempotent by (collection, id); does not touch entries, slips, payments or Sheets.
+ */
+function migrateD1StaffOnly() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const secret = PropertiesService.getScriptProperties().getProperty("MIGRATION_SECRET");
+    if (!secret || String(secret).length < 32) throw new Error("Migration secret is missing or too short in Script Properties.");
+
+    const data = normalizeData_(loadData_());
+    const rows = Array.isArray(data.staff) ? data.staff : [];
+    if (!rows.length) throw new Error("No staff records found; nothing was sent.");
+
+    const prepared = rows.map(function (row, index) {
+      if (!row || typeof row !== "object" || Array.isArray(row)) throw new Error("Invalid staff record at row " + (index + 1) + ".");
+      const id = row.id != null && String(row.id).trim() ? String(row.id).trim() : "";
+      if (!id) throw new Error("Missing staff record ID at row " + (index + 1) + ".");
+      const payload = Object.assign({}, row);
+      ["pin", "password", "passcode", "passwordHash", "pinHash"].forEach(function (key) { delete payload[key]; });
+      const bytes = Utilities.newBlob(JSON.stringify(payload)).getBytes().length;
+      if (bytes > 180000) throw new Error("Staff record at row " + (index + 1) + " exceeds the safe migration size limit.");
+      return {
+        id: id,
+        staffId: row.staffId || row.staffMobileNumber || row.customId || row.id || "",
+        bankName: row.bankName || row.bank || "",
+        branchName: row.branchName || row.branch || "",
+        recordType: row.type || row.kind || "staff",
+        createdAt: row.createdAt || row.date || row.timestamp || "",
+        payload: payload,
+        bytes: bytes
+      };
+    });
+
+    const batches = [];
+    let current = [];
+    let currentBytes = 0;
+    prepared.forEach(function (record) {
+      if (current.length && (current.length >= 20 || currentBytes + record.bytes > 650000)) {
+        batches.push(current);
+        current = [];
+        currentBytes = 0;
+      }
+      current.push(record);
+      currentBytes += record.bytes;
+    });
+    if (current.length) batches.push(current);
+
+    const endpoint = "https://as-aadhaar-desk.pages.dev/api/migration-batch";
+    const migrationName = "as-aadhaar-desk-" + Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyyMMdd");
+    let accepted = 0;
+    for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+      const batch = batches[batchIndex].map(function (record) {
+        return {
+          id: record.id, staffId: record.staffId, bankName: record.bankName,
+          branchName: record.branchName, recordType: record.recordType,
+          createdAt: record.createdAt, payload: record.payload
+        };
+      });
+      const response = UrlFetchApp.fetch(endpoint, {
+        method: "post",
+        contentType: "application/json",
+        headers: { "X-Migration-Secret": String(secret) },
+        payload: JSON.stringify({
+          migrationName: migrationName, collection: "staff",
+          batchIndex: batchIndex, batchCount: batches.length, records: batch
+        }),
+        muteHttpExceptions: true,
+        followRedirects: false
+      });
+      const status = response.getResponseCode();
+      let result = {};
+      try { result = JSON.parse(response.getContentText() || "{}"); } catch (_) {}
+      if (status !== 200 || result.success !== true || Number(result.acceptedRecords) !== batch.length) {
+        throw new Error("Staff-only migration stopped at batch " + (batchIndex + 1) + "/" + batches.length + " (HTTP " + status + "). Check migration status; Google Sheets source was not changed.");
+      }
+      accepted += Number(result.acceptedRecords);
+    }
+    const summary = {
+      success: true, collection: "staff", sourceRecords: rows.length,
+      encryptedRecordsAccepted: accepted, sourceReadOnly: true,
+      otherCollectionsTouched: false, slipDataMigrated: false
+    };
+    console.log(JSON.stringify(summary));
+    return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+/**
  * Copies the current Apps Script dataset into D1 in small, repeatable batches.
  * Source Sheets are only read. D1 writes are idempotent by (collection, id).
  * Run manually after reviewing previewD1Migration().
