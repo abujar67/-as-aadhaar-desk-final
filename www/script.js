@@ -6061,6 +6061,14 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       agentNameInput.addEventListener("focus", () => refreshCloudAgents(true));
       agentNameInput.addEventListener("input", () => populateAgentDatalist());
     }
+    const clearAgentNameButton = document.getElementById("clearAgentNameButton");
+    if (clearAgentNameButton && agentNameInput) {
+      clearAgentNameButton.addEventListener("click", () => {
+        agentNameInput.value = "";
+        agentNameInput.focus();
+        agentNameInput.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
     let keyboardViewportHeight = 0;
     const editableFieldSelector = 'input:not([type="file"]), textarea, select';
     const updateKeyboardLayout = () => {
