@@ -162,7 +162,12 @@
           <div class="desk-section-heading">MONTHLY REPORT</div>
           <div id="deskMonthlyCards" class="desk-daily-grid"></div>
         </section>
-        <section class="desk-monthly-section" aria-label="Monthly entry summary chart">
+        <section class="desk-weekly-section hidden" aria-label="Weekly entry summary chart">
+          <div class="desk-section-heading">WEEKLY ENTRY SUMMARY</div>
+          <div class="desk-chart-legend"><span><i class="assoc"></i> Associate</span><span><i class="bank"></i> Bank</span></div>
+          <div id="deskWeeklyChart" class="desk-weekly-chart"></div>
+        </section>
+        <section class="desk-monthly-section hidden" aria-label="Monthly entry summary chart">
           <div class="desk-section-heading">MONTHLY ENTRY SUMMARY</div>
           <div class="desk-chart-legend"><span><i class="assoc"></i> Associate</span><span><i class="bank"></i> Bank</span></div>
           <div id="deskMonthlyEntryChart" class="desk-monthly-chart"></div>
@@ -869,7 +874,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261219-monthly-chart-all-days-v2"></script>
+  <script src="script.js?v=20261219-period-specific-charts-v1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
