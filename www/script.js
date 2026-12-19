@@ -1777,6 +1777,15 @@ function ensureAgentRegistered(agentName) {
     ) : [];
     const placeholderMatches = search ? reservedAssociates.filter((name) => name.startsWith(search.toUpperCase())) : [];
 
+    // Auto-complete the first matching registered Associate while keeping
+    // the remaining characters selected, so continued typing replaces them.
+    if (search && matches.length && input.value === search) {
+      const firstMatch = matches[0];
+      input.value = firstMatch;
+      input.dataset.selectedAgent = normalizeKey(firstMatch);
+      try { input.setSelectionRange(search.length, firstMatch.length); } catch (_) {}
+    }
+
     [...matches, ...placeholderMatches].forEach((name) => {
       const option = document.createElement("button");
       option.type = "button";
