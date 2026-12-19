@@ -2943,13 +2943,13 @@ function handleAgentEntrySubmit(e) {
     const staffMobile = staff.mobileNumber || entries[0].staffMobileNumber || "—";
     const dateText = period === "today" ? new Date(today+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : period === "weekly" ? "THIS WEEK" : period === "monthly" ? "THIS MONTH" : "ALL ENTRIES · ALL DATES";
     const width=720,margin=24,gap=14,colWidth=(width-margin*2-gap)/2,headH=40,rowGap=6,tableTop=286,footerH=230;
-    const measure=document.createElement("canvas").getContext("2d"); if(!measure){showToast("Could not prepare the Associate JPG.","error");return;}
+    const measure=document.createElement("canvas").getContext("2d"); if(!measure){showToast("Could not prepare the Associate PNG.","error");return;}
     const wrap=(value,max)=>{const words=String(value||"—").split(/\\s+/),lines=[];let line="";words.forEach(word=>{const test=line?line+" "+word:word;if(line&&measure.measureText(test).width>max){lines.push(line);line=word;}else line=test;});if(line)lines.push(line);return lines.length?lines:["—"];};
     measure.font="14px Arial, sans-serif";
     const heights=entries.map(e=>Math.max(56,Math.max(wrap(e.customerName||"—",117).length,wrap((e.workDetails||[]).join(", ")||"—",colWidth-180).length)*23+22));
     const left=entries.filter((_,i)=>i%2===0),right=entries.filter((_,i)=>i%2===1),lh=heights.filter((_,i)=>i%2===0),rh=heights.filter((_,i)=>i%2===1);
-    const tableH=Math.max(lh.reduce((a,b)=>a+b+rowGap,0),rh.reduce((a,b)=>a+b+rowGap,0)),height=Math.max(1280,tableTop+headH+tableH+footerH+30),canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-    const ctx=canvas.getContext("2d");if(!ctx){showToast("Could not prepare the Associate JPG.","error");return;}
+    const tableH=Math.max(lh.reduce((a,b)=>a+b+rowGap,0),rh.reduce((a,b)=>a+b+rowGap,0)),height=Math.max(1280,tableTop+headH+tableH+footerH+30),canvas=document.createElement("canvas");canvas.width=width*2;canvas.height=height*2;
+    const ctx=canvas.getContext("2d");if(!ctx){showToast("Could not prepare the Associate PNG.","error");return;}ctx.scale(2,2);
     ctx.fillStyle="#f1f5f9";ctx.fillRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(18,18,width-36,height-36);ctx.fillStyle="#0b2b52";ctx.fillRect(18,18,width-36,155);
     const logo=document.getElementById("brandLogo");if(logo&&logo.complete&&logo.naturalWidth>0){ctx.fillStyle="#fff";ctx.beginPath();ctx.roundRect(42,42,104,104,18);ctx.fill();const ratio=Math.min(82/logo.naturalWidth,82/logo.naturalHeight),w=logo.naturalWidth*ratio,h=logo.naturalHeight*ratio;ctx.drawImage(logo,42+(104-w)/2,42+(104-h)/2,w,h);}
     ctx.fillStyle="#fff";ctx.textAlign="left";ctx.font="bold 30px Arial, sans-serif";ctx.fillText("AS AADHAAR DESK",172,86);ctx.fillStyle="#dbeafe";ctx.font="16px Arial, sans-serif";ctx.fillText("ASSOCIATE WORK REPORT",174,122);
@@ -3143,14 +3143,14 @@ function handleAgentEntrySubmit(e) {
     const width=720,margin=24,gap=14,colWidth=(width-margin*2-gap)/2,pad=8,headH=40,rowGap=6;
     const specs=[{title:"NAME",width:145},{title:"DETAILS",width:colWidth-28-145}];
     const measure=document.createElement("canvas").getContext("2d");
-    if(!measure){showToast("Could not prepare the Associate JPG.","error");return;}
+    if(!measure){showToast("Could not prepare the Associate PNG.","error");return;}
     const wrap=(value,max)=>{const words=String(value||"—").split(/\s+/),lines=[];let line="";words.forEach(word=>{const test=line?line+" "+word:word;if(line&&measure.measureText(test).width>max){lines.push(line);line=word;}else line=test;});if(line)lines.push(line);return lines.length?lines:["—"];};
     measure.font="14px Arial, sans-serif";
     const heights=all.map(e=>Math.max(56,Math.max(wrap((e.customerName||"—"),specs[0].width-32).length,wrap((e.workDetails||[]).join(", ")||"—",specs[1].width-18).length)*23+22));
     const left=all.filter((_,i)=>i%2===0),right=all.filter((_,i)=>i%2===1),lh=heights.filter((_,i)=>i%2===0),rh=heights.filter((_,i)=>i%2===1);
     const tableH=Math.max(lh.reduce((a,b)=>a+b+rowGap,0),rh.reduce((a,b)=>a+b+rowGap,0)),tableTop=286,footerH=230;
     const height=Math.max(1280,tableTop+headH+tableH+footerH+30),canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-    const ctx=canvas.getContext("2d");if(!ctx){showToast("Could not prepare the Associate JPG.","error");return;}
+    const ctx=canvas.getContext("2d");if(!ctx){showToast("Could not prepare the Associate PNG.","error");return;}
     ctx.fillStyle="#f1f5f9";ctx.fillRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(18,18,width-36,height-36);
     ctx.fillStyle="#0b2b52";ctx.fillRect(18,18,width-36,155);
     const logo=document.getElementById("brandLogo");
