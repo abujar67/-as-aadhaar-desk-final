@@ -12422,3 +12422,27 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   #tabEntry #formAgentEntry .form-group label { font-size: .72rem; }
   #tabEntry #formAgentEntry .entry-work-group .chips-group { gap: 6px; }
 }
+
+
+/* Force the two name fields to stay side-by-side on narrow phones */
+@media (max-width: 700px) {
+  #tabEntry #formAgentEntry {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  }
+  #tabEntry #formAgentEntry > .customer-name-group,
+  #tabEntry #formAgentEntry > .associate-name-group {
+    grid-column: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    display: block !important;
+  }
+  #tabEntry #formAgentEntry > .customer-name-group { grid-column: 1 !important; }
+  #tabEntry #formAgentEntry > .associate-name-group { grid-column: 2 !important; }
+  #tabEntry #formAgentEntry .customer-name-group input,
+  #tabEntry #formAgentEntry .associate-name-group input {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
