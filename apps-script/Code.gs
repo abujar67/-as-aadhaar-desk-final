@@ -39,6 +39,13 @@ function doPost(event) {
       return jsonOutput_({ success: true, data: checkD1MigrationConnection_() });
     }
 
+    if (action === "adminD1StaffReadTest") {
+      const data = loadData_();
+      const user = getSessionUser_(request.sessionToken, data);
+      requireRole_(user, "ADMIN");
+      return jsonOutput_({ success: true, data: verifyD1StaffDecryption() });
+    }
+
     if (action === "adminBackupStatus" || action === "adminBackupNow") {
       const data = loadData_();
       const user = getSessionUser_(request.sessionToken, data);
