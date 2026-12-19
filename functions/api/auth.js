@@ -118,8 +118,8 @@ async function recordFailure(env, key) {
     ON CONFLICT(attempt_key) DO UPDATE SET
       attempt_count=CASE WHEN (julianday('now')-julianday(window_started_at))*1440>=? THEN 1 ELSE attempt_count+1 END,
       window_started_at=CASE WHEN (julianday('now')-julianday(window_started_at))*1440>=? THEN datetime('now') ELSE window_started_at END,
-      blocked_until=CASE WHEN attempt_count+1>=? THEN datetime('now','+15 minutes') ELSE blocked_until END,
-      updated_at=datetime('now')`).bind(key, ATTEMPT_WINDOW_MINUTES, ATTEMPT_WINDOW_MINUTES, MAX_ATTEMPTS).run();
+      blocked_until=CASE WHEN (julianday('now')-julianday(window_started_at))*1440>=? THEN NULL WHEN attempt_count+1>=? THEN datetime('now','+15 minutes') ELSE blocked_until END,
+      updated_at=datetime('now')`).bind(key, ATTEMPT_WINDOW_MINUTES, ATTEMPT_WINDOW_MINUTES, ATTEMPT_WINDOW_MINUTES, MAX_ATTEMPTS).run();
 }
 async function recordSuccess(env, key) {
   await env.DB.prepare("DELETE FROM app_auth_login_attempts WHERE attempt_key=?").bind(key).run();
