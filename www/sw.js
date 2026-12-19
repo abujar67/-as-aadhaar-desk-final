@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-admin-view-dialog-layer-v5";
+const CACHE_NAME = "as-aadhaar-desk-cloud-sync-click-fix-v6";
 const ASSETS = [
   './',
   './index.html',
