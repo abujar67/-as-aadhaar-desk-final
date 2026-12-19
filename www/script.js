@@ -1777,13 +1777,13 @@ function ensureAgentRegistered(agentName) {
     ) : [];
     const placeholderMatches = search ? reservedAssociates.filter((name) => name.startsWith(search.toUpperCase())) : [];
 
-    // Auto-complete the first matching registered Associate while keeping
-    // the remaining characters selected, so continued typing replaces them.
-    if (search && matches.length && normalizeKey(input.value) === search) {
-      const firstMatch = matches[0];
-      input.value = firstMatch;
-      input.dataset.selectedAgent = normalizeKey(firstMatch);
-      try { input.setSelectionRange(search.length, firstMatch.length); } catch (_) {}
+    // Remember the typed prefix and fill the first matching Associate.
+    // Apply the selection after the suggestion list is rendered; Android
+    // keyboards can otherwise reset the caret immediately after input.
+    const autoCompleteName = search && matches.length ? matches[0] : "";
+    if (autoCompleteName && input.value.length <= search.length) {
+      input.value = autoCompleteName;
+      input.dataset.selectedAgent = normalizeKey(autoCompleteName);
     }
 
     [...matches, ...placeholderMatches].forEach((name) => {
@@ -1805,6 +1805,16 @@ function ensureAgentRegistered(agentName) {
     list.classList.toggle("hidden", !hasOptions);
     list.style.setProperty("display", hasOptions ? "block" : "none", "important");
     if (hasOptions) positionSuggestions();
+
+    if (autoCompleteName && input.value === autoCompleteName) {
+      const prefixLength = search.length;
+      const selectRemainingText = () => {
+        if (document.activeElement !== input || input.value !== autoCompleteName) return;
+        try { input.setSelectionRange(prefixLength, autoCompleteName.length); } catch (_) {}
+      };
+      setTimeout(selectRemainingText, 0);
+      setTimeout(selectRemainingText, 80);
+    }
   };
 
   const positionSuggestions = () => {
