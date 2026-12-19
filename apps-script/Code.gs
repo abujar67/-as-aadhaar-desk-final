@@ -923,6 +923,43 @@ function migrateD1StaffOnly() {
 
 
 /**
+ * Read-only test: decrypt migrated D1 staff records without returning
+ * staff payloads to the Apps Script execution log.
+ */
+function verifyD1StaffDecryption() {
+  const secret = PropertiesService.getScriptProperties().getProperty("MIGRATION_SECRET");
+  if (!secret || String(secret).length < 32) {
+    throw new Error("Migration secret is missing or too short in Script Properties.");
+  }
+  const response = UrlFetchApp.fetch("https://as-aadhaar-desk.pages.dev/api/migration-read", {
+    method: "post",
+    contentType: "application/json",
+    headers: { "X-Migration-Secret": String(secret) },
+    payload: JSON.stringify({ action: "verify" }),
+    muteHttpExceptions: true,
+    followRedirects: false
+  });
+  const status = response.getResponseCode();
+  let result = {};
+  try { result = JSON.parse(response.getContentText() || "{}"); } catch (_) {}
+  if (status !== 200 || result.success !== true) {
+    throw new Error("D1 staff decryption verification failed (HTTP " + status + "). " +
+      String(result.message || "Check Cloudflare deployment and encryption settings."));
+  }
+  const summary = {
+    success: true,
+    collection: result.collection,
+    encryptedRecordsFound: Number(result.encryptedRecordsFound || 0),
+    successfullyDecrypted: Number(result.successfullyDecrypted || 0),
+    payloadReturned: false,
+    sourceSheetChanged: false,
+    note: "Read-only decryption verification completed."
+  };
+  console.log(JSON.stringify(summary));
+  return summary;
+}
+
+/**
  * Copies the current Apps Script dataset into D1 in small, repeatable batches.
  * Source Sheets are only read. D1 writes are idempotent by (collection, id).
  * Run manually after reviewing previewD1Migration().
