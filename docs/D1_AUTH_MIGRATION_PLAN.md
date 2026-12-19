@@ -69,3 +69,26 @@ The user has approved moving A.S Aadhaar Desk to a fully D1-based runtime becaus
 - This code is only on `feature/d1-auth-migration`. It has not been deployed or runtime-tested against Cloudflare D1. Production is unchanged.
 - Preview testing requires the D1 binding and secrets `AUTH_LOOKUP_SECRET` (32+ chars), `DATA_ENCRYPTION_KEY`, `ADMIN_MOBILE_NUMBER`, and a one-time `ADMIN_BOOTSTRAP_SECRET`. After Admin PIN setup, remove the bootstrap secret.
 - Next: port remaining required actions, resolve BGL attachments and safe deletion semantics, validate staff PIN provisioning, run API/data regression tests on a preview deployment, then request explicit production cutover approval.
+
+
+## User decision amendment — rolling 3-month D1 + Google Sheets master table (2026-12-19)
+
+This section supersedes the earlier decision above that described Google Sheets as backup-only. The latest user instruction is:
+
+- D1 retains only the most recent three months of Entry records.
+- Google Sheets is the long-term master history and must contain every Entry, including today's/new Entries.
+- All months are stored in one Google Sheets table/tab. The user will create and manage the month dropdown/filter and table presentation directly in Google Sheets; the app must not create monthly tabs or build a dropdown UI.
+- Old Entry records are not required to appear in the app after they leave the rolling three-month D1 window; the user will view older data in Google Sheets.
+- Other D1 collections (staff, agents, payments, salary, attendance, financial collections) are not subject to Entry retention until separately specified.
+
+### Required safe delivery design
+
+- New/updated Entry writes are saved in D1 and placed in an encrypted, durable Sheets-delivery outbox.
+- A server-side Cloudflare Worker/Pages Function delivers outbox rows to the Google Sheets API directly. Do not use Apps Script because its quota is exhausted and the user has asked to remove Apps Script runtime dependence.
+- Use Google service-account authentication (or another server-side Google OAuth method); keep credentials only in Cloudflare secrets. The destination spreadsheet must be shared with the service-account email with Editor permission.
+- Append/upsert into the user's single existing master table using a stable Entry ID as the idempotency key. A retry must never create duplicate rows. Preserve the user's existing headers and month dropdown; do not overwrite formatting, validation, or formulas.
+- Store only an encrypted payload in the outbox. Mark an item SENT only after the Sheets API confirms the write and a read-back/idempotency check succeeds. Retry transient failures with backoff; expose pending/failed counts to Admin.
+- Do not remove an Entry from D1 merely because it is older than three months. First verify that its stable Entry ID exists in the master Sheet. Only then may a scheduled retention task delete the D1 Entry. If Sheets credentials, API quota, or delivery fails, keep the D1 record and retry later.
+- Do not perform any historical bulk export, D1 deletion, or production cutover until the destination spreadsheet, column mapping, service-account access, and end-to-end retry/idempotency tests are confirmed.
+- The additive migration `0004_google_sheets_outbox.sql` creates the encrypted-delivery queue schema. It has been committed to the feature branch only; it has not been applied to the live D1 database.
+- Current implementation status: schema groundwork only. The Google Sheets API connector, outbox worker, retention job, admin monitoring, and full integration tests remain to be implemented. No production data has been changed.
