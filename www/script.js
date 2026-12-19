@@ -1842,9 +1842,10 @@ function ensureAgentRegistered(agentName) {
 
  function populateAgentDatalist() {
    const input = document.getElementById("agentNameInput");
+   const select = document.getElementById("agentNameSelect");
    const suggestions = document.getElementById("agentNameSuggestions");
-   if (!input || !suggestions) return;
-   const current = input.value;
+   if (!select) return;
+   const current = select.value;
    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
    const unique = new Map();
    Object.values(agents && typeof agents === "object" ? agents : {}).forEach(agent => {
@@ -1852,9 +1853,13 @@ function ensureAgentRegistered(agentName) {
      const key = normalizeKey(name);
      if (name && key && !["xxx", "yyy", "zzz"].includes(key) && !unique.has(key)) unique.set(key, name);
    });
-   suggestions.innerHTML = [...unique.entries()].sort((a,b) => a[1].localeCompare(b[1]))
-     .map(([key,name]) => '<option value="' + escapeHtml(name) + '"></option>').join("");
-   input.value = current;
+   select.innerHTML = '<option value="">Select Associate</option>' +
+     [...unique.entries()].sort((a,b) => a[1].localeCompare(b[1])).map(([key,name]) =>
+       '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join("") +
+     '<option value="__new__">＋ New Associate Name</option>';
+   if ([...select.options].some(option => option.value === current)) select.value = current;
+   if (input && suggestions) suggestions.innerHTML = "";
+   if (input) input.classList.toggle("hidden", select.value !== "__new__");
  }
 
   function getSelectedWorkChips(containerId) {
@@ -1894,7 +1899,8 @@ function handleAgentEntrySubmit(e) {
     const customerName = document.getElementById("agentCustomerName").value.trim();
     const workDetails = getSelectedWorkChips("agentWorkChips");
     const agentInput = document.getElementById("agentNameInput");
-    const agentName = String(agentInput && agentInput.value || "").trim();
+    const agentSelect = document.getElementById("agentNameSelect");
+    const agentName = String(agentSelect && agentSelect.value === "__new__" ? (agentInput && agentInput.value || "") : (agentSelect && agentSelect.value || "")).trim();
 
     const activeStatusBtn = document.querySelector("#agentStatusGroup .status-btn.active");
     const status = activeStatusBtn ? activeStatusBtn.dataset.status : "";
@@ -1962,7 +1968,8 @@ function handleAgentEntrySubmit(e) {
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
 
     document.getElementById("formAgentEntry").reset();
-    if (agentInput) agentInput.value = "";
+    if (agentInput) { agentInput.value = ""; agentInput.classList.add("hidden"); }
+    if (agentSelect) agentSelect.value = "";
     clearWorkChips("agentWorkChips");
 
     document.querySelectorAll("#agentStatusGroup .status-btn").forEach((b) => {
@@ -6057,10 +6064,20 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
 
     const agentNameInput = document.getElementById("agentNameInput");
-    if (agentNameInput) {
-      agentNameInput.addEventListener("focus", () => refreshCloudAgents(true));
-      agentNameInput.addEventListener("input", () => populateAgentDatalist());
+    const agentNameSelect = document.getElementById("agentNameSelect");
+    if (agentNameSelect) {
+      agentNameSelect.addEventListener("focus", () => refreshCloudAgents(true));
+      agentNameSelect.addEventListener("change", () => {
+        const isNew = agentNameSelect.value === "__new__";
+        if (agentNameInput) {
+          agentNameInput.classList.toggle("hidden", !isNew);
+          agentNameInput.required = isNew;
+          if (isNew) agentNameInput.focus();
+          else agentNameInput.value = "";
+        }
+      });
     }
+    if (agentNameInput) agentNameInput.addEventListener("input", () => populateAgentDatalist());
     let keyboardViewportHeight = 0;
     const editableFieldSelector = 'input:not([type="file"]), textarea, select';
     const updateKeyboardLayout = () => {
