@@ -12554,3 +12554,36 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
     font-size: .61rem !important;
   }
 }
+
+
+/* Mobile Associate suggestions: open upward so the phone keyboard cannot cover names */
+@media (max-width: 760px) {
+  html body #tabEntry #formAgentEntry .associate-name-group {
+    position: relative !important;
+  }
+  html body #tabEntry #formAgentEntry .associate-name-group .agent-suggestions:not(.hidden) {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: calc(100% + 3px) !important;
+    top: auto !important;
+    width: 100% !important;
+    max-height: min(34vh, 190px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 !important;
+    z-index: 10050 !important;
+    border: 1px solid #b9cbe0 !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    box-shadow: 0 8px 22px rgba(12,35,62,.22) !important;
+  }
+  html body #tabEntry #formAgentEntry .associate-name-group .agent-suggestion {
+    min-height: 42px !important;
+    padding: 10px 11px !important;
+    color: #173653 !important;
+    background: #fff !important;
+    text-align: left !important;
+  }
+}
