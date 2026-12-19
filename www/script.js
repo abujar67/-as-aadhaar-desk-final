@@ -1869,6 +1869,14 @@ function ensureAgentRegistered(agentName) {
    if (!matches.length) { box.innerHTML = ""; box.classList.add("hidden"); return; }
    box.innerHTML = matches.map(([key,name]) => '<button type="button" class="associate-suggestion-item" data-associate-name="' + escapeHtml(name) + '">' + escapeHtml(name) + '</button>').join("");
    box.classList.remove("hidden");
+   // Anchor the suggestion panel to the input and force it above the field.
+   const rect = input.getBoundingClientRect();
+   const panelHeight = Math.min(box.scrollHeight || 168, 168);
+   box.style.position = "fixed";
+   box.style.left = rect.left + "px";
+   box.style.width = rect.width + "px";
+   box.style.top = Math.max(8, rect.top - panelHeight - 6) + "px";
+   box.style.bottom = "auto";
  }
 
   function getSelectedWorkChips(containerId) {
