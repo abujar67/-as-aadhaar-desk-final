@@ -3752,15 +3752,16 @@ function handleAgentEntrySubmit(e) {
     }
 
     const summaryEl = document.getElementById("paymentAgentsSummary");
-    if (sorted.length === 0) {
-      summaryEl.innerHTML = `<div class="empty-state">No associates registered yet.</div>`;
+    const associatesWithDue = sorted.filter((a) => Number(a.dueAmount) > 0);
+    if (associatesWithDue.length === 0) {
+      summaryEl.innerHTML = `<div class="empty-state">No outstanding dues.</div>`;
     } else {
       summaryEl.innerHTML = `
         <div class="payment-table-wrap">
           <table class="payment-data-table">
             <thead><tr><th>Name</th><th>Entry Amount</th><th>Paid</th><th>Due</th></tr></thead>
-            <tbody>${sorted.map((a) => `
-              <tr><td class="payment-name-cell">${escapeHtml(a.name)}</td><td>${formatMoney(a.totalAmount)}</td><td>${formatMoney(a.paidAmount)}</td><td class="${Number(a.dueAmount) > 0 ? "payment-due-value" : "payment-clear-value"}">${formatMoney(Math.max(0, a.dueAmount))}</td></tr>
+            <tbody>${associatesWithDue.map((a) => `
+              <tr><td class="payment-name-cell">${escapeHtml(a.name)}</td><td>${formatMoney(a.totalAmount)}</td><td>${formatMoney(a.paidAmount)}</td><td class="payment-due-value">${formatMoney(a.dueAmount)}</td></tr>
             `).join("")}</tbody>
           </table>
         </div>`;
