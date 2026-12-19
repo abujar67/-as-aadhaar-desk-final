@@ -1795,7 +1795,21 @@ function ensureAgentRegistered(agentName) {
     const hasOptions = matches.length + placeholderMatches.length > 0;
     list.classList.toggle("hidden", !hasOptions);
     list.style.setProperty("display", hasOptions ? "block" : "none", "important");
-  };
+    if (hasOptions) {
+      // Render outside the form so parent overflow/keyboard cannot clip the list.
+      const rect = input.getBoundingClientRect();
+      const maxHeight = Math.min(180, Math.floor(window.innerHeight * 0.34));
+      list.style.setProperty("position", "fixed", "important");
+      list.style.setProperty("left", Math.max(6, rect.left) + "px", "important");
+      list.style.setProperty("width", Math.min(rect.width, window.innerWidth - 12) + "px", "important");
+      list.style.setProperty("max-height", maxHeight + "px", "important");
+      list.style.setProperty("overflow-y", "auto", "important");
+      list.style.setProperty("z-index", "2147483000", "important");
+      const listHeight = Math.min(list.scrollHeight || maxHeight, maxHeight);
+      const top = Math.max(6, rect.top - listHeight - 6);
+      list.style.setProperty("top", top + "px", "important");
+      list.style.setProperty("bottom", "auto", "important");
+    }
 
   if (!input.dataset.searchReady) {
     input.dataset.searchReady = "true";
