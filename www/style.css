@@ -12611,25 +12611,6 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
     white-space: nowrap !important;
   }
 }
-html body #agentNameSuggestions:not(.hidden) {
-  position: fixed !important;
-  display: block !important;
-  z-index: 2147483000 !important;
-  background: #fff !important;
-  color: #173653 !important;
-  border: 1px solid #b9cbe0 !important;
-  border-radius: 10px !important;
-  box-shadow: 0 8px 22px rgba(12,35,62,.22) !important;
-  overscroll-behavior: contain !important;
-  -webkit-overflow-scrolling: touch !important;
-}
-html body #agentNameSuggestions .agent-suggestion {
-  display: block !important;
-  width: 100% !important;
-  min-height: 42px !important;
-  text-align: left !important;
-  color: #173653 !important;
-  background: #fff !important;
-}
+
 
 
