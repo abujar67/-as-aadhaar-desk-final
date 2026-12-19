@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-bank-mobile-v14";
+const CACHE_NAME = "as-aadhaar-desk-associate-png-2x-v1";
 const ASSETS = [
   './',
   './index.html',
