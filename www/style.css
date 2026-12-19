@@ -12590,3 +12590,17 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
   font-weight: 700;
   background: #f0faf4;
 }
+
+
+/* Body-level Associate suggestion popup (portal) */
+body > #agentNameSuggestions.associate-suggestion-list {
+  position: fixed !important;
+  z-index: 2147483000 !important;
+  max-height: 168px !important;
+  overflow-y: auto !important;
+  background: #fff !important;
+  border: 1px solid #c8d6e6 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 16px rgba(20,45,75,.16) !important;
+}
+body > #agentNameSuggestions.hidden { display: none !important; }
