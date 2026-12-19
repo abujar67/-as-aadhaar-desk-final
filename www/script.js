@@ -4824,7 +4824,37 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const id = "tabView", node = document.getElementById(id), host = document.getElementById("adminViewDeskHost");
     if (!node || !host) return;
     if (!adminViewDeskOrigins[id]) adminViewDeskOrigins[id] = { parent: node.parentNode, next: node.nextSibling };
-    host.appendChild(node); node.classList.remove("hidden"); renderViewTab();
+
+    // Admin View has its own delegated action listener on the actual mount host.
+    // This is intentionally independent of the Staff View's original containers.
+    if (host.dataset.adminEntryActionsBound !== "1") {
+      host.dataset.adminEntryActionsBound = "1";
+      host.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const button = target && target.closest("button[data-edit-entry], button[data-delete-entry], button[data-download-slip]");
+        if (!button || !host.contains(button)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        const entryId = button.getAttribute("data-edit-entry") || button.getAttribute("data-delete-entry") || button.getAttribute("data-download-slip");
+        if (!entryId) {
+          showToast("Entry action could not identify this record. Refresh View and try again.", "error");
+          return;
+        }
+        try {
+          if (button.hasAttribute("data-edit-entry")) editEntryRecord(entryId);
+          else if (button.hasAttribute("data-delete-entry")) deleteEntryRecord(entryId);
+          else downloadBglSlip(entryId);
+        } catch (error) {
+          console.error("Admin View entry action failed:", error);
+          showToast("Admin View action failed: " + (error && error.message ? error.message : "Please try again."), "error");
+        }
+      }, true);
+    }
+
+    host.appendChild(node);
+    node.classList.remove("hidden");
+    renderViewTab();
   }
   function mountAdminFinancePayment() {
     const id = "tabPayment", node = document.getElementById(id), host = document.getElementById("adminFinancePaymentHost");
