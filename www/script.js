@@ -3034,17 +3034,15 @@ function handleAgentEntrySubmit(e) {
         ctx.fillRect(x, y, colWidth, row.height);
         ctx.strokeStyle = "#dbe3ee"; ctx.lineWidth = 0.8;
         ctx.beginPath(); ctx.moveTo(x, y + row.height); ctx.lineTo(x + colWidth, y + row.height); ctx.stroke();
-        ctx.textAlign = "left";
-        ctx.fillStyle = "#17365d";
+        // Three aligned fields: name left, work centered, status right.
+        // The complete row uses one status color, not just the status label.
+        ctx.fillStyle = row.rejected ? "#dc2626" : "#15803d";
         ctx.font = rowFont;
         const baseY = y + 24;
-        // Fixed column positions create a clear, consistent gap (about seven spaces).
-        const nameX = x + 10;
-        const detailsX = x + 178;
-        const statusX = x + colWidth - 48;
-        ctx.fillText(row.serial + " " + row.customer, nameX, baseY, 158);
-        ctx.fillText(row.details, detailsX, baseY, Math.max(40, statusX - detailsX - 8));
-        ctx.fillStyle = row.rejected ? "#dc2626" : "#15803d";
+        ctx.textAlign = "left";
+        ctx.fillText(row.serial + " " + row.customer, x + 10, baseY, colWidth * 0.47);
+        ctx.textAlign = "center";
+        ctx.fillText(row.details, x + colWidth * 0.66, baseY, colWidth * 0.32);
         ctx.textAlign = "right";
         ctx.fillText(row.rejected ? "Rej" : "Exe", x + colWidth - 10, baseY, 42);
         y += row.height;
