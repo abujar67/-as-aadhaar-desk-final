@@ -6506,6 +6506,19 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
 
 
+    document.getElementById("paymentSectionTabs")?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-payment-section]");
+      if (!button) return;
+      const section = button.dataset.paymentSection;
+      document.querySelectorAll("#paymentSectionTabs [data-payment-section]").forEach((tab) => {
+        const active = tab === button;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.getElementById("paymentSectionEntry")?.classList.toggle("hidden", section !== "entry");
+      document.getElementById("paymentSectionDue")?.classList.toggle("hidden", section !== "due");
+      document.getElementById("paymentSectionPaid")?.classList.toggle("hidden", section !== "paid");
+    });
     document.getElementById("payAgentSelect").addEventListener("change", renderPaymentSnapshot);
     document.getElementById("payAgentSnapshot").addEventListener("click", (event) => {
       const button = event.target.closest("[data-waive-agent-due]");
