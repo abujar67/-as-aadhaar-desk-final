@@ -777,7 +777,7 @@ function checkD1MigrationConnection_() {
   let result = {};
   try { result = JSON.parse(response.getContentText() || "{}"); } catch (_) {}
   if (status !== 200 || result.success !== true || result.database !== "connected" || result.readOnly !== true) {
-    throw new Error("D1 migration connectivity check failed (HTTP " + status + "). Check the Cloudflare Secret and D1 binding.");
+    throw new Error("D1 migration connectivity check failed (HTTP " + status + ", " + String(result.code || result.message || "unknown") + ").");
   }
   return {
     database: "connected",
