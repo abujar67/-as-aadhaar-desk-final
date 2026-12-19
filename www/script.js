@@ -29,7 +29,7 @@
     SYNCED_ENTRY_IDS: "as_synced_entry_ids"
   };
 
-  const APPS_SCRIPT_URL = "/api/app-api";
+  const D1_API_URL = "/api/app-api";
   const CLOUD_SESSION_KEY = "as_cloud_session";
 
   // ---------- Storage Helpers ----------
@@ -204,7 +204,7 @@
     const apiStartedAt = performance.now();
     let response;
     try {
-      response = await fetch(APPS_SCRIPT_URL, {
+      response = await fetch(D1_API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -5984,7 +5984,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         const importedEntries = Array.isArray(data.entries) ? data.entries : [];
         const importedAssociates = data.agents && typeof data.agents === "object" ? Object.keys(data.agents) : [];
         if (importedEntries.length !== 1293 || importedAssociates.length !== 31) {
-          throw new Error("Import request completed, but cloud verification found " + importedEntries.length + " entries and " + importedAssociates.length + " Associates. Expected 1,293 entries and 31 Associates. Please do not retry until the Apps Script deployment is checked.");
+          throw new Error("Import request completed, but cloud verification found " + importedEntries.length + " entries and " + importedAssociates.length + " Associates. Expected 1,293 entries and 31 Associates. Please check the D1 migration service before retrying.");
         }
         writeJSON(STORAGE_KEYS.STAFF, data.staff || []);
         writeJSON(STORAGE_KEYS.ENTRIES, importedEntries);
