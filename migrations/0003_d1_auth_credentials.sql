@@ -34,8 +34,9 @@ CREATE INDEX IF NOT EXISTS idx_app_auth_attempts_blocked
 -- Notes:
 -- * lookup_digest is a server-keyed HMAC digest of normalized PIN input, never a plain PIN.
 -- * pin_verifier is a salted PBKDF2-SHA-256 verifier; plaintext PINs are never stored.
--- * Staff PINs are exactly four digits and unique among active staff.
--- * Admin PIN is exactly six digits and remains paired with the configured Admin mobile.
+-- * Every account (ADMIN and STAFF) uses exactly four numeric PIN digits.
+-- * Every active account has a unique PIN; Admin is identified by its configured account mapping.
 -- * Leading zeroes are significant. PINs must always be handled as strings.
+-- * Login accepts only the PIN; the server resolves the account and role without client role/ID input.
 -- * All credential writes and login checks must happen server-side after API/session
 --   compatibility work is completed. Do not expose this table to browser queries.
