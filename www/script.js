@@ -1364,11 +1364,12 @@ function ensureAgentRegistered(agentName) {
       weekly: ["deskWeeklyCards","desk-period-report"],
       monthly: ["deskMonthlyCards","desk-period-report"]
     };
-    document.querySelectorAll("#tabDashboard .desk-daily-report, #tabDashboard .desk-period-report").forEach(section => {
-      const host = section.querySelector(".desk-daily-grid");
-      const visibleHostId = reportSections[mode]?.[0] || "deskDailyCards";
-      section.classList.toggle("hidden", host?.id !== visibleHostId);
-    });
+    const dailyReportSection = document.querySelector("#tabDashboard .desk-daily-report");
+    const weeklyReportSection = document.querySelector("#tabDashboard .desk-weekly-report");
+    const monthlyReportSection = document.querySelector("#tabDashboard .desk-monthly-report");
+    if (dailyReportSection) dailyReportSection.classList.toggle("hidden", mode !== "daily");
+    if (weeklyReportSection) weeklyReportSection.classList.toggle("hidden", mode !== "weekly");
+    if (monthlyReportSection) monthlyReportSection.classList.toggle("hidden", mode !== "monthly");
     const weeklyChartSection = document.querySelector("#tabDashboard .desk-weekly-section");
     if (weeklyChartSection) weeklyChartSection.classList.toggle("hidden", mode !== "weekly");
     const monthlyChartSection = document.querySelector("#tabDashboard .desk-monthly-section");
