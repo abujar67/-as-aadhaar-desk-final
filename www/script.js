@@ -1441,7 +1441,7 @@ function ensureAgentRegistered(agentName) {
 
   async function handleLogin(e) {
     e.preventDefault();
-    const role = document.querySelector('input[name="loginRole"]:checked')?.value || "OPERATOR";
+    const role = document.querySelector('input[name="loginRole"]:checked')?.value || "STAFF";
     const loginIdentity = document.getElementById("loginMobileNumber").value.trim();
     const staffId = role === "ADMIN" ? "" : loginIdentity.toLowerCase();
     const mobileNumber = normalizeMobileNumber(role === "ADMIN" ? loginIdentity : document.getElementById("loginStaffMobile").value);
@@ -5965,8 +5965,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         document.getElementById("loginError").classList.add("hidden");
         document.getElementById("loginMobileNumber").focus();
       };
-      card.onclick = openRoleLogin;
-      card.addEventListener("click", openRoleLogin, true);
+      card.addEventListener("click", openRoleLogin);
     });
     document.getElementById("loginBackToRoles").addEventListener("click", () => {
       document.getElementById("loginFormPanel").classList.add("hidden");
