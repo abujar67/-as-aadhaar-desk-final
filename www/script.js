@@ -2965,9 +2965,15 @@ function handleAgentEntrySubmit(e) {
       const blob = await canvasToBlob(canvas, "image/png");
       const reportFile = new File([blob], filename, { type: "image/png" });
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [reportFile] })) {
+        const rejectedCount = entries.filter(entry => String(entry.status || "Executed").toLowerCase() === "rejected").length;
+        const shareMessage = "Share by " + staffName + " • " + staffMobile +
+          "\nDate: " + dateText +
+          "\nTotal Entry: " + entries.length +
+          "\nReject Entry: " + rejectedCount;
         await navigator.share({
           files: [reportFile],
-          title: "AS Aadhaar Desk Associate Report"
+          title: "AS Aadhaar Desk Associate Report",
+          text: shareMessage
         });
         showToast("High-quality 2× PNG report ready. Select WhatsApp and send it to your contact.");
       } else {
