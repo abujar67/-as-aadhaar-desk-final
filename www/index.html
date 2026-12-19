@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f4f6fb" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261219-cloud-sync-click-fix-v1" />
+  <link rel="stylesheet" href="style.css?v=20261219-desk-report-dashboard-v2" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -146,6 +146,7 @@
       <!-- Accounting dashboard -->
       <section id="tabDashboard" class="tab-panel hidden">
         <div class="dashboard-topbar"><span class="dashboard-topbar-icon">▦</span><div><strong>AS AADHAAR DESK</strong><small id="dailySummaryDate">Today overview</small></div></div>
+        <section class="desk-report-panel dashboard-desk-report"><div class="desk-date-filter"><label for="deskReportDate">DAILY REPORT DATE</label><select id="deskReportDate" aria-label="Select report date"></select></div><div id="deskDailyMetrics" class="desk-daily-metrics"></div><section class="desk-weekly-section" aria-label="Weekly performance"><div class="desk-weekly-heading"><strong>WEEKLY PERFORMANCE</strong><span id="deskWeekLabel">MON – SAT</span></div><div class="desk-chart-legend"><span><i class="desk-legend-associate"></i>Associate</span><span><i class="desk-legend-bank"></i>Bank</span></div><div id="deskWeeklyChart" class="desk-weekly-chart"></div></section></section>
         
         <section class="dashboard-period-section dashboard-daily-section is-active"><div class="dashboard-section-title"><span>TODAY AT A GLANCE</span><small>Daily Summary</small></div><div id="dailyAccountingCards" class="dashboard-amount-host"></div><div id="advancedDashboardCards" class="dashboard-quick-kpis"></div><div id="dashboardOutstandingCards" class="dashboard-outstanding-strip"></div></section>
         <div class="dashboard-period-switch" role="tablist" aria-label="Dashboard period"><button type="button" class="dashboard-period-tab is-active" data-dashboard-period="today" role="tab" aria-selected="true">TODAY</button><button type="button" class="dashboard-period-tab" data-dashboard-period="weekly" role="tab" aria-selected="false">WEEKLY</button><button type="button" class="dashboard-period-tab" data-dashboard-period="monthly" role="tab" aria-selected="false">MONTHLY</button><button type="button" class="dashboard-period-tab" data-dashboard-period="all" role="tab" aria-selected="false">ALL</button></div><section class="dashboard-period-section dashboard-analytics-section" data-dashboard-panel="weekly"><div class="dashboard-section-title"><span>WEEKLY OVERVIEW</span><small>This Week</small></div><div id="weeklyAccountingSummary" class="dashboard-amount-host"></div><div class="card dashboard-chart-panel"><div class="section-heading"><h3>WEEKLY ENTRY TREND</h3><span class="dashboard-legend"><i class="legend-agent"></i> Associate <i class="legend-bank"></i> Bank</span></div><div id="weeklyEntryTrend" class="dashboard-trend-chart"></div></div><div class="card dashboard-chart-panel dashboard-associate-performance-card"><div class="section-heading"><h3>ASSOCIATE PERFORMANCE</h3><span>Entries / Amount</span></div><div id="weeklyAgentPerformance" class="dashboard-agent-chart"></div></div><div id="weeklyPerformanceChart" class="hidden"></div><div id="weeklyAgentTable" class="hidden"></div><span id="weeklyDueCount" class="hidden">0</span><div id="weeklyDueAgents" class="hidden"></div></section>
@@ -306,19 +307,30 @@
           </span>
         </div>
         <!-- View: Today's entries and searchable history -->
-        <div id="viewTotalPanel" class="view-records-panel desk-report-panel">
-          <div class="desk-date-filter">
-            <label for="deskReportDate">DAILY REPORT DATE</label>
-            <select id="deskReportDate" aria-label="Select report date"></select>
+        <div id="viewTotalPanel" class="view-records-panel">
+          <div class="view-entry-counts">
+            <button type="button" class="view-count-card view-count-today active" id="viewTodayEntryBtn" aria-label="Show today's entries" aria-pressed="true">
+              <span>Today Entry</span>
+              <strong id="viewTodayEntryCount">0</strong>
+            </button>
+            <button type="button" class="view-count-card view-count-all" id="viewAllEntryBtn" aria-label="Show all entries" aria-pressed="false">
+              <span>All Entry</span>
+              <strong id="viewAllEntryCount">0</strong>
+            </button>
           </div>
-          <div id="deskDailyMetrics" class="desk-daily-metrics"></div>
-          <section class="desk-weekly-section" aria-label="Weekly performance">
-            <div class="desk-weekly-heading"><strong>WEEKLY PERFORMANCE</strong><span id="deskWeekLabel">MON – SAT</span></div>
-            <div class="desk-chart-legend"><span><i class="desk-legend-associate"></i>Associate</span><span><i class="desk-legend-bank"></i>Bank</span></div>
-            <div id="deskWeeklyChart" class="desk-weekly-chart"></div>
-          </section>
+          <div class="view-search-panel">
+            <input type="hidden" id="filterEntryDate" value="" />
+            <div class="view-search-row">
+              <div class="view-search-input-wrap"><span aria-hidden="true">⌕</span><input type="text" id="filterEntrySearch" placeholder="Search customer, Associate or staff..." aria-label="Search records" /></div>
+              <button type="button" id="searchViewEntriesBtn" class="btn btn-primary btn-sm">Search</button>
+            </div>
+          </div>
+          <div id="totalEntriesContainer" class="entries-list view-entry-list"></div>
         </div>
-        <div id="viewAgentPanel" class="hidden"></div>
+        <div id="viewAgentPanel" class="hidden">
+          <div id="agentWiseSummaryContainer" class="agent-summary-list"></div>
+          <div id="agentWiseEntriesContainer" class="entries-list"></div>
+        </div>
       </section>
 
       <!-- 3. PAYMENT TAB -->
