@@ -13047,3 +13047,33 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabEntry #formBankEntry .bank-amount-remarks-row label { font-size: .68rem !important; }
   #tabEntry #formBankEntry .bank-amount-remarks-row input { padding: 7px 6px !important; font-size: .76rem !important; }
 }
+
+/* Compact associate payment controls and accounting tables. */
+#tabPayment .page-heading { margin-bottom: 10px; }
+#tabPayment .page-heading p { display: none !important; }
+#tabPayment .payment-action-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:10px; align-items:stretch; margin-bottom:12px; }
+#tabPayment .payment-action-grid > .card { margin:0; padding:12px; min-width:0; }
+#tabPayment .payment-box-title, #tabPayment .waive-box-title { margin:0 0 9px; font-size:.9rem; }
+#tabPayment .payment-inline-form { gap:6px; grid-template-columns:minmax(0,1fr) minmax(0,.7fr) auto; }
+#tabPayment .payment-inline-form select, #tabPayment .payment-inline-form input, #tabPayment .admin-waive-controls select, #tabPayment .admin-waive-controls input { min-height:38px !important; height:38px; padding:6px 8px !important; font-size:.8rem !important; }
+#tabPayment .payment-inline-save, #tabPayment #adminWaiveSelectedBtn { min-height:36px; height:36px; padding:0 12px; font-size:.78rem; border-radius:8px; white-space:nowrap; }
+#tabPayment .admin-waive-controls, #tabPayment .admin-waive-fields { gap:7px; }
+#tabPayment .snapshot-box { margin-top:8px; padding:8px; font-size:.76rem; }
+#tabPayment .card:has(#paymentAgentsSummary), #tabPayment .card:has(#paymentHistoryList) { margin-top:10px; }
+#tabPayment .payment-table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid #e0e8f2; border-radius:10px; }
+#tabPayment .payment-data-table { width:100%; min-width:420px; border-collapse:collapse; background:#fff; font-size:.78rem; font-variant-numeric:tabular-nums; }
+#tabPayment .payment-data-table th { padding:10px 8px; background:#edf3fa; color:#173d70; text-align:left; font-weight:800; white-space:nowrap; border-bottom:1px solid #d8e3ef; }
+#tabPayment .payment-data-table td { padding:9px 8px; color:#26384d; border-bottom:1px solid #edf1f6; vertical-align:middle; }
+#tabPayment .payment-data-table tbody tr:last-child td { border-bottom:0; }
+#tabPayment .payment-data-table .payment-name-cell { font-weight:750; color:#173d70; }
+#tabPayment .payment-data-table .payment-due-value { color:#c2410c; font-weight:800; white-space:nowrap; }
+#tabPayment .payment-data-table .payment-clear-value { color:#15803d; font-weight:750; white-space:nowrap; }
+#tabPayment .payment-history-table { min-width:520px; }
+#tabPayment .payment-history-amount { white-space:nowrap; }
+#tabPayment .payment-edit-compact { min-height:25px; margin-left:5px; padding:2px 7px; font-size:.68rem; }
+#tabPayment .payment-history-note { display:block; max-width:180px; margin-top:3px; color:#718096; font-size:.68rem; white-space:normal; }
+@media (max-width:620px) {
+  #tabPayment .payment-action-grid { grid-template-columns:1fr; gap:8px; }
+  #tabPayment .payment-action-grid > .card { padding:10px; }
+  #tabPayment .payment-inline-form { grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto; }
+}
