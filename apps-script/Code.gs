@@ -490,8 +490,8 @@ function upsertOwnRecords_(stored, incoming, user) {
     map.set(id, Object.assign({}, prior || {}, item, {
       staffId: user.id,
       staffMobileNumber: user.mobileNumber,
-      bankName: item.bankName || item.bank || user.bankName || "",
-      branchName: item.branchName || item.branch || user.branchName || ""
+      bankName: item.bankName || item.bank || (prior && (prior.bankName || prior.bank)) || user.bankName || "",
+      branchName: item.branchName || item.branch || (prior && (prior.branchName || prior.branch)) || user.branchName || ""
     }));
   });
   return Array.from(map.values());
