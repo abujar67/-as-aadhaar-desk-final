@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-cloud-sync-click-fix-v6";
+const CACHE_NAME = "as-aadhaar-desk-entry-report-direct-pdf-v7";
 const ASSETS = [
   './',
   './index.html',
