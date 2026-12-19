@@ -1853,10 +1853,9 @@ function ensureAgentRegistered(agentName) {
      if (name && key && !["xxx", "yyy", "zzz"].includes(key) && !unique.has(key)) unique.set(key, name);
    });
    if (!query) { box.innerHTML = ""; box.classList.add("hidden"); return; }
-   const matches = [...unique.entries()].filter(([key,name]) => key.includes(normalizeKey(query)) || normalizeKey(name).startsWith(normalizeKey(query))).sort((a,b)=>a[1].localeCompare(b[1]));
-   const items = matches.map(([key,name]) => '<button type="button" class="associate-suggestion-item" data-associate-name="' + escapeHtml(name) + '">' + escapeHtml(name) + '</button>');
-   items.push('<button type="button" class="associate-suggestion-new" data-associate-new="1">＋ New Associate Name: ' + escapeHtml(query) + '</button>');
-   box.innerHTML = items.join("");
+   const matches = [...unique.entries()].filter(([key,name]) => key.startsWith(normalizeKey(query)) || normalizeKey(name).startsWith(normalizeKey(query))).sort((a,b)=>a[1].localeCompare(b[1]));
+   if (!matches.length) { box.innerHTML = ""; box.classList.add("hidden"); return; }
+   box.innerHTML = matches.map(([key,name]) => '<button type="button" class="associate-suggestion-item" data-associate-name="' + escapeHtml(name) + '">' + escapeHtml(name) + '</button>').join("");
    box.classList.remove("hidden");
  }
 
