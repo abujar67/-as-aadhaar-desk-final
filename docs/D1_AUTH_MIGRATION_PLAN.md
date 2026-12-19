@@ -56,5 +56,11 @@ The user has approved moving A.S Aadhaar Desk to a fully D1-based runtime becaus
 - No destructive data cleanup or automatic replacement of production data.
 - No production deployment before successful preview validation and explicit cutover approval.
 
-## Current status
-Only the additive D1 storage/auth schema groundwork exists. The live gateway still calls Apps Script, and the PIN-only D1 login/API migration is not yet implemented. A D1 Primary flag alone is not a valid cutover.
+## Current status (feature branch only)
+- D1 schema groundwork exists for encrypted records, sessions, audit logs, credentials, and login throttling.
+- Added `functions/api/auth.js` with D1 PIN login, hashed D1 sessions, session introspection/logout, one-time Admin bootstrap, Admin-only Staff PIN reset, PBKDF2-SHA-256 PIN verification, HMAC PIN lookup, and IP-based attempt throttling.
+- Updated `functions/api/db-status.js` to report the authentication tables.
+- Authentication endpoint is not yet wired into the frontend or the legacy application API. It has not been deployed or runtime-tested against the production D1 binding.
+- The live `functions/api/app-api.js` still forwards to Apps Script. The app is not yet D1-only and must not be considered restored.
+- Before preview testing, configure and verify `AUTH_LOOKUP_SECRET`, `ADMIN_BOOTSTRAP_SECRET` (one-time), `ADMIN_MOBILE_NUMBER`, `DATA_ENCRYPTION_KEY`, and the D1 binding. Remove the bootstrap secret immediately after the first Admin PIN is configured.
+- Next implementation step: shared D1 session/authorization module and D1-native collection API; then migrate the frontend away from Apps Script. A D1 Primary flag alone is not a valid cutover.
