@@ -13010,3 +13010,40 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabEntry #formBankEntry .bank-customer-row label { font-size: .68rem !important; }
   #tabEntry #formBankEntry .bank-customer-row input { padding: 7px 6px !important; font-size: .76rem !important; }
 }
+
+
+/* Bank Entry: Amount and Remarks side by side */
+#tabEntry #formBankEntry .bank-amount-remarks-row {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
+  gap: 9px !important;
+  width: 100% !important;
+}
+#tabEntry #formBankEntry .bank-amount-remarks-row .form-group {
+  min-width: 0 !important;
+  margin: 0 0 10px !important;
+}
+#tabEntry #formBankEntry .bank-amount-remarks-row label {
+  display: block !important;
+  margin-bottom: 5px !important;
+  color: #294966 !important;
+  font-size: .76rem !important;
+  font-weight: 700 !important;
+}
+#tabEntry #formBankEntry .bank-amount-remarks-row input {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  padding: 8px 9px !important;
+  box-sizing: border-box !important;
+  border: 1px solid #d7e1ec !important;
+  border-radius: 8px !important;
+  background: #f9fbfe !important;
+  color: #173d70 !important;
+  font-size: .82rem !important;
+}
+@media (max-width: 360px) {
+  #tabEntry #formBankEntry .bank-amount-remarks-row { gap: 6px !important; }
+  #tabEntry #formBankEntry .bank-amount-remarks-row label { font-size: .68rem !important; }
+  #tabEntry #formBankEntry .bank-amount-remarks-row input { padding: 7px 6px !important; font-size: .76rem !important; }
+}
