@@ -3753,23 +3753,17 @@ function handleAgentEntrySubmit(e) {
 
     const summaryEl = document.getElementById("paymentAgentsSummary");
     if (sorted.length === 0) {
-      summaryEl.innerHTML = `<div class="empty-state">No agents registered yet.</div>`;
+      summaryEl.innerHTML = `<div class="empty-state">No associates registered yet.</div>`;
     } else {
-      const associatesWithDue = sorted.filter((a) => Number(a.dueAmount) > 0);
-      summaryEl.innerHTML = associatesWithDue.length
-        ? associatesWithDue.map((a) => `
-          <div class="entry-item">
-            <div class="entry-top">
-              <strong>${escapeHtml(a.name)}</strong>
-              <span class="due-highlight">Due: ${formatMoney(a.dueAmount)}</span>
-            </div>
-            <div class="entry-meta">
-              Valid: ${a.validCount} &times; ${formatMoney(a.rate)} = ${formatMoney(a.totalAmount)} &nbsp;|&nbsp; Paid: ${formatMoney(a.paidAmount)}
-            </div>
-
-          </div>
-        `).join("")
-        : `<div class="empty-state">No associates have outstanding due.</div>`;
+      summaryEl.innerHTML = `
+        <div class="payment-table-wrap">
+          <table class="payment-data-table">
+            <thead><tr><th>Name</th><th>Entry Amount</th><th>Paid</th><th>Due</th></tr></thead>
+            <tbody>${sorted.map((a) => `
+              <tr><td class="payment-name-cell">${escapeHtml(a.name)}</td><td>${formatMoney(a.totalAmount)}</td><td>${formatMoney(a.paidAmount)}</td><td class="${Number(a.dueAmount) > 0 ? "payment-due-value" : "payment-clear-value"}">${formatMoney(Math.max(0, a.dueAmount))}</td></tr>
+            `).join("")}</tbody>
+          </table>
+        </div>`;
     }
 
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, [])
@@ -3778,19 +3772,20 @@ function handleAgentEntrySubmit(e) {
     if (payments.length === 0) {
       historyEl.innerHTML = `<div class="empty-state">No payments recorded yet.</div>`;
     } else {
-      historyEl.innerHTML = payments
-        .map((p) => `
-          <div class="entry-item">
-            <div class="entry-top">
-              <strong>${escapeHtml(p.agentName)}</strong>
-              <span class="badge ${p.type === "waiver" ? "badge-rejected" : "badge-executed"}">${p.type === "waiver" ? "Due Waived: " + formatMoney(p.waivedAmount) : formatMoney(p.amount)}</span>
-            </div>
-            <div class="entry-meta">${escapeHtml(formatDateTime(p.timestamp))} &bull; ${p.type === "waiver" ? "Approved by Admin" : "By: " + escapeHtml(p.staffName || "-")}</div>
-            ${p.note ? `<div class="entry-meta">Note: ${escapeHtml(p.note)}</div>` : ""}
-            ${isAdminPaymentManager() && p.type !== "waiver" ? `<div class="report-actions payment-history-actions"><button type="button" class="btn btn-outline btn-xs" data-admin-edit-payment="${escapeHtml(p.id)}">Edit Amount</button></div>` : ""}
-          </div>
-        `)
-        .join("");
+      historyEl.innerHTML = `
+        <div class="payment-table-wrap">
+          <table class="payment-data-table payment-history-table">
+            <thead><tr><th>Name</th><th>Payment Date</th><th>Payment By</th><th>Amount</th></tr></thead>
+            <tbody>${payments.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).map((p) => `
+              <tr>
+                <td class="payment-name-cell">${escapeHtml(p.agentName || "-")}</td>
+                <td>${escapeHtml(formatDateTime(p.timestamp))}</td>
+                <td>${p.type === "waiver" ? "Admin (Waiver)" : escapeHtml(p.staffName || "-")}</td>
+                <td class="payment-history-amount"><strong>${p.type === "waiver" ? "Waived " + formatMoney(p.waivedAmount) : formatMoney(p.amount)}</strong>${isAdminPaymentManager() && p.type !== "waiver" ? ` <button type="button" class="btn btn-outline btn-xs payment-edit-compact" data-admin-edit-payment="${escapeHtml(p.id)}">Edit</button>` : ""}${p.note ? `<span class="payment-history-note">${escapeHtml(p.note)}</span>` : ""}</td>
+              </tr>
+            `).join("")}</tbody>
+          </table>
+        </div>`;
     }
   }
 
