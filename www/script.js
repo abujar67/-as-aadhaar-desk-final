@@ -1842,10 +1842,9 @@ function ensureAgentRegistered(agentName) {
 
  function populateAgentDatalist() {
    const input = document.getElementById("agentNameInput");
-   const select = document.getElementById("agentNameSelect");
-   const suggestions = document.getElementById("agentNameSuggestions");
-   if (!select) return;
-   const current = select.value;
+   const box = document.getElementById("agentNameSuggestions");
+   if (!input || !box) return;
+   const query = String(input.value || "").trim();
    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
    const unique = new Map();
    Object.values(agents && typeof agents === "object" ? agents : {}).forEach(agent => {
@@ -1853,13 +1852,12 @@ function ensureAgentRegistered(agentName) {
      const key = normalizeKey(name);
      if (name && key && !["xxx", "yyy", "zzz"].includes(key) && !unique.has(key)) unique.set(key, name);
    });
-   select.innerHTML = '<option value="">Select Associate</option>' +
-     [...unique.entries()].sort((a,b) => a[1].localeCompare(b[1])).map(([key,name]) =>
-       '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join("") +
-     '<option value="__new__">＋ New Associate Name</option>';
-   if ([...select.options].some(option => option.value === current)) select.value = current;
-   if (input && suggestions) suggestions.innerHTML = "";
-   if (input) input.classList.toggle("hidden", select.value !== "__new__");
+   if (!query) { box.innerHTML = ""; box.classList.add("hidden"); return; }
+   const matches = [...unique.entries()].filter(([key,name]) => key.includes(normalizeKey(query)) || normalizeKey(name).startsWith(normalizeKey(query))).sort((a,b)=>a[1].localeCompare(b[1]));
+   const items = matches.map(([key,name]) => '<button type="button" class="associate-suggestion-item" data-associate-name="' + escapeHtml(name) + '">' + escapeHtml(name) + '</button>');
+   items.push('<button type="button" class="associate-suggestion-new" data-associate-new="1">＋ New Associate Name: ' + escapeHtml(query) + '</button>');
+   box.innerHTML = items.join("");
+   box.classList.remove("hidden");
  }
 
   function getSelectedWorkChips(containerId) {
@@ -1899,8 +1897,7 @@ function handleAgentEntrySubmit(e) {
     const customerName = document.getElementById("agentCustomerName").value.trim();
     const workDetails = getSelectedWorkChips("agentWorkChips");
     const agentInput = document.getElementById("agentNameInput");
-    const agentSelect = document.getElementById("agentNameSelect");
-    const agentName = String(agentSelect && agentSelect.value === "__new__" ? (agentInput && agentInput.value || "") : (agentSelect && agentSelect.value || "")).trim();
+    const agentName = String(agentInput && agentInput.value || "").trim();
 
     const activeStatusBtn = document.querySelector("#agentStatusGroup .status-btn.active");
     const status = activeStatusBtn ? activeStatusBtn.dataset.status : "";
@@ -1968,8 +1965,9 @@ function handleAgentEntrySubmit(e) {
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
 
     document.getElementById("formAgentEntry").reset();
-    if (agentInput) { agentInput.value = ""; agentInput.classList.add("hidden"); }
-    if (agentSelect) agentSelect.value = "";
+    if (agentInput) agentInput.value = "";
+    const agentSuggestionBox = document.getElementById("agentNameSuggestions");
+    if (agentSuggestionBox) { agentSuggestionBox.innerHTML = ""; agentSuggestionBox.classList.add("hidden"); }
     clearWorkChips("agentWorkChips");
 
     document.querySelectorAll("#agentStatusGroup .status-btn").forEach((b) => {
@@ -6064,20 +6062,31 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
 
     const agentNameInput = document.getElementById("agentNameInput");
-    const agentNameSelect = document.getElementById("agentNameSelect");
-    if (agentNameSelect) {
-      agentNameSelect.addEventListener("focus", () => refreshCloudAgents(true));
-      agentNameSelect.addEventListener("change", () => {
-        const isNew = agentNameSelect.value === "__new__";
-        if (agentNameInput) {
-          agentNameInput.classList.toggle("hidden", !isNew);
-          agentNameInput.required = isNew;
-          if (isNew) agentNameInput.focus();
-          else agentNameInput.value = "";
+    const agentSuggestionBox = document.getElementById("agentNameSuggestions");
+    if (agentNameInput) {
+      agentNameInput.addEventListener("focus", () => refreshCloudAgents(true));
+      agentNameInput.addEventListener("input", () => populateAgentDatalist());
+      agentNameInput.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && agentSuggestionBox) agentSuggestionBox.classList.add("hidden");
+      });
+    }
+    if (agentSuggestionBox) {
+      agentSuggestionBox.addEventListener("click", (event) => {
+        const item = event.target.closest("[data-associate-name]");
+        const isNew = event.target.closest("[data-associate-new]");
+        if (item && agentNameInput) {
+          agentNameInput.value = item.dataset.associateName || "";
+          agentSuggestionBox.classList.add("hidden");
+        } else if (isNew && agentNameInput) {
+          agentNameInput.value = String(agentNameInput.value || "").trim();
+          agentSuggestionBox.classList.add("hidden");
+          agentNameInput.focus();
         }
       });
     }
-    if (agentNameInput) agentNameInput.addEventListener("input", () => populateAgentDatalist());
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".associate-name-group") && agentSuggestionBox) agentSuggestionBox.classList.add("hidden");
+    });
     let keyboardViewportHeight = 0;
     const editableFieldSelector = 'input:not([type="file"]), textarea, select';
     const updateKeyboardLayout = () => {
