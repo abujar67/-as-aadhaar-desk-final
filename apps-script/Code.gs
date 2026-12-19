@@ -754,6 +754,13 @@ function installDailyBackupTrigger() {
  * The shared secret stays in Apps Script Script Properties and is never sent
  * to the browser or returned in an API response.
  */
+/** Run this function from the Apps Script editor to verify D1 connectivity. */
+function testD1MigrationConnection() {
+  const result = checkD1MigrationConnection_();
+  console.log(JSON.stringify(result));
+  return result;
+}
+
 function checkD1MigrationConnection_() {
   const secret = PropertiesService.getScriptProperties().getProperty("MIGRATION_SECRET");
   if (!secret || String(secret).length < 32) {
