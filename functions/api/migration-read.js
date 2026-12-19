@@ -48,13 +48,8 @@ export async function onRequestPost({ request, env }) {
   catch (_) { return json({ success: false, message: "Invalid JSON." }, 400); }
 
   const action = String(body && body.action || "");
-  if (action !== "verify" && action !== "get") {
+  if (action !== "verify") {
     return json({ success: false, message: "Unsupported action." }, 400);
-  }
-
-  const recordId = String(body && body.id || "").trim();
-  if (action === "get" && (!recordId || recordId.length > 200)) {
-    return json({ success: false, message: "A valid staff record ID is required." }, 400);
   }
 
   try {
@@ -65,33 +60,6 @@ export async function onRequestPost({ request, env }) {
     const key = await crypto.subtle.importKey(
       "raw", digest, { name: "AES-GCM" }, false, ["decrypt"]
     );
-
-    const result = action === "get"
-      ? await env.DB.prepare(
-          "SELECT record_id, payload_json FROM app_records WHERE collection = ? AND record_id = ? LIMIT 1"
-        ).bind("staff", recordId).first()
-      : null;
-
-    if (action === "get" && !result) {
-      return json({ success: false, message: "Staff record not found." }, 404);
-    }
-
-    if (action === "get") {
-      const envelope = JSON.parse(result.payload_json);
-      if (!envelope || envelope._encryption !== "A256GCM" || !envelope.iv || !envelope.ciphertext) {
-        return json({ success: false, message: "Stored staff record is not in the expected encrypted format." }, 422);
-      }
-      const plaintext = await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: fromBase64(envelope.iv) },
-        key,
-        fromBase64(envelope.ciphertext)
-      );
-      const payload = JSON.parse(new TextDecoder().decode(plaintext));
-      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-        return json({ success: false, message: "Decrypted staff payload is invalid." }, 422);
-      }
-      return json({ success: true, collection: "staff", id: result.record_id, payload });
-    }
 
     const rows = await env.DB.prepare(
       "SELECT record_id, payload_json FROM app_records WHERE collection = ? ORDER BY record_id LIMIT 500"
