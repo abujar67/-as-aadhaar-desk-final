@@ -13339,3 +13339,29 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment .payment-action-grid > .card { padding: 8px !important; }
   #tabPayment .page-heading { margin-bottom: 7px !important; }
 }
+
+
+/* Payment page: three clean sub-sections for entry, dues and paid history. */
+#tabPayment .payment-section-tabs {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px;
+  margin:0 0 12px; padding:5px; border:1px solid #dce6f2; border-radius:12px;
+  background:#f2f6fb;
+}
+html body #tabPayment .payment-section-tabs .payment-section-tab {
+  min-width:0; min-height:36px; padding:7px 5px; border-radius:8px;
+  border:1px solid #cbd8e8 !important; background:#fff !important;
+  color:#173d70 !important; -webkit-text-fill-color:#173d70 !important;
+  box-shadow:none !important; font-size:.73rem; font-weight:800; line-height:1.15;
+  white-space:normal;
+}
+html body #tabPayment .payment-section-tabs .payment-section-tab.active {
+  background:linear-gradient(110deg,#173d70,#285b91) !important;
+  border-color:#173d70 !important; color:#fff !important; -webkit-text-fill-color:#fff !important;
+  box-shadow:0 3px 8px rgba(23,61,112,.2) !important;
+}
+#tabPayment .payment-section-panel { min-width:0; }
+#tabPayment .payment-section-panel > .card { margin-top:0 !important; }
+@media (max-width:620px) {
+  #tabPayment .payment-section-tabs { gap:5px; padding:4px; margin-bottom:9px; }
+  html body #tabPayment .payment-section-tabs .payment-section-tab { min-height:34px; padding:6px 3px; font-size:.66rem; }
+}
