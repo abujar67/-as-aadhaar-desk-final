@@ -1951,23 +1951,20 @@ function handleAgentEntrySubmit(e) {
 
     const selectedAgentKey = normalizeKey(agentName);
     const registeredAgentName = getRegisteredAgentName(agentName);
-
     const isReservedAssociate = ["XXX", "YYY", "ZZZ"].includes(selectedAgentKey.toUpperCase());
-    if ((!registeredAgentName && !isReservedAssociate) || agentInput.dataset.selectedAgent !== selectedAgentKey) {
-      showToast("Please select an Associate from the list.", "error");
-      agentInput.value = "";
-      agentInput.dataset.selectedAgent = "";
-      agentInput.focus();
-      return;
-    }
 
+    // A staff member may enter a new Associate name directly. Register it
+    // automatically on successful submission, without changing existing records.
+    const finalAssociateName = isReservedAssociate
+      ? selectedAgentKey.toUpperCase()
+      : (registeredAgentName || agentName);
     const now = new Date();
     const entry = {
       id: uid(),
       type: "agent",
       customerName,
       workDetails: [workDetails[0]],
-      agentName: isReservedAssociate ? selectedAgentKey.toUpperCase() : registeredAgentName,
+      agentName: finalAssociateName,
       status,
       timestamp: now.toISOString(),
       dateKey: todayDateKey(),
@@ -1979,6 +1976,17 @@ function handleAgentEntrySubmit(e) {
 
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     if (confirmDuplicateEntryBeforeSave(entry, entries, "formAgentEntry")) return;
+
+    if (!isReservedAssociate && !registeredAgentName) {
+      const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+      const newKey = normalizeKey(finalAssociateName);
+      if (!Object.values(agents).some((item) => item && normalizeKey(item.name) === newKey)) {
+        const defaultRate = newKey === normalizeKey("Pranab") ? 230 : (newKey === normalizeKey("Munna P") ? 200 : 250);
+        agents[newKey] = { name: finalAssociateName, rate: defaultRate };
+        writeJSON(STORAGE_KEYS.AGENTS, agents);
+      }
+    }
+
     entries.unshift(entry);
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
 
