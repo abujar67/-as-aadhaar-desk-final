@@ -12252,3 +12252,109 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   font-weight: 850;
   text-align: right;
 }
+
+
+/* Entry Page — Premium Navy Banking UI refresh */
+#tabEntry {
+  --entry-navy: #102b4e;
+  --entry-blue: #1e4f83;
+  --entry-gold: #c79b48;
+  --entry-ink: #193653;
+  --entry-muted: #71849a;
+}
+#tabEntry .entry-type-picker {
+  position: relative;
+  max-width: 900px;
+  margin: 8px auto 22px;
+  padding: clamp(20px, 3.5vw, 34px);
+  overflow: hidden;
+  border: 1px solid rgba(199,155,72,.35);
+  border-radius: 24px;
+  background: linear-gradient(135deg, #102b4e 0%, #173f6b 58%, #1e5687 100%);
+  box-shadow: 0 18px 42px rgba(13,38,67,.19);
+}
+#tabEntry .entry-type-picker::before,
+#tabEntry .entry-type-picker::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 50%;
+}
+#tabEntry .entry-type-picker::before { width: 270px; height: 270px; right: -100px; top: -145px; }
+#tabEntry .entry-type-picker::after { width: 190px; height: 190px; right: -60px; top: -105px; }
+#tabEntry .entry-picker-heading { position: relative; z-index: 1; margin-bottom: 24px; text-align: left; }
+#tabEntry .entry-picker-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: #e2c17e; font-size: .68rem; font-weight: 850; letter-spacing: .2em;
+}
+#tabEntry .entry-picker-eyebrow::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: #d5ad60; }
+#tabEntry .entry-picker-heading h3 { margin: 8px 0 5px; color: #fff; font-size: clamp(1.35rem, 3vw, 1.75rem); font-weight: 850; letter-spacing: -.035em; }
+#tabEntry .entry-picker-heading p { color: rgba(239,246,255,.72); font-size: .84rem; }
+#tabEntry .entry-type-grid { position: relative; z-index: 1; gap: 13px; }
+#tabEntry .entry-type-card {
+  min-height: 132px; padding: 19px; gap: 8px;
+  border: 1px solid rgba(255,255,255,.72); border-radius: 17px;
+  background: linear-gradient(145deg, #fff 0%, #f2f6fb 100%);
+  color: #173b63; box-shadow: 0 8px 20px rgba(4,20,39,.14);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+#tabEntry .entry-type-card:hover { transform: translateY(-3px); border-color: #d7b36c; box-shadow: 0 14px 26px rgba(4,20,39,.22); }
+#tabEntry .entry-type-icon { width: 42px; height: 42px; border: 1px solid #e7d6b3; border-radius: 13px; background: linear-gradient(145deg,#f8f1e3,#eaf1f8); color: #244e78; }
+#tabEntry .entry-type-name { color: #173b63; font-size: .96rem; font-weight: 850; }
+#tabEntry .entry-type-note { color: #71849a; }
+#tabEntry .entry-type-arrow { top: 15px; right: 17px; color: #b58a43; font-size: 1.55rem; }
+#tabEntry .entry-form {
+  max-width: 920px; margin: 0 auto 20px; padding: clamp(17px, 3vw, 28px);
+  border: 1px solid #dce5ef; border-top: 4px solid #c49a50; border-radius: 20px;
+  background: linear-gradient(155deg,#fff 0%,#f8fafd 100%);
+  box-shadow: 0 14px 34px rgba(19,49,80,.09);
+}
+#tabEntry .form-title {
+  margin: 2px 0 20px; padding: 0 0 14px;
+  border-bottom: 1px solid #e4eaf1; color: #143b66;
+  font-size: 1.18rem; font-weight: 850; letter-spacing: -.02em;
+}
+#tabEntry .form-group label { color: #294966; font-size: .8rem; font-weight: 800; }
+#tabEntry .form-group input,
+#tabEntry .form-group select,
+#tabEntry .form-group textarea {
+  border: 1px solid #d7e1ec; border-radius: 11px;
+  background: #fff; color: #173653;
+}
+#tabEntry .form-group input:focus,
+#tabEntry .form-group select:focus,
+#tabEntry .form-group textarea:focus {
+  border-color: #3d78ad; box-shadow: 0 0 0 3px rgba(49,112,169,.12);
+}
+#tabEntry .entry-back-btn {
+  border: 1px solid #d9e3ed; border-radius: 10px;
+  background: #edf3f9; color: #1d4b76; font-weight: 800;
+}
+#tabEntry .entry-form .btn-primary {
+  min-height: 48px; border: 1px solid #c49a50; border-radius: 12px;
+  background: linear-gradient(110deg,#123456,#205887); color: #fff;
+  box-shadow: 0 7px 16px rgba(17,54,88,.18); font-weight: 850;
+}
+#tabEntry .entry-form .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+#tabEntry .chip-btn {
+  border-radius: 10px; background: #f3f6fa; color: #35536f; font-weight: 800;
+}
+#tabEntry .chip-btn.selected {
+  border-color: #b98d45; background: linear-gradient(135deg,#173e65,#28618f);
+  color: #fff; box-shadow: 0 5px 12px rgba(23,62,101,.2);
+}
+#tabEntry .status-btn { min-height: 42px; border-radius: 10px; font-weight: 800; }
+#tabEntry .status-btn.active[data-status="Executed"] { border-color: #269568; background: #e5f5ed; color: #146344; }
+#tabEntry .status-btn.active[data-status="Rejected"] { border-color: #d66c6c; background: #fff0f0; color: #a33333; }
+@media (max-width: 520px) {
+  #tabEntry .entry-type-picker { margin: 4px 0 16px; padding: 18px 14px; border-radius: 19px; }
+  #tabEntry .entry-picker-heading { margin-bottom: 17px; }
+  #tabEntry .entry-type-grid { gap: 9px; }
+  #tabEntry .entry-type-card { min-height: 125px; padding: 13px 11px; border-radius: 14px; }
+  #tabEntry .entry-type-icon { width: 36px; height: 36px; }
+  #tabEntry .entry-type-name { font-size: .84rem; }
+  #tabEntry .entry-type-note { font-size: .66rem; line-height: 1.35; }
+  #tabEntry .entry-form { padding: 16px 13px; border-radius: 16px; }
+  #tabEntry .form-title { font-size: 1.04rem; }
+}
