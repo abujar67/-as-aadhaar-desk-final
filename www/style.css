@@ -12676,3 +12676,52 @@ body > #agentNameSuggestions.associate-suggestion-list button:last-child {
   #formBglEntry .bgl-entry-grid { gap: 8px; }
   #formBglEntry .bgl-entry-grid label { font-size: 12px; }
 }
+
+
+/* BGL: force a true two-column form layout on mobile and desktop */
+#tabEntry #formBglEntry {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  column-gap: 12px !important;
+  row-gap: 10px !important;
+}
+#tabEntry #formBglEntry > .form-title,
+#tabEntry #formBglEntry > #submitBglEntryBtn,
+#tabEntry #formBglEntry > .entry-back-btn {
+  grid-column: 1 / -1 !important;
+}
+#tabEntry #formBglEntry > .bgl-entry-grid {
+  display: contents !important;
+}
+#tabEntry #formBglEntry > .bgl-entry-grid > .form-group {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-column: auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+#tabEntry #formBglEntry .form-group input,
+#tabEntry #formBglEntry .bgl-due-value {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+#tabEntry #formBglEntry > #submitBglEntryBtn {
+  width: 100% !important;
+}
+@media (max-width: 520px) {
+  #tabEntry #formBglEntry {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 12px !important;
+    column-gap: 8px !important;
+    row-gap: 10px !important;
+  }
+  #tabEntry #formBglEntry > .bgl-entry-grid > .form-group label {
+    font-size: 12px !important;
+  }
+  #tabEntry #formBglEntry input[type="file"] {
+    padding: 7px 4px !important;
+    font-size: 11px !important;
+  }
+}
