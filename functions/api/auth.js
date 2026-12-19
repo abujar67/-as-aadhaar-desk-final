@@ -59,7 +59,7 @@ async function pinVerifier(pin, salt, iterations) {
 }
 function validPin(pin) { return typeof pin === "string" && /^[0-9]{4}$/.test(pin); }
 function mobile(value) { return String(value || "").replace(/\D/g, "").slice(-10); }
-async function decryptPayload(env, payloadJson) {
+export async function decryptPayload(env, payloadJson) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(env.DATA_ENCRYPTION_KEY)));
   const key = await crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["decrypt"]);
   const envelope = JSON.parse(payloadJson);
@@ -67,7 +67,7 @@ async function decryptPayload(env, payloadJson) {
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(envelope.iv) }, key, fromB64(envelope.ciphertext));
   return JSON.parse(new TextDecoder().decode(clear));
 }
-async function getStaff(env, accountId) {
+export async function getStaff(env, accountId) {
   const row = await env.DB.prepare("SELECT payload_json FROM app_records WHERE collection='staff' AND record_id=? LIMIT 1").bind(accountId).first();
   if (!row) return null;
   const staff = await decryptPayload(env, row.payload_json);
@@ -75,7 +75,7 @@ async function getStaff(env, accountId) {
   if (role !== "STAFF" || String(staff.status || "").toLowerCase() !== "active") return null;
   return { id: String(staff.id || accountId), customId: String(staff.customId || ""), name: String(staff.name || ""), mobileNumber: mobile(staff.mobileNumber || staff.id), role: "STAFF", status: "Active", bankName: String(staff.bankName || staff.bank || ""), branchName: String(staff.branchName || staff.branch || "") };
 }
-async function sessionFor(request, env) {
+export async function sessionFor(request, env) {
   const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") || "";
   if (!/^[A-Za-z0-9_-]{40,160}$/.test(token)) return null;
   const tokenHash = await sha256(token);
