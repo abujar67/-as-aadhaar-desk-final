@@ -2967,8 +2967,7 @@ function handleAgentEntrySubmit(e) {
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [reportFile] })) {
         await navigator.share({
           files: [reportFile],
-          title: "AS Aadhaar Desk Associate Report",
-          text: "Associate Work Report - " + selectedName + " (" + dateText + ")"
+          title: "AS Aadhaar Desk Associate Report"
         });
         showToast("High-quality 2× PNG report ready. Select WhatsApp and send it to your contact.");
       } else {
