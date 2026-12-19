@@ -974,3 +974,53 @@ function diagnoseD1OversizedEntries() {
   console.log(JSON.stringify(report));
   return report;
 }
+
+
+/**
+ * READ-ONLY: reports field names, data types and byte sizes for oversized entries.
+ * Never logs field values, customer names, IDs, images, or other record contents.
+ */
+function diagnoseD1OversizedEntryFields() {
+  const data = normalizeData_(loadData_());
+  const rows = Array.isArray(data.entries) ? data.entries : [];
+  const targetRows = [19, 23];
+  const report = { readOnly: true, inspectedRows: [] };
+
+  function inspect(value, path, output, depth) {
+    if (depth > 4 || value == null || typeof value !== "object" || Array.isArray(value)) {
+      const bytes = Utilities.newBlob(JSON.stringify(value === undefined ? null : value)).getBytes().length;
+      output.push({ field: path, type: value === null ? "null" : Array.isArray(value) ? "array" : typeof value, bytes: bytes });
+      return;
+    }
+    const keys = Object.keys(value);
+    if (!keys.length) {
+      output.push({ field: path, type: "object", bytes: 2 });
+      return;
+    }
+    keys.forEach(function (key) {
+      const childPath = path ? path + "." + key : key;
+      const child = value[key];
+      if (child && typeof child === "object" && !Array.isArray(child) && depth < 4) {
+        inspect(child, childPath, output, depth + 1);
+      } else {
+        const bytes = Utilities.newBlob(JSON.stringify(child === undefined ? null : child)).getBytes().length;
+        output.push({ field: childPath, type: child === null ? "null" : Array.isArray(child) ? "array" : typeof child, bytes: bytes });
+      }
+    });
+  }
+
+  targetRows.forEach(function (rowNumber) {
+    const row = rows[rowNumber - 1];
+    if (!row) return;
+    const fields = [];
+    inspect(row, "", fields, 0);
+    fields.sort(function (a, b) { return b.bytes - a.bytes; });
+    report.inspectedRows.push({
+      row: rowNumber,
+      totalBytes: Utilities.newBlob(JSON.stringify(row)).getBytes().length,
+      largestFields: fields.slice(0, 15)
+    });
+  });
+  console.log(JSON.stringify(report));
+  return report;
+}
