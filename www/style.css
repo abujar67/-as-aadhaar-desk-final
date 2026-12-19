@@ -12631,3 +12631,30 @@ html body #agentNameSuggestions .agent-suggestion {
   color: #173653 !important;
   background: #fff !important;
 }
+
+
+/* Associate name clear control */
+#tabEntry #formAgentEntry .associate-input-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+#tabEntry #formAgentEntry .associate-input-wrap input {
+  flex: 1 1 auto;
+  width: 0 !important;
+  min-width: 0 !important;
+}
+#tabEntry #formAgentEntry #clearAgentNameButton {
+  flex: 0 0 38px;
+  width: 38px;
+  min-width: 38px;
+  border: 1px solid #d7e1ec;
+  border-radius: 9px;
+  background: #f1f5f9;
+  color: #b42318;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
