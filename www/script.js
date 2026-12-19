@@ -1300,12 +1300,12 @@ function ensureAgentRegistered(agentName) {
       const key=dateKeyForDate(d), rec=accountingRecords(key,key);
       return {day:i+1,assoc:rec.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").length,
         bank:rec.entries.filter(e=>e.type==="bank").length};
-    });
+    }).filter(d=>d.assoc>0 || d.bank>0);
     const chartMax=Math.max(1,...monthTrend.map(d=>Math.max(d.assoc,d.bank)));
     const chartHost=document.getElementById("deskMonthlyEntryChart");
-    if(chartHost) chartHost.innerHTML=monthTrend.map(d=>
-      '<div class="desk-month-day" title="'+d.day+' তারিখ: Associate '+d.assoc+', Bank '+d.bank+'"><div class="desk-month-bars"><i class="assoc" style="height:'+Math.max(d.assoc?2:0,d.assoc/chartMax*100)+'%"></i><i class="bank" style="height:'+Math.max(d.bank?2:0,d.bank/chartMax*100)+'%"></i></div><small>'+((d.day===1||d.day%5===0||d.day===monthDays)?d.day:"")+'</small></div>'
-    ).join("");
+    if(chartHost) chartHost.innerHTML=monthTrend.length ? monthTrend.map(d=>
+      '<div class="desk-month-day" title="'+d.day+' তারিখ: Associate '+d.assoc+', Bank '+d.bank+'"><div class="desk-month-bars"><i class="assoc" style="height:'+Math.max(d.assoc?2:0,d.assoc/chartMax*100)+'%"></i><i class="bank" style="height:'+Math.max(d.bank?2:0,d.bank/chartMax*100)+'%"></i></div><small>'+d.day+'</small></div>'
+    ).join("") : '<div class="desk-month-empty">এই মাসে কোনো Entry নেই</div>';
 
     const mode = document.getElementById("deskDateMode")?.value || "daily";
     document.querySelectorAll("#tabDashboard .desk-period-tab").forEach(button => {
