@@ -1119,6 +1119,51 @@ function ensureAgentRegistered(agentName) {
     return {associateAmount,bankAmount,totalAmount:associateAmount+bankAmount,associateDue:Math.max(0,earned-paid-waived)};
   }
   function renderDashboardAmountCards(x){return '<div class="dashboard-amount-grid">'+[['ASSOCIATE AMOUNT',x.associateAmount],['BANK AMOUNT',x.bankAmount],['TOTAL AMOUNT',x.totalAmount],['ASSOCIATE DUE',x.associateDue]].map((v,i)=>'<article class="dashboard-amount-card '+(i===3?'due':'')+'"><span>'+v[0]+'</span><strong>'+formatMoney(v[1])+'</strong></article>').join("")+'</div>';}
+  function renderCompactDeskDashboard() {
+    const dateInput = document.getElementById("deskReportDate");
+    if (!dateInput) return;
+    const selected = dateInput.value || todayDateKey();
+    if (!dateInput.value) dateInput.value = selected;
+    const stats = getAgentStatsMap();
+    const day = accountingRecords(selected, selected);
+    const agentEntries = day.entries.filter(e => e.type === "agent");
+    const bankEntries = day.entries.filter(e => e.type === "bank");
+    const associateAmount = agentEntries.filter(e => e.status !== "Rejected").reduce((sum,e) => sum + getEntryAmount(e,stats),0);
+    const bankAmount = bankEntries.reduce((sum,e) => sum + getEntryAmount(e,stats),0);
+    const bglEntries = day.entries.filter(e => e.type === "bgl");
+    const bglAmount = bglEntries.reduce((sum,e) => sum + (Number(e.bglAmount)||0),0);
+    const bglDeposit = bglEntries.reduce((sum,e) => sum + (Number(e.bglDeposit)||0),0);
+    const expenseTotal = day.entries.filter(e => e.type === "expense").reduce((sum,e) => sum + (Number(e.total)||0),0);
+    const associateCollected = day.payments.filter(p => p.type !== "waiver").reduce((sum,p) => sum + (Number(p.amount)||0),0);
+    const associateWaived = day.payments.filter(p => p.type === "waiver").reduce((sum,p) => sum + (Number(p.waivedAmount)||0),0);
+    const associateDue = Math.max(0, associateAmount - associateCollected - associateWaived);
+    const bglDue = Math.max(0, bglAmount - bglDeposit);
+    const cards = [
+      ["1. BANK ENTRY AMOUNT", formatMoney(bankAmount)],
+      ["2. ASSOCIATE ENTRY AMOUNT", formatMoney(associateAmount)],
+      ["3. TOTAL ENTRY AMOUNT", formatMoney(bankAmount + associateAmount)],
+      ["4. BGL AMOUNT & DEPOSIT", formatMoney(bglAmount) + " / " + formatMoney(bglDeposit)],
+      ["5. EXPENSES & BGL DUE", formatMoney(expenseTotal) + " / " + formatMoney(bglDue)],
+      ["6. ASSOCIATE COLLECTED & DUE", formatMoney(associateCollected) + " / " + formatMoney(associateDue)]
+    ];
+    const host = document.getElementById("deskDailyCards");
+    if (host) host.innerHTML = cards.map(([label,value]) => '<article class="desk-metric-card"><span>'+label+'</span><strong>'+value+'</strong></article>').join("");
+
+    const chosen = new Date(selected + "T12:00:00");
+    const monday = new Date(chosen);
+    monday.setDate(chosen.getDate() - ((chosen.getDay()+6)%7));
+    const days = Array.from({length:6},(_,i) => {
+      const d = new Date(monday); d.setDate(monday.getDate()+i);
+      const key = dateKeyForDate(d), rec = accountingRecords(key,key);
+      return {label:["MON","TUE","WED","THU","FRI","SAT"][i],
+        assoc:rec.entries.filter(e=>e.type==="agent").length,
+        bank:rec.entries.filter(e=>e.type==="bank").length};
+    });
+    const max = Math.max(1,...days.map(d=>d.assoc),...days.map(d=>d.bank));
+    const chart = document.getElementById("deskWeeklyChart");
+    if (chart) chart.innerHTML = days.map(d => '<div class="desk-chart-day"><div class="desk-chart-values"><b>'+d.assoc+'</b><b>'+d.bank+'</b></div><div class="desk-chart-bars"><i class="assoc" style="height:'+Math.max(d.assoc?4:0,d.assoc/max*104)+'px"></i><i class="bank" style="height:'+Math.max(d.bank?4:0,d.bank/max*104)+'px"></i></div><small>'+d.label+'</small></div>').join("");
+  }
+
   function renderDashboard() {
     const today = todayDateKey();
     const todayDate = new Date(today + "T00:00:00");
@@ -1333,6 +1378,7 @@ function ensureAgentRegistered(agentName) {
       const scale=Math.max(1,current,prior);
       return '<div class="comparison-row"><span>'+label+'</span><div class="comparison-bars"><span class="comparison-current" style="width:'+current/scale*100+'%"></span><span class="comparison-previous" style="width:'+prior/scale*100+'%"></span></div><strong>'+(label==="Entries"?current:formatMoney(current))+'</strong><small>Prev: '+(label==="Entries"?prior:formatMoney(prior))+'</small></div>';
     }).join("")+'<div class="chart-legend"><span><i class="legend-current"></i>'+escapeHtml(monthName)+' '+year+'</span><span><i class="legend-previous"></i>'+previousDate.toLocaleString("en-IN",{month:"short",year:"numeric"})+'</span></div>';
+    renderCompactDeskDashboard();
   }
 
   // ---------- Session & Auth ----------
@@ -6316,6 +6362,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   // Weekly Closing controls use document-level delegation so they remain active
   // even if another optional Admin binding fails during initialization.
   document.addEventListener("change", (event) => {
+    if (event.target?.id === "deskReportDate") renderCompactDeskDashboard();
     if (event.target?.id === "dailyClosingDate") renderDailyClosingTab();
     if (event.target?.id === "weeklyBankSelect") {
       const branch = document.getElementById("weeklyBranchSelect");
