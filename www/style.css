@@ -12604,3 +12604,18 @@ body > #agentNameSuggestions.associate-suggestion-list {
   box-shadow: 0 6px 16px rgba(20,45,75,.16) !important;
 }
 body > #agentNameSuggestions.hidden { display: none !important; }
+
+
+/* ENTRY MODE VISIBILITY GUARD
+   Keep Associate's mobile grid layout from forcing its form visible
+   when Bank, BGL, or Expenses is selected. */
+html body #tabEntry #formAgentEntry.hidden,
+html body #tabEntry #formBankEntry.hidden,
+html body #tabEntry #formBglEntry.hidden,
+html body #tabEntry #formExpenseEntry.hidden,
+html body #tabEntry #formAgentEntry[hidden],
+html body #tabEntry #formBankEntry[hidden],
+html body #tabEntry #formBglEntry[hidden],
+html body #tabEntry #formExpenseEntry[hidden] {
+  display: none !important;
+}
