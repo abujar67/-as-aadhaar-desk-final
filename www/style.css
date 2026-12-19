@@ -12557,3 +12557,38 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
   min-height: 42px;
   padding: 8px 30px 8px 10px;
 }
+
+
+/* Associate autocomplete dropdown: opens only while typing */
+#tabEntry #formAgentEntry .associate-name-group { position: relative; }
+#tabEntry #formAgentEntry #agentNameSuggestions.associate-suggestion-list {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  right: 0;
+  z-index: 1200;
+  max-height: 190px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #c8d6e6;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 6px 16px rgba(20,45,75,.16);
+}
+#tabEntry #formAgentEntry #agentNameSuggestions.hidden { display: none !important; }
+#tabEntry #formAgentEntry #agentNameSuggestions button {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 1px solid #edf1f6;
+  background: #fff;
+  color: #173653;
+  text-align: left;
+  font-size: 14px;
+}
+#tabEntry #formAgentEntry #agentNameSuggestions .associate-suggestion-new {
+  color: #075c37;
+  font-weight: 700;
+  background: #f0faf4;
+}
