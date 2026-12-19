@@ -869,6 +869,15 @@ function migrateD1Data() {
         if (!id) throw new Error("Missing record ID in " + collection.name + " at row " + (index + 1) + ".");
         const payload = Object.assign({}, row);
         delete payload.agentKey;
+        // BGL slip images remain in the original Google Sheet (AppData).
+        // Never copy their large Base64 data into D1.
+        if (collection.name === "entries") delete payload.slipData;
+        // Staff authentication credentials must never be migrated as plaintext.
+        if (collection.name === "staff") {
+          ["pin", "password", "passcode", "passwordHash", "pinHash"].forEach(function (key) {
+            delete payload[key];
+          });
+        }
         const payloadJson = JSON.stringify(payload);
         const byteLength = Utilities.newBlob(payloadJson).getBytes().length;
         if (byteLength > 180000) throw new Error("One record in " + collection.name + " exceeds the safe migration size limit.");
