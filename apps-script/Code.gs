@@ -786,3 +786,45 @@ function checkD1MigrationConnection_() {
     readOnly: true
   };
 }
+
+
+/**
+ * READ-ONLY migration preflight.
+ * Reads the existing Apps Script source and reports aggregate counts only.
+ * It does not send data, write to Sheets, or modify D1.
+ */
+function previewD1Migration() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const data = normalizeData_(loadData_());
+    const collections = [
+      "staff", "entries", "payments", "salaryPayments",
+      "attendance", "investments", "weeklyFundEvents", "weeklyClosings"
+    ];
+    const report = { source: "Google Apps Script", readOnly: true, collections: {}, totalRecords: 0, missingIds: 0, duplicateIds: 0, agents: 0 };
+    collections.forEach(function (name) {
+      const rows = Array.isArray(data[name]) ? data[name] : [];
+      const seen = {};
+      let missing = 0;
+      let duplicates = 0;
+      rows.forEach(function (row) {
+        const id = row && row.id != null ? String(row.id).trim() : "";
+        if (!id) missing++;
+        else if (seen[id]) duplicates++;
+        else seen[id] = true;
+      });
+      report.collections[name] = { count: rows.length, missingIds: missing, duplicateIds: duplicates };
+      report.totalRecords += rows.length;
+      report.missingIds += missing;
+      report.duplicateIds += duplicates;
+    });
+    report.agents = data.agents && typeof data.agents === "object" && !Array.isArray(data.agents)
+      ? Object.keys(data.agents).length : 0;
+    report.totalRecords += report.agents;
+    console.log(JSON.stringify(report));
+    return report;
+  } finally {
+    lock.releaseLock();
+  }
+}
