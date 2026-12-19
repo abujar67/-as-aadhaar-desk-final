@@ -2129,7 +2129,8 @@ function handleAgentEntrySubmit(e) {
     const search = document.getElementById("filterEntrySearch").value.trim().toLowerCase();
 
     return entries.filter((e) => {
-      if (dateFilter && e.dateKey !== dateFilter) return false;
+      // Default View shows today's entries; a search spans all dates.
+      if (!search && dateFilter && e.dateKey !== dateFilter) return false;
       if (search) {
         const hay = [
           e.customerName,
@@ -6201,25 +6202,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
     const viewDateFilter = document.getElementById("filterEntryDate");
     if (!viewDateFilter.value) viewDateFilter.value = todayDateKey();
-    const todayEntryButton = document.getElementById("viewTodayEntryBtn");
-    const allEntryButton = document.getElementById("viewAllEntryBtn");
-    const setEntryRangeActive = (range) => {
-      todayEntryButton.classList.toggle("active", range === "today");
-      allEntryButton.classList.toggle("active", range === "all");
-      todayEntryButton.setAttribute("aria-pressed", String(range === "today"));
-      allEntryButton.setAttribute("aria-pressed", String(range === "all"));
-    };
-    setEntryRangeActive(viewDateFilter.value === todayDateKey() ? "today" : "all");
-    todayEntryButton.addEventListener("click", () => {
-      viewDateFilter.value = todayDateKey();
-      setEntryRangeActive("today");
-      renderTotalView();
-    });
-    allEntryButton.addEventListener("click", () => {
-      viewDateFilter.value = "";
-      setEntryRangeActive("all");
-      renderTotalView();
-    });
     document.getElementById("searchViewEntriesBtn").addEventListener("click", renderTotalView);
     document.getElementById("filterEntrySearch").addEventListener("keydown", (event) => {
       if (event.key === "Enter") renderTotalView();
