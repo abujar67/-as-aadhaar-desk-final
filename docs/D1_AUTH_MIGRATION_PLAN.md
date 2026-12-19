@@ -5,7 +5,7 @@ Implementation in progress on the feature branch only. Production behavior, Apps
 
 ## Existing behavior confirmed from main
 - `/api/app-api` forwards every allowed action to Apps Script.
-- Admin login validates the mobile number and PIN against Apps Script Script Properties.
+- Admin login currently validates mobile number + PIN against Apps Script Script Properties; the target design replaces this with server-resolved PIN-only login for every role.
 - Staff records already carry a PIN field in the Sheets-backed dataset, but the current server login ignores it and validates Staff ID + mobile number instead. The public staff data response strips the PIN.
 - Apps Script creates sessions in ScriptCache and subsequent Apps Script actions validate those sessions.
 - D1 already has `app_records`, `app_sessions`, `app_login_attempts`, and `app_audit_log`.
@@ -76,7 +76,7 @@ A D1-issued session cannot simply replace the Apps Script ScriptCache session: c
 
 ## User-approved login behavior update
 - Staff authentication must become PIN-only: entering the unique Staff PIN is the only staff login input.
-- Admin authentication remains mobile number + Admin PIN.
+- Admin authentication also becomes PIN-only; Admin and Staff both use exactly four numeric digits.
 - This is an authentication change, not merely a visual form change. The API must identify the staff account server-side from the PIN and create the normal role-scoped session.
 - Do not deploy the PIN-only UI before server-side PIN validation, uniqueness checks, rate limiting, and session compatibility are complete.
 
