@@ -13365,3 +13365,34 @@ html body #tabPayment .payment-section-tabs .payment-section-tab.active {
   #tabPayment .payment-section-tabs { gap:5px; padding:4px; margin-bottom:9px; }
   html body #tabPayment .payment-section-tabs .payment-section-tab { min-height:34px; padding:6px 3px; font-size:.66rem; }
 }
+
+
+/* Paid History: use the available screen height and scroll older rows internally. */
+#tabPayment #paymentSectionPaid #paymentHistoryList .payment-table-wrap {
+  height:auto !important;
+  max-height:calc(100vh - 330px) !important;
+  overflow-y:auto !important;
+  overflow-x:auto !important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#tabPayment #paymentSectionPaid #paymentHistoryList .payment-history-table {
+  width:100%;
+}
+#tabPayment #paymentSectionPaid #paymentHistoryList .payment-history-table thead,
+#tabPayment #paymentSectionPaid #paymentHistoryList .payment-history-table thead th {
+  position:sticky;
+  top:0;
+  z-index:3;
+}
+@supports (height: 100dvh) {
+  #tabPayment #paymentSectionPaid #paymentHistoryList .payment-table-wrap {
+    max-height:calc(100dvh - 330px) !important;
+  }
+}
+@media (max-width:620px) {
+  #tabPayment #paymentSectionPaid #paymentHistoryList .payment-table-wrap {
+    max-height:calc(100dvh - 300px) !important;
+    min-height:180px;
+  }
+}
