@@ -1301,26 +1301,38 @@ function ensureAgentRegistered(agentName) {
     periods.forEach(renderCards);
 
 
-    // One combined daily BGL chart: vertical Amount/Deposit bars with Due line overlay.
-    const dailyBglEntries = accountingRecords(selected,selected).entries
-      .filter(e=>e.type==="bgl")
-      .sort((a,b)=>String(a.createdAt||a.timestamp||"").localeCompare(String(b.createdAt||b.timestamp||"")));
+    // Full-month combined BGL chart: daily Amount/Deposit bars with Due line.
+    const monthBglEntries = accountingRecords(dateKeyForDate(monthStart),dateKeyForDate(monthEnd)).entries
+      .filter(e=>e.type==="bgl");
+    const bglByDay = new Map();
+    monthBglEntries.forEach(e=>{
+      const key=String(e.dateKey||e.date||"").slice(0,10);
+      if(!key) return;
+      const row=bglByDay.get(key)||{amount:0,deposit:0};
+      row.amount+=Number(e.bglAmount)||0;
+      row.deposit+=Number(e.bglDeposit)||0;
+      bglByDay.set(key,row);
+    });
+    const bglMonthValues=Array.from({length:monthEnd.getDate()},(_,i)=>{
+      const d=new Date(monthStart); d.setDate(i+1);
+      const key=dateKeyForDate(d), row=bglByDay.get(key)||{amount:0,deposit:0};
+      return {day:i+1,amount:row.amount,deposit:row.deposit,due:Math.max(0,row.amount-row.deposit)};
+    });
     const bglChartHost = document.getElementById("deskDailyBglAmountChart");
     if (bglChartHost) {
-      if (!dailyBglEntries.length) bglChartHost.innerHTML='<div class="desk-bgl-empty">আজ কোনো BGL Entry নেই</div>';
+      if (!monthBglEntries.length) bglChartHost.innerHTML='<div class="desk-bgl-empty">এই মাসে কোনো BGL Entry নেই</div>';
       else {
-        const values=dailyBglEntries.map((e,i)=>({label:"#"+(i+1),amount:Number(e.bglAmount)||0,deposit:Number(e.bglDeposit)||0,due:Math.max(0,(Number(e.bglAmount)||0)-(Number(e.bglDeposit)||0))}));
-        const maxValue=Math.max(1,...values.flatMap(x=>[x.amount,x.deposit,x.due]));
-        const width=Math.max(340,values.length*88), height=205, base=157, plotTop=24, plotHeight=116;
-        const step=width/values.length, barWidth=Math.min(18,step*.22);
+        const maxValue=Math.max(1,...bglMonthValues.flatMap(x=>[x.amount,x.deposit,x.due]));
+        const width=Math.max(720,bglMonthValues.length*38), height=220, base=166, plotHeight=124;
+        const step=width/bglMonthValues.length, barWidth=Math.min(10,step*.25);
         const y=v=>base-(v/maxValue*plotHeight);
-        const bars=values.map((v,i)=>{
-          const cx=step*(i+.5), ah=v.amount?Math.max(2,base-y(v.amount)):0, dh=v.deposit?Math.max(2,base-y(v.deposit)):0;
-          return '<rect x="'+(cx-barWidth-2)+'" y="'+y(v.amount)+'" width="'+barWidth+'" height="'+ah+'" rx="4" fill="#2563eb"><title>'+v.label+' BGL AMT '+formatMoney(v.amount)+'</title></rect><rect x="'+(cx+2)+'" y="'+y(v.deposit)+'" width="'+barWidth+'" height="'+dh+'" rx="4" fill="#059669"><title>'+v.label+' BGL DEP '+formatMoney(v.deposit)+'</title></rect><text x="'+cx+'" y="178" text-anchor="middle" font-size="11" fill="currentColor">'+v.label+'</text>';
+        const bars=bglMonthValues.map(v=>{
+          const cx=step*(v.day-.5), ah=v.amount?Math.max(2,base-y(v.amount)):0, dh=v.deposit?Math.max(2,base-y(v.deposit)):0;
+          return '<rect x="'+(cx-barWidth-1)+'" y="'+y(v.amount)+'" width="'+barWidth+'" height="'+ah+'" rx="3" fill="#2563eb"><title>'+v.day+' তারিখ · BGL AMT '+formatMoney(v.amount)+'</title></rect><rect x="'+(cx+1)+'" y="'+y(v.deposit)+'" width="'+barWidth+'" height="'+dh+'" rx="3" fill="#059669"><title>'+v.day+' তারিখ · BGL DEP '+formatMoney(v.deposit)+'</title></rect><text x="'+cx+'" y="188" text-anchor="middle" font-size="10" fill="currentColor">'+v.day+'</text>';
         }).join("");
-        const points=values.map((v,i)=>(step*(i+.5))+","+y(v.due)).join(" ");
-        const dueDots=values.map((v,i)=>'<circle cx="'+(step*(i+.5))+'" cy="'+y(v.due)+'" r="4" fill="#f59e0b" stroke="white" stroke-width="2"><title>'+v.label+' BGL DUE '+formatMoney(v.due)+'</title></circle><text x="'+(step*(i+.5))+'" y="'+Math.max(13,y(v.due)-9)+'" text-anchor="middle" font-size="10" fill="#d97706">'+Math.round(v.due)+'</text>').join("");
-        bglChartHost.innerHTML='<div class="desk-bgl-combined-scroll"><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="BGL Amount and Deposit vertical bars with BGL Due line" style="width:100%;min-width:'+width+'px;height:205px"><line x1="6" y1="'+base+'" x2="'+(width-6)+'" y2="'+base+'" stroke="currentColor" opacity=".2"/>'+bars+'<polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+dueDots+'</svg></div>';
+        const points=bglMonthValues.map(v=>(step*(v.day-.5))+","+y(v.due)).join(" ");
+        const dueDots=bglMonthValues.map(v=>'<circle cx="'+(step*(v.day-.5))+'" cy="'+y(v.due)+'" r="2.8" fill="#f59e0b" stroke="white" stroke-width="1.5"><title>'+v.day+' তারিখ · BGL DUE '+formatMoney(v.due)+'</title></circle>').join("");
+        bglChartHost.innerHTML='<div class="desk-bgl-combined-scroll"><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Full month daily BGL Amount, Deposit and Due chart" style="width:100%;min-width:'+width+'px;height:220px"><line x1="4" y1="'+base+'" x2="'+(width-4)+'" y2="'+base+'" stroke="currentColor" opacity=".2"/>'+bars+'<polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dueDots+'</svg></div>';
       }
     }
 
