@@ -90,6 +90,8 @@ async function writeCollection(env,name,rows,user,isAdmin){
     const existing=await env.DB.prepare("SELECT payload_json FROM app_records WHERE collection=? AND record_id=?").bind(name,id).first();
     let prior=null;
     if(existing)prior=await decryptPayload(env,existing.payload_json);
+    original={...original};
+    if(name==="entries")delete original.slipData;
     if(!isAdmin){
       if(prior&&!recordBelongs(prior,user))continue;
       if(name==="entries"||name==="payments"){
@@ -148,14 +150,19 @@ export async function onRequestPost({request,env}){
     const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
     return await authPost({request:authRequest,env});
   }
-  if(!["load","adminLoad","sync","adminSync"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
+  if(!["load","adminLoad","sync","adminSync","adminD1PrimaryReadiness"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
   const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
   const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
   const session=await sessionFor(authRequest,env);
   if(!session)return json({success:false,message:"Session expired. Please log in again."},401);
   const user=session.profile;
-  if((action==="adminLoad"||action==="adminSync")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
+  if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
   try{
+    if(action==="adminD1PrimaryReadiness"){
+      const rows=await env.DB.prepare("SELECT collection,COUNT(*) AS total FROM app_records GROUP BY collection ORDER BY collection").all();
+      const counts={};for(const row of rows.results||[])counts[row.collection]=Number(row.total)||0;
+      return json({success:true,data:{database:"D1",collections:counts,totalRecords:Object.values(counts).reduce((a,b)=>a+b,0),appsScriptRuntime:false,slipDataStoredInD1:false,destructiveDeletesEnabled:false}});
+    }
     if(action==="load"||action==="adminLoad"){
       const data=await readAll(env);
       return json({success:true,data:action==="adminLoad"?data:forRole(data,user)});
@@ -166,4 +173,4 @@ export async function onRequestPost({request,env}){
     return json({success:false,message:String(error?.message||"D1 data operation failed.")},500);
   }
 }
-export async function onRequestGet(){return json({success:true,service:"A.S Aadhaar Desk D1 Data API",actions:["load","adminLoad","sync","adminSync"]});}
+export async function onRequestGet(){return json({success:true,service:"A.S Aadhaar Desk D1 Data API",actions:["login","logout","setStaffPin","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness"]});}
