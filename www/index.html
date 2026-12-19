@@ -147,7 +147,7 @@
       <section id="tabDashboard" class="tab-panel hidden">
         <div class="desk-date-toolbar">
           
-          <select id="deskDateMode" aria-label="Report period"><option value="daily">DAILY</option><option value="weekly">WEEKLY</option><option value="monthly">MONTHLY</option></select>
+          <div class="desk-period-tabs" role="group" aria-label="Report period"><button type="button" class="desk-period-tab is-active" data-report-period="daily" aria-pressed="true">DAILY</button><button type="button" class="desk-period-tab" data-report-period="weekly" aria-pressed="false">WEEKLY</button><button type="button" class="desk-period-tab" data-report-period="monthly" aria-pressed="false">MONTHLY</button></div><input type="hidden" id="deskDateMode" value="daily" />
           <input id="deskReportDate" type="date" aria-label="Select report date" />
         </div>
         <section class="desk-daily-report" aria-label="Daily report">
