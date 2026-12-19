@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f4f6fb" />
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
-  <link rel="stylesheet" href="style.css?v=20261219-desk-page-v1" />
+  <link rel="stylesheet" href="style.css?v=20261219-associate-report-only-v1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -478,29 +478,7 @@
     </footer>
         <!-- Associate due management -->
     <section id="tabDue" class="tab-panel hidden">
-      <div class="page-heading">
-        <div>
-          <span class="eyebrow">DUE MANAGEMENT</span>
-          <h2>Associate balances</h2>
-          <p>Only associates with an outstanding due are shown here.</p>
-        </div>
-      </div>
-        <div class="card associate-slip-card">
-          <div class="associate-tool-heading"><span class="associate-tool-icon" aria-hidden="true">🧾</span><h3 class="form-title">Download Slip</h3></div>
-          <div class="associate-slip-controls">
-            <select id="associateSlipSelect" aria-label="Select Assoc.">
-              <option value="__ALL__">All Assoc.</option>
-            </select>
-            <select id="associateSlipPeriod" aria-label="Select Time Period">
-              <option value="daily">Today</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="all">All Time</option>
-            </select>
-            <button type="button" id="downloadAssociateSlipBtn" class="btn btn-primary">Download Slip</button>
-          </div>
-        </div>
-        <div class="card associate-slip-card custom-report-card">
+      <div class="card associate-slip-card custom-report-card">
           <div class="associate-tool-heading"><span class="associate-tool-icon" aria-hidden="true">📊</span><h3 class="form-title">Download Reports</h3></div>
           <div class="associate-slip-controls">
             <select id="customReportAssociateSelect" aria-label="Select Assoc.">
@@ -516,31 +494,7 @@
             <button type="button" id="customReportDownloadBtn" class="btn btn-primary">Download Report</button>
           </div>
         </div>
-      <div class="card associate-ledger-picker">
-        <div class="associate-tool-heading"><span class="associate-tool-icon" aria-hidden="true">📒</span><h3 class="form-title">Associate Ledger</h3></div>
-        <div class="associate-ledger-picker-row">
-          <select id="associateLedgerSelect" aria-label="All Associates">
-            <option value="">All Assoc. — Select one</option>
-          </select>
-          <button type="button" id="openAssociateLedgerBtn" class="btn btn-primary">Open Ledger</button>
-        </div>
-      </div>
-      <section id="associateLedgerPanel" class="card hidden associate-ledger-panel" style="margin-top:16px">
-        <div class="associate-ledger-brand"><img src="A.S.jpg" alt="AS INFOTECH"><div><strong>A.S INFOTECH</strong><span>WORK LEDGER</span><a class="associate-ledger-help" href="https://wa.me/919144607467" target="_blank" rel="noopener noreferrer">● WHATSAPP HELP DESK · 9144607467</a></div></div>
-        <div class="page-heading">
-          <div><h3 id="associateLedgerTitle">Ledger</h3></div>
-          <button type="button" id="closeAssociateLedgerBtn" class="btn btn-outline btn-sm">Close</button>
-        </div>
-        <div id="associateLedgerSummary" class="accounting-cards ledger-summary"></div>
-        <div id="associateLedgerBranchSummary" class="associate-ledger-branches"></div>
-        <h4 class="associate-ledger-section-title">Complete Work &amp; Payment History</h4>
-        <div class="report-actions" style="margin:12px 0">
-          <button type="button" id="associateLedgerPrintBtn" class="btn btn-outline btn-sm">Download Ledger</button>
-
-        </div>
-        <div id="associateLedgerTransactions" class="entries-list"></div>
       </section>
-   </section>
     </main>
 
   </div>
