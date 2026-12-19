@@ -198,48 +198,35 @@
   // Extra monitor panels are rendered alongside the core measurements.
   async function callCloudApi(action, data, credentials = {}) {
     const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
-    if (action !== "login" && action !== "adminSync" && action !== "adminLoad" && !sessionToken) {
-      throw new Error("Please log in again to sync shared data.");
+    if (action !== "login" && action !== "logout" && !sessionToken) {
+      throw new Error("Please log in again to access shared data.");
     }
     const apiStartedAt = performance.now();
     let response;
     try {
       response = await fetch(APPS_SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action,
-        sessionToken,
-        userAgent: navigator.userAgent,
-        adminPin: credentials.adminPin,
-        data,
-        mobileNumber: credentials.mobileNumber,
-        staffId: credentials.staffId,
-        pin: credentials.pin,
-        role: credentials.role
-      })
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(sessionToken ? { "Authorization": "Bearer " + sessionToken } : {})
+        },
+        body: JSON.stringify({
+          action,
+          sessionToken,
+          data,
+          ...(action === "login" ? { pin: credentials.pin } : {})
+        })
       });
       savePerformanceRecord(action, performance.now() - apiStartedAt, response.ok);
     } catch (apiError) {
       savePerformanceRecord(action, performance.now() - apiStartedAt, false);
       throw apiError;
     }
-    if (!response.ok) throw new Error(`Apps Script returned HTTP ${response.status}.`);
-    let responseText = "";
-    try {
-      responseText = await response.text();
-    } catch (_error) {
-      throw new Error("Could not read the Apps Script response. Check deployment and access settings.");
-    }
     let result;
-    try {
-      result = JSON.parse(responseText);
-    } catch (_error) {
-      const preview = String(responseText || "").replace(/\\s+/g, " ").slice(0, 240);
-      throw new Error("Apps Script returned non-JSON (HTTP " + response.status + "): " + (preview || "empty response"));
-    }
-    if (!result || result.success !== true) {
-      throw new Error(result && result.message ? result.message : "Apps Script rejected the request.");
+    try { result = await response.json(); }
+    catch (_) { throw new Error("D1 service returned an unreadable response."); }
+    if (!response.ok || !result || result.success !== true) {
+      throw new Error(result && result.message ? result.message : "D1 service rejected the request (HTTP " + response.status + ").");
     }
     return result;
   }
@@ -1714,57 +1701,51 @@ function ensureAgentRegistered(agentName) {
 
   async function handleLogin(e) {
     e.preventDefault();
-    const role = document.querySelector('input[name="loginRole"]:checked')?.value || "STAFF";
-    const loginIdentity = document.getElementById("loginMobileNumber").value.trim();
-    const staffId = role === "ADMIN" ? "" : loginIdentity.toLowerCase();
-    const mobileNumber = normalizeMobileNumber(role === "ADMIN" ? loginIdentity : document.getElementById("loginStaffMobile").value);
-    
-    const pin = document.getElementById("loginPin").value.trim();
+    const pinInput = document.getElementById("loginPin");
+    const pin = String(pinInput?.value || "");
     const errEl = document.getElementById("loginError");
     const button = document.getElementById("loginBtn");
     errEl.classList.add("hidden");
-
-    if (!loginIdentity || (role !== "ADMIN" && !mobileNumber) || (role === "ADMIN" && !pin)) {
-      errEl.textContent = role === "ADMIN" ? "Please enter admin mobile number and PIN." : "Please enter Staff ID and mobile number.";
+    if (!/^[0-9]{4}$/.test(pin)) {
+      errEl.textContent = "Please enter your 4-digit PIN.";
       errEl.classList.remove("hidden");
       return;
     }
-
     button.disabled = true;
     button.textContent = "Logging in…";
     try {
-      const result = await callCloudApi("login", null, { mobileNumber, staffId, pin, role });
+      const result = await callCloudApi("login", null, { pin });
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
       const profile = result.profile || {};
-      if (String(profile.role || "").toUpperCase() !== role) throw new Error("The server did not confirm the selected role.");
+      const role = String(profile.role || "").toUpperCase();
+      if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
       const merged = applyCloudData(result.data || {}, profile);
       removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
-        String(staff.customId || "").trim().toLowerCase() === staffId && normalizeMobileNumber(staff.mobileNumber || staff.id) === mobileNumber
+        String(staff.id || "") === String(profile.id || "") ||
+        String(staff.customId || "").trim().toLowerCase() === String(profile.customId || "").trim().toLowerCase()
       );
-      if (!matched) throw new Error("Staff login succeeded but the staff profile was not returned.");
+      if (!matched) throw new Error("Login succeeded but the Staff profile was not returned.");
       writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
-        id: matched.id,
-        name: matched.name,
-        mobileNumber: matched.mobileNumber || matched.id,
-        bankName: matched.bankName || matched.bank || "",
-        branchName: matched.branchName || matched.branch || "",
-        bank: matched.bankName || matched.bank || "",
-        branch: matched.branchName || matched.branch || "",
+        id: matched.id || profile.id,
+        name: matched.name || profile.name,
+        mobileNumber: matched.mobileNumber || profile.mobileNumber || matched.id,
+        bankName: matched.bankName || matched.bank || profile.bankName || "",
+        branchName: matched.branchName || matched.branch || profile.branchName || "",
+        bank: matched.bankName || matched.bank || profile.bankName || "",
+        branch: matched.branchName || matched.branch || profile.branchName || "",
         photo: matched.photo || "",
         role
       });
       adminUnlocked = role === "ADMIN";
       adminSessionPin = role === "ADMIN" ? "SESSION" : "";
       document.getElementById("loginForm").reset();
-      queueCloudAutoSync(1800);
-      showToast(`Welcome, ${role === "ADMIN" ? "Dulcis Puer Rex" : matched.name}! Shared data is loaded.`);
+      showToast(`Welcome, ${role === "ADMIN" ? "Dulcis Puer Rex" : matched.name}! D1 data loaded.`);
       const staffWelcomeName = document.getElementById("staffWelcomeName");
       if (staffWelcomeName && role === "ADMIN") staffWelcomeName.textContent = "Dulcis Puer Rex";
       const adminWelcomeName = document.getElementById("adminWelcomeName");
       if (adminWelcomeName) adminWelcomeName.textContent = "Dulcis Puer Rex";
       if (role === "ADMIN") {
-        // Admin uses only the Admin Panel; do not render or expose any main-app dashboard page.
         updateAuthUI();
         document.getElementById("staffWelcomeScreen")?.classList.add("hidden");
         document.querySelectorAll("#mainApp .tab-panel").forEach(panel => panel.classList.add("hidden"));
@@ -1785,6 +1766,7 @@ function ensureAgentRegistered(agentName) {
     } finally {
       button.disabled = false;
       button.textContent = "Login";
+      if (pinInput) pinInput.value = "";
     }
   }
 
