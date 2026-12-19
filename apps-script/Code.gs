@@ -943,3 +943,34 @@ function migrateD1Data() {
     lock.releaseLock();
   }
 }
+
+
+/**
+ * READ-ONLY diagnostic for oversized migration entries.
+ * Reports sizes and row positions only; never logs customer data or record IDs.
+ */
+function diagnoseD1OversizedEntries() {
+  const data = normalizeData_(loadData_());
+  const rows = Array.isArray(data.entries) ? data.entries : [];
+  const oversized = [];
+  let largestBytes = 0;
+  let largestRow = 0;
+  rows.forEach(function (row, index) {
+    const bytes = Utilities.newBlob(JSON.stringify(row || {})).getBytes().length;
+    if (bytes > largestBytes) {
+      largestBytes = bytes;
+      largestRow = index + 1;
+    }
+    if (bytes > 180000) oversized.push({ row: index + 1, bytes: bytes });
+  });
+  const report = {
+    readOnly: true,
+    entryCount: rows.length,
+    oversizedCount: oversized.length,
+    largestRecordBytes: largestBytes,
+    largestRecordRow: largestRow,
+    oversizedRows: oversized.slice(0, 20)
+  };
+  console.log(JSON.stringify(report));
+  return report;
+}
