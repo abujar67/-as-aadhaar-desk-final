@@ -6135,7 +6135,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("staffManageBackBtn")?.addEventListener("click", () => switchStaffManagementView("home"));
     const staffListContainer = document.getElementById("adminStaffList");
     if (staffListContainer) {
-      document.getElementById("adminStaffList").addEventListener("click", (e) => {
+      document.getElementById("adminStaffList").addEventListener("click", async (e) => {
         const target = e.target.closest("[data-edit-staff], [data-set-staff-pin], [data-toggle-staff], [data-del-staff], [data-restore-staff], [data-permanent-delete-staff]");
         if (!target) return;
         const editId = target.getAttribute("data-edit-staff");
