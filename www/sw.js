@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-associate-png-2x-v8";
+const CACHE_NAME = "as-aadhaar-desk-service-report-v9";
 const ASSETS = [
   './',
   './index.html',
