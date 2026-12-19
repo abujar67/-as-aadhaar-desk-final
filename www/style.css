@@ -12587,3 +12587,47 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
     text-align: left !important;
   }
 }
+
+
+/* FINAL MOBILE FIX: six work choices stay in one row; suggestions float above keyboard */
+@media (max-width: 760px) {
+  html body #tabEntry #formAgentEntry .entry-work-group .chips-group,
+  html body #mainApp #tabEntry #formAgentEntry .entry-work-group .chips-group {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: stretch !important;
+    gap: 3px !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+  html body #tabEntry #formAgentEntry .entry-work-group .chip-btn,
+  html body #mainApp #tabEntry #formAgentEntry .entry-work-group .chip-btn {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 4px 0 !important;
+    font-size: clamp(8px, 2.4vw, 10px) !important;
+    white-space: nowrap !important;
+  }
+}
+html body #agentNameSuggestions:not(.hidden) {
+  position: fixed !important;
+  display: block !important;
+  z-index: 2147483000 !important;
+  background: #fff !important;
+  color: #173653 !important;
+  border: 1px solid #b9cbe0 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 22px rgba(12,35,62,.22) !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+html body #agentNameSuggestions .agent-suggestion {
+  display: block !important;
+  width: 100% !important;
+  min-height: 42px !important;
+  text-align: left !important;
+  color: #173653 !important;
+  background: #fff !important;
+}
