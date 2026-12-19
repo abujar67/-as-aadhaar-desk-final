@@ -14741,3 +14741,72 @@ html body #loginSection .admin-whatsapp-link{
   html body #loginSection .login-card{padding:21px 16px !important;border-radius:23px !important}
   html body #loginSection .login-brand-logo{width:66px !important;height:66px !important}
 }
+
+
+/* DESK SCREEN — lock the dashboard to the visible viewport (no page scroll). */
+@media(max-width:700px){
+  html:has(#tabDashboard:not(.hidden)),
+  body:has(#tabDashboard:not(.hidden)){
+    height:100% !important;
+    overflow:hidden !important;
+    overscroll-behavior:none !important;
+  }
+  body:has(#tabDashboard:not(.hidden)) .app-container{
+    height:100dvh !important;
+    min-height:100dvh !important;
+    max-height:100dvh !important;
+    overflow:hidden !important;
+    padding:0 0 0 !important;
+  }
+  body:has(#tabDashboard:not(.hidden)) #mainApp{
+    position:fixed !important;
+    top:62px !important;
+    bottom:78px !important;
+    left:0 !important;
+    right:0 !important;
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:7px 10px 5px !important;
+    overflow:hidden !important;
+    box-sizing:border-box !important;
+  }
+  body:has(#tabDashboard:not(.hidden)) #tabDashboard{
+    display:flex !important;
+    flex-direction:column !important;
+    width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    max-height:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    overflow:hidden !important;
+    gap:5px !important;
+    box-sizing:border-box !important;
+  }
+  body:has(#tabDashboard:not(.hidden)) #tabDashboard .desk-date-toolbar,
+  body:has(#tabDashboard:not(.hidden)) #tabDashboard .desk-daily-report{
+    flex:0 0 auto !important;
+    min-height:0 !important;
+  }
+  body:has(#tabDashboard:not(.hidden)) #tabDashboard .desk-daily-grid{
+    min-height:0 !important;
+  }
+  body:has(#tabDashboard:not(.hidden)) #tabDashboard .desk-monthly-section{
+    flex:1 1 0 !important;
+    height:auto !important;
+    min-height:70px !important;
+    max-height:none !important;
+    margin-top:0 !important;
+  }
+  body:has(#tabDashboard:not(.hidden)) #tabDashboard .desk-monthly-chart{
+    min-height:0 !important;
+  }
+  body:has(#tabDashboard:not(.hidden)) #bottomNav{
+    position:fixed !important;
+    bottom:6px !important;
+    z-index:1000 !important;
+  }
+}
