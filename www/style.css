@@ -13234,3 +13234,22 @@ html body #tabEntry #formExpenseEntry > .entry-back-btn {
   #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(4) { width: 18%; }
   #tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(5) { width: 19%; }
 }
+
+
+/* Give associate names more room in the five-column Due Summary. */
+#tabPayment #paymentAgentsSummary .payment-data-table { table-layout: fixed; width: 100%; }
+#tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(1),
+#tabPayment #paymentAgentsSummary .payment-data-table td:nth-child(1) { width: 32%; }
+#tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(2),
+#tabPayment #paymentAgentsSummary .payment-data-table td:nth-child(2) { width: 12%; }
+#tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(3),
+#tabPayment #paymentAgentsSummary .payment-data-table td:nth-child(3) { width: 20%; }
+#tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(4),
+#tabPayment #paymentAgentsSummary .payment-data-table td:nth-child(4) { width: 18%; }
+#tabPayment #paymentAgentsSummary .payment-data-table th:nth-child(5),
+#tabPayment #paymentAgentsSummary .payment-data-table td:nth-child(5) { width: 18%; }
+#tabPayment #paymentAgentsSummary .payment-data-table td:first-child { overflow-wrap: break-word; word-break: normal; }
+@media (max-width: 620px) {
+  #tabPayment #paymentAgentsSummary .payment-data-table th,
+  #tabPayment #paymentAgentsSummary .payment-data-table td { padding-left: 4px; padding-right: 4px; }
+}
