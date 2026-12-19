@@ -12158,3 +12158,54 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   .view-entry-counts span { gap: 2px; padding: 0 1px; }
   .view-entry-counts strong { font-size: 0.76rem; }
 }
+
+
+/* Four separate slim counter boxes in one row */
+#viewTotalPanel .view-entry-counts {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 0 12px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#viewTotalPanel .view-entry-counts span {
+  min-width: 0 !important;
+  min-height: 48px;
+  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px !important;
+  padding: 5px 2px !important;
+  border: 1px solid #dce5f0 !important;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(16,42,76,.06);
+  color: #52647b;
+  font-size: .65rem !important;
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+#viewTotalPanel .view-entry-counts span:last-child { border-right: 1px solid #dce5f0 !important; }
+#viewTotalPanel .view-entry-counts strong {
+  color: #123b70;
+  font-size: .95rem !important;
+  line-height: 1;
+  font-weight: 850;
+}
+@media (max-width: 480px) {
+  #viewTotalPanel .view-entry-counts { gap: 5px !important; }
+  #viewTotalPanel .view-entry-counts span {
+    min-height: 44px;
+    font-size: .59rem !important;
+    padding: 4px 1px !important;
+  }
+  #viewTotalPanel .view-entry-counts strong { font-size: .88rem !important; }
+}
