@@ -174,8 +174,9 @@ function doPost(event) {
         recordEntryAuditChanges_(data.entries, incoming.entries, user, "Entry");
         recordEntryAuditChanges_(data.payments, incoming.payments, user, "Associate Payment");
         saveData_(incoming);
+        const d1Mirror = mirrorD1Changes_(data, incoming);
         telegramNotifyDataChanges_(data, incoming, user, true);
-        return jsonOutput_({ success: true, syncedAt: new Date().toISOString() });
+        return jsonOutput_({ success: true, syncedAt: new Date().toISOString(), d1Mirror: d1Mirror });
       } finally {
         lock.releaseLock();
       }
@@ -349,6 +350,88 @@ function isNewOrOwnedRecord_(record, user) {
   return !hasOwner || recordBelongsTo_(record, user);
 }
 
+
+/**
+ * Encrypted incremental D1 mirror after a successful legacy Sheet save.
+ * Apps Script session/role checks happen before this function is called.
+ * BGL slipData and staff credentials are deliberately excluded.
+ * Sheet remains the source of truth until a separate verified cutover.
+ */
+function mirrorD1Changes_(beforeData, afterData) {
+  const secret = PropertiesService.getScriptProperties().getProperty("MIGRATION_SECRET");
+  if (!secret || String(secret).length < 32) return { success: false, pending: true, reason: "D1 mirror secret is not configured." };
+  const endpoint = "https://as-aadhaar-desk.pages.dev/api/d1-write";
+  const collectionRows = function (data, name) {
+    if (name === "agents") return Object.keys(data.agents || {}).map(function (key) {
+      const value = data.agents[key];
+      return Object.assign({ id: key }, value && typeof value === "object" ? value : { value: value });
+    });
+    return Array.isArray(data[name]) ? data[name] : [];
+  };
+  const collections = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings"];
+  const totals = { upserted: 0, deleted: 0, collections: {} };
+  try {
+    collections.forEach(function (name) {
+      const sanitize = function (row) {
+        const payload = Object.assign({}, row);
+        if (name === "entries") delete payload.slipData;
+        if (name === "staff") ["pin","password","passcode","passwordHash","pinHash"].forEach(function (key) { delete payload[key]; });
+        return payload;
+      };
+      const oldRows = collectionRows(beforeData || {}, name);
+      const newRows = collectionRows(afterData || {}, name);
+      const oldMap = new Map(oldRows.map(function (row) { return [String(row && row.id || ""), row]; }));
+      const newMap = new Map(newRows.map(function (row) { return [String(row && row.id || ""), row]; }));
+      const upserts = [];
+      const deletes = [];
+      newMap.forEach(function (row, id) {
+        if (!id) throw new Error("A " + name + " record is missing its ID.");
+        const next = sanitize(row);
+        const prior = oldMap.get(id);
+        if (!prior || JSON.stringify(sanitize(prior)) !== JSON.stringify(next)) {
+          upserts.push({
+            id: id,
+            staffId: row.staffId || row.staffMobileNumber || (name === "staff" ? (row.customId || row.id) : ""),
+            bankName: row.bankName || row.bank || "",
+            branchName: row.branchName || row.branch || "",
+            recordType: row.type || row.kind || name,
+            createdAt: row.createdAt || row.date || row.timestamp || "",
+            payload: next
+          });
+        }
+      });
+      oldMap.forEach(function (_row, id) { if (id && !newMap.has(id)) deletes.push(id); });
+      let sentUpserts = 0, sentDeletes = 0;
+      const batchCount = Math.max(Math.ceil(upserts.length / 20), Math.ceil(deletes.length / 20));
+      for (let batchIndex = 0; batchIndex < batchCount; batchIndex++) {
+        const records = upserts.slice(batchIndex * 20, (batchIndex + 1) * 20);
+        const deleteIds = deletes.slice(batchIndex * 20, (batchIndex + 1) * 20);
+        const response = UrlFetchApp.fetch(endpoint, {
+          method: "post", contentType: "application/json",
+          headers: { "X-Migration-Secret": String(secret) },
+          payload: JSON.stringify({ collection: name, records: records, deleteIds: deleteIds }),
+          muteHttpExceptions: true, followRedirects: false
+        });
+        let result = {};
+        try { result = JSON.parse(response.getContentText() || "{}"); } catch (_) {}
+        if (response.getResponseCode() !== 200 || result.success !== true ||
+            Number(result.upserted) !== records.length || Number(result.deleted) !== deleteIds.length) {
+          throw new Error("D1 mirror failed for " + name + " batch " + (batchIndex + 1) + ".");
+        }
+        sentUpserts += records.length;
+        sentDeletes += deleteIds.length;
+      }
+      totals.collections[name] = { upserted: sentUpserts, deleted: sentDeletes };
+      totals.upserted += sentUpserts;
+      totals.deleted += sentDeletes;
+    });
+    return { success: true, upserted: totals.upserted, deleted: totals.deleted, collections: totals.collections };
+  } catch (error) {
+    console.error("D1 mirror pending: " + String(error && error.message || error));
+    return { success: false, pending: true, upserted: totals.upserted, deleted: totals.deleted, reason: "Sheet save succeeded; D1 mirror needs retry." };
+  }
+}
+
 function syncForRole_(payload, existing, user) {
   const incoming = normalizeData_(payload);
   // Backward compatibility: older app builds do not send these collections.
@@ -369,8 +452,9 @@ function syncForRole_(payload, existing, user) {
     recordEntryAuditChanges_(existing.entries, incoming.entries, user, "Entry");
     recordEntryAuditChanges_(existing.payments, incoming.payments, user, "Associate Payment");
     saveData_(incoming);
+    const d1Mirror = mirrorD1Changes_(existing, incoming);
     telegramNotifyDataChanges_(existing, incoming, user, true);
-    return { success: true, role: user.role, syncedAt: new Date().toISOString() };
+    return { success: true, role: user.role, syncedAt: new Date().toISOString(), d1Mirror: d1Mirror };
   }
 
   const merged = normalizeData_(existing);
@@ -405,8 +489,9 @@ function syncForRole_(payload, existing, user) {
   recordEntryAuditChanges_(existing.entries, merged.entries, user, "Entry");
   recordEntryAuditChanges_(existing.payments, merged.payments, user, "Associate Payment");
   saveData_(merged);
+  const d1Mirror = mirrorD1Changes_(existing, merged);
   telegramNotifySyncChanges_(beforeEntries, merged.entries, beforePayments, merged.payments, user, false);
-  return { success: true, role: user.role, syncedAt: new Date().toISOString() };
+  return { success: true, role: user.role, syncedAt: new Date().toISOString(), d1Mirror: d1Mirror };
 }
 
 
