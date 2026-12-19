@@ -2102,6 +2102,14 @@ function handleAgentEntrySubmit(e) {
     reader.readAsDataURL(file);
   }
 
+  function updateBglDuePreview() {
+    const amount = Number(document.getElementById("bglAmount")?.value) || 0;
+    const deposit = Number(document.getElementById("bglDeposit")?.value) || 0;
+    const due = Math.max(0, amount - deposit);
+    const output = document.getElementById("bglDuePreview");
+    if (output) output.textContent = formatMoney(due);
+  }
+
   function handleBglEntrySubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
@@ -6344,6 +6352,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("formAgentEntry").addEventListener("submit", handleAgentEntrySubmit);
     document.getElementById("formBankEntry").addEventListener("submit", handleBankEntrySubmit);
     document.getElementById("bglSlipFile").addEventListener("change", handleBglFileChange);
+    document.getElementById("bglAmount").addEventListener("input", updateBglDuePreview);
+    document.getElementById("bglDeposit").addEventListener("input", updateBglDuePreview);
+    document.getElementById("formBglEntry").addEventListener("reset", () => window.setTimeout(updateBglDuePreview, 0));
     document.getElementById("formBglEntry").addEventListener("submit", handleBglEntrySubmit);
     document.getElementById("formExpenseEntry").addEventListener("submit", handleExpenseEntrySubmit);
     // View entry actions are handled by the delegated document capture listener above.
