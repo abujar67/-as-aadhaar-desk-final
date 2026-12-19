@@ -6428,13 +6428,51 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if (openButton) {
         event.preventDefault();
         const name = openButton.dataset.settingsOpen;
-        if (!["backup","cloud","login","audit","performance","health"].includes(name)) return;
+        if (!["backup","cloud","login","audit","performance","health","d1"].includes(name)) return;
         showPanel(name);
         if (name === "backup") refreshAdminBackupStatus();
         if (name === "cloud") renderAdminCloudSyncStatus();
         if (name === "login" || name === "audit") switchSettingsHistory(name);
         if (name === "performance") renderPerformanceMonitor();
         if (name === "health") generateSystemHealthReport();
+      }
+    });
+    document.getElementById("runD1ReadinessBtn")?.addEventListener("click", async () => {
+      const button = document.getElementById("runD1ReadinessBtn");
+      const output = document.getElementById("d1ReadinessResult");
+      const current = getCurrentStaff();
+      if (!current || String(current.role || "").toUpperCase() !== "ADMIN" || !sessionStorage.getItem(CLOUD_SESSION_KEY)) {
+        if (output) output.textContent = "Admin session required. Please log in again as Admin.";
+        return;
+      }
+      if (button) { button.disabled = true; button.textContent = "Checking…"; }
+      if (output) output.textContent = "Running read-only D1 verification. Please wait…";
+      try {
+        const response = await callCloudApi("adminD1PrimaryReadiness", null);
+        const report = response.data || {};
+        const checks = report.collectionChecks || {};
+        const rows = Object.keys(checks).map(name => {
+          const item = checks[name] || {};
+          return name + ": Sheets " + Number(item.source || 0) + " / D1 " + Number(item.d1 || 0) + " — " + (item.matches ? "MATCH" : "MISMATCH");
+        });
+        const safety = report.safetyChecks || {};
+        const lines = [
+          report.readyForCutoverReview ? "RESULT: READY FOR CUTOVER REVIEW" : "RESULT: NOT READY — KEEP CURRENT BACKEND",
+          "Entries preserved (1,322): " + (report.entryCountPreserved ? "PASS" : "FAIL"),
+          ...rows,
+          "Entries contain no slipData: " + (safety.entriesWithoutSlipData ? "PASS" : "FAIL"),
+          "Staff records contain no credential fields: " + (safety.staffWithoutCredentialFields ? "PASS" : "FAIL"),
+          "Agent records contain no agentKey: " + (safety.agentsWithoutAgentKey ? "PASS" : "FAIL"),
+          "Google Sheets changed: " + (report.sourceSheetChanged ? "YES" : "NO"),
+          "D1 changed: " + (report.d1Changed ? "YES" : "NO"),
+          "D1 Primary enabled: " + (report.d1PrimaryEnabled ? "YES" : "NO"),
+          report.note || ""
+        ];
+        if (output) output.textContent = lines.join(" | ");
+      } catch (error) {
+        if (output) output.textContent = "CHECK FAILED: " + String(error && error.message || error);
+      } finally {
+        if (button) { button.disabled = false; button.textContent = "Run D1 Readiness Check"; }
       }
     });
     document.getElementById("refreshPerformanceBtn")?.addEventListener("click", renderPerformanceMonitor);
