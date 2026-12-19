@@ -3777,9 +3777,9 @@ function handleAgentEntrySubmit(e) {
         <div class="payment-table-wrap">
           <table class="payment-data-table payment-history-table">
             <thead><tr><th>Name</th><th>Date</th><th>By</th><th>Amount</th></tr></thead>
-            <tbody>${payments.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).map((p) => `
+            <tbody>${payments.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).map((p, index) => `
               <tr>
-                <td class="payment-name-cell">${escapeHtml(p.agentName || "-")}</td>
+                <td class="payment-name-cell">${String(index + 1).padStart(2, "0")}. ${escapeHtml(p.agentName || "-")}</td>
                 <td>${escapeHtml((() => { const d = new Date(p.timestamp); return Number.isNaN(d.getTime()) ? p.timestamp : d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }); })())}</td>
                 <td>${p.type === "waiver" ? "Admin (Waiver)" : escapeHtml(p.staffName || "-")}</td>
                 <td class="payment-history-amount"><strong>${p.type === "waiver" ? "Waived " + formatMoney(p.waivedAmount) : formatMoney(p.amount)}</strong>${isAdminPaymentManager() && p.type !== "waiver" ? ` <button type="button" class="btn btn-outline btn-xs payment-edit-compact" data-admin-edit-payment="${escapeHtml(p.id)}">Edit</button>` : ""}${p.note ? `<span class="payment-history-note">${escapeHtml(p.note)}</span>` : ""}</td>
