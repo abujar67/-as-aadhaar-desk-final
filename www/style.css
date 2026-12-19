@@ -14395,3 +14395,130 @@ html body #mainApp input::placeholder,
 html body #mainApp textarea::placeholder{
   color:#8492a5 !important;-webkit-text-fill-color:#8492a5 !important;opacity:1 !important;
 }
+
+
+/* V117 — A.S INFOTECH GLASSMORPHIC 3D UI
+   Presentation-only layer: preserves all app structure and behavior. */
+:root{
+  --bg:#eaf1fb;
+  --surface:rgba(255,255,255,.78);
+  --text:#182b45;
+  --muted:#64758d;
+  --border:rgba(255,255,255,.78);
+  --shadow:0 12px 28px rgba(27,55,96,.10), inset 0 1px 0 rgba(255,255,255,.88);
+  --shadow-raised:0 20px 44px rgba(23,61,112,.16), inset 0 1px 0 rgba(255,255,255,.92);
+}
+html{
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(99,169,255,.22),transparent 34rem),
+    radial-gradient(ellipse at 92% 28%,rgba(119,105,255,.12),transparent 30rem),
+    linear-gradient(145deg,#edf4ff 0%,#e8eef9 48%,#f5f7fc 100%);
+}
+body{
+  background:
+    radial-gradient(circle at 8% 14%,rgba(91,159,255,.16),transparent 28rem),
+    radial-gradient(circle at 94% 42%,rgba(139,126,255,.10),transparent 26rem),
+    transparent;
+  color:#1b2f4a;
+}
+.app-container{isolation:isolate}
+.app-header{
+  background:linear-gradient(120deg,rgba(13,39,75,.96),rgba(27,82,145,.94) 58%,rgba(65,137,218,.92)) !important;
+  border:1px solid rgba(255,255,255,.28) !important;
+  box-shadow:0 16px 34px rgba(17,53,101,.24),inset 0 1px 0 rgba(255,255,255,.22) !important;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.card,.counter-box,.summary-card,.entry-item,.agent-card,.admin-item,
+.filter-card,.admin-form-box,.modal-card,.performance-detail-card,
+.settings-detail-panel,.empty-state,.snapshot-box{
+  background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(245,249,255,.72)) !important;
+  border:1px solid rgba(255,255,255,.92) !important;
+  box-shadow:0 12px 26px rgba(30,64,112,.09),0 3px 8px rgba(35,70,120,.045),inset 0 1px 0 rgba(255,255,255,.95) !important;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.card,.filter-card,.admin-form-box{border-radius:20px !important}
+.counter-box,.summary-card,.entry-item,.agent-card,.admin-item{border-radius:17px !important}
+.counter-box,.summary-card,.entry-item,.agent-card,.admin-item,.settings-launch-btn{
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.counter-box:hover,.summary-card:hover,.entry-item:hover,.agent-card:hover,.admin-item:hover,.settings-launch-btn:hover{
+  transform:translateY(-3px);
+  box-shadow:0 18px 32px rgba(27,61,110,.15),inset 0 1px 0 rgba(255,255,255,.96) !important;
+}
+.btn,.mode-btn,.subtab-btn,.admin-tab-btn,.chip-btn,.status-btn,.nav-item,
+.settings-launch-btn,.settings-back-btn{
+  border-radius:13px !important;
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease !important;
+}
+.btn-primary,.btn-success,.btn-danger,.btn-warning,.cloud-sync-now-btn,
+.login-btn,.admin-primary-item.active,.desk-period-tab.is-active,
+.payment-section-tab.active,.status-btn.active{
+  border:1px solid rgba(255,255,255,.34) !important;
+  box-shadow:0 7px 0 rgba(10,35,72,.16),0 12px 20px rgba(25,70,132,.20),inset 0 1px 0 rgba(255,255,255,.28) !important;
+  transform:translateY(-2px);
+  filter:saturate(1.06);
+}
+.btn-primary{background:linear-gradient(145deg,#438fe9,#205eb5) !important}
+.btn-success{background:linear-gradient(145deg,#2bb889,#13845e) !important}
+.btn-danger{background:linear-gradient(145deg,#ef7180,#c63d52) !important}
+.btn-warning{background:linear-gradient(145deg,#f3b84f,#c78020) !important}
+.btn-outline,.btn-light,.btn-ghost,.mode-btn,.subtab-btn,.admin-tab-btn,.chip-btn,.status-btn{
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(232,241,253,.82)) !important;
+  border:1px solid rgba(190,210,237,.88) !important;
+  box-shadow:0 5px 0 rgba(44,76,120,.08),0 8px 15px rgba(34,68,115,.08),inset 0 1px 0 #fff !important;
+}
+.btn:active,.mode-btn:active,.subtab-btn:active,.admin-tab-btn:active,.chip-btn:active,.status-btn:active{
+  transform:translateY(3px) scale(.985) !important;
+  box-shadow:0 2px 0 rgba(10,35,72,.12),0 4px 8px rgba(25,70,132,.12) !important;
+}
+.mode-btn.active,.subtab-btn.active,.admin-tab-btn.active,.chip-btn.selected{
+  background:linear-gradient(145deg,#367fda,#174d96) !important;
+  color:#fff !important;border-color:rgba(255,255,255,.35) !important;
+  box-shadow:0 5px 0 rgba(14,48,91,.18),0 10px 18px rgba(25,70,132,.20),inset 0 1px 0 rgba(255,255,255,.24) !important;
+}
+input[type="text"],input[type="password"],input[type="number"],input[type="date"],
+input[type="file"],input[type="search"],textarea,select{
+  background:rgba(255,255,255,.88) !important;
+  border:1px solid rgba(187,207,235,.9) !important;
+  border-radius:12px !important;
+  box-shadow:inset 0 2px 5px rgba(31,62,104,.045),0 2px 5px rgba(255,255,255,.7) !important;
+  color:#1b2f4a !important;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:#5c9de8 !important;
+  box-shadow:0 0 0 4px rgba(73,143,224,.14),inset 0 1px 3px rgba(31,62,104,.04) !important;
+}
+.counter-icon,.heading-mark,.settings-launch-icon{
+  border:1px solid rgba(255,255,255,.9) !important;
+  box-shadow:0 7px 15px rgba(42,91,155,.12),inset 0 1px 0 #fff !important;
+}
+.bottom-nav{
+  bottom:10px !important;
+  width:calc(100% - 24px) !important;
+  max-width:700px !important;
+  border:1px solid rgba(255,255,255,.88) !important;
+  border-radius:20px !important;
+  background:rgba(248,251,255,.84) !important;
+  box-shadow:0 14px 34px rgba(22,51,91,.18),inset 0 1px 0 #fff !important;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  overflow:hidden;
+}
+.nav-item{border-top:0 !important;border-radius:13px !important;margin:5px 3px}
+.nav-item.active{
+  background:linear-gradient(145deg,rgba(63,139,228,.17),rgba(90,163,245,.08)) !important;
+  color:#17569d !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 9px rgba(34,91,156,.08) !important;
+}
+.modal-overlay{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.modal-card{background:rgba(250,252,255,.94) !important}
+.toast{box-shadow:0 12px 28px rgba(9,25,48,.24) !important;border:1px solid rgba(255,255,255,.18)}
+@media(max-width:700px){
+  .app-container{width:100% !important;padding:8px 0 92px !important}
+  .app-header{border-radius:0 0 19px 19px !important;margin:0 7px}
+  .main-app,.screen-section{padding:14px 12px !important}
+  .bottom-nav{bottom:7px !important;width:calc(100% - 16px) !important}
+  .btn,.mode-btn,.subtab-btn,.admin-tab-btn{min-height:39px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+}
