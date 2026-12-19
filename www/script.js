@@ -773,6 +773,32 @@
     }
   }
 
+  // Permanently remove retired placeholder Associates and all linked records.
+  function removeRetiredPlaceholderAssociates() {
+    const retired = new Set(["XXX", "YYY", "ZZZ"].map(normalizeKey));
+    const deleted = new Set(readJSON("as_deleted_associate_keys", []).map(normalizeKey));
+    retired.forEach(key => deleted.add(key));
+    writeJSON("as_deleted_associate_keys", [...deleted]);
+
+    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
+    const nextAgents = Object.fromEntries(Object.entries(agents).filter(([key, value]) =>
+      !retired.has(normalizeKey(key)) && !retired.has(normalizeKey(value && (value.name || value.agentName)))
+    ));
+    if (Object.keys(nextAgents).length !== Object.keys(agents).length) writeJSON(STORAGE_KEYS.AGENTS, nextAgents);
+
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+    const nextEntries = entries.filter(item =>
+      !(item && item.type === "agent" && retired.has(normalizeKey(item.agentName || item.associateName)))
+    );
+    if (nextEntries.length !== entries.length) writeJSON(STORAGE_KEYS.ENTRIES, nextEntries);
+
+    const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
+    const nextPayments = payments.filter(item =>
+      !(item && (retired.has(normalizeKey(item.agentName)) || retired.has(normalizeKey(item.agentKey))))
+    );
+    if (nextPayments.length !== payments.length) writeJSON(STORAGE_KEYS.PAYMENTS, nextPayments);
+  }
+
   // ---------- Core Calculations ----------
 function ensureAgentRegistered(agentName) {
     const cleanName = String(agentName || "").trim();
@@ -1607,6 +1633,7 @@ function ensureAgentRegistered(agentName) {
       const profile = result.profile || {};
       if (String(profile.role || "").toUpperCase() !== role) throw new Error("The server did not confirm the selected role.");
       const merged = applyCloudData(result.data || {}, profile);
+      removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
         String(staff.customId || "").trim().toLowerCase() === staffId && normalizeMobileNumber(staff.mobileNumber || staff.id) === mobileNumber
       );
@@ -1830,11 +1857,9 @@ function ensureAgentRegistered(agentName) {
     const search = normalizeKey(input.value);
     list.innerHTML = "";
 
-    const reservedAssociates = ["XXX", "YYY", "ZZZ"];
     const matches = search ? Array.from(uniqueAgents.values()).filter(
-      (name) => normalizeKey(name).startsWith(search) && !reservedAssociates.includes(normalizeKey(name).toUpperCase())
+      (name) => normalizeKey(name).startsWith(search)
     ) : [];
-    const placeholderMatches = search ? reservedAssociates.filter((name) => name.startsWith(search.toUpperCase())) : [];
 
     // Remember the typed prefix and fill the first matching Associate.
     // Apply the selection after the suggestion list is rendered; Android
@@ -1845,7 +1870,7 @@ function ensureAgentRegistered(agentName) {
       input.dataset.selectedAgent = normalizeKey(autoCompleteName);
     }
 
-    [...matches, ...placeholderMatches].forEach((name) => {
+    matches.forEach((name) => {
       const option = document.createElement("button");
       option.type = "button";
       option.className = "agent-suggestion";
@@ -2010,13 +2035,9 @@ function handleAgentEntrySubmit(e) {
 
     const selectedAgentKey = normalizeKey(agentName);
     const registeredAgentName = getRegisteredAgentName(agentName);
-    const isReservedAssociate = ["XXX", "YYY", "ZZZ"].includes(selectedAgentKey.toUpperCase());
-
     // A staff member may enter a new Associate name directly. Register it
     // automatically on successful submission, without changing existing records.
-    const finalAssociateName = isReservedAssociate
-      ? selectedAgentKey.toUpperCase()
-      : canonicalAssociateName(registeredAgentName || agentName);
+    const finalAssociateName = canonicalAssociateName(registeredAgentName || agentName);
     const now = new Date();
     const entry = {
       id: uid(),
@@ -2037,7 +2058,7 @@ function handleAgentEntrySubmit(e) {
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     if (confirmDuplicateEntryBeforeSave(entry, entries, "formAgentEntry")) return;
 
-    if (!isReservedAssociate && !getRegisteredAgentName(finalAssociateName)) {
+    if (!getRegisteredAgentName(finalAssociateName)) {
       const agents = readJSON(STORAGE_KEYS.AGENTS, {});
       const newKey = normalizeKey(finalAssociateName);
       if (!Object.values(agents).some((item) => item && normalizeKey(item.name) === newKey)) {
@@ -2454,7 +2475,7 @@ function handleAgentEntrySubmit(e) {
 
   function convertPlaceholderEntries(placeholder, associateName, current, role, editedOriginal, editedUpdated) {
     const key = String(placeholder || "").trim().toUpperCase();
-    if (role !== "ADMIN" || !["XXX", "YYY", "ZZZ"].includes(key) || !getRegisteredAgentName(associateName)) {
+    if (role !== "ADMIN" || !getRegisteredAgentName(associateName)) {
       showToast("Only Admin can convert placeholder entries to a registered Associate.", "error");
       return false;
     }
@@ -2507,9 +2528,6 @@ function handleAgentEntrySubmit(e) {
       '<div class="form-group"><label for="editAgentCustomer">Customer Name *</label><input id="editAgentCustomer" type="text" required maxlength="120"></div>' +
       '<div class="form-group"><label for="editAgentWork">Work *</label><select id="editAgentWork" required>' + works.map((w) => '<option value="' + w + '">' + w + '</option>').join("") + '</select></div>' +
       '<div class="form-group"><label for="editAgentAssociate">Associate Name *</label><select id="editAgentAssociate" required>' + names.map((n) => '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>').join("") + '</select></div>' +
-      (["XXX", "YYY", "ZZZ"].includes(String(original.agentName || "").trim().toUpperCase()) && role === "ADMIN"
-        ? '<p class="hint">Converting this placeholder will move every entry currently under ' + escapeHtml(String(original.agentName).toUpperCase()) + ' to the selected Associate. The placeholder will remain available for future entries.</p>'
-        : '') +
       '<div class="form-group"><label for="editAgentStatus">Status *</label><select id="editAgentStatus" required><option value="Executed">Executed</option><option value="Rejected">Rejected</option></select></div>' +
       '<p class="hint">Entry date will remain unchanged: ' + escapeHtml(original.dateKey || "") + '</p>' +
       '<div class="form-actions-row"><button type="submit" class="btn btn-primary">Submit</button><button type="button" id="cancelAgentEntryEdit" class="btn btn-outline">Cancel</button></div>' +
@@ -2535,15 +2553,6 @@ function handleAgentEntrySubmit(e) {
         return;
       }
       const updated = { ...original, customerName, workDetails: [work], agentName: registered, status };
-      const placeholder = String(original.agentName || "").trim().toUpperCase();
-      if (role === "ADMIN" && ["XXX", "YYY", "ZZZ"].includes(placeholder)) {
-        const count = readJSON(STORAGE_KEYS.ENTRIES, []).filter((item) =>
-          item.type === "agent" && String(item.agentName || "").trim().toUpperCase() === placeholder
-        ).length;
-        if (!window.confirm("Convert all " + count + " " + placeholder + " entries to " + registered + "? " + placeholder + " will remain available for new entries.")) return;
-        if (convertPlaceholderEntries(placeholder, registered, current, role, original, updated)) close();
-        return;
-      }
       if (saveEditedEntryRecord(original, updated, current, role)) close();
     });
   }
@@ -5452,6 +5461,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     try {
       const result = await callCloudApi("adminLoad", null, { adminPin: adminSessionPin });
       const cloudData = result.data || {};
+      removeRetiredPlaceholderAssociates();
       const deletedAssociateKeys = new Set(readJSON("as_deleted_associate_keys", []));
       const remoteAgentsRaw = cloudData.agents && typeof cloudData.agents === "object" && !Array.isArray(cloudData.agents)
         ? cloudData.agents
@@ -5661,6 +5671,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
+    removeRetiredPlaceholderAssociates();
     // Bind ledger controls before optional page initializers.
     document.addEventListener("click", async (event) => {
       const associateButton = event.target.closest("#ledgerAssociateModeBtn");
