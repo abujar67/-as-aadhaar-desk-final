@@ -12520,3 +12520,37 @@ html body #tabEntry #formAgentEntry .status-toggle button.active[data-status="Re
   border: 1px solid #b83d38 !important;
   box-shadow: none !important;
 }
+
+
+/* Associate Work Details: keep all six work options on one horizontal line */
+html body #tabEntry #formAgentEntry .entry-work-group .chips-group,
+html body #mainApp #tabEntry #formAgentEntry .entry-work-group .chips-group {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  padding: 5px 1px !important;
+  font-size: .68rem !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  border-radius: 8px !important;
+}
+@media (max-width: 520px) {
+  html body #tabEntry #formAgentEntry .entry-work-group .chips-group {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+  }
+  html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
+    min-height: 34px !important;
+    padding: 4px 0 !important;
+    font-size: .61rem !important;
+  }
+}
