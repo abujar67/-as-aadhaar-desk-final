@@ -6049,6 +6049,34 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }
     });
     document.getElementById("syncNowBtn").addEventListener("click", syncAppData);
+    // Capture Cloud Sync dashboard clicks before nested admin-panel handlers can swallow them.
+    if (!window.__asAdminCloudSyncCaptureBound) {
+      window.__asAdminCloudSyncCaptureBound = true;
+      document.addEventListener("click", async (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const button = target && target.closest("#adminSyncDashboardBtn");
+        if (!button) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        if (button.disabled) return;
+        const status = document.getElementById("adminSyncDashboardStatus");
+        button.disabled = true;
+        button.textContent = "Syncing…";
+        if (status) status.innerHTML = '<div class="cloud-sync-progress">Syncing data to cloud…</div>';
+        try {
+          await syncAppData();
+          renderAdminSyncResult();
+        } catch (error) {
+          if (status) status.innerHTML = '<div class="cloud-sync-failed">✕ Sync Failed: ' + escapeHtml(error.message || "Please try again.") + '</div>';
+        } finally {
+          button.disabled = false;
+          button.textContent = "Sync Now";
+          renderAdminCloudSyncStatus();
+        }
+      }, true);
+    }
+
 
     // Primary navigation and entry-mode handlers were bound at initialization start.
     ["expenseWelfare", "expenseFuel", "expenseStationery"].forEach((id) => {
@@ -6173,23 +6201,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       refreshAllViews();
     });
 
-    document.getElementById("adminSyncDashboardBtn").addEventListener("click", async () => {
-      const button = document.getElementById("adminSyncDashboardBtn");
-      const status = document.getElementById("adminSyncDashboardStatus");
-      button.disabled = true;
-      button.textContent = "Syncing…";
-      status.innerHTML = '<div class="cloud-sync-progress">Syncing data to cloud…</div>';
-      try {
-        await syncAppData();
-        renderAdminSyncResult();
-      } catch (error) {
-        status.innerHTML = '<div class="cloud-sync-failed">✕ Sync Failed: ' + escapeHtml(error.message || "Please try again.") + '</div>';
-      } finally {
-        button.disabled = false;
-        button.textContent = "Sync Now";
-        renderAdminCloudSyncStatus();
-      }
-    });
 
     document.getElementById("staffNameInput").addEventListener("input", () => { document.getElementById("staffCustomIdInput").value = document.getElementById("staffNameInput").value.trim().replace(/[^a-zA-Z0-9]/g, "") + "67"; });
     document.getElementById("staffPhotoInput").addEventListener("change", handleStaffPhotoChange);
