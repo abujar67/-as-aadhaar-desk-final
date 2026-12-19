@@ -1297,6 +1297,11 @@ function ensureAgentRegistered(agentName) {
     periods.forEach(renderCards);
 
     const mode = document.getElementById("deskDateMode")?.value || "daily";
+    document.querySelectorAll("#tabDashboard .desk-period-tab").forEach(button => {
+      const active = button.dataset.reportPeriod === mode;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
     const reportSections = {
       daily: ["deskDailyCards","desk-daily-report"],
       weekly: ["deskWeeklyCards","desk-period-report"],
@@ -6668,6 +6673,14 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         if (!document.getElementById("adminTabSalary").classList.contains("hidden")) renderStaffSalaryTab();
       }
     });
+  });
+
+  document.addEventListener("click", (event) => {
+    const periodButton = event.target?.closest?.("#tabDashboard .desk-period-tab");
+    if (!periodButton) return;
+    const modeInput = document.getElementById("deskDateMode");
+    if (modeInput) modeInput.value = periodButton.dataset.reportPeriod || "daily";
+    renderCompactDeskDashboard();
   });
 
   // Weekly Closing controls use document-level delegation so they remain active
