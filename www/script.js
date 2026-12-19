@@ -1841,9 +1841,10 @@ function ensureAgentRegistered(agentName) {
   }
 
  function populateAgentDatalist() {
-   const select = document.getElementById("agentNameSelect");
-   if (!select) return;
-   const current = select.value;
+   const input = document.getElementById("agentNameInput");
+   const suggestions = document.getElementById("agentNameSuggestions");
+   if (!input || !suggestions) return;
+   const current = input.value;
    const agents = readJSON(STORAGE_KEYS.AGENTS, {});
    const unique = new Map();
    Object.values(agents && typeof agents === "object" ? agents : {}).forEach(agent => {
@@ -1851,13 +1852,9 @@ function ensureAgentRegistered(agentName) {
      const key = normalizeKey(name);
      if (name && key && !["xxx", "yyy", "zzz"].includes(key) && !unique.has(key)) unique.set(key, name);
    });
-   const names = [...unique.entries()].sort((a,b) => a[1].localeCompare(b[1]));
-   select.innerHTML = '<option value="">-- Select Associate --</option>' +
-     names.map(([key,name]) => '<option value="' + escapeHtml(key) + '">' + escapeHtml(name) + '</option>').join("") +
-     '<option value="__NEW__">＋ New Name (Add Associate)</option>';
-   if ([...select.options].some(option => option.value === current)) select.value = current;
-   const newInput = document.getElementById("agentNameNewInput");
-   if (newInput) newInput.classList.toggle("hidden", select.value !== "__NEW__");
+   suggestions.innerHTML = [...unique.entries()].sort((a,b) => a[1].localeCompare(b[1]))
+     .map(([key,name]) => '<option value="' + escapeHtml(name) + '"></option>').join("");
+   input.value = current;
  }
 
   function getSelectedWorkChips(containerId) {
@@ -1896,11 +1893,8 @@ function handleAgentEntrySubmit(e) {
 
     const customerName = document.getElementById("agentCustomerName").value.trim();
     const workDetails = getSelectedWorkChips("agentWorkChips");
-    const agentSelect = document.getElementById("agentNameSelect");
-    const newAgentInput = document.getElementById("agentNameNewInput");
-    const agentName = agentSelect.value === "__NEW__"
-      ? String(newAgentInput && newAgentInput.value || "").trim()
-      : String(agentSelect.selectedOptions[0]?.textContent || "").trim();
+    const agentInput = document.getElementById("agentNameInput");
+    const agentName = String(agentInput && agentInput.value || "").trim();
 
     const activeStatusBtn = document.querySelector("#agentStatusGroup .status-btn.active");
     const status = activeStatusBtn ? activeStatusBtn.dataset.status : "";
@@ -1920,8 +1914,8 @@ function handleAgentEntrySubmit(e) {
       return;
     }
 
-    if (!agentName || (agentSelect.value === "__NEW__" && !agentName)) {
-      showToast(agentSelect.value === "__NEW__" ? "Please enter the new Associate name." : "Please select an Associate.", "error");
+    if (!agentName) {
+      showToast("Please enter Associate name.", "error");
       return;
     }
 
@@ -1968,7 +1962,7 @@ function handleAgentEntrySubmit(e) {
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
 
     document.getElementById("formAgentEntry").reset();
-    if (newAgentInput) newAgentInput.classList.add("hidden");
+    if (agentInput) agentInput.value = "";
     clearWorkChips("agentWorkChips");
 
     document.querySelectorAll("#agentStatusGroup .status-btn").forEach((b) => {
@@ -6062,17 +6056,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       refreshCloudAgents(true);
     });
 
-    const agentNameSelect = document.getElementById("agentNameSelect");
-    if (agentNameSelect) {
-      agentNameSelect.addEventListener("focus", () => refreshCloudAgents(true));
-      agentNameSelect.addEventListener("change", () => {
-        const newInput = document.getElementById("agentNameNewInput");
-        if (newInput) {
-          newInput.classList.toggle("hidden", agentNameSelect.value !== "__NEW__");
-          if (agentNameSelect.value === "__NEW__") newInput.focus();
-          else newInput.value = "";
-        }
-      });
+    const agentNameInput = document.getElementById("agentNameInput");
+    if (agentNameInput) {
+      agentNameInput.addEventListener("focus", () => refreshCloudAgents(true));
+      agentNameInput.addEventListener("input", () => populateAgentDatalist());
     }
     let keyboardViewportHeight = 0;
     const editableFieldSelector = 'input:not([type="file"]), textarea, select';
