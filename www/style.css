@@ -12471,3 +12471,52 @@ html body #mainApp :is(.tab-panel,.card,.panel,.box,.summary-card,.entry-card,.h
   max-width: 100% !important;
   box-sizing: border-box !important;
 }
+
+
+/* FINAL OVERRIDE: Associate entry mobile name row and status colors */
+html body #tabEntry #formAgentEntry {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+}
+html body #tabEntry #formAgentEntry > .agent-name-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+html body #tabEntry #formAgentEntry > .agent-name-row > .form-group {
+  display: block !important;
+  grid-column: auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+html body #tabEntry #formAgentEntry > .agent-name-row input {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+html body #mainApp #tabEntry #formAgentEntry .status-toggle {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 8px !important;
+}
+html body #mainApp #tabEntry #formAgentEntry .status-toggle button.active[data-status="Executed"],
+html body #tabEntry #formAgentEntry .status-toggle button.active[data-status="Executed"] {
+  background: #d9f8e6 !important;
+  background-image: none !important;
+  color: #075b35 !important;
+  border: 1px solid #238455 !important;
+  box-shadow: none !important;
+}
+html body #mainApp #tabEntry #formAgentEntry .status-toggle button.active[data-status="Rejected"],
+html body #tabEntry #formAgentEntry .status-toggle button.active[data-status="Rejected"] {
+  background: #ffe1df !important;
+  background-image: none !important;
+  color: #8d1717 !important;
+  border: 1px solid #b83d38 !important;
+  box-shadow: none !important;
+}
