@@ -1120,6 +1120,9 @@ function ensureAgentRegistered(agentName) {
   }
   function renderDashboardAmountCards(x){return '<div class="dashboard-amount-grid">'+[['ASSOCIATE AMOUNT',x.associateAmount],['BANK AMOUNT',x.bankAmount],['TOTAL AMOUNT',x.totalAmount],['ASSOCIATE DUE',x.associateDue]].map((v,i)=>'<article class="dashboard-amount-card '+(i===3?'due':'')+'"><span>'+v[0]+'</span><strong>'+formatMoney(v[1])+'</strong></article>').join("")+'</div>';}
   function renderDashboard() {
+    const reportDate = document.getElementById("deskReportDate");
+    if (reportDate && reportDate.dataset.bound !== "1") { reportDate.dataset.bound = "1"; reportDate.addEventListener("change", renderDeskReport); }
+    renderDeskReport();
     const today = todayDateKey();
     const todayDate = new Date(today + "T00:00:00");
     const dateLabel = todayDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", weekday: "short" });
@@ -2606,12 +2609,13 @@ function handleAgentEntrySubmit(e) {
   }
 
   function renderViewTab() {
-    const dateSelect=document.getElementById("deskReportDate");
-    if(dateSelect && dateSelect.dataset.bound!=="1"){
-      dateSelect.dataset.bound="1";
-      dateSelect.addEventListener("change",renderDeskReport);
+    populateTodayAssociateExportSelect();
+    const isTotal = !document.getElementById("viewTotalPanel").classList.contains("hidden");
+    if (isTotal) {
+      renderTotalView();
+    } else {
+      renderAgentWiseView();
     }
-    renderDeskReport();
   }
 
   // ---------- JPG Export for WhatsApp ----------
