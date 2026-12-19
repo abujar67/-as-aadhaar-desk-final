@@ -837,7 +837,7 @@ function ensureAgentRegistered(agentName) {
       if (agent && String(agent.name || "").trim()) namesByKey.set(normalizeKey(agent.name), String(agent.name).trim());
     });
     entries.forEach((entry) => {
-      if (entry.type === "agent" && String(entry.agentName || "").trim()) {
+      if (entry.type === "agent" && String(entry.agentName || "").trim() && !["xxx", "yyy", "zzz"].includes(normalizeKey(entry.agentName))) {
         const key = normalizeKey(entry.agentName);
         if (!namesByKey.has(key)) namesByKey.set(key, String(entry.agentName).trim());
       }
@@ -892,9 +892,13 @@ function ensureAgentRegistered(agentName) {
     const storedAgents = readJSON(STORAGE_KEYS.AGENTS, {});
     const agents = storedAgents && typeof storedAgents === "object" ? storedAgents : {};
     const storedEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const entries = Array.isArray(storedEntries) ? storedEntries : [];
+    const entries = (Array.isArray(storedEntries) ? storedEntries : []).filter(item =>
+      !(item && item.type === "agent" && ["xxx", "yyy", "zzz"].includes(normalizeKey(item.agentName || item.associateName)))
+    );
     const storedPayments = readJSON(STORAGE_KEYS.PAYMENTS, []);
-    const payments = Array.isArray(storedPayments) ? storedPayments : [];
+    const payments = (Array.isArray(storedPayments) ? storedPayments : []).filter(item =>
+      !(item && ["xxx", "yyy", "zzz"].includes(normalizeKey(item.agentName || item.agentKey)))
+    );
 
     const deletedAssociateKeys = new Set(readJSON("as_deleted_associate_keys", []).map(normalizeKey));
     const stats = {};
@@ -905,7 +909,7 @@ function ensureAgentRegistered(agentName) {
       return 250;
     };
     Object.keys(agents).forEach((key) => {
-      if (deletedAssociateKeys.has(normalizeKey(key))) return;
+      if (deletedAssociateKeys.has(normalizeKey(key)) || ["xxx", "yyy", "zzz"].includes(normalizeKey(key)) || ["xxx", "yyy", "zzz"].includes(normalizeKey(agents[key] && agents[key].name))) return;
       const savedAgent = agents[key] && typeof agents[key] === "object" ? agents[key] : {};
       const savedName = String(savedAgent.name || savedAgent.agentName || key);
       const savedRate = Number(savedAgent.rate);
@@ -2038,6 +2042,10 @@ function handleAgentEntrySubmit(e) {
     // A staff member may enter a new Associate name directly. Register it
     // automatically on successful submission, without changing existing records.
     const finalAssociateName = canonicalAssociateName(registeredAgentName || agentName);
+    if (["xxx", "yyy", "zzz"].includes(normalizeKey(finalAssociateName))) {
+      showToast("XXX, YYY ও ZZZ আর ব্যবহার করা যাবে না।", "error");
+      return;
+    }
     const now = new Date();
     const entry = {
       id: uid(),
@@ -5466,12 +5474,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const remoteAgentsRaw = cloudData.agents && typeof cloudData.agents === "object" && !Array.isArray(cloudData.agents)
         ? cloudData.agents
         : {};
-      const remoteAgents = Object.fromEntries(Object.entries(remoteAgentsRaw).filter(([key]) => !deletedAssociateKeys.has(normalizeKey(key))));
+      const remoteAgents = Object.fromEntries(Object.entries(remoteAgentsRaw).filter(([key, value]) =>
+        !deletedAssociateKeys.has(normalizeKey(key)) &&
+        !["xxx", "yyy", "zzz"].includes(normalizeKey(key)) &&
+        !["xxx", "yyy", "zzz"].includes(normalizeKey(value && (value.name || value.agentName)))
+      ));
       const cloudEntries = (Array.isArray(cloudData.entries) ? cloudData.entries : []).filter(entry =>
-        !(entry && entry.type === "agent" && deletedAssociateKeys.has(normalizeKey(entry.agentName)))
+        !(entry && entry.type === "agent" && (deletedAssociateKeys.has(normalizeKey(entry.agentName || entry.associateName)) || ["xxx", "yyy", "zzz"].includes(normalizeKey(entry.agentName || entry.associateName))))
       );
       const cloudPayments = (Array.isArray(cloudData.payments) ? cloudData.payments : []).filter(payment =>
-        !deletedAssociateKeys.has(normalizeKey(payment && (payment.agentKey || payment.agentName)))
+        !(deletedAssociateKeys.has(normalizeKey(payment && (payment.agentKey || payment.agentName))) || ["xxx", "yyy", "zzz"].includes(normalizeKey(payment && (payment.agentKey || payment.agentName))))
       );
 
       // Restore shared cloud history locally as well, deduplicating by record ID.
