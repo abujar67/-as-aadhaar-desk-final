@@ -1806,6 +1806,14 @@ function ensureAgentRegistered(agentName) {
     const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
     const dropdownTop = Math.max(6, rect.bottom + 4);
     const availableBelow = Math.max(0, visibleBottom - dropdownTop - 8);
+    if (availableBelow < 90 && !input.dataset.adjustingForKeyboard) {
+      input.dataset.adjustingForKeyboard = "true";
+      input.scrollIntoView({ block: "start", behavior: "smooth" });
+      setTimeout(() => {
+        input.dataset.adjustingForKeyboard = "";
+        positionSuggestions();
+      }, 350);
+    }
     const maxHeight = Math.min(180, availableBelow);
     list.style.setProperty("position", "fixed", "important");
     list.style.setProperty("left", Math.max(6, rect.left) + "px", "important");
@@ -1840,8 +1848,8 @@ function ensureAgentRegistered(agentName) {
       showMatches();
     });
     input.addEventListener("focus", () => {
-      input.scrollIntoView({ block: "center", behavior: "smooth" });
-      showMatches();
+      input.scrollIntoView({ block: "start", behavior: "smooth" });
+      setTimeout(showMatches, 350);
     });
     input.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
