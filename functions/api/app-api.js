@@ -10,8 +10,8 @@
  */
 import { sessionFor, decryptPayload, onRequestPost as authPost } from "./auth.js";
 
-const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings"];
-const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings"]);
+const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
+const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
 const MAX_BATCH = 2500;
 const MAX_RECORD_BYTES = 180000;
 
@@ -134,7 +134,7 @@ async function adminReports(env){
       auditHistory.push({timestamp:row.created_at,action:row.action,recordType:row.collection||"",recordId:row.record_id||"",staffName:row.actor_staff_id||"",role:row.actor_role||"",summary:details.summary||""});
     }
   }
-  return {loginActivity,auditHistory,dailyClosings:await readCollection(env,"weeklyClosings"),weeklyFundEvents:await readCollection(env,"weeklyFundEvents")};
+  return {loginActivity,auditHistory,dailyClosings:await readCollection(env,"dailyClosings"),weeklyFundEvents:await readCollection(env,"weeklyFundEvents")};
 }
 async function syncStaffCredentialStates(env,staffRows){
   const activeIds=new Set(staffRows.filter(x=>String(x.status||"Active").toLowerCase()==="active").map(x=>String(x.id||"")).filter(Boolean));
@@ -206,7 +206,7 @@ export async function onRequestPost({request,env}){
       const payload=body.data||{},dateKey=String(payload.dateKey||"");
       if(!/^\d{4}-\d{2}-\d{2}$/.test(dateKey))return json({success:false,message:"Invalid closing date."},400);
       const item={...payload,id:dateKey,dateKey,closedBy:user.name||"Admin",timestamp:new Date().toISOString(),notes:String(payload.notes||"").slice(0,1000)};
-      await upsertOne(env,"weeklyClosings",dateKey,item);
+      await upsertOne(env,"dailyClosings",dateKey,item);
       return json({success:true,data:{saved:true,dateKey}});
     }
     if(action==="adminD1PrimaryReadiness"){
