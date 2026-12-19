@@ -1141,12 +1141,12 @@ function ensureAgentRegistered(agentName) {
     const validAgentEntries = agentEntries.filter(e => e.status !== "Rejected");
     const totalEntryCount = bankEntries.length + validAgentEntries.length;
     const cards = [
-      ["1. BANK ENTRY", bankEntries.length + " ENTRY · " + formatMoney(bankAmount)],
-      ["2. ASSOCIATE ENTRY", validAgentEntries.length + " ENTRY · " + formatMoney(associateAmount)],
-      ["3. TOTAL ENTRY", totalEntryCount + " ENTRY · " + formatMoney(bankAmount + associateAmount)],
-      ["4. BGL AMOUNT & DEPOSIT", formatMoney(bglAmount) + " / " + formatMoney(bglDeposit)],
-      ["5. EXPENSES & BGL DUE", formatMoney(expenseTotal) + " / " + formatMoney(bglDue)],
-      ["6. ASSOCIATE COLLECTED & DUE", formatMoney(associateCollected) + " / " + formatMoney(associateDue)]
+      ["BANK ENTRY", bankEntries.length + " Pcs · " + formatMoney(bankAmount)],
+      ["ASSOC. ENTRY", validAgentEntries.length + " Pcs · " + formatMoney(associateAmount)],
+      ["TOTAL ENTRY", totalEntryCount + " Pcs · " + formatMoney(bankAmount + associateAmount)],
+      ["BGL DETAILS", formatMoney(bglAmount) + " / " + formatMoney(bglDeposit)],
+      ["EXP. & BGL DUE", formatMoney(expenseTotal) + " / " + formatMoney(bglDue)],
+      ["COLLECTED & DUE", formatMoney(associateCollected) + " / " + formatMoney(associateDue)]
     ];
     const host = document.getElementById("deskDailyCards");
     if (host) host.innerHTML = cards.map(([label,value]) => '<article class="desk-metric-card"><span>'+label+'</span><strong>'+value+'</strong></article>').join("");
