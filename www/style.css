@@ -12559,15 +12559,9 @@ html body #tabEntry #formAgentEntry .entry-work-group .chip-btn {
 }
 
 
-/* Associate autocomplete dropdown: open upward so the phone keyboard does not cover it.
-   Keep two names visible; additional matches can be scrolled. */
-#tabEntry #formAgentEntry .associate-name-group { position: relative; }
+/* Associate autocomplete: JS anchors this fixed panel directly above the input. */
 #tabEntry #formAgentEntry #agentNameSuggestions.associate-suggestion-list {
-  position: absolute !important;
-  top: auto !important;
-  bottom: 42px !important;
-  left: 0 !important;
-  right: 0 !important;
+  position: fixed !important;
   z-index: 12000 !important;
   max-height: 168px !important;
   overflow-y: auto !important;
