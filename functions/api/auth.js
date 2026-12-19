@@ -144,7 +144,7 @@ export async function onRequestPost({ request, env }) {
   try {
     if (action === "login") {
       const pin = body.pin;
-      if (!validPin(pin)) return json({ success: false, message: "Enter your 4-digit PIN." }, 400);
+      if (!validPin(pin)) { await logLoginFailure(env, request, "Invalid PIN format"); return json({ success: false, message: "Enter your 4-digit PIN." }, 400); }
       const attempt = await attemptAllowed(env, request);
       if (!attempt.allowed) { await logLoginFailure(env, request, "Rate limited"); return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429); }
       const lookup = await hmac(String(env.AUTH_LOOKUP_SECRET), "AS-DESK-PIN:" + pin);
@@ -157,6 +157,7 @@ export async function onRequestPost({ request, env }) {
       const candidate = await pinVerifier(pin, credential.pin_salt, Number(credential.kdf_iterations));
       if (!equal(candidate, credential.pin_verifier)) {
         await recordFailure(env, attempt.key);
+        await logLoginFailure(env, request, "Invalid PIN or inactive account");
         return json({ success: false, message: "PIN is incorrect or the account is inactive." }, 401);
       }
       let profile;
@@ -167,6 +168,7 @@ export async function onRequestPost({ request, env }) {
       }
       if (!profile) {
         await recordFailure(env, attempt.key);
+        await logLoginFailure(env, request, "Inactive account");
         return json({ success: false, message: "PIN is incorrect or the account is inactive." }, 401);
       }
       const token = b64(crypto.getRandomValues(new Uint8Array(48))).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
