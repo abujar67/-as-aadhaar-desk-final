@@ -1249,35 +1249,49 @@ function ensureAgentRegistered(agentName) {
     const selected = dateInput.value || todayDateKey();
     if (!dateInput.value) dateInput.value = selected;
     const stats = getAgentStatsMap();
-    const day = accountingRecords(selected, selected);
-    const agentEntries = day.entries.filter(e => e.type === "agent");
-    const bankEntries = day.entries.filter(e => e.type === "bank");
-    const associateAmount = agentEntries.filter(e => e.status !== "Rejected").reduce((sum,e) => sum + getEntryAmount(e,stats),0);
-    const bankAmount = bankEntries.reduce((sum,e) => sum + getEntryAmount(e,stats),0);
-    const bglEntries = day.entries.filter(e => e.type === "bgl");
-    const bglAmount = bglEntries.reduce((sum,e) => sum + (Number(e.bglAmount)||0),0);
-    const bglDeposit = bglEntries.reduce((sum,e) => sum + (Number(e.bglDeposit)||0),0);
-    const expenseTotal = day.entries.filter(e => e.type === "expense").reduce((sum,e) => sum + (Number(e.total)||0),0);
-    const associateCollected = day.payments.filter(p => p.type !== "waiver").reduce((sum,p) => sum + (Number(p.amount)||0),0);
-    const associateWaived = day.payments.filter(p => p.type === "waiver").reduce((sum,p) => sum + (Number(p.waivedAmount)||0),0);
-    const associateDue = Math.max(0, associateAmount - associateCollected - associateWaived);
-    const bglDue = Math.max(0, bglAmount - bglDeposit);
-    const validAgentEntries = agentEntries.filter(e => e.status !== "Rejected");
-    const totalEntryCount = bankEntries.length + validAgentEntries.length;
-    const cards = [
-      ["BANK ENTRY", bankEntries.length + " Pcs · " + formatMoney(bankAmount)],
-      ["ASSOC. ENTRY", validAgentEntries.length + " Pcs · " + formatMoney(associateAmount)],
-      ["TOTAL ENTRY", totalEntryCount + " Pcs · " + formatMoney(bankAmount + associateAmount)],
-      ["BGL DETAILS", formatMoney(bglAmount) + " / " + formatMoney(bglDeposit)],
-      ["EXP. & BGL DUE", formatMoney(expenseTotal) + " / " + formatMoney(bglDue)],
-      ["COLLECTED & DUE", formatMoney(associateCollected) + " / " + formatMoney(associateDue)]
-    ];
-    const host = document.getElementById("deskDailyCards");
-    if (host) host.innerHTML = cards.map(([label,value]) => '<article class="desk-metric-card"><span>'+label+'</span><strong>'+value+'</strong></article>').join("");
-
     const chosen = new Date(selected + "T12:00:00");
     const monday = new Date(chosen);
     monday.setDate(chosen.getDate() - ((chosen.getDay()+6)%7));
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate()+6);
+    const monthStart = new Date(chosen.getFullYear(),chosen.getMonth(),1,12);
+    const monthEnd = new Date(chosen.getFullYear(),chosen.getMonth()+1,0,12);
+    const periods = [
+      {start:selected,end:selected,host:"deskDailyCards"},
+      {start:dateKeyForDate(monday),end:dateKeyForDate(sunday),host:"deskWeeklyCards"},
+      {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskMonthlyCards"}
+    ];
+    const renderCards = (period) => {
+      const records = accountingRecords(period.start,period.end);
+      const agentEntries = records.entries.filter(e=>e.type==="agent" && e.status!=="Rejected");
+      const bankEntries = records.entries.filter(e=>e.type==="bank");
+      const bglEntries = records.entries.filter(e=>e.type==="bgl");
+      const expenseEntries = records.entries.filter(e=>e.type==="expense");
+      const bankAmount = bankEntries.reduce((sum,e)=>sum+getEntryAmount(e,stats),0);
+      const associateAmount = agentEntries.reduce((sum,e)=>sum+getEntryAmount(e,stats),0);
+      const bglAmount = bglEntries.reduce((sum,e)=>sum+(Number(e.bglAmount)||0),0);
+      const bglDeposit = bglEntries.reduce((sum,e)=>sum+(Number(e.bglDeposit)||0),0);
+      const expenses = expenseEntries.reduce((sum,e)=>sum+(Number(e.total)||0),0);
+      const collected = records.payments.filter(p=>p.type!=="waiver").reduce((sum,p)=>sum+(Number(p.amount)||0),0);
+      const waived = records.payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
+      const bglDue = Math.max(0,bglAmount-bglDeposit);
+      const cards = [
+        ["1. BANK ENTRY",bankEntries.length+" Pcs"],
+        ["2. ASSOCIATE ENTRY",agentEntries.length+" Pcs"],
+        ["3. BANK AMOUNT",formatMoney(bankAmount)],
+        ["4. ASSOCIATE AMOUNT",formatMoney(associateAmount)],
+        ["5. TOTAL ENTRY", (bankEntries.length+agentEntries.length)+" Pcs"],
+        ["6. TOTAL AMOUNT",formatMoney(bankAmount+associateAmount)],
+        ["7. BGL AMOUNT",formatMoney(bglAmount)],
+        ["8. BGL DEPOSIT",formatMoney(bglDeposit)],
+        ["9. BGL DUE",formatMoney(bglDue)],
+        ["10. EXPENSES",formatMoney(expenses)]
+      ];
+      const host=document.getElementById(period.host);
+      if(host) host.innerHTML=cards.map(([label,value])=>'<article class="desk-metric-card"><span>'+label+'</span><strong>'+value+'</strong></article>').join("");
+    };
+    periods.forEach(renderCards);
+
     const days = Array.from({length:7},(_,i) => {
       const d = new Date(monday); d.setDate(monday.getDate()+i);
       const key = dateKeyForDate(d), rec = accountingRecords(key,key);
