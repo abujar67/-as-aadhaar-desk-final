@@ -12783,3 +12783,43 @@ body > #agentNameSuggestions.associate-suggestion-list button:last-child {
 #formExpenseEntry .expense-category-grid > .expense-total-row strong {
   font-size: 1.15rem !important;
 }
+
+/* Force exact two-row expense layout on all mobile widths */
+#formExpenseEntry .expense-category-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  grid-template-areas:
+    "welfare fuel"
+    "stationery total" !important;
+  align-items: stretch !important;
+  column-gap: 10px !important;
+  row-gap: 10px !important;
+}
+#formExpenseEntry .expense-category-grid > .expense-amount-row:nth-child(1) {
+  grid-area: welfare !important;
+}
+#formExpenseEntry .expense-category-grid > .expense-amount-row:nth-child(2) {
+  grid-area: fuel !important;
+}
+#formExpenseEntry .expense-category-grid > .expense-amount-row:nth-child(3) {
+  grid-area: stationery !important;
+}
+#formExpenseEntry .expense-category-grid > .expense-total-row {
+  grid-area: total !important;
+  grid-column: auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 88px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+#formExpenseEntry .expense-category-grid > .expense-amount-row {
+  min-width: 0 !important;
+  width: 100% !important;
+}
