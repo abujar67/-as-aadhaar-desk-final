@@ -7,7 +7,7 @@
     <link rel="manifest" href="manifest.json" />
   <title>AS INFOTECH Aadhaar Desk · Version 2</title>
   <link rel="stylesheet" href="style.css?v=20261219-full-light-v114" />
-  <link rel="stylesheet" href="ui-refresh.css?v=20261219-daily-bgl-charts-v1" />
+  <link rel="stylesheet" href="ui-refresh.css?v=20261219-daily-bgl-combined-v1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -154,15 +154,10 @@
           <div class="desk-section-heading">DAILY REPORT</div>
           <div id="deskDailyCards" class="desk-daily-grid"></div>
         </section>
-        <section class="desk-daily-bgl-section" aria-label="Daily BGL amount and deposit chart">
-          <div class="desk-section-heading">DAILY BGL AMOUNT &amp; DEPOSIT</div>
-          <div class="desk-chart-legend"><span><i class="bgl-amount"></i> BGL AMT</span><span><i class="bgl-deposit"></i> BGL DEP</span></div>
-          <div id="deskDailyBglAmountChart" class="desk-bgl-column-chart"></div>
-        </section>
-        <section class="desk-daily-bgl-section" aria-label="Daily BGL due line chart">
-          <div class="desk-section-heading">DAILY BGL DUE TREND</div>
-          <div class="desk-chart-legend"><span><i class="bgl-due"></i> BGL DUE</span></div>
-          <div id="deskDailyBglDueChart" class="desk-bgl-due-chart"></div>
+        <section class="desk-daily-bgl-section" aria-label="Daily BGL amount, deposit and due chart">
+          <div class="desk-section-heading">DAILY BGL SUMMARY</div>
+          <div class="desk-chart-legend"><span><i class="bgl-amount"></i> BGL AMT</span><span><i class="bgl-deposit"></i> BGL DEP</span><span><i class="bgl-due"></i> BGL DUE</span></div>
+          <div id="deskDailyBglAmountChart" class="desk-bgl-combined-chart"></div>
         </section>
         <section class="desk-period-report" aria-label="Weekly report">
           <div class="desk-section-heading">WEEKLY REPORT</div>
@@ -884,7 +879,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261219-daily-bgl-charts-v1"></script>
+  <script src="script.js?v=20261219-daily-bgl-combined-v1"></script>
 <script>
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', () => {
