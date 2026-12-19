@@ -923,6 +923,31 @@ function migrateD1StaffOnly() {
 
 
 /**
+ * Read-only mirror check: compares the source Staff count with the number
+ * of D1 staff records successfully decrypted. No records or payloads returned.
+ */
+function checkD1StaffMirror() {
+  const sourceData = normalizeData_(loadData_());
+  const sourceCount = Array.isArray(sourceData.staff) ? sourceData.staff.length : 0;
+  const d1 = verifyD1StaffDecryption();
+  const d1Count = Number(d1.successfullyDecrypted || 0);
+  const result = {
+    success: d1.success === true && sourceCount === d1Count,
+    sourceStaffCount: sourceCount,
+    d1DecryptedStaffCount: d1Count,
+    countsMatch: sourceCount === d1Count,
+    readOnly: true,
+    payloadReturned: false,
+    note: sourceCount === d1Count
+      ? "Staff counts match; source Sheet and D1 were not changed."
+      : "Staff counts differ; do not switch the app to D1."
+  };
+  console.log(JSON.stringify(result));
+  if (!result.success) throw new Error("D1 Staff mirror count check failed. Keep the app on the existing Google Sheets backend.");
+  return result;
+}
+
+/**
  * Read-only test: decrypt migrated D1 staff records without returning
  * staff payloads to the Apps Script execution log.
  */
