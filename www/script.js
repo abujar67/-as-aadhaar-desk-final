@@ -1225,7 +1225,8 @@ function ensureAgentRegistered(agentName) {
     const periods = [
       {start:selected,end:selected,host:"deskDailyCards"},
       {start:dateKeyForDate(monday),end:dateKeyForDate(sunday),host:"deskWeeklyCards"},
-      {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskMonthlyCards"}
+      {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskMonthlyCards"},
+      {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskBglCards"}
     ];
     const renderCards = (period) => {
       const records = accountingRecords(period.start,period.end);
@@ -1243,23 +1244,26 @@ function ensureAgentRegistered(agentName) {
       const associateWaived = records.payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
       const associateDue = Math.max(0,associateAmount-associatePaid-associateWaived);
       const bglDue = Math.max(0,bglAmount-bglDeposit);
-      const cards = [
-        ["BANK ENTRY",bankEntries.length+" Pcs"],
-        ["ASSOCIATE ENTRY",agentEntries.length+" Pcs"],
-        ["REJECTED",records.entries.filter(e=>e.type==="agent"&&e.status==="Rejected").length+" Pcs"],
-        ["TOTAL ENTRY",(bankEntries.length+records.entries.filter(e=>e.type==="agent").length)+" Pcs"],
-        ["BANK AMOUNT",formatMoney(bankAmount)],
-        ["ASSOCIATE AMOUNT",formatMoney(associateAmount)],
-        ["TOTAL AMOUNT",formatMoney(bankAmount+associateAmount)],
-        ["BGL AMOUNT",formatMoney(bglAmount)],
-        ["BGL DEPOSIT",formatMoney(bglDeposit)],
-        ["BGL DUE",formatMoney(bglDue)],
-        ["EXPENSES",formatMoney(expenses)],
-        ["ASSOCIATE PAID",formatMoney(associatePaid)],
-        ["ASSOCIATE DUE",formatMoney(associateDue)]
+      const count = records.entries.filter(e=>e.type==="agent").length;
+      const rejected = count-agentEntries.length;
+      const all = [
+        ["Associate Entry",agentEntries.length,"green","users"],
+        ["Bank Entry",bankEntries.length,"blue","bank"],
+        ["Reject",rejected,"red","cross"],
+        ["Total Entry",count+bankEntries.length,"indigo","grid"],
+        ["Associate Amount",formatMoney(associateAmount),"green","money"],
+        ["Bank Amount",formatMoney(bankAmount),"blue","money"],
+        ["Collected",formatMoney(associatePaid),"teal","check"],
+        ["Due",formatMoney(associateDue),"red","clock"],
+        ["BGL Amount",formatMoney(bglAmount),"purple","receipt"],
+        ["BGL Deposit",formatMoney(bglDeposit),"teal","down"],
+        ["BGL Due",formatMoney(bglDue),"orange","clock"],
+        ["Expenses",formatMoney(expenses),"orange","wallet"]
       ];
+      const cards = period.host==="deskBglCards" ? [["BGL Entry",bglEntries.length,"purple","receipt"],...all.slice(8,11)] : period.host==="deskDailyCards" ? all : [...all.slice(0,8),["Total Amount",formatMoney(bankAmount+associateAmount),"indigo","money"],all[11]];
+      const paths={users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 8v6m3-3h-6",bank:"m3 9 9-6 9 6M3 10h18M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18",cross:"m6 6 12 12M18 6 6 18",grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",money:"M6 4h12M6 8h12M8 4c8 0 8 8 0 8H6l10 9",check:"m4 12 5 5L20 6",clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2",receipt:"M5 3h14v18l-4-2-3 2-3-2-4 2zM8 8h8M8 12h6",down:"M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",wallet:"M3 5h16v15H3zM3 7l15-4v2m1 6h-6v5h6"};
       const host=document.getElementById(period.host);
-      if(host) host.innerHTML=cards.map(([label,value],i)=>'<article class="desk-metric-card metric-'+i+'"><span><i aria-hidden="true">'+(["▥","♟","×","▦","₹","₹","₹","▤","↓","◔","−","✓","◷"][i]||"₹")+'</i> '+label+'</span><strong>'+value+'</strong></article>').join("");
+      if(host) host.innerHTML=cards.map(([label,value,tone,icon])=>'<article class="desk-metric-card crystal-kpi tone-'+tone+'"><span class="crystal-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[icon]+'"/></svg></span><div class="crystal-kpi-copy"><span>'+label+'</span><strong>'+value+'</strong></div></article>').join("");
     };
     periods.forEach(renderCards);
 
@@ -1286,16 +1290,16 @@ function ensureAgentRegistered(agentName) {
       if (!monthBglEntries.length) bglChartHost.innerHTML='<div class="desk-bgl-empty">এই মাসে কোনো BGL Entry নেই</div>';
       else {
         const maxValue=Math.max(1,...bglMonthValues.flatMap(x=>[x.amount,x.deposit,x.due]));
-        const width=Math.max(720,bglMonthValues.length*38), height=220, base=166, plotHeight=124;
+        const width=360, height=180, base=145, plotHeight=120;
         const step=width/bglMonthValues.length, barWidth=Math.min(10,step*.25);
         const y=v=>base-(v/maxValue*plotHeight);
         const bars=bglMonthValues.map(v=>{
           const cx=step*(v.day-.5), ah=v.amount?Math.max(2,base-y(v.amount)):0, dh=v.deposit?Math.max(2,base-y(v.deposit)):0;
-          return '<rect x="'+(cx-barWidth-1)+'" y="'+y(v.amount)+'" width="'+barWidth+'" height="'+ah+'" rx="3" fill="#2563eb"><title>'+v.day+' তারিখ · BGL AMT '+formatMoney(v.amount)+'</title></rect><rect x="'+(cx+1)+'" y="'+y(v.deposit)+'" width="'+barWidth+'" height="'+dh+'" rx="3" fill="#059669"><title>'+v.day+' তারিখ · BGL DEP '+formatMoney(v.deposit)+'</title></rect><text x="'+cx+'" y="188" text-anchor="middle" font-size="10" fill="currentColor">'+v.day+'</text>';
+          return '<rect x="'+(cx-barWidth-1)+'" y="'+y(v.amount)+'" width="'+barWidth+'" height="'+ah+'" rx="3" fill="#2563eb"><title>'+v.day+' তারিখ · BGL AMT '+formatMoney(v.amount)+'</title></rect><rect x="'+(cx+1)+'" y="'+y(v.deposit)+'" width="'+barWidth+'" height="'+dh+'" rx="3" fill="#059669"><title>'+v.day+' তারিখ · BGL DEP '+formatMoney(v.deposit)+'</title></rect><text x="'+cx+'" y="163" text-anchor="middle" font-size="8" fill="currentColor">'+v.day+'</text>';
         }).join("");
         const points=bglMonthValues.map(v=>(step*(v.day-.5))+","+y(v.due)).join(" ");
         const dueDots=bglMonthValues.map(v=>'<circle cx="'+(step*(v.day-.5))+'" cy="'+y(v.due)+'" r="2.8" fill="#f59e0b" stroke="white" stroke-width="1.5"><title>'+v.day+' তারিখ · BGL DUE '+formatMoney(v.due)+'</title></circle>').join("");
-        bglChartHost.innerHTML='<div class="desk-bgl-combined-scroll"><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Full month daily BGL Amount, Deposit and Due chart" style="width:100%;min-width:'+width+'px;height:220px"><line x1="4" y1="'+base+'" x2="'+(width-4)+'" y2="'+base+'" stroke="currentColor" opacity=".2"/>'+bars+'<polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dueDots+'</svg></div>';
+        bglChartHost.innerHTML='<div class="desk-bgl-combined-scroll"><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Full month daily BGL Amount, Deposit and Due chart" style="width:100%;min-width:0;height:auto"><line x1="4" y1="'+base+'" x2="'+(width-4)+'" y2="'+base+'" stroke="currentColor" opacity=".2"/>'+bars+'<polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dueDots+'</svg></div>';
       }
     }
 
@@ -1337,9 +1341,10 @@ function ensureAgentRegistered(agentName) {
     if (weeklyChartSection) { const showWeekly = mode === "weekly"; weeklyChartSection.classList.toggle("hidden", !showWeekly); weeklyChartSection.style.setProperty("display", showWeekly ? "block" : "none", "important"); }
     const monthlyChartSection = document.querySelector("#tabDashboard .desk-monthly-section");
     if (monthlyChartSection) { const showMonthly = mode === "monthly"; monthlyChartSection.classList.toggle("hidden", !showMonthly); monthlyChartSection.style.setProperty("display", showMonthly ? "block" : "none", "important"); }
-    document.querySelectorAll("#tabDashboard .desk-daily-bgl-section").forEach(section => section.classList.toggle("hidden", mode !== "daily"));
+    document.querySelectorAll("#tabDashboard .desk-daily-bgl-section").forEach(section => {section.classList.toggle("hidden", mode !== "bgl");section.style.setProperty("display",mode==="bgl"?"block":"none","important");});
 
-    const days = Array.from({length:7},(_,i) => {
+    const saturday = new Date(monday); saturday.setDate(monday.getDate()+5);
+    const days = Array.from({length:[2,4].includes(Math.ceil(saturday.getDate()/7))?5:6},(_,i) => {
       const d = new Date(monday); d.setDate(monday.getDate()+i);
       const key = dateKeyForDate(d), rec = accountingRecords(key,key);
       return {label:["MON","TUE","WED","THU","FRI","SAT","SUN"][i],
@@ -2321,6 +2326,18 @@ function handleAgentEntrySubmit(e) {
   }
 
   // ---------- View Tab Logic ----------
+  let crystalRecordType = "all";
+  function crystalCanEdit(entry, user) {
+    return !!user && (String(user.role).toUpperCase()==="ADMIN" || (String(user.role).toUpperCase()==="STAFF" && String(entry.staffId)===String(user.id)));
+  }
+  function renderCrystalRecord(e) {
+    const user = getCurrentStaff(), admin=String(user?.role).toUpperCase()==="ADMIN";
+    const rejected=e.status==="Rejected";
+    const title=e.customerName || (e.type==="bgl"?"BGL":e.type==="expense"?"Expenses":"Entry");
+    const work=(e.workDetails||[]).join(", ");
+    const detail=e.type==="agent"?[work,e.agentName]:e.type==="bank"?[work]:e.type==="bgl"?["Amount "+formatMoney(e.bglAmount),"Deposit "+formatMoney(e.bglDeposit)]:["Total "+formatMoney(e.total)];
+    return '<article class="crystal-record '+(rejected?"record-rejected":e.type==="agent"?"record-executed":"record-"+e.type)+'"><strong>'+escapeHtml(title)+'</strong>'+detail.filter(Boolean).map(v=>'<span>'+escapeHtml(v)+'</span>').join("")+'<div class="crystal-record-actions">'+(crystalCanEdit(e,user)?'<button type="button" data-edit-entry="'+escapeHtml(e.id)+'">Edit</button>':'')+(admin?'<button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>':'')+(e.slipData?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></article>';
+  }
   function getFilteredTotalEntries() {
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const dateFilter = document.getElementById("filterEntryDate").value;
@@ -2329,6 +2346,7 @@ function handleAgentEntrySubmit(e) {
     return entries.filter((e) => {
       // Default View shows today's entries; a search spans all dates.
       if (!search && dateFilter && e.dateKey !== dateFilter) return false;
+      if (crystalRecordType !== "all" && e.type !== crystalRecordType) return false;
       if (search) {
         const hay = [
           e.customerName,
@@ -2381,7 +2399,7 @@ function handleAgentEntrySubmit(e) {
       e.type === "agent" ? "Associate Entry" : e.type === "bank" ? "Bank Entry" : e.type === "expense" ? "Expenses" : "BGL Entry";
 
     const current = getCurrentStaff();
-    const canEdit = current && ["STAFF", "ADMIN"].includes(String(current.role || "").toUpperCase());
+    const canEdit = crystalCanEdit(e,current);
     const canDelete = current && String(current.role || "").toUpperCase() === "ADMIN";
     let bodyHtml = "";
     let associateBylineHtml = "";
@@ -2579,6 +2597,7 @@ function handleAgentEntrySubmit(e) {
       return;
     }
     const original = entries[index];
+    if (!crystalCanEdit(original,current)) { showToast("You may edit only your own entries.","error"); return; }
     const updated = { ...original };
     const ask = (label, value) => window.prompt(label, String(value ?? ""));
     const cancelled = (value) => value === null;
@@ -2700,7 +2719,7 @@ function handleAgentEntrySubmit(e) {
     if (filtered.length === 0) {
       container.innerHTML = `<div class="empty-state">No entries found for the selected filter.</div>`;
     } else {
-      container.innerHTML = filtered.map(renderEntryCardHTML).join("");
+      container.innerHTML = filtered.map(renderCrystalRecord).join("");
       bindEntryActionButtons(container);
     }
   }
@@ -3790,6 +3809,8 @@ function handleAgentEntrySubmit(e) {
     const select = document.getElementById("payAgentSelect");
     const prev = select.value;
     const dueAssociates = sorted.filter((a) => Number(a.dueAmount) > 0);
+    const totals=document.getElementById("crystalPaymentTotals");
+    if(totals) totals.innerHTML='<article><span>Collected</span><strong>'+formatMoney(sorted.reduce((n,a)=>n+(Number(a.paidAmount)||0),0))+'</strong></article><article><span>Outstanding Due</span><strong>'+formatMoney(dueAssociates.reduce((n,a)=>n+(Number(a.dueAmount)||0),0))+'</strong></article>';
     select.innerHTML = `<option value="">Select</option>` +
       dueAssociates.map((a) => `<option value="${escapeHtml(a.key)}">${escapeHtml(a.name)} — Due: ${formatMoney(a.dueAmount)}</option>`).join("");
     if (prev && dueAssociates.some((a) => a.key === prev)) {
@@ -6614,6 +6635,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.querySelectorAll(".subtab-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchViewSubtab(btn.dataset.view));
     });
+    document.querySelectorAll("[data-record-type]").forEach(button=>button.addEventListener("click",()=>{crystalRecordType=button.dataset.recordType;document.querySelectorAll("[data-record-type]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));renderTotalView();}));
     const viewDateFilter = document.getElementById("filterEntryDate");
     if (!viewDateFilter.value) viewDateFilter.value = todayDateKey();
     document.getElementById("searchViewEntriesBtn").addEventListener("click", renderTotalView);
