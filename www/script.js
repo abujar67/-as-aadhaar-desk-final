@@ -967,9 +967,12 @@ function ensureAgentRegistered(agentName) {
 
   function getEntryAmount(entry, statsMap = getAgentStatsMap()) {
     if (entry.type === "agent") {
-      if (entry.status === "Rejected") return 0;
-      const agent = statsMap[normalizeKey(entry.agentName)];
-      return agent ? agent.rate : 0;
+    if (entry.status === "Rejected") return 0;
+    if (entry.isLegacy || String(entry.status || "").toUpperCase() === "PAID" || String(entry.id || "").startsWith("LEGACY-")) {
+      return 0;
+    }
+    const agent = statsMap[normalizeKey(entry.agentName)];
+    return agent ? agent.rate : (Number(entry.amount || entry.rate) || 0);
     }
     if (entry.type === "bank") return Number(entry.amount) || 0;
     if (entry.type === "bgl") return Number(entry.bglAmount) || 0;
@@ -1266,10 +1269,12 @@ function ensureAgentRegistered(agentName) {
       const associateWaived = records.payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
       const associateDue = Math.max(0,associateAmount-associatePaid-associateWaived);
       const bglDue = Math.max(0,bglAmount-bglDeposit);
+      const bankTotalCount = bankEntries.reduce((sum,e)=>sum+(Number(e.count||e.qty||e.pcs)>0?Number(e.count||e.qty||e.pcs):1),0);
+      
       const cards = [
-        ["BANK ENTRY",bankEntries.length+" Pcs"],
+        ["BANK ENTRY",bankTotalCount+" Pcs"],
         ["ASSOCIATE ENTRY",agentEntries.length+" Pcs"],
-        ["TOTAL ENTRY",(bankEntries.length+agentEntries.length)+" Pcs"],
+        ["TOTAL ENTRY",(bankTotalCount+agentEntries.length)+" Pcs"],
         ["BANK AMOUNT",formatMoney(bankAmount)],
         ["ASSOCIATE AMOUNT",formatMoney(associateAmount)],
         ["TOTAL AMOUNT",formatMoney(bankAmount+associateAmount)],
@@ -1414,7 +1419,7 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("dailyAccountingCards").innerHTML=renderDashboardAmountCards(dashboardAmountSummary(todayRecords,today));
 
     const quickStats = [
-      {label:"TOTAL ENTRY",value:String(agentEntries.length + bankEntries.length),detail:"Associate + Bank",kind:"gold"},
+      {label:"TOTAL ENTRY",value:String(agentEntries.length + bankTotalCount),detail:"Associate + Bank",kind:"gold"},
       {label:"ASSOC WORK",value:String(executedAgentEntries.length),detail:"Executed entries",kind:"green"},
       {label:"BANK ENTRY",value:String(bankEntries.length),detail:"Today's bank work",kind:"blue"},
       {label:"REJECTED",value:String(rejectedAgentEntries.length),detail:"Rejected associate work",kind:"red"},
