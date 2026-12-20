@@ -29,3 +29,10 @@ jobs:
         with:
           name: crystal-mobile-screenshots
           path: /tmp/crystal-*.png
+      - name: Production candidate preflight (mocked API, no live data)
+        run: |
+          cp www/A.S.jpg www/style.css www/ui-refresh.css www/manifest.json release/www/
+          cp -r www/vendor release/www/
+          node --check release/www/script.js
+          python3 -m http.server 8766 -d release/www &
+          node release/preflight.cjs
