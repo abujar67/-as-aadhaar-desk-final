@@ -507,19 +507,6 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard #deskDailyBglAmountChart .
   }
 }
 
-/* Fit the BGL chart in the remaining mobile dashboard height. */
-@media(max-width:700px) {
-  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-bgl-section:not(.hidden) {
-    display:flex!important;flex:1 1 0!important;min-height:0!important;
-    max-height:100%!important;box-sizing:border-box!important;
-    padding-bottom:3px!important;
-  }
-  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-bgl-section:not(.hidden) #deskDailyBglAmountChart {
-    flex:1 1 0!important;height:0!important;min-height:0!important;
-    max-height:none!important;
-  }
-}
-
 /* Payment sections stay on one line at every phone width. */
 html body #mainApp#mainApp #tabPayment#tabPayment #paymentSectionTabs {
   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
