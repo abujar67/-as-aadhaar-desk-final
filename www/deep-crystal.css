@@ -154,3 +154,33 @@ html body #adminPanelModal#adminPanelModal .hidden{display:none!important}
  html body #adminPanelModal#adminPanelModal :is(.form-group,.form-row-2) {min-width:0!important}
  html body #adminPanelModal#adminPanelModal .form-group label{font-size:11px!important}
 }
+/* Remove residual black/gold surfaces and legacy text-fill overrides. */
+html body #adminPanelModal#adminPanelModal :is(.staff-management-panel,.settings-control-center,.admin-list,.admin-view-desk-host,.admin-finance-payment-host,#adminSalaryContent,#tabLogs,#logsDailyView,#logsLedgerView,#logsReportsView,#logsWithdrawalView){
+ background:#fff!important;background-image:none!important;color:var(--dc-ink)!important;border:0!important;box-shadow:none!important;
+}
+html body #adminPanelModal#adminPanelModal :is(.empty-state,.salary-slip,.ledger-summary,.associate-ledger-panel,.associate-ledger-picker,.associate-discount-preview,.admin-setting-row,.admin-sync-state,.report-card,.ledger-card,.weekly-card,.accounting-card,.accounting-cards>*,.entry-item,.agent-card,.summary-card,.metric-pill,.payment-field-wrap,.payment-inline-form,.payment-inline-associate,.view-search-input-wrap,.view-search-panel,.filter-toolbar,.filter-row,.performance-stat-grid>*){
+ background:var(--dc-surface)!important;border:1px solid var(--dc-line)!important;color:var(--dc-ink)!important;border-radius:13px!important;box-shadow:var(--dc-depth)!important;
+}
+html body #adminPanelModal#adminPanelModal :is(.empty-state,.settings-control-center,.staff-management-panel){-webkit-text-fill-color:var(--dc-ink)!important}
+html body #adminPanelModal#adminPanelModal :is(.tab-panel,#tabLogs,#logsDailyView,#logsLedgerView,#logsReportsView,#logsWithdrawalView,#weeklyClosingCapture,#adminSalaryContent):not(.hidden){
+ height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;position:relative!important;top:auto!important;bottom:auto!important;
+}
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item.active,
+html body #adminPanelModal#adminPanelModal #adminPrimaryNav#adminPrimaryNav .admin-primary-item.active *,
+html body #adminPanelModal#adminPanelModal #adminSubNav .admin-sub-nav-item.active,
+html body #adminPanelModal#adminPanelModal .settings-control-header :is(h3,p,span),
+html body #adminPanelModal#adminPanelModal :is(.btn-primary,.btn-success,.btn-danger,.btn-warning,.admin-add-master-btn,.payment-section-tab.active),
+html body #adminPanelModal#adminPanelModal :is(.btn-primary,.btn-success,.btn-danger,.btn-warning,.admin-add-master-btn,.payment-section-tab.active) :is(span,strong,small){
+ color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 2px #0c326e65!important;
+}
+html body #adminPanelModal#adminPanelModal .settings-control-header{background:linear-gradient(145deg,#326db4,#194583)!important}
+html body #adminPanelModal#adminPanelModal .payment-section-tab.active{background:var(--dc-blue)!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-copy strong{color:var(--deep)!important;-webkit-text-fill-color:var(--deep)!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .crystal-kpi-copy span{color:var(--dc-ink)!important;-webkit-text-fill-color:var(--dc-ink)!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card.is-selected .entry-type-name,
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-form button[type=submit],
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab.is-active,
+html body #bottomNav#bottomNav .nav-item.active .nav-label{color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 2px #16355255!important}
+html body #mainApp#mainApp :is(.empty-state,.expense-amount-row,.expense-total-row,.expense-input-wrap,.payment-field-wrap,.payment-inline-form,.payment-inline-associate,.view-search-input-wrap,.view-search-panel,.associate-ledger-panel,.associate-ledger-picker,.salary-slip){
+ background:var(--dc-surface)!important;border:1px solid var(--dc-line)!important;color:var(--dc-ink)!important;box-shadow:var(--dc-depth)!important;border-radius:13px!important;
+}
