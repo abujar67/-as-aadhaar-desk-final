@@ -4726,7 +4726,7 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("staffPhotoPreview").src = "";
     document.getElementById("staffPhotoPreview").classList.add("hidden");
     document.getElementById("staffPhotoHint").textContent = "A compressed photo is saved with the staff profile.";
-    document.getElementById("staffBranchFields").classList.add("hidden");
+    document.getElementById("staffBranchFields").classList.remove("hidden");
     document.getElementById("staffPinFields").classList.remove("hidden");
     document.getElementById("staffAppPin").required=true;
     document.getElementById("staffFormHeading").textContent = "Add New Staff";
@@ -5095,12 +5095,12 @@ function handleAgentEntrySubmit(e) {
       const pinEl=document.getElementById("staffAppPin"),btn=document.getElementById("saveStaffBtn");
       btn.disabled=true;
       try{
-        const result=await callCloudApi("createStaff",{name,mobileNumber,salaryDailyRate,pin:pinEl.value});
+        const result=await callCloudApi("createStaff",{name,mobileNumber,bankName,branchName,salaryDailyRate,pin:pinEl.value});
         const list=readJSON(STORAGE_KEYS.STAFF,[]).filter(s=>s.id!==result.staff.id);
         list.push(result.staff);
         writeJSON(STORAGE_KEYS.STAFF,list);
         resetStaffForm();switchStaffManagementView("manage");
-        showToast("Staff created. Assign Bank and Branch using Edit before entry.");
+        showToast("Staff created successfully.");
       }catch(error){errEl.textContent=error.message;errEl.classList.remove("hidden");}
       finally{pinEl.value="";btn.disabled=false;}
       return;
