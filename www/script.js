@@ -179,12 +179,13 @@
     add("Local Data Cache",parseIssues?"WARN":"PASS",checkedKeys+" storage categories checked; "+parseIssues+" invalid JSON value(s).");
     const errors=readPerfList(PERFORMANCE_ERROR_KEY,30);
     add("Browser Error Log",errors.length?"WARN":"PASS",errors.length?errors.length+" captured browser error(s) in local history.":"No captured browser errors in local history.");
-    let storageDetail="Browser storage estimate unavailable.",storageStatus="PENDING";
+    let storageDetail="Browser storage estimate unavailable.",storageStatus="PENDING",usagePercent=null;
     try{
       if(navigator.storage&&navigator.storage.estimate){
         const est=await navigator.storage.estimate();
         const used=est.usage||0,quota=est.quota||0,ratio=quota?used/quota:0;
-        storageStatus=ratio>.9?"WARN":"PASS";
+        usagePercent=quota?Math.min(100,Math.ceil(ratio*100)):null;
+        storageStatus=usagePercent===null?"PENDING":usagePercent>=70?"WARN":"PASS";
         storageDetail="Browser storage used "+(used/1048576).toFixed(2)+" MB of "+(quota/1048576).toFixed(1)+" MB.";
       }
     }catch(_e){storageStatus="WARN";storageDetail="Could not read browser storage estimate.";}
@@ -193,6 +194,8 @@
     overall.className="system-health-overall "+(bad?"health-warn":pending?"health-pending":"health-good");
     overall.textContent=bad?"ATTENTION REQUIRED · "+bad+" item(s)":pending?"PARTIAL REPORT · "+pending+" check(s) pending":"SYSTEM CHECK LOOKS GOOD";
     checks.innerHTML=rows.map(x=>'<div class="system-health-row"><span><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(x.detail)+'</small></span><b class="'+(x.status==="PASS"?"is-good":x.status==="WARN"?"is-error":"health-pending-text")+'">'+x.status+'</b></div>').join("");
+    const usageColor=p=>p<=40?"#16a34a":p<=69?"#2563eb":p<=89?"#eab308":"#dc2626";
+    checks.insertAdjacentHTML("beforeend",'<div class="system-health-row" style="display:block"><strong>Usage Monitor</strong><small style="display:block">Browser storage (device only)</small>'+(usagePercent===null?'Unavailable':'<div style="height:8px;background:#555;border-radius:8px;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+usagePercent+'%;background:'+usageColor(usagePercent)+'"></div></div><b style="color:'+usageColor(usagePercent)+'">'+usagePercent+'%</b>')+'<div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0">'+[[0,"0–40%"],[41,"41–69%"],[70,"70–89%"],[90,"90–100%"]].map(([p,label])=>'<span style="color:'+usageColor(p)+'">'+label+'</span>').join("")+'</div><small style="display:block">D1 reads / writes / storage, Workers requests and Sheets API: live provider analytics not connected.</small></div>');
     if(stamp)stamp.textContent="Generated: "+new Date().toLocaleString()+" · Device-side diagnostics only.";
   }
   // Extra monitor panels are rendered alongside the core measurements.
