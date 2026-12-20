@@ -42,6 +42,7 @@
     }
   }
   const CLOUD_SYNC_PENDING_KEY = "as_cloud_sync_pending";
+  const LOGIN_SNAPSHOT_KEY = "as_verified_login_snapshot_v1";
   const CLOUD_SYNC_DATA_KEYS = new Set([
     STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
     STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE,
@@ -52,6 +53,7 @@
   let applyingCloudData = false;
 
   function writeJSON(key, value) {
+    if (CLOUD_SYNC_DATA_KEYS.has(key)) localStorage.removeItem(LOGIN_SNAPSHOT_KEY);
     localStorage.setItem(key, JSON.stringify(value));
     if (CLOUD_SYNC_DATA_KEYS.has(key) && !applyingCloudData) queueCloudAutoSync();
   }
@@ -208,6 +210,47 @@
     if(stamp)stamp.textContent="Generated: "+new Date().toLocaleString()+" · Device-side diagnostics only.";
   }
   // Extra monitor panels are rendered alongside the core measurements.
+  function snapshotScope(profile) {
+    return JSON.stringify([profile?.role || "", profile?.id || "", profile?.bankName || "", profile?.branchName || ""]);
+  }
+
+  function snapshotIsCurrent(profile, revision) {
+    if (!revision || localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") return false;
+    const saved = readJSON(LOGIN_SNAPSHOT_KEY, null);
+    return !!saved && saved.scope === snapshotScope(profile) && saved.revision === revision &&
+      Array.isArray(readJSON(STORAGE_KEYS.STAFF, null)) &&
+      Array.isArray(readJSON(STORAGE_KEYS.ENTRIES, null)) &&
+      Array.isArray(readJSON(STORAGE_KEYS.PAYMENTS, null)) &&
+      !!readJSON(STORAGE_KEYS.AGENTS, null);
+  }
+
+  function rememberVerifiedSnapshot(profile, revision, remote, merged) {
+    if (!revision || localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") return;
+    function canonical(value) {
+      if (Array.isArray(value)) return value.map(canonical);
+      if (value && typeof value === "object") return Object.fromEntries(
+        Object.keys(value).sort().map(key => [key, canonical(value[key])])
+      );
+      return value;
+    }
+    const stable = value => JSON.stringify(canonical(value));
+    const rows = list => (Array.isArray(list) ? list : []).map(stable).sort();
+    const names = ["staff","entries","payments"];
+    if (profile.role === "ADMIN") names.push("salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings");
+    if (names.some(name => stable(rows(remote[name])) !== stable(rows(merged[name])))) return;
+    if (stable(remote.agents || {}) !== stable(merged.agents || {})) return;
+    localStorage.setItem(LOGIN_SNAPSHOT_KEY, JSON.stringify({ scope: snapshotScope(profile), revision }));
+  }
+
+  async function getSnapshotRevision() {
+    try {
+      const result = await callCloudApi("dataRevision", {});
+      return typeof result.revision === "string" ? result.revision : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   async function loadCloudPages() {
     const names = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
     const data = { version: 3, syncedAt: new Date().toISOString() };
@@ -1752,8 +1795,15 @@ function ensureAgentRegistered(agentName) {
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
       button.textContent = "Loading workspace…";
-      const data = await loadCloudPages();
-      const merged = applyCloudData(data, profile);
+      const revision = await getSnapshotRevision();
+      let merged;
+      if (snapshotIsCurrent(profile, revision)) {
+        merged = { staff: readJSON(STORAGE_KEYS.STAFF, []) };
+      } else {
+        const data = await loadCloudPages();
+        merged = applyCloudData(data, profile);
+        rememberVerifiedSnapshot(profile, revision, data, merged);
+      }
       cloudSharedLastRefreshAt = Date.now();
       cloudAgentLastRefreshAt = Date.now();
       removeRetiredPlaceholderAssociates();
@@ -5757,6 +5807,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           };
 
       if (JSON.stringify(currentAgents) !== JSON.stringify(mergedAgents) || mergedEntries.length !== localEntries.length || mergedPayments.length !== localPayments.length) {
+        localStorage.removeItem(LOGIN_SNAPSHOT_KEY);
         localStorage.setItem(STORAGE_KEYS.AGENTS, JSON.stringify(mergedAgents));
         populateAgentDatalist();
         refreshAllViews();
