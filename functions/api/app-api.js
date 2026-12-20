@@ -203,7 +203,7 @@ export async function onRequestPost({request,env}){
     const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
     return await authPost({request:authRequest,env});
   }
-  if(!["deleteEntry","createStaff","loadPage","loadPagePlan","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
+  if(!["deleteEntry","createStaff","loadPage","loadPagePlan","dataRevision","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
   const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
   const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
   const session=await sessionFor(authRequest,env);
@@ -211,6 +211,25 @@ export async function onRequestPost({request,env}){
   const user=session.profile;
   if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
   try{
+    if(action==="dataRevision"){
+      // Fingerprint encrypted records without returning record contents.
+      // A new encryption IV changes the prefix whenever a payload is written.
+      const result=await env.DB.prepare(`
+        SELECT bucket,COUNT(*) AS n,group_concat(stamp,'|') AS stamps
+        FROM (
+          SELECT rowid % 64 AS bucket,
+            collection || ':' || record_id || ':' || substr(payload_json,1,100) AS stamp
+          FROM app_records ORDER BY rowid LIMIT 20001
+        )
+        GROUP BY bucket ORDER BY bucket
+      `).all();
+      const groups=result.results||[];
+      if(groups.reduce((n,row)=>n+Number(row.n||0),0)>20000)return json({success:true,revision:null});
+      const bytes=new TextEncoder().encode(JSON.stringify(groups.map(row=>[row.bucket,row.n,row.stamps])));
+      const digest=await crypto.subtle.digest("SHA-256",bytes);
+      const revision=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+      return json({success:true,revision});
+    }
     if(action==="loadPagePlan"){
       const countRow=await env.DB.prepare("SELECT COUNT(*) AS n FROM app_records WHERE collection=?").bind("entries").first();
       const count=Number(countRow?.n||0);
