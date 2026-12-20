@@ -2525,12 +2525,25 @@ function handleAgentEntrySubmit(e) {
   }
   function renderCrystalRecord(e) {
     const user = getCurrentStaff(), admin=String(user?.role).toUpperCase()==="ADMIN";
+    const canEdit=crystalCanEdit(e,user);
     const rejected=e.status==="Rejected";
     const title=e.customerName || (e.type==="bgl"?"BGL":e.type==="expense"?"Expenses":"Entry");
     const work=(Array.isArray(e.workDetails)?e.workDetails:[e.workDetails]).filter(Boolean).join(", ");
     const detail=e.type==="agent"?[work,e.agentName]:e.type==="bank"?[work]:e.type==="bgl"?["Amount "+formatMoney(e.bglAmount),"Deposit "+formatMoney(e.bglDeposit)]:["Total "+formatMoney(e.total)];
-    return '<article class="crystal-record '+(rejected?"record-rejected":e.type==="agent"?"record-executed":"record-"+e.type)+'"><strong style="font-size:18px;font-weight:850;line-height:1.2">'+escapeHtml(title)+'</strong>'+ (e.type==="agent"?'<span style="font-size:12px;line-height:1.25;overflow-wrap:anywhere">'+escapeHtml(detail.filter(Boolean).join(" • "))+'</span>':detail.filter(Boolean).map(v=>'<span>'+escapeHtml(v)+'</span>').join(""))+'<div class="crystal-record-actions">'+(crystalCanEdit(e,user)?'<button type="button" data-edit-entry="'+escapeHtml(e.id)+'">Edit</button>':'')+(admin?'<button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>':'')+(e.slipData?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></article>';
+    return '<article class="crystal-record '+(rejected?"record-rejected":e.type==="agent"?"record-executed":"record-"+e.type)+'"'+(canEdit?' data-card-edit="'+escapeHtml(e.id)+'" tabindex="0" role="button" aria-label="Edit '+escapeHtml(title)+'" style="cursor:pointer"':'')+'><strong style="font-size:18px;font-weight:850;line-height:1.2">'+escapeHtml(title)+'</strong>'+ (e.type==="agent"?'<span style="font-size:12px;line-height:1.25;overflow-wrap:anywhere">'+escapeHtml(detail.filter(Boolean).join(" • "))+'</span>':detail.filter(Boolean).map(v=>'<span>'+escapeHtml(v)+'</span>').join(""))+'<div class="crystal-record-actions">'+(admin?'<button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>':'')+(e.slipData?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></article>';
   }
+  document.addEventListener("click", event=>{
+    const target=event.target instanceof Element?event.target:null;
+    if(!target || target.closest("button,a,input,select,textarea")) return;
+    const card=target.closest(".crystal-record[data-card-edit]");
+    if(card) editEntryRecord(card.dataset.cardEdit);
+  });
+  document.addEventListener("keydown", event=>{
+    const card=event.target instanceof Element?event.target.closest(".crystal-record[data-card-edit]"):null;
+    if(card && event.target===card && (event.key==="Enter"||event.key===" ")){
+      event.preventDefault(); editEntryRecord(card.dataset.cardEdit);
+    }
+  });
   function getFilteredTotalEntries() {
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const dateFilter = document.getElementById("filterEntryDate").value;
