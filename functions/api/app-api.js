@@ -13,7 +13,7 @@ const ALLOWED_ACTIONS = new Set([
   "login", "load", "adminLoad", "sync", "adminSync", "syncError",
   "adminMigrationCheck", "adminD1StaffReadTest", "adminD1PrimaryReadiness", "adminBackupStatus",
   "adminBackupNow", "adminImportSuriDataset", "weeklyFundAddEvent", "undoWeeklyClosing", "resetWeeklyClosing",
-  "adminReportsLoad", "saveDailyClosing"
+  "adminReportsLoad", "saveDailyClosing", "saveWeeklyClosing"
 ]);
 
 function apiJson(data, status = 200) {

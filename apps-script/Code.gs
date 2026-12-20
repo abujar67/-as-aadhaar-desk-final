@@ -131,6 +131,18 @@ function doPost(event) {
         return jsonOutput_({ success: true, data: saveWeeklyFundEvent_(request.data || {}, user) });
       } finally { lock.releaseLock(); }
     }
+    if (action === "saveWeeklyClosing" || action === "undoWeeklyClosing" || action === "resetWeeklyClosing") {
+      const lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      try {
+        const data = loadData_();
+        const user = getSessionUser_(request.sessionToken, data);
+        requireRole_(user, "ADMIN");
+        if (action === "saveWeeklyClosing") return jsonOutput_({ success: true, data: saveWeeklyClosing_(request.data || {}, user, data) });
+        if (action === "undoWeeklyClosing") return jsonOutput_({ success: true, data: undoWeeklyClosing_(request.data || {}, user, data) });
+        return jsonOutput_({ success: true, data: resetWeeklyClosing_(request.data || {}, user, data) });
+      } finally { lock.releaseLock(); }
+    }
     if (action === "adminReportsLoad") {
       const data = loadData_();
       const user = getSessionUser_(request.sessionToken, data);
@@ -566,14 +578,29 @@ function readWeeklyFundEvents_() {
   return rows.map(r=>({dateKey:String(r[0]||""),kind:String(r[1]||""),amount:Number(r[2])||0,createdBy:String(r[3]||""),role:String(r[4]||""),timestamp:r[5] instanceof Date?Utilities.formatDate(r[5],"Asia/Kolkata","dd MMM yyyy, hh:mm a"):String(r[5]||"")}));
 }
 function saveWeeklyFundEvent_(payload,user) {
-  const kind=String(payload.kind||"").toUpperCase(), amount=Number(payload.amount), dateKey=String(payload.dateKey||"");
+  const kind=String(payload.kind||payload.type||"").toUpperCase(), amount=Number(payload.amount), dateKey=String(payload.dateKey||"");
+  const bank=String(payload.bank||"").trim(), branch=String(payload.branch||"").trim();
   if(kind!=="OPENING" && kind!=="WITHDRAWAL") throw new Error("Invalid fund transaction type.");
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey) || !Number.isFinite(amount) || amount<=0) throw new Error("Enter a valid date and amount.");
-  if(kind==="OPENING" && readWeeklyFundEvents_().some(e=>e.kind==="OPENING")) throw new Error("Opening Balance has already been set. Use the existing balance instead of adding it again.");
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey) || !Number.isFinite(amount) || amount<0 || (kind!=="OPENING"&&amount<=0)) throw new Error("Enter a valid date and amount.");
+  if(!bank||!branch) throw new Error("Select Bank and Branch first.");
+  const data=normalizeData_(loadData_()), range=weeklyRange_(dateKey);
+  if(kind==="OPENING") data.weeklyFundEvents=(data.weeklyFundEvents||[]).filter(function(e){return !(weeklySameScope_(e,bank,branch)&&String(e.type||e.kind).toUpperCase()==="OPENING"&&weeklyInRange_(e.dateKey,range));});
+  const event={id:Utilities.getUuid(),type:kind,kind:kind,bank:bank,branch:branch,amount:amount,dateKey:dateKey,timestamp:new Date().toISOString(),recordedBy:user.name||"Admin"};
+  data.weeklyFundEvents.unshift(event); saveData_(data);
   const sheet=getOrCreateLogSheet_("WeeklyFund",["Date","Kind","Amount","Created By","Role","Timestamp"]);
   sheet.appendRow([dateKey,kind,amount,user.name||"Admin",user.role||"ADMIN",new Date()]);
-  return {saved:true,kind:kind,amount:amount};
+  return {saved:true,event:event,weeklyFundEvents:data.weeklyFundEvents};
 }
+
+function weeklyRange_(dateKey){const d=new Date(dateKey+"T12:00:00");const day=(d.getDay()+6)%7;const s=new Date(d);s.setDate(d.getDate()-day);const e=new Date(s);e.setDate(s.getDate()+6);const f=function(x){return Utilities.formatDate(x,"Asia/Kolkata","yyyy-MM-dd");};return {start:f(s),end:f(e)};}
+function weeklyNorm_(v){return String(v||"").trim().replace(/\\s+/g," ").toLowerCase();}
+function weeklyBranchNorm_(v){return weeklyNorm_(v).replace(/[._-]+/g," ").replace(/\\s+branch$/i,"").trim();}
+function weeklySameScope_(row,bank,branch){return weeklyNorm_(row.bankName||row.bank)===weeklyNorm_(bank)&&weeklyBranchNorm_(row.branchName||row.branch)===weeklyBranchNorm_(branch);}
+function weeklyInRange_(dateKey,range){const d=String(dateKey||"");return d>=range.start&&d<=range.end;}
+function weeklyPayload_(payload){const bank=String(payload.bank||"").trim(),branch=String(payload.branch||"").trim(),weekStart=String(payload.weekStart||""),weekEnd=String(payload.weekEnd||"");if(!bank||!branch||!/^\\d{4}-\\d{2}-\\d{2}$/.test(weekStart)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(weekEnd))throw new Error("Invalid Bank, Branch or week.");return {bank:bank,branch:branch,weekStart:weekStart,weekEnd:weekEnd};}
+function saveWeeklyClosing_(payload,user,data){const scope=weeklyPayload_(payload);const duplicate=(data.weeklyClosings||[]).some(function(x){return weeklySameScope_(x,scope.bank,scope.branch)&&x.weekStart===scope.weekStart&&x.weekEnd===scope.weekEnd&&String(x.status||"ACTIVE").toUpperCase()!=="CANCELLED";});if(duplicate)throw new Error("This week is already closed for this Branch.");const row={id:String(payload.id||Utilities.getUuid()),bank:scope.bank,branch:scope.branch,weekStart:scope.weekStart,weekEnd:scope.weekEnd,closingBalance:Number(payload.closingBalance)||0,status:"ACTIVE",closedAt:new Date().toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}),timestamp:new Date().toISOString(),closedBy:user.name||"Admin"};data.weeklyClosings.unshift(row);saveData_(data);return {saved:true,closing:row,weeklyClosings:data.weeklyClosings};}
+function undoWeeklyClosing_(payload,user,data){const scope=weeklyPayload_(payload);const rows=(data.weeklyClosings||[]).filter(function(x){return weeklySameScope_(x,scope.bank,scope.branch)&&x.weekStart===scope.weekStart&&x.weekEnd===scope.weekEnd&&String(x.status||"ACTIVE").toUpperCase()!=="CANCELLED";}).sort(function(a,b){return String(b.timestamp||"").localeCompare(String(a.timestamp||""));});const target=payload.closingId?(data.weeklyClosings||[]).find(function(x){return String(x.id)===String(payload.closingId)&&rows.some(function(r){return r.id===x.id;});}):rows[0];if(!target)throw new Error("No active Weekly Closing was found.");target.status="CANCELLED";target.cancelledAt=new Date().toISOString();target.cancelledBy=user.name||"Admin";target.cancelReason=String(payload.reason||"Admin undo").slice(0,200);saveData_(data);return {undone:true,closing:target,weeklyClosings:data.weeklyClosings};}
+function resetWeeklyClosing_(payload,user,data){const scope=weeklyPayload_(payload),range={start:scope.weekStart,end:scope.weekEnd};let cancelled=0;(data.weeklyClosings||[]).forEach(function(x){if(weeklySameScope_(x,scope.bank,scope.branch)&&x.weekStart===scope.weekStart&&x.weekEnd===scope.weekEnd&&String(x.status||"ACTIVE").toUpperCase()!=="CANCELLED"){x.status="CANCELLED";x.cancelledAt=new Date().toISOString();x.cancelledBy=user.name||"Admin";x.cancelReason="Weekly reset";cancelled++;}});const before=(data.weeklyFundEvents||[]).length;data.weeklyFundEvents=(data.weeklyFundEvents||[]).filter(function(e){return !(weeklySameScope_(e,scope.bank,scope.branch)&&weeklyInRange_(e.dateKey,range));});saveData_(data);return {reset:true,cancelledClosings:cancelled,removedFundEvents:before-data.weeklyFundEvents.length,weeklyClosings:data.weeklyClosings,weeklyFundEvents:data.weeklyFundEvents};}
 function loadAdminReportSheets_() {
   return { loginActivity:readLoginActivity_(), auditHistory:readAuditHistory_(), dailyClosings:readDailyClosings_(), weeklyFundEvents:readWeeklyFundEvents_() };
 }
