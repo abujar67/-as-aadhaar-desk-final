@@ -5749,8 +5749,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     updateCounters();
     populateCustomReportAssociateSelect();
     populateAgentDatalist();
-    renderViewTab();
-    renderPaymentTab();
+    const visible = (id) => !!document.getElementById(id)?.getClientRects().length;
+    if (visible("tabView")) renderViewTab();
+    if (visible("tabPayment")) renderPaymentTab();
     if (!document.getElementById("tabDashboard")?.classList.contains("hidden")) {
       try {
         renderDashboard();
@@ -5758,11 +5759,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         console.error("Desk dashboard initial render failed:", error);
       }
     }
-    renderSalaryTab();
-    renderDueTab();
-    renderLedgerTab();
-    renderReportsTab();
-    if (typeof renderDailyClosingTab === "function") {
+    if (visible("tabSalary")) renderSalaryTab();
+    if (visible("tabDue")) renderDueTab();
+    if (visible("logsLedgerView")) renderLedgerTab();
+    if (visible("logsReportsView")) renderReportsTab();
+    if (visible("logsDailyView") && typeof renderDailyClosingTab === "function") {
       try { renderDailyClosingTab(); } catch (error) { console.warn("Weekly management refresh skipped:", error); }
     }
   }
