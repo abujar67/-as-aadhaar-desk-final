@@ -582,10 +582,10 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLo
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorName {
   display:block!important;max-width:100%!important;overflow:hidden!important;
   text-overflow:ellipsis!important;white-space:nowrap!important;
-  color:#fff!important;font-size:15px!important;line-height:1.15!important;font-weight:800!important;
+  color:#d58aff!important;text-shadow:0 0 8px #b63dff99!important;font-size:15px!important;line-height:1.15!important;font-weight:800!important;
 }
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction .header-logout-label {
-  display:block!important;color:#d4ecff!important;font-size:10px!important;
+  display:block!important;color:#ff535f!important;text-shadow:0 1px 1px #70212b80!important;font-size:10px!important;
   line-height:1.2!important;font-weight:650!important;
 }
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction :is(.operator-photo,.staff-avatar-initials,.staff-profile-role),
