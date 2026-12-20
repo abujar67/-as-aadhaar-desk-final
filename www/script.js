@@ -2351,6 +2351,8 @@ function handleAgentEntrySubmit(e) {
       if (!search && dateFilter && e.dateKey !== dateFilter) return false;
       if (search) {
         const hay = [
+          e.type,
+          e.type === "agent" ? "Associate" : e.type === "expense" ? "Expenses" : e.type === "bgl" ? "BGL" : e.type === "bank" ? "Bank" : "",
           e.customerName,
           e.agentName,
           e.staffName,
