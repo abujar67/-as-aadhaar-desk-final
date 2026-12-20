@@ -1367,14 +1367,19 @@ function ensureAgentRegistered(agentName) {
       const bglEntries = records.entries.filter(e=>e.type==="bgl");
       const expenseEntries = records.entries.filter(e=>e.type==="expense");
       const bankAmount = bankEntries.reduce((sum,e)=>sum+getEntryAmount(e,stats),0);
-      const associateAmount = agentEntries.reduce((sum,e)=>sum+getEntryAmount(e,stats),0);
+      const associateOutstandingBase = agentEntries.reduce((sum,e)=>sum+getEntryAmount(e,stats),0);
+      const associateAmount = agentEntries.reduce((sum,e)=>{
+        if (!isLegacyAssociateEntry(e)) return sum+getEntryAmount(e,stats);
+        const rate=Number(stats[normalizeKey(e.agentName)]?.rate)||Number(e.rate)||Number(e.amount)|| (normalizeKey(e.agentName)==="pranab"?230:normalizeKey(e.agentName)==="munna p"?200:250);
+        return sum+rate;
+      },0);
       const bglAmount = bglEntries.reduce((sum,e)=>sum+(Number(e.bglAmount)||0),0);
       const bglDeposit = bglEntries.reduce((sum,e)=>sum+(Number(e.bglDeposit)||0),0);
       const expenses = expenseEntries.reduce((sum,e)=>sum+(Number(e.total)||0),0);
       const associatePayments = records.payments.filter(p=>p.type!=="waiver" && (p.agentKey || p.agentName));
       const associatePaid = associatePayments.reduce((sum,p)=>sum+(Number(p.amount)||0),0);
       const associateWaived = records.payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
-      const associateDue = Math.max(0,associateAmount-associatePaid-associateWaived);
+      const associateDue = Math.max(0,associateOutstandingBase-associatePaid-associateWaived);
       const bglDue = Math.max(0,bglAmount-bglDeposit);
       const bankTotalCount = bankEntries.reduce((sum,e)=>sum+(Number(e.count||e.qty||e.pcs)>0?Number(e.count||e.qty||e.pcs):1),0);
       const count = records.entries.filter(e=>e.type==="agent").length;
