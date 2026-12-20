@@ -1779,28 +1779,47 @@ function ensureAgentRegistered(agentName) {
     overlay.id = "loginLoadingWelcome";
     overlay.setAttribute("role", "status");
     overlay.setAttribute("aria-live", "polite");
-    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden;background:radial-gradient(ellipse at 15% 5%,#57401c 0%,transparent 45%),radial-gradient(ellipse at 90% 90%,#372713 0%,transparent 45%),#08080c;color:#ffe4a0;font-family:inherit";
-    overlay.innerHTML = `<div style="width:min(100%,420px);max-height:100%;box-sizing:border-box;padding:clamp(12px,3vh,28px) 18px;text-align:center;border:1px solid #b9954d;border-radius:28px;background:linear-gradient(145deg,rgba(255,222,145,.13),rgba(15,15,22,.72) 42%,rgba(192,147,57,.09));backdrop-filter:blur(24px);box-shadow:inset 0 1px 2px #ffe6a488,inset 0 -2px 8px #c99b3633,0 18px 48px #0009,0 0 24px #d9ac4033;display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.5vh,14px)">
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden;background:radial-gradient(ellipse at 15% 5%,#b9e1ff 0%,transparent 55%),radial-gradient(ellipse at 90% 90%,#9bc8f7 0%,transparent 55%),#f5faff;color:#12345b;font-family:inherit";
+    overlay.innerHTML = `<div style="width:min(100%,420px);max-height:100%;box-sizing:border-box;padding:clamp(12px,3vh,28px) 18px;text-align:center;border:1px solid #b6d6f4;border-radius:28px;background:linear-gradient(142deg,#ffffffef 0%,#ffffffd9 25%,#ebf6ffcc 48%,#c9e3ffdc 51%,#f8fcffef 72%,#ffffffeb 96%);backdrop-filter:blur(24px);box-shadow:inset 0 3px 3px #fff,inset 0 -5px 9px #81b4df55,0 18px 30px -12px #28599288,0 6px 14px #315d9340;display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.5vh,14px)">
     <img src="as-infotech-logo.png" alt="A.S INFOTECH" style="width:clamp(48px,12vh,92px);height:clamp(48px,12vh,92px);object-fit:contain;filter:drop-shadow(0 0 10px #e9c35d88)">
     <strong style="font-size:clamp(16px,3vh,24px);letter-spacing:1px">A.S INFOTECH</strong>
     <div style="font-size:11px;letter-spacing:4px">W E L C O M E</div>
-    <strong data-welcome-name style="font-size:clamp(22px,4vh,34px);color:#d49aff;text-shadow:0 0 15px #ad55ff88;overflow-wrap:anywhere"></strong>
+    <strong data-welcome-name style="font-size:clamp(22px,4vh,34px);color:#8b27c9;text-shadow:0 0 12px #d7a4ff;overflow-wrap:anywhere"></strong>
     <strong style="font-size:15px">AS AADHAAR DESK</strong>
-    <div style="color:#74e8a2;font-size:12px">✓ Login Successful</div>
+    <div style="color:#137a45;font-size:12px">✓ Login Successful</div>
     <div style="height:clamp(4px,2vh,18px)"></div>
-    <svg width="70" height="70" viewBox="0 0 76 76" aria-hidden="true" style="filter:drop-shadow(0 0 8px #d6ab4655)"><circle cx="38" cy="38" r="29" fill="#17130e" stroke="#49391d" stroke-width="4"/><circle data-ring cx="38" cy="38" r="29" fill="none" stroke="#f8d57d" stroke-width="4" stroke-linecap="round" stroke-dasharray="182.21 182.21" transform="rotate(-90 38 38)" style="transition:stroke-dasharray .3s ease"/><text data-count x="38" y="49" text-anchor="middle" font-size="32" font-weight="bold" fill="#ffe6a0">5</text></svg>
+    <svg width="70" height="70" viewBox="0 0 76 76" aria-hidden="true" style="filter:drop-shadow(0 0 8px #d6ab4655)"><circle cx="38" cy="38" r="29" fill="#edf6ff" stroke="#c5dcf4" stroke-width="4"/><circle data-ring cx="38" cy="38" r="29" fill="none" stroke="#d4a53b" stroke-width="4" stroke-linecap="round" stroke-dasharray="182.21 182.21" transform="rotate(-90 38 38)" style="transition:stroke-dasharray .3s ease"/><text data-count x="38" y="49" text-anchor="middle" font-size="32" font-weight="bold" fill="#12345b">5</text></svg>
     <strong data-loading-label style="font-size:14px">Loading your workspace...</strong>
-    <div style="font-size:12px;color:#d0c3a6">Please wait a few seconds</div>
-    <div style="font-size:9px;letter-spacing:2px;color:#b49a60">SECURE • FAST • RELIABLE</div></div>`;
+    <div style="font-size:12px;color:#526c88">Please wait a few seconds</div>
+    <div style="font-size:9px;letter-spacing:2px;color:#476b92">SECURE • FAST • RELIABLE</div></div>`;
     overlay.querySelector("[data-welcome-name]").textContent = name || "Welcome";
     document.body.appendChild(overlay);
     const started = performance.now();
+    const ring = overlay.querySelector("[data-ring]");
+    const count = overlay.querySelector("[data-count]");
+    const label = overlay.querySelector("[data-loading-label]");
     const timer = setInterval(() => {
       const remaining = Math.max(0, 5 - Math.floor((performance.now() - started) / 1000));
-      overlay.querySelector("[data-count]").textContent = remaining || "…";
-      overlay.querySelector("[data-ring]").setAttribute("stroke-dasharray", (remaining * 36.442) + " 182.21");
-      if (!remaining) overlay.querySelector("[data-loading-label]").textContent = "Still loading your workspace...";
-    }, 150);
+      count.textContent = remaining || "…";
+      ring.setAttribute("stroke-dasharray", (remaining * 36.442) + " 182.21");
+      if (!remaining) label.textContent = "Finalizing workspace...";
+    }, 100);
+    // Compositor-driven countdown remains animated while synchronous rendering is busy.
+    count.style.visibility = "hidden";
+    const svg = ring.ownerSVGElement;
+    for (let i = 0; i < 6; i++) {
+      const digit = count.cloneNode(true);
+      digit.removeAttribute("data-count");
+      digit.style.visibility = "visible";
+      digit.style.opacity = i === 0 ? "1" : "0";
+      digit.textContent = i === 5 ? "…" : String(5-i);
+      svg.appendChild(digit);
+      if (typeof digit.animate === "function") {
+        const frames = i === 0 ? [{opacity:1},{opacity:1,offset:.999},{opacity:0}] : [{opacity:1},{opacity:1,offset:.999},{opacity:i===5?1:0}];
+        digit.animate(frames,{duration:1000,delay:i*1000,fill:i===5?"forwards":"none"});
+        if(i===0) digit.style.opacity="0";
+      } else { digit.remove(); count.style.visibility="visible"; }
+    }
     return () => { clearInterval(timer); overlay.remove(); };
   }
 
@@ -1835,6 +1854,7 @@ function ensureAgentRegistered(agentName) {
         merged = { staff: readJSON(STORAGE_KEYS.STAFF, []) };
       } else {
         const data = await loadCloudPages();
+        await new Promise(resolve => setTimeout(resolve, 0));
         merged = applyCloudData(data, profile);
         rememberVerifiedSnapshot(profile, revision, data, merged);
       }
