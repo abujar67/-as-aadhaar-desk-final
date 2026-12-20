@@ -203,7 +203,7 @@ export async function onRequestPost({request,env}){
     const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
     return await authPost({request:authRequest,env});
   }
-  if(!["deleteEntry","createStaff","loadPage","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
+  if(!["deleteEntry","createStaff","loadPage","loadPagePlan","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
   const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
   const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
   const session=await sessionFor(authRequest,env);
@@ -211,12 +211,35 @@ export async function onRequestPost({request,env}){
   const user=session.profile;
   if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
   try{
+    if(action==="loadPagePlan"){
+      // Split the entry key range so independent pages can load concurrently.
+      const countRow=await env.DB.prepare("SELECT COUNT(*) AS n FROM app_records WHERE collection=?").bind("entries").first();
+      const count=Number(countRow?.n||0),bounds=[];
+      for(const fraction of [0.25,0.5,0.75]){
+        const offset=Math.floor(count*fraction)-1;
+        if(offset<0)continue;
+        const row=await env.DB.prepare("SELECT record_id FROM app_records WHERE collection=? ORDER BY record_id LIMIT 1 OFFSET ?").bind("entries",offset).first();
+        if(row?.record_id&&!bounds.includes(row.record_id))bounds.push(row.record_id);
+      }
+      const ranges=[];
+      for(let i=0;i<=bounds.length;i++){
+        ranges.push(await encryptPayload(env,{start:i?bounds[i-1]:"",end:bounds[i]||null}));
+      }
+      return json({success:true,ranges});
+    }
     if(action==="loadPage"){
       const name=String(body.data?.collection||"");
       const after=String(body.data?.after||"");
       if(!COLLECTIONS.includes(name)||after.length>300)return json({success:false,message:"Invalid data page."},400);
       if(user.role!=="ADMIN"&&ADMIN_ONLY.has(name))return json({success:true,rows:[],next:null});
-      const page=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=? AND record_id>? ORDER BY record_id LIMIT 50").bind(name,after).all();
+      let range=null;
+      if(body.data?.range){
+        if(name!=="entries"||typeof body.data.range!=="string"||body.data.range.length>1500)return json({success:false,message:"Invalid page range."},400);
+        range=await decryptPayload(env,body.data.range);
+      }
+      const page=range
+        ? await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=? AND record_id>? AND record_id>? AND (? IS NULL OR record_id<=?) ORDER BY record_id LIMIT 50").bind(name,String(range.start||""),after,range.end||null,range.end||null).all()
+        : await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=? AND record_id>? ORDER BY record_id LIMIT 50").bind(name,after).all();
       const raw=page.results||[],rows=[];
       const staff=user.role!=="ADMIN"&&["entries","payments"].includes(name)?await readCollection(env,"staff"):[];
       for(const row of raw){
@@ -224,7 +247,7 @@ export async function onRequestPost({request,env}){
         if(user.role!=="ADMIN"&&["entries","payments"].includes(name)&&!recordBranchScope(value,user,staff))continue;
         rows.push({id:row.record_id,value:name==="staff"?cleanStaff(value):value});
       }
-      return json({success:true,rows,next:raw.length===50?raw[raw.length-1].record_id:null});
+      return json({success:true,rows,next:raw.length===50&&raw[raw.length-1].record_id!==range?.end?raw[raw.length-1].record_id:null});
     }
     if(action==="deleteEntry"){
       if(user.role!=="ADMIN")return json({success:false,message:"Admin required"},403);
