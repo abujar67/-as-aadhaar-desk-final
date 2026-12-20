@@ -217,7 +217,10 @@ export async function onRequestPost({request,env}){
     if(action==="createStaff"){
       if(user.role!=="ADMIN")return json({success:false,message:"Admin required"},403);
       const d=body.data||{},name=String(d.name||"").trim(),phone=mobile(d.mobileNumber),salary=Number(d.salaryDailyRate);
-      if(!name||name.length>120||!/^\\d{10}$/.test(String(d.mobileNumber||""))||!/^\\d{4}$/.test(String(d.pin||""))||!Number.isFinite(salary)||salary<0)return json({success:false,message:"Invalid staff details"},400);
+      if(!name||name.length>120)return json({success:false,message:"Enter Staff Name (max 120 characters)."},400);
+      if(!/^(?:\+91)?[0-9]{10}$/.test(String(d.mobileNumber||"").replace(/[\s-]/g,"")))return json({success:false,message:"Enter a valid 10-digit mobile number."},400);
+      if(!/^[0-9]{4}$/.test(String(d.pin||"")))return json({success:false,message:"App PIN must contain exactly 4 digits."},400);
+      if(d.salaryDailyRate==null||d.salaryDailyRate===""||!Number.isFinite(salary)||salary<0)return json({success:false,message:"Enter a valid Salary / Day."},400);
       if((await readCollection(env,"staff")).some(s=>mobile(s.mobileNumber)===phone))return json({success:false,message:"Mobile already assigned"},409);
       const id=crypto.randomUUID(),staff={id,customId:id,name,mobileNumber:phone,salaryDailyRate:salary,role:"STAFF",status:"Active",bankName:"",branchName:"",createdAt:new Date().toISOString()};
       await upsertOne(env,"staff",id,staff);
