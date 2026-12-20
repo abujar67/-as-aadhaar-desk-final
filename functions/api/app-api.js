@@ -88,11 +88,13 @@ async function writeCollection(env,name,rows,user,isAdmin){
   if(!Array.isArray(rows)||rows.length>MAX_BATCH)throw new Error("Invalid or oversized collection: "+name);
   if(isAdmin===false && !["entries","payments"].includes(name))return {upserted:0,skipped:rows.length};
   let statements=[],count=0;
+  const existingRows=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=?").bind(name).all();
+  const existingMap=new Map((existingRows.results||[]).map(row=>[row.record_id,row]));
   for(const row of rows){
     if(!row||typeof row!=="object"||Array.isArray(row))continue;
     let original=row;
     const id=idOf(original);if(!id||id.length>200)continue;
-    const existing=await env.DB.prepare("SELECT payload_json FROM app_records WHERE collection=? AND record_id=?").bind(name,id).first();
+    const existing=existingMap.get(id);
     let prior=null;
     if(existing)prior=await decryptPayload(env,existing.payload_json);
     // Existing BGL entries are immutable for staff; admin may change amounts only.
