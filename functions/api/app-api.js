@@ -93,8 +93,13 @@ async function writeCollection(env,name,rows,user,isAdmin){
     const existing=await env.DB.prepare("SELECT payload_json FROM app_records WHERE collection=? AND record_id=?").bind(name,id).first();
     let prior=null;
     if(existing)prior=await decryptPayload(env,existing.payload_json);
+    // Existing BGL entries are immutable for staff; admin may change amounts only.
+    if(name==="entries" && prior?.type==="bgl"){
+      if(!isAdmin)continue;
+      original={...prior,bglAmount:original.bglAmount??prior.bglAmount,bglDeposit:original.bglDeposit??prior.bglDeposit};
+    }
     original={...original};
-    if(name==="entries")delete original.slipData;
+    if(name==="entries" && !prior?.slipData)delete original.slipData;
     if(!isAdmin){
       if(prior&&!recordBelongs(prior,user))continue;
       if(name==="entries"||name==="payments"){
