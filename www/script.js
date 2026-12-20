@@ -1263,7 +1263,8 @@ function ensureAgentRegistered(agentName) {
     const periods = [
       {start:selected,end:selected,host:"deskDailyCards"},
       {start:dateKeyForDate(monday),end:dateKeyForDate(sunday),host:"deskWeeklyCards"},
-      {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskMonthlyCards"}
+      {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskMonthlyCards"},
+      {start:dateKeyForDate(monthStart),end:dateKeyForDate(monthEnd),host:"deskBglCards"}
     ];
     const renderCards = (period) => {
       const records = accountingRecords(period.start,period.end);
@@ -1281,22 +1282,26 @@ function ensureAgentRegistered(agentName) {
       const associateWaived = records.payments.filter(p=>p.type==="waiver").reduce((sum,p)=>sum+(Number(p.waivedAmount)||0),0);
       const associateDue = Math.max(0,associateAmount-associatePaid-associateWaived);
       const bglDue = Math.max(0,bglAmount-bglDeposit);
-      const cards = [
-        ["BANK ENTRY",bankEntries.length+" Pcs"],
-        ["ASSOCIATE ENTRY",agentEntries.length+" Pcs"],
-        ["TOTAL ENTRY",(bankEntries.length+agentEntries.length)+" Pcs"],
-        ["BANK AMOUNT",formatMoney(bankAmount)],
-        ["ASSOCIATE AMOUNT",formatMoney(associateAmount)],
-        ["TOTAL AMOUNT",formatMoney(bankAmount+associateAmount)],
-        ["BGL AMOUNT",formatMoney(bglAmount)],
-        ["BGL DEPOSIT",formatMoney(bglDeposit)],
-        ["BGL DUE",formatMoney(bglDue)],
-        ["EXPENSES",formatMoney(expenses)],
-        ["ASSOCIATE PAID",formatMoney(associatePaid)],
-        ["ASSOCIATE DUE",formatMoney(associateDue)]
+      const count = records.entries.filter(e=>e.type==="agent").length;
+      const rejected = count-agentEntries.length;
+      const all = [
+        ["Associate Entry",agentEntries.length,"green","users"],
+        ["Bank Entry",bankEntries.length,"blue","bank"],
+        ["Reject",rejected,"red","cross"],
+        ["Total Entry",count+bankEntries.length,"indigo","grid"],
+        ["Associate Amount",formatMoney(associateAmount),"green","money"],
+        ["Bank Amount",formatMoney(bankAmount),"blue","money"],
+        ["Collected",formatMoney(associatePaid),"teal","check"],
+        ["Due",formatMoney(associateDue),"red","clock"],
+        ["BGL Amount",formatMoney(bglAmount),"purple","receipt"],
+        ["BGL Deposit",formatMoney(bglDeposit),"teal","down"],
+        ["BGL Due",formatMoney(bglDue),"orange","clock"],
+        ["Expenses",formatMoney(expenses),"orange","wallet"]
       ];
+      const cards = period.host==="deskBglCards" ? [["BGL Entry",bglEntries.length,"purple","receipt"],...all.slice(8,11)] : period.host==="deskDailyCards" ? all : [...all.slice(0,8),["Total Amount",formatMoney(bankAmount+associateAmount),"indigo","money"],all[11]];
+      const paths={users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 8v6m3-3h-6",bank:"m3 9 9-6 9 6M3 10h18M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18",cross:"m6 6 12 12M18 6 6 18",grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",money:"M6 4h12M6 8h12M8 4c8 0 8 8 0 8H6l10 9",check:"m4 12 5 5L20 6",clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 6v6l4 2",receipt:"M5 3h14v18l-4-2-3 2-3-2-4 2zM8 8h8M8 12h6",down:"M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4",wallet:"M3 5h16v15H3zM3 7l15-4v2m1 6h-6v5h6"};
       const host=document.getElementById(period.host);
-      if(host) host.innerHTML=cards.map(([label,value])=>'<article class="desk-metric-card"><span>'+label+'</span><strong>'+value+'</strong></article>').join("");
+      if(host) host.innerHTML=cards.map(([label,value,tone,icon])=>'<article class="desk-metric-card crystal-kpi tone-'+tone+'"><span class="crystal-kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[icon]+'"/></svg></span><div class="crystal-kpi-copy"><span>'+label+'</span><strong>'+value+'</strong></div></article>').join("");
     };
     periods.forEach(renderCards);
 
@@ -1323,16 +1328,16 @@ function ensureAgentRegistered(agentName) {
       if (!monthBglEntries.length) bglChartHost.innerHTML='<div class="desk-bgl-empty">এই মাসে কোনো BGL Entry নেই</div>';
       else {
         const maxValue=Math.max(1,...bglMonthValues.flatMap(x=>[x.amount,x.deposit,x.due]));
-        const width=Math.max(720,bglMonthValues.length*38), height=220, base=166, plotHeight=124;
+        const width=360, height=180, base=145, plotHeight=120;
         const step=width/bglMonthValues.length, barWidth=Math.min(10,step*.25);
         const y=v=>base-(v/maxValue*plotHeight);
         const bars=bglMonthValues.map(v=>{
           const cx=step*(v.day-.5), ah=v.amount?Math.max(2,base-y(v.amount)):0, dh=v.deposit?Math.max(2,base-y(v.deposit)):0;
-          return '<rect x="'+(cx-barWidth-1)+'" y="'+y(v.amount)+'" width="'+barWidth+'" height="'+ah+'" rx="3" fill="#2563eb"><title>'+v.day+' তারিখ · BGL AMT '+formatMoney(v.amount)+'</title></rect><rect x="'+(cx+1)+'" y="'+y(v.deposit)+'" width="'+barWidth+'" height="'+dh+'" rx="3" fill="#059669"><title>'+v.day+' তারিখ · BGL DEP '+formatMoney(v.deposit)+'</title></rect><text x="'+cx+'" y="188" text-anchor="middle" font-size="10" fill="currentColor">'+v.day+'</text>';
+          return '<rect x="'+(cx-barWidth-1)+'" y="'+y(v.amount)+'" width="'+barWidth+'" height="'+ah+'" rx="3" fill="#2563eb"><title>'+v.day+' তারিখ · BGL AMT '+formatMoney(v.amount)+'</title></rect><rect x="'+(cx+1)+'" y="'+y(v.deposit)+'" width="'+barWidth+'" height="'+dh+'" rx="3" fill="#059669"><title>'+v.day+' তারিখ · BGL DEP '+formatMoney(v.deposit)+'</title></rect><text x="'+cx+'" y="163" text-anchor="middle" font-size="8" fill="currentColor">'+v.day+'</text>';
         }).join("");
         const points=bglMonthValues.map(v=>(step*(v.day-.5))+","+y(v.due)).join(" ");
         const dueDots=bglMonthValues.map(v=>'<circle cx="'+(step*(v.day-.5))+'" cy="'+y(v.due)+'" r="2.8" fill="#f59e0b" stroke="white" stroke-width="1.5"><title>'+v.day+' তারিখ · BGL DUE '+formatMoney(v.due)+'</title></circle>').join("");
-        bglChartHost.innerHTML='<div class="desk-bgl-combined-scroll"><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Full month daily BGL Amount, Deposit and Due chart" style="width:100%;min-width:'+width+'px;height:220px"><line x1="4" y1="'+base+'" x2="'+(width-4)+'" y2="'+base+'" stroke="currentColor" opacity=".2"/>'+bars+'<polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dueDots+'</svg></div>';
+        bglChartHost.innerHTML='<div class="desk-bgl-combined-scroll"><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Full month daily BGL Amount, Deposit and Due chart" style="width:100%;min-width:0;height:auto"><line x1="4" y1="'+base+'" x2="'+(width-4)+'" y2="'+base+'" stroke="currentColor" opacity=".2"/>'+bars+'<polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dueDots+'</svg></div>';
       }
     }
 
@@ -1374,9 +1379,10 @@ function ensureAgentRegistered(agentName) {
     if (weeklyChartSection) { const showWeekly = mode === "weekly"; weeklyChartSection.classList.toggle("hidden", !showWeekly); weeklyChartSection.style.setProperty("display", showWeekly ? "block" : "none", "important"); }
     const monthlyChartSection = document.querySelector("#tabDashboard .desk-monthly-section");
     if (monthlyChartSection) { const showMonthly = mode === "monthly"; monthlyChartSection.classList.toggle("hidden", !showMonthly); monthlyChartSection.style.setProperty("display", showMonthly ? "block" : "none", "important"); }
-    document.querySelectorAll("#tabDashboard .desk-daily-bgl-section").forEach(section => section.classList.toggle("hidden", mode !== "daily"));
+    document.querySelectorAll("#tabDashboard .desk-daily-bgl-section").forEach(section => {section.classList.toggle("hidden", mode !== "bgl");section.style.setProperty("display",mode==="bgl"?"block":"none","important");});
 
-    const days = Array.from({length:7},(_,i) => {
+    const saturday = new Date(monday); saturday.setDate(monday.getDate()+5);
+    const days = Array.from({length:[2,4].includes(Math.ceil(saturday.getDate()/7))?5:6},(_,i) => {
       const d = new Date(monday); d.setDate(monday.getDate()+i);
       const key = dateKeyForDate(d), rec = accountingRecords(key,key);
       return {label:["MON","TUE","WED","THU","FRI","SAT","SUN"][i],
@@ -1774,7 +1780,7 @@ function ensureAgentRegistered(agentName) {
         document.getElementById("adminPanelModal").classList.remove("hidden");
         showAdminHome();
       } else {
-        switchMainTab("entry", true);
+        switchMainTab("dashboard");
         updateAuthUI();
       }
     } catch (error) {
@@ -1930,8 +1936,9 @@ function ensureAgentRegistered(agentName) {
       form.style.setProperty("display", active ? "grid" : "none", "important");
     });
     if (picker) {
-      picker.classList.toggle("hidden", Boolean(mode));
-      picker.style.setProperty("display", mode ? "none" : "", "important");
+      picker.classList.remove("hidden");
+      picker.style.removeProperty("display");
+      document.querySelectorAll("[data-entry-type]").forEach(b=>{b.classList.toggle("is-selected",b.dataset.entryType===mode);b.setAttribute("aria-pressed",String(b.dataset.entryType===mode));});
     }
     if (mode === "expense" && !document.getElementById("expenseEntryDate").value) {
       document.getElementById("expenseEntryDate").value = todayDateKey();
@@ -2350,6 +2357,18 @@ function handleAgentEntrySubmit(e) {
   }
 
   // ---------- View Tab Logic ----------
+  let crystalRecordType = "all";
+  function crystalCanEdit(entry, user) {
+    return !!user && (String(user.role).toUpperCase()==="ADMIN" || (String(user.role).toUpperCase()==="STAFF" && !!entry.staffId && !!user.id && String(entry.staffId)===String(user.id)));
+  }
+  function renderCrystalRecord(e) {
+    const user = getCurrentStaff(), admin=String(user?.role).toUpperCase()==="ADMIN";
+    const rejected=e.status==="Rejected";
+    const title=e.customerName || (e.type==="bgl"?"BGL":e.type==="expense"?"Expenses":"Entry");
+    const work=(Array.isArray(e.workDetails)?e.workDetails:[e.workDetails]).filter(Boolean).join(", ");
+    const detail=e.type==="agent"?[work,e.agentName]:e.type==="bank"?[work]:e.type==="bgl"?["Amount "+formatMoney(e.bglAmount),"Deposit "+formatMoney(e.bglDeposit)]:["Total "+formatMoney(e.total)];
+    return '<article class="crystal-record '+(rejected?"record-rejected":e.type==="agent"?"record-executed":"record-"+e.type)+'"><strong>'+escapeHtml(title)+'</strong>'+detail.filter(Boolean).map(v=>'<span>'+escapeHtml(v)+'</span>').join("")+'<div class="crystal-record-actions">'+(crystalCanEdit(e,user)?'<button type="button" data-edit-entry="'+escapeHtml(e.id)+'">Edit</button>':'')+(admin?'<button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>':'')+(e.slipData?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></article>';
+  }
   function getFilteredTotalEntries() {
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const dateFilter = document.getElementById("filterEntryDate").value;
@@ -2358,6 +2377,7 @@ function handleAgentEntrySubmit(e) {
     return entries.filter((e) => {
       // Default View shows today's entries; a search spans all dates.
       if (!search && dateFilter && e.dateKey !== dateFilter) return false;
+      if (crystalRecordType !== "all" && e.type !== crystalRecordType) return false;
       if (search) {
         const hay = [
           e.customerName,
@@ -2410,7 +2430,7 @@ function handleAgentEntrySubmit(e) {
       e.type === "agent" ? "Associate Entry" : e.type === "bank" ? "Bank Entry" : e.type === "expense" ? "Expenses" : "BGL Entry";
 
     const current = getCurrentStaff();
-    const canEdit = current && ["STAFF", "ADMIN"].includes(String(current.role || "").toUpperCase());
+    const canEdit = crystalCanEdit(e,current);
     const canDelete = current && String(current.role || "").toUpperCase() === "ADMIN";
     let bodyHtml = "";
     let associateBylineHtml = "";
@@ -2608,6 +2628,7 @@ function handleAgentEntrySubmit(e) {
       return;
     }
     const original = entries[index];
+    if (!crystalCanEdit(original,current)) { showToast("You may edit only your own entries.","error"); return; }
     const updated = { ...original };
     const ask = (label, value) => window.prompt(label, String(value ?? ""));
     const cancelled = (value) => value === null;
@@ -2729,7 +2750,7 @@ function handleAgentEntrySubmit(e) {
     if (filtered.length === 0) {
       container.innerHTML = `<div class="empty-state">No entries found for the selected filter.</div>`;
     } else {
-      container.innerHTML = filtered.map(renderEntryCardHTML).join("");
+      container.innerHTML = filtered.map(renderCrystalRecord).join("");
       bindEntryActionButtons(container);
     }
   }
@@ -3819,6 +3840,8 @@ function handleAgentEntrySubmit(e) {
     const select = document.getElementById("payAgentSelect");
     const prev = select.value;
     const dueAssociates = sorted.filter((a) => Number(a.dueAmount) > 0);
+    const totals=document.getElementById("crystalPaymentTotals");
+    if(totals) totals.innerHTML='<article><span>Collected</span><strong>'+formatMoney(sorted.reduce((n,a)=>n+(Number(a.paidAmount)||0),0))+'</strong></article><article><span>Outstanding Due</span><strong>'+formatMoney(dueAssociates.reduce((n,a)=>n+(Number(a.dueAmount)||0),0))+'</strong></article>';
     select.innerHTML = `<option value="">Select</option>` +
       dueAssociates.map((a) => `<option value="${escapeHtml(a.key)}">${escapeHtml(a.name)} — Due: ${formatMoney(a.dueAmount)}</option>`).join("");
     if (prev && dueAssociates.some((a) => a.key === prev)) {
@@ -3931,6 +3954,14 @@ function handleAgentEntrySubmit(e) {
   }
 
   function renderDueTab() {
+    populateCustomReportAssociateSelect();
+    renderCustomReportAssociateDetails();
+    const crystalLedger=document.getElementById("crystalLedgerAssociate");
+    if(crystalLedger){
+      const previous=crystalLedger.value;
+      crystalLedger.innerHTML='<option value="">Select Associate</option>'+Object.values(getAgentStatsMap()).filter(a=>a&&a.name&&a.testOnly!==true).sort((a,b)=>a.name.localeCompare(b.name)).map(a=>'<option value="'+escapeHtml(a.key)+'">'+escapeHtml(a.name)+'</option>').join("");
+      if([...crystalLedger.options].some(o=>o.value===previous))crystalLedger.value=previous;
+    }
     const select = document.getElementById("associateLedgerSelect");
     const branchContainer = document.getElementById("bankBranchDueList");
     if (!select) return;
@@ -4405,7 +4436,7 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("BANK AMOUNT",formatMoney(t.bankAmount)),
       renderAccountingCard("TOTAL AMOUNT",formatMoney(t.totalAmount)),
       renderAccountingCard("BGL AMOUNT",formatMoney(t.bglAmount)),
-      renderAccountingCard("NGL DEPOSIT",formatMoney(t.bglDeposit)),
+      renderAccountingCard("BGL DEPOSIT",formatMoney(t.bglDeposit)),
       renderAccountingCard("BGL DUE",formatMoney(t.bglDue)),
       renderAccountingCard("TOTAL EXPENSES",formatMoney(t.expenses))
     ].join("");
@@ -5819,9 +5850,75 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
   }
 
+  // Server-backed admin logs. Keep report results in memory; never overwrite the live business cache.
+  let adminReportLogs={loginActivity:[],auditHistory:[]};
+  function renderAdminHistory(kind) {
+    if (String(getCurrentStaff()?.role).toUpperCase()!=="ADMIN") return;
+    const login=kind==="login", host=document.getElementById(login?"loginActivityResults":"auditHistoryResults");
+    const query=(document.getElementById(login?"loginActivitySearch":"auditHistorySearch")?.value||"").trim().toLowerCase();
+    if(!host) return;
+    const source=adminReportLogs[login?"loginActivity":"auditHistory"];
+    const rows=(Array.isArray(source)?source:[]).slice().reverse().filter(r=>JSON.stringify(r).toLowerCase().includes(query));
+    host.innerHTML=rows.length?rows.map(r=>'<div class="entry-item"><strong>'+escapeHtml(r.staffName||r.staffId||"—")+' · '+escapeHtml(login?r.status:r.action)+'</strong><div class="entry-meta">'+escapeHtml(r.timestamp||"")+' · '+escapeHtml(r.role||"")+'</div><div>'+escapeHtml(login?[r.mobileNumber,r.device,r.reason].filter(Boolean).join(" · "):[r.recordType,r.recordId,r.customerName,r.associateName,r.summary].filter(Boolean).join(" · "))+'</div></div>').join(""):'<div class="empty-state">No matching activity found.</div>';
+  }
+  function renderLoginActivityTab(){renderAdminHistory("login");}
+  function renderAuditHistoryTab(){renderAdminHistory("audit");}
+  async function loadAdminReportLogs(view) {
+    if(view==="daily"){renderDailyClosingTab();return;}
+    if(String(getCurrentStaff()?.role).toUpperCase()!=="ADMIN")return;
+    const host=document.getElementById(view==="audit"?"auditHistoryResults":"loginActivityResults");
+    try{
+      const response=await callCloudApi("adminReportsLoad");
+      const data=response.data||{};
+      adminReportLogs={loginActivity:data.loginActivity||[],auditHistory:data.auditHistory||[]};
+      renderAdminHistory(view);
+    }catch(error){if(host)host.innerHTML='<div class="empty-state">'+escapeHtml(error.message||"Could not load server activity.")+'</div>';showToast(error.message,"error");}
+  }
+  function downloadCrystalEntryReport(){
+    const mode=document.getElementById("crystalReportPeriod").value, today=todayDateKey(), date=new Date(today+"T12:00:00");
+    let start=today,end=today;
+    if(mode==="weekly"){date.setDate(date.getDate()-(date.getDay()+6)%7);start=dateKeyForDate(date);}
+    if(mode==="monthly"){date.setDate(1);start=dateKeyForDate(date);}
+    if(mode==="custom"){start=document.getElementById("crystalReportStart").value;end=document.getElementById("crystalReportEnd").value;if(!start||!end||start>end){showToast("Choose valid dates.","error");return;}}
+    const records=accountingRecords(start,end),rows=records.entries.slice().sort((a,b)=>String(a.dateKey).localeCompare(String(b.dateKey))),stats=records.statsMap||getAgentStatsMap();
+    const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+    const cash=v=>"Rs. "+(Number(v)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+    const agent=rows.filter(e=>e.type==="agent"), bank=rows.filter(e=>e.type==="bank"), bgl=rows.filter(e=>e.type==="bgl"),expenses=rows.filter(e=>e.type==="expense");
+    let y=16;
+    const fit=(v,w)=>String(v??"").length>75?pdf.splitTextToSize(String(v??""),w).slice(0,2):pdf.splitTextToSize(String(v??""),w).slice(0,2);
+    const header=()=>{
+      pdf.setFillColor(19,53,91);pdf.rect(0,0,297,26,"F");pdf.setTextColor(255,255,255);pdf.setFontSize(17);pdf.text("A.S. INFOTECH  |  ENTRY REPORT",10,11);pdf.setFontSize(10);pdf.text(start+" to "+end+"  |  "+rows.length+" records",10,20);pdf.setTextColor(20,45,75);y=36;
+    };
+    header();
+    const sum=(list,key)=>list.reduce((n,e)=>n+(Number(e[key])||0),0);
+    pdf.setFontSize(10);pdf.text("Associate: "+agent.length+" | Executed: "+agent.filter(e=>e.status!=="Rejected").length+" | Rejected: "+agent.filter(e=>e.status==="Rejected").length+" | Payable: "+cash(agent.reduce((n,e)=>n+getEntryAmount(e,stats),0)),10,y);y+=7;
+    pdf.text("Bank: "+bank.length+" | Amount: "+cash(sum(bank,"amount"))+"   BGL: "+bgl.length+" | Amount: "+cash(sum(bgl,"bglAmount"))+" | Deposit: "+cash(sum(bgl,"bglDeposit"))+" | Due: "+cash(Math.max(0,sum(bgl,"bglAmount")-sum(bgl,"bglDeposit"))),10,y);y+=7;pdf.text("Expenses: "+cash(sum(expenses,"total")),10,y);y+=8;
+    const widths=[11,28,22,53,30,38,27,25,33];const x=[10];widths.forEach((w,i)=>x.push(x[i]+w));
+    function tableHead(){pdf.setFillColor(22,68,110);pdf.rect(10,y,267,8,"F");pdf.setTextColor(255,255,255);pdf.setFontSize(8);["SL","Date","Type","Customer / Description","Work","Associate","Status","Amount","Bank / Branch"].forEach((v,i)=>pdf.text(v,x[i]+2,y+5));pdf.setTextColor(20,45,75);y+=8;}
+    tableHead();
+    rows.forEach((e,i)=>{
+      if(y+12>198){pdf.addPage();header();tableHead();}
+      if(e.type==="agent")pdf.setFillColor(...(e.status==="Rejected"?[255,229,232]:[232,248,239]));else pdf.setFillColor(...(i%2?[244,249,254]:[255,255,255]));
+      pdf.rect(10,y,267,12,"F");pdf.setFontSize(8);
+      const vals=[i+1,e.dateKey,e.type==="agent"?"Associate":e.type,e.customerName||(e.type==="bgl"?"BGL deposit "+cash(e.bglDeposit):e.type==="expense"?"Expense":"—"),(e.workDetails||[]).join(", "),e.agentName||"",e.status||"",cash(e.type==="expense"?e.total:getEntryAmount(e,stats)),[e.bankName,e.branchName].filter(Boolean).join(" / ")];
+      vals.forEach((v,j)=>pdf.text(fit(v,widths[j]-3),x[j]+2,y+4));y+=12;
+    });
+    pdf.save("AS_Entry_Report_"+start+"_to_"+end+".pdf");
+  }
+
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
     removeRetiredPlaceholderAssociates();
+    document.querySelectorAll("[data-crystal-report]").forEach(b=>b.addEventListener("click",()=>{
+      document.querySelectorAll("[data-crystal-report]").forEach(x=>x.classList.toggle("active",x===b));
+      document.querySelector("#tabDue .associate-slip-card").classList.toggle("hidden",b.dataset.crystalReport!=="associate");
+      document.getElementById("crystalLedger").classList.toggle("hidden",b.dataset.crystalReport!=="ledger");
+      document.getElementById("crystalEntryReport").classList.toggle("hidden",b.dataset.crystalReport!=="entry");
+      renderDueTab();
+    }));
+    document.getElementById("crystalLedgerDownload").addEventListener("click",async()=>{try{activeAssociateLedgerKey=document.getElementById("crystalLedgerAssociate").value;await printAssociateLedgerPdf();}catch(error){showToast(error.message,"error");}});
+    document.getElementById("crystalReportPeriod").addEventListener("change",e=>document.getElementById("crystalReportDates").classList.toggle("hidden",e.target.value!=="custom"));
+    document.getElementById("crystalReportDownload").addEventListener("click",()=>{try{downloadCrystalEntryReport();}catch(error){showToast(error.message,"error");}});
     // Bind ledger controls before optional page initializers.
     document.addEventListener("click", async (event) => {
       const associateButton = event.target.closest("#ledgerAssociateModeBtn");
@@ -6618,6 +6715,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.querySelectorAll(".subtab-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchViewSubtab(btn.dataset.view));
     });
+    document.querySelectorAll("[data-record-type]").forEach(button=>button.addEventListener("click",()=>{crystalRecordType=button.dataset.recordType;document.querySelectorAll("[data-record-type]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));renderTotalView();}));
     const viewDateFilter = document.getElementById("filterEntryDate");
     if (!viewDateFilter.value) viewDateFilter.value = todayDateKey();
     document.getElementById("searchViewEntriesBtn").addEventListener("click", renderTotalView);
@@ -6670,8 +6768,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
         document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
     document.getElementById("dashboardYear").addEventListener("change", renderDashboard);
-    document.getElementById("closeAssociateLedgerBtn").addEventListener("click", () => {
-      document.getElementById("associateLedgerPanel").classList.add("hidden");
+    document.getElementById("closeAssociateLedgerBtn")?.addEventListener("click", () => {
+      document.getElementById("associateLedgerPanel")?.classList.add("hidden");
       activeAssociateLedgerKey = "";
     });
 

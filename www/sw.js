@@ -1,8 +1,11 @@
-const CACHE_NAME = "as-aadhaar-desk-service-report-v15";
+const CACHE_NAME = "as-aadhaar-desk-crystal-production-v1";
 const ASSETS = [
   './',
   './index.html',
   './style.css',
+  './ui-refresh.css',
+  './crystal.css',
+  './deep-crystal.css',
   './script.js',
   './manifest.json',
   './A.S.jpg',
@@ -31,6 +34,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  if (url.pathname.includes('/api/')) { event.respondWith(fetch(event.request)); return; }
   if (
     url.hostname === 'script.google.com' ||
     url.hostname.endsWith('.script.google.com') ||
@@ -44,7 +48,7 @@ self.addEventListener('fetch', (event) => {
   // Always check latest app shell/code online first; use cache only offline.
   const isAppFile = url.pathname.endsWith('/index.html') ||
     url.pathname.endsWith('/script.js') ||
-    url.pathname.endsWith('/style.css') ||
+    url.pathname.endsWith('.css') ||
     url.pathname.endsWith('/sw.js') ||
     url.pathname.endsWith('/manifest.json') ||
     event.request.mode === 'navigate';

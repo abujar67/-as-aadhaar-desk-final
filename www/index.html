@@ -3,11 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#f4f6fb" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json" />
-  <title>AS INFOTECH Aadhaar Desk · Version 2</title>
+  <title>AS Aadhaar Desk</title>
   <link rel="stylesheet" href="style.css?v=20261219-nav-compact-v2" />
   <link rel="stylesheet" href="ui-refresh.css?v=20261219-period-pages-v2" />
+  <link rel="stylesheet" href="crystal.css?v=production-1" />
+  <link rel="stylesheet" href="deep-crystal.css?v=production-1" />
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
 </head>
@@ -114,7 +116,7 @@
       </button>
       <button type="button" class="nav-item" data-tab="view">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16v2H2V3h2v16Zm3-2H5v-6h2v6Zm5 0h-2V7h2v10Zm5 0h-2V4h2v13Zm5 0h-2V9h2v8Z"/></svg></span>
-        <span class="nav-label">View</span>
+        <span class="nav-label">Records</span>
       </button>
       <button type="button" class="nav-item active" data-tab="entry">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25Zm17.7-10.04a1 1 0 0 0 0-1.42l-2.49-2.49a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.99-1.67Z"/></svg></span>
@@ -122,11 +124,11 @@
       </button>
       <button type="button" class="nav-item" data-tab="payment">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v2h-5.5a4.5 4.5 0 0 1 2.8 3H19v2h-2.5a4.5 4.5 0 0 1-4.5 4H9.4l6.3 5H12l-7-5.5V12h7a2.5 2.5 0 0 0 2.4-1.5H5v-2h9.4A2.5 2.5 0 0 0 12 7H5V4Z"/></svg></span>
-        <span class="nav-label">Pay</span>
+        <span class="nav-label">Payment</span>
       </button>
       <button type="button" class="nav-item" data-tab="due">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 11a3 3 0 1 0 0-6M18 14a5 5 0 0 1 3 4.5V20"/></svg></span>
-        <span class="nav-label">Associate</span>
+        <span class="nav-label">Reports</span>
       </button>
     </nav>
 
@@ -148,14 +150,14 @@
       <section id="tabDashboard" class="tab-panel hidden">
         <div class="desk-date-toolbar">
           
-          <div class="desk-period-tabs" role="group" aria-label="Report period"><button type="button" class="desk-period-tab is-active" data-report-period="daily" aria-pressed="true">DAILY</button><button type="button" class="desk-period-tab" data-report-period="weekly" aria-pressed="false">WEEKLY</button><button type="button" class="desk-period-tab" data-report-period="monthly" aria-pressed="false">MONTHLY</button></div><input type="hidden" id="deskDateMode" value="daily" />
+          <div class="desk-period-tabs" role="group" aria-label="Report period"><button type="button" class="desk-period-tab is-active" data-report-period="daily" aria-pressed="true">DAILY</button><button type="button" class="desk-period-tab" data-report-period="weekly" aria-pressed="false">WEEKLY</button><button type="button" class="desk-period-tab" data-report-period="monthly" aria-pressed="false">MONTHLY</button><button type="button" class="desk-period-tab" data-report-period="bgl" aria-pressed="false">BGL</button></div><input type="hidden" id="deskDateMode" value="daily" />
         </div>
         <section class="desk-daily-report" aria-label="Daily report">
           <div class="desk-section-heading">DAILY REPORT</div>
           <div id="deskDailyCards" class="desk-daily-grid"></div>
         </section>
         <section class="desk-daily-bgl-section" aria-label="BGL amount, deposit and due chart">
-          <div class="desk-section-heading">BGL SUMMARY</div>
+          <div class="desk-section-heading">MONTHLY BGL SUMMARY</div><div id="deskBglCards" class="desk-daily-grid"></div>
           <div class="desk-chart-legend"><span><i class="bgl-amount"></i> BGL AMT</span><span><i class="bgl-deposit"></i> BGL DEP</span><span><i class="bgl-due"></i> BGL DUE</span></div>
           <div id="deskDailyBglAmountChart" class="desk-bgl-combined-chart"></div>
         </section>
@@ -197,19 +199,19 @@
           <div class="entry-type-grid">
             <button type="button" class="entry-type-card" data-entry-type="agent">
               <span class="entry-type-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m3-3h-6"/></svg></span>
-              <span class="entry-type-name">Associate Entry</span><span class="entry-type-note">Record associate work</span><span class="entry-type-arrow">›</span>
+              <span class="entry-type-name">Assoc</span><span class="entry-type-note">Record associate work</span><span class="entry-type-arrow">›</span>
             </button>
             <button type="button" class="entry-type-card" data-entry-type="bank">
               <span class="entry-type-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 10v10m5-10v10m4-10v10m5-10v10M3 21h18M2 10h20"/></svg></span>
-              <span class="entry-type-name">Bank Entry</span><span class="entry-type-note">Record bank work</span><span class="entry-type-arrow">›</span>
+              <span class="entry-type-name">Bank</span><span class="entry-type-note">Record bank work</span><span class="entry-type-arrow">›</span>
             </button>
             <button type="button" class="entry-type-card" data-entry-type="bgl">
               <span class="entry-type-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5M8 16h3"/></svg></span>
-              <span class="entry-type-name">BGL Entry</span><span class="entry-type-note">Record BGL amount & deposit</span><span class="entry-type-arrow">›</span>
+              <span class="entry-type-name">BGL</span><span class="entry-type-note">Record BGL amount & deposit</span><span class="entry-type-arrow">›</span>
             </button>
             <button type="button" class="entry-type-card" data-entry-type="expense">
               <span class="entry-type-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
-              <span class="entry-type-name">Expenses</span><span class="entry-type-note">Record daily expenses</span><span class="entry-type-arrow">›</span>
+              <span class="entry-type-name">Exp</span><span class="entry-type-note">Record daily expenses</span><span class="entry-type-arrow">›</span>
             </button>
           </div>
         </div>
@@ -247,7 +249,7 @@
               <button type="button" class="status-btn" data-status="Rejected">Rejected</button>
             </div>
           </div>
-          <button type="submit" id="submitAgentEntryBtn" class="btn btn-primary btn-block">Submit Associate Entry</button>
+          <button type="submit" id="submitAgentEntryBtn" class="btn btn-primary btn-block">Save Entry</button>
           <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> Back</button>
         </form>
 
@@ -286,7 +288,7 @@
               <input type="text" id="bankRemarks" placeholder="Remarks" maxlength="160" />
             </div>
           </div>
-          <button type="submit" id="submitBankEntryBtn" class="btn btn-primary btn-block">Submit Bank Entry</button>
+          <button type="submit" id="submitBankEntryBtn" class="btn btn-primary btn-block">Save Entry</button>
           <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> Back</button>
         </form>
 
@@ -313,34 +315,34 @@
               <output id="bglDuePreview" class="bgl-due-value">₹0</output>
             </div>
           </div>
-          <button type="submit" id="submitBglEntryBtn" class="btn btn-primary btn-block">Submit BGL Entry</button>
+          <button type="submit" id="submitBglEntryBtn" class="btn btn-primary btn-block">Save Entry</button>
           <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> Back</button>
         </form>
 
         <form id="formExpenseEntry" class="card entry-form hidden">
           
           <h3 class="form-title">Daily Expenses</h3>
-          <div class="form-group expense-date-group"><label for="expenseEntryDate">Expense Date</label><input type="date" id="expenseEntryDate" required /></div>
+          
           <p class="expense-form-hint">Enter the amount for each category. Leave unused categories at zero.</p>
           <div class="expense-category-grid">
           <div class="expense-amount-row">
             <label for="expenseWelfare">Welfare</label>
             <span class="expense-category-icon">♡</span>
-            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseWelfare" min="0" max="9999" step="1" placeholder="0" inputmode="numeric" required /></div>
+            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseWelfare" min="0" max="9999" step="1" placeholder="0" inputmode="numeric" /></div>
           </div>
           <div class="expense-amount-row">
             <label for="expenseFuel">Fuel</label>
             <span class="expense-category-icon">⛽</span>
-            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseFuel" min="0" max="9999" step="1" placeholder="0" inputmode="numeric" required /></div>
+            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseFuel" min="0" max="9999" step="1" placeholder="0" inputmode="numeric" /></div>
           </div>
           <div class="expense-amount-row">
             <label for="expenseStationery">Stationery</label>
             <span class="expense-category-icon">▤</span>
-            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseStationery" min="0" max="9999" step="1" placeholder="0" inputmode="numeric" required /></div>
+            <div class="expense-input-wrap"><span>₹</span><input type="number" id="expenseStationery" min="0" max="9999" step="1" placeholder="0" inputmode="numeric" /></div>
           </div>
           <div class="expense-total-row"><span>Total Expenses</span><strong id="expenseTotalAmount">₹0</strong></div>
           </div>
-          <button type="submit" id="submitExpenseEntryBtn" class="btn btn-primary btn-block">Save Expenses</button>
+          <button type="submit" id="submitExpenseEntryBtn" class="btn btn-primary btn-block">Save Entry</button><div class="form-group expense-date-group"><label for="expenseEntryDate">Date Change</label><input type="date" id="expenseEntryDate" required /></div>
           <button type="button" class="entry-back-btn" data-entry-back><span aria-hidden="true">←</span> Back</button>
         </form>
       </section>
@@ -350,7 +352,7 @@
         <div class="page-heading">
           <div>
             <span class="eyebrow">RECORDS &amp; INSIGHTS</span>
-            <h2>View records</h2>
+            <h2>Records</h2>
             <p>Find entries, review associate activity, and export reports.</p>
           </div>
           <span class="heading-mark" aria-hidden="true">
@@ -366,13 +368,13 @@
             <span>Total Reject <strong id="viewAllRejectedCount">0</strong></span>
           </div>
           <div class="view-search-panel">
-            <input type="hidden" id="filterEntryDate" value="" />
+            <input type="date" id="filterEntryDate" aria-label="Filter date" value="" />
             <div class="view-search-row">
               <div class="view-search-input-wrap"><span aria-hidden="true">⌕</span><input type="text" id="filterEntrySearch" placeholder="Search customer, Associate or staff..." aria-label="Search records" /></div>
               <button type="button" id="searchViewEntriesBtn" class="btn btn-primary btn-sm">Search</button>
             </div>
           </div>
-          <div id="totalEntriesContainer" class="entries-list view-entry-list"></div>
+          <div class="crystal-record-filters" role="group" aria-label="Entry type"><button type="button" data-record-type="all" aria-pressed="true">All</button><button type="button" data-record-type="agent" aria-pressed="false">Assoc</button><button type="button" data-record-type="bank" aria-pressed="false">Bank</button><button type="button" data-record-type="bgl" aria-pressed="false">BGL</button><button type="button" data-record-type="expense" aria-pressed="false">Exp</button></div><div id="totalEntriesContainer" class="entries-list view-entry-list"></div>
         </div>
         <div id="viewAgentPanel" class="hidden">
           <div id="agentWiseSummaryContainer" class="agent-summary-list"></div>
@@ -391,7 +393,7 @@
             <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 16.9V20h-2v-1.1c-1.7-.3-3-1.4-3.2-3.1h2c.2.9.9 1.4 2.2 1.4 1.2 0 1.9-.5 1.9-1.3 0-.7-.5-1.1-2.2-1.5-2.3-.5-3.5-1.5-3.5-3.2 0-1.6 1.1-2.7 2.8-3.1V7h2v1.1c1.6.3 2.6 1.3 2.8 2.9h-2c-.2-.8-.8-1.2-1.9-1.2-1 0-1.7.5-1.7 1.2s.5 1.1 2.1 1.4c2.4.5 3.6 1.5 3.6 3.3 0 1.7-1.2 2.9-3 3.2Z"/></svg>
           </span>
         </div>
-        <div class="payment-section-tabs" id="paymentSectionTabs" role="tablist" aria-label="Payment sections">
+        <div id="crystalPaymentTotals" class="crystal-payment-totals"></div><div class="payment-section-tabs" id="paymentSectionTabs" role="tablist" aria-label="Payment sections">
           <button type="button" class="payment-section-tab active" data-payment-section="entry" role="tab" aria-selected="true">Payment Entry</button>
           <button type="button" class="payment-section-tab" data-payment-section="due" role="tab" aria-selected="false">Outstanding Due</button>
           <button type="button" class="payment-section-tab" data-payment-section="paid" role="tab" aria-selected="false">Paid History</button>
@@ -521,6 +523,9 @@
     </footer>
         <!-- Associate due management -->
     <section id="tabDue" class="tab-panel hidden">
+      <div class="crystal-report-tabs"><button type="button" data-crystal-report="associate" class="active">Associate</button><button type="button" data-crystal-report="ledger">Ledger</button><button type="button" data-crystal-report="entry">Entry Report</button></div>
+      <div id="crystalLedger" class="card hidden"><h3>Work Ledger</h3><select id="crystalLedgerAssociate" aria-label="Select Associate"></select><button class="btn btn-primary btn-block" id="crystalLedgerDownload" type="button">Download PDF</button></div>
+      <div id="crystalEntryReport" class="card hidden"><h3>Entry Report</h3><select id="crystalReportPeriod"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="custom">Custom</option></select><div id="crystalReportDates" class="form-row-2 hidden"><input id="crystalReportStart" type="date" aria-label="Start date"><input id="crystalReportEnd" type="date" aria-label="End date"></div><button id="crystalReportDownload" class="btn btn-primary btn-block" type="button">Download PDF</button></div>
       <div class="card associate-slip-card custom-report-card">
           <div class="associate-tool-heading"><span class="associate-tool-icon" aria-hidden="true">📊</span><h3 class="form-title">Download Reports</h3></div>
           <div class="associate-slip-controls">
@@ -528,10 +533,8 @@
               <option value="ALL">All Assoc.</option>
             </select>
             <select id="customReportPeriod" aria-label="Select Time Period">
-              <option value="today">Today</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="all">All Time</option>
+              <option value="today">Daily</option>
+              <option value="all">Total</option>
             </select>
             <input type="hidden" id="customReportDateMode" value="today" />
             <button type="button" id="customReportDownloadBtn" class="btn btn-primary">Send Report</button>
@@ -561,6 +564,7 @@
   <div id="adminPanelModal" class="modal-overlay hidden">
     <div class="modal-card modal-lg">
       <div class="modal-header">
+        <img class="admin-crystal-logo" src="A.S.jpg" alt="" />
         <h3>Admin Panel</h3>
       </div>
       <div class="admin-section-top" id="adminSectionTop">
@@ -881,8 +885,13 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261219-period-pages-v3"></script>
+  
+<script src="script.js?v=crystal-production-20261220-1"></script>
 <script>
-if ('serviceWorker' in navigator) {
-window.addEventListener('load', () => {
-navigator.serviceWorker.register('./sw.js?v=20261219-payment-tables-v1
+if ('serviceWorker' in navigator) window.addEventListener('load', () => {
+  navigator.serviceWorker.register('./sw.js?v=crystal-production-1').catch(error => console.warn('Offline cache registration failed:', error.message));
+});
+</script>
+</body>
+</html>
+
