@@ -1774,6 +1774,36 @@ function ensureAgentRegistered(agentName) {
     }
   }
 
+  function showLoginLoadingWelcome(name) {
+    const overlay = document.createElement("div");
+    overlay.id = "loginLoadingWelcome";
+    overlay.setAttribute("role", "status");
+    overlay.setAttribute("aria-live", "polite");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden;background:radial-gradient(ellipse at 15% 5%,#57401c 0%,transparent 45%),radial-gradient(ellipse at 90% 90%,#372713 0%,transparent 45%),#08080c;color:#ffe4a0;font-family:inherit";
+    overlay.innerHTML = `<div style="width:min(100%,420px);max-height:100%;box-sizing:border-box;padding:clamp(12px,3vh,28px) 18px;text-align:center;border:1px solid #b9954d;border-radius:28px;background:linear-gradient(145deg,rgba(255,222,145,.13),rgba(15,15,22,.72) 42%,rgba(192,147,57,.09));backdrop-filter:blur(24px);box-shadow:inset 0 1px 2px #ffe6a488,inset 0 -2px 8px #c99b3633,0 18px 48px #0009,0 0 24px #d9ac4033;display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.5vh,14px)">
+    <img src="as-infotech-logo.png" alt="A.S INFOTECH" style="width:clamp(48px,12vh,92px);height:clamp(48px,12vh,92px);object-fit:contain;filter:drop-shadow(0 0 10px #e9c35d88)">
+    <strong style="font-size:clamp(16px,3vh,24px);letter-spacing:1px">A.S INFOTECH</strong>
+    <div style="font-size:11px;letter-spacing:4px">W E L C O M E</div>
+    <strong data-welcome-name style="font-size:clamp(22px,4vh,34px);color:#d49aff;text-shadow:0 0 15px #ad55ff88;overflow-wrap:anywhere"></strong>
+    <strong style="font-size:15px">AS AADHAAR DESK</strong>
+    <div style="color:#74e8a2;font-size:12px">✓ Login Successful</div>
+    <div style="height:clamp(4px,2vh,18px)"></div>
+    <svg width="70" height="70" viewBox="0 0 76 76" aria-hidden="true" style="filter:drop-shadow(0 0 8px #d6ab4655)"><circle cx="38" cy="38" r="29" fill="#17130e" stroke="#49391d" stroke-width="4"/><circle data-ring cx="38" cy="38" r="29" fill="none" stroke="#f8d57d" stroke-width="4" stroke-linecap="round" stroke-dasharray="182.21 182.21" transform="rotate(-90 38 38)" style="transition:stroke-dasharray .3s ease"/><text data-count x="38" y="49" text-anchor="middle" font-size="32" font-weight="bold" fill="#ffe6a0">5</text></svg>
+    <strong data-loading-label style="font-size:14px">Loading your workspace...</strong>
+    <div style="font-size:12px;color:#d0c3a6">Please wait a few seconds</div>
+    <div style="font-size:9px;letter-spacing:2px;color:#b49a60">SECURE • FAST • RELIABLE</div></div>`;
+    overlay.querySelector("[data-welcome-name]").textContent = name || "Welcome";
+    document.body.appendChild(overlay);
+    const started = performance.now();
+    const timer = setInterval(() => {
+      const remaining = Math.max(0, 5 - Math.floor((performance.now() - started) / 1000));
+      overlay.querySelector("[data-count]").textContent = remaining || "…";
+      overlay.querySelector("[data-ring]").setAttribute("stroke-dasharray", (remaining * 36.442) + " 182.21");
+      if (!remaining) overlay.querySelector("[data-loading-label]").textContent = "Still loading your workspace...";
+    }, 150);
+    return () => { clearInterval(timer); overlay.remove(); };
+  }
+
   async function handleLogin(e) {
     e.preventDefault();
     const pinInput = document.getElementById("loginPin");
@@ -1788,6 +1818,7 @@ function ensureAgentRegistered(agentName) {
     }
     button.disabled = true;
     button.textContent = "Logging in…";
+    let closeWelcome = null;
     try {
       const result = await callCloudApi("login", null, { pin });
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
@@ -1795,6 +1826,9 @@ function ensureAgentRegistered(agentName) {
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
       button.textContent = "Loading workspace…";
+      closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
+      if (pinInput) { pinInput.value = ""; pinInput.blur(); }
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const revision = await getSnapshotRevision();
       let merged;
       if (snapshotIsCurrent(profile, revision)) {
@@ -1850,6 +1884,7 @@ function ensureAgentRegistered(agentName) {
       errEl.textContent = error.message || String(error);
       errEl.classList.remove("hidden");
     } finally {
+      if (closeWelcome) closeWelcome();
       button.disabled = false;
       button.textContent = "Login";
       if (pinInput) pinInput.value = "";
