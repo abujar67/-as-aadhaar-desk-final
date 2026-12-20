@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-pin-support-fit-v4";
+const CACHE_NAME = "as-aadhaar-desk-entry-login-fit-v5";
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   './deep-crystal.css',
   './mobile-login-nav.css',
   './script.js',
+  './entry-scroll-fit.js',
   './manifest.json',
   './A.S.jpg',
   './as-infotech-logo.png',
