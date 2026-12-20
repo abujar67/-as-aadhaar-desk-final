@@ -365,3 +365,69 @@ html body #loginSection#loginSection .admin-whatsapp-link svg {
     padding-bottom:0!important;
   }
 }
+
+/* Desk BGL view: larger totals and a chart occupying the remaining height. */
+html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi {
+  min-height:84px!important;padding:10px 9px!important;gap:9px!important;
+  border-radius:17px!important;box-sizing:border-box!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi-icon {
+  flex:0 0 40px!important;width:40px!important;height:42px!important;border-radius:13px!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi-icon svg {
+  width:25px!important;height:25px!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi-copy span {
+  font-size:12px!important;line-height:1.2!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi-copy strong {
+  font-size:18px!important;line-height:1.15!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard #deskDailyBglAmountChart {
+  margin-top:16px!important;height:clamp(160px,30vh,300px)!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-bgl-combined-scroll {
+  height:100%!important;width:100%!important;
+}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-bgl-combined-scroll svg {
+  width:100%!important;height:100%!important;max-height:none!important;display:block!important;
+}
+@media(max-width:700px) {
+  html body:has(#tabDashboard:not(.hidden)) #mainApp#mainApp:has(.desk-daily-bgl-section:not(.hidden)) {
+    overflow-y:auto!important;box-sizing:border-box!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard:has(.desk-daily-bgl-section:not(.hidden)) {
+    display:flex!important;flex-direction:column!important;
+    height:100%!important;min-height:0!important;max-height:none!important;
+    box-sizing:border-box!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-date-toolbar {
+    flex:0 0 auto!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-bgl-section:not(.hidden) {
+    flex:1 1 0!important;flex-direction:column!important;min-height:0!important;
+    padding:6px 5px 10px!important;box-sizing:border-box!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards {
+    flex:0 0 auto!important;gap:8px!important;padding:4px 0!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi {
+    min-height:clamp(62px,10.5dvh,96px)!important;padding:7px!important;gap:7px!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi-icon {
+    flex:0 0 34px!important;width:34px!important;height:37px!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi-icon svg {
+    width:21px!important;height:21px!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi-copy span {
+    font-size:11px!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-chart-legend {
+    flex:0 0 auto!important;margin:10px 0 0!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard #deskDailyBglAmountChart {
+    flex:1 1 0!important;height:auto!important;min-height:0!important;
+    margin-top:clamp(10px,2dvh,20px)!important;
+  }
+}
