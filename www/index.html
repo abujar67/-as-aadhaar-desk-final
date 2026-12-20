@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="ui-refresh.css?v=20261219-period-pages-v2" />
   <link rel="stylesheet" href="crystal.css?v=production-1" />
   <link rel="stylesheet" href="deep-crystal.css?v=desk-roomy-2" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=bgl-viewport-12" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=payment-tabs-13" />
   <style id="exact-brand-logo-style">
     html body #loginSection img.login-brand-logo {width:108px!important;height:108px!important;padding:0!important;object-fit:contain!important;opacity:1!important;filter:none!important;background:#020617!important;border-radius:17px!important;}
     html body img:is(.brand-logo,.staff-welcome-logo,.admin-crystal-logo,.admin-home-welcome-logo,.admin-welcome-logo){object-fit:contain!important;opacity:1!important;filter:none!important;padding:0!important;}
@@ -362,9 +362,9 @@
           </span>
         </div>
         <div id="crystalPaymentTotals" class="crystal-payment-totals"></div><div class="payment-section-tabs" id="paymentSectionTabs" role="tablist" aria-label="Payment sections">
-          <button type="button" class="payment-section-tab active" data-payment-section="entry" role="tab" aria-selected="true">Payment Entry</button>
-          <button type="button" class="payment-section-tab" data-payment-section="due" role="tab" aria-selected="false">Outstanding Due</button>
-          <button type="button" class="payment-section-tab" data-payment-section="paid" role="tab" aria-selected="false">Paid History</button>
+          <button type="button" class="payment-section-tab active" data-payment-section="entry" role="tab" aria-selected="true">Payment</button>
+          <button type="button" class="payment-section-tab" data-payment-section="due" role="tab" aria-selected="false">Dues</button>
+          <button type="button" class="payment-section-tab" data-payment-section="paid" role="tab" aria-selected="false">History</button>
         </div>
         <div id="paymentSectionEntry" class="payment-section-panel">
         <div class="payment-action-grid">
@@ -859,7 +859,7 @@
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=bgl-viewport-12').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=payment-tabs-13').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 </body>
