@@ -16,7 +16,15 @@
     document.documentElement.classList.toggle("entry-screen-fits", visible && !keyboardOpen && fits);
   }
   function schedule() { if (!queued) { queued = true; requestAnimationFrame(update); } }
-  new MutationObserver(schedule).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class", "style", "hidden"] });
+  const observer = new MutationObserver(schedule);
+  observer.observe(entry, { attributes: true, subtree: true, attributeFilter: ["class", "style", "hidden"] });
+  observer.observe(nav, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
+  observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  if (window.ResizeObserver) {
+    const resizeObserver = new ResizeObserver(schedule);
+    resizeObserver.observe(entry);
+    resizeObserver.observe(nav);
+  }
   window.addEventListener("resize", schedule);
   window.visualViewport?.addEventListener("resize", schedule);
   document.addEventListener("focusin", schedule);
