@@ -1778,8 +1778,6 @@ function ensureAgentRegistered(agentName) {
     });
     document.getElementById("tabDashboard").classList.toggle("hidden", tabName !== "dashboard");
     document.getElementById("tabEntry").classList.toggle("hidden", tabName !== "entry");
-    // Opening Entry always lands directly on the Associate Work Entry form.
-    if (tabName === "entry") switchEntryMode("agent");
     document.getElementById("tabView").classList.toggle("hidden", tabName !== "view");
     document.getElementById("tabPayment").classList.toggle("hidden", tabName !== "payment");
     document.getElementById("tabSalary").classList.toggle("hidden", tabName !== "salary");
@@ -1901,9 +1899,8 @@ function ensureAgentRegistered(agentName) {
       form.style.setProperty("display", active ? "grid" : "none", "important");
     });
     if (picker) {
-      // Show the type picker only when the user presses Back.
-      picker.classList.toggle("hidden", Boolean(mode));
-      picker.style.setProperty("display", mode ? "none" : "block", "important");
+      picker.classList.remove("hidden");
+      picker.style.removeProperty("display");
       document.querySelectorAll("[data-entry-type]").forEach(b=>{b.classList.toggle("is-selected",b.dataset.entryType===mode);b.setAttribute("aria-pressed",String(b.dataset.entryType===mode));});
     }
     if (mode === "expense" && !document.getElementById("expenseEntryDate").value) {
