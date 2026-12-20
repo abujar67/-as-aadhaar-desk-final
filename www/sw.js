@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-bgl-original-up18-v14";
+const CACHE_NAME = "as-aadhaar-desk-d1-paged-login-v15";
 const ASSETS = [
   './',
   './index.html',
