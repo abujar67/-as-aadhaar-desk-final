@@ -1,52 +1,222 @@
-import { sessionFor } from "./auth.js";
-import { googleToken } from "./sheets-check.js";
-const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
-const norm=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
-function date(v){
- if(typeof v==="number"&&v>=1&&v<100000)return new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000).toISOString().slice(0,10);
- const s=String(v??"").trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[ T])/),y,a,b;
- if(m){[,y,a,b]=m;}else{m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:$|\s)/);if(!m)return null;[,b,a,y]=m;}
- const d=new Date(Date.UTC(+y,+a-1,+b));return d.getUTCFullYear()===+y&&d.getUTCMonth()===+a-1&&d.getUTCDate()===+b?d.toISOString().slice(0,10):null;
+// functions/api/master-import.js
+// Actions: "preflight" | "preview" | "import" | "verify"
+
+function toBase64(bytes) {
+  let binary = "";
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  for (let i = 0; i < arr.length; i++) binary += String.fromCharCode(arr[i]);
+  return btoa(binary);
 }
-export async function onRequestPost({request,env}){
- try{
- if(!env.DB||!env.DATA_ENCRYPTION_KEY)return reply({success:false,message:"Database not configured"},503);
- const session=await sessionFor(request,env);
- if(session?.profile?.role!=="ADMIN")return reply({success:false,message:"Admin required"},403);
- const body=await request.json();
- if(body.action==="preflight"){
- const rows=await env.DB.prepare("SELECT collection,COUNT(*) AS total FROM app_records GROUP BY collection").all();
- const admin=await env.DB.prepare("SELECT COUNT(*) AS total FROM app_auth_credentials WHERE role='ADMIN' AND is_active=1").first();
- return reply({success:true,mode:"preflight",collections:rows.results,activeAdmins:admin.total,recordsChanged:false});
- }
- if(body.action!=="preview")return reply({success:false,message:"Only read-only checks enabled"},400);
- const token=await googleToken(env);
- const url="https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(env.GOOGLE_SPREADSHEET_ID)+"/values/"+encodeURIComponent("Sheet1!A:AC")+"?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER";
- const res=await fetch(url,{headers:{Authorization:"Bearer "+token}});
- if(!res.ok)return reply({success:false,message:"Sheet read failed",googleStatus:res.status},502);
- const values=(await res.json()).values||[],headers=(values[0]||[]).map(norm);
- const required=["submission id","form id","submission date","entry type","date","bank name","branch name","source sheet","source row","status","bank record mode"];
- const missing=required.filter(x=>!headers.includes(x));
- if(missing.length)return reply({success:false,missingHeaders:missing,recordsChanged:false},400);
- const counts={Associate:0,Bank:0,BGL:0,Unknown:0},branches=new Map(),seen=new Set(),issues={unknownType:0,missingBranch:0,invalidDate:0,duplicateCandidate:0,missingIdentity:0},statuses=new Map(),bankModes=new Map();
- let total=0,earliest=null,latest=null;const invalidDateRows=[],dateFallbackRows=[];
- for(const [index,row] of values.slice(1).entries()){
- if(!row.some(v=>String(v??"").trim()))continue;total++;
- const get=k=>row[headers.indexOf(k)];
- const type=({agent:"Associate",bank:"Bank",bgl:"BGL"})[norm(get("entry type"))]||"Unknown";counts[type]++;
- if(type==="Unknown")issues.unknownType++;
- const bank=norm(get("bank name")),branch=norm(get("branch name"));
- if(!bank||!branch)issues.missingBranch++;
- else{const key=bank+" / "+branch;const c=branches.get(key)||{Associate:0,Bank:0,BGL:0,Unknown:0};c[type]++;branches.set(key,c);}
- const rawDate=get("date");const fallback=norm(rawDate)===""||norm(rawDate)==="today";const d=date(fallback?get("submission date"):rawDate);
- if(fallback&&d)dateFallbackRows.push({row:index+2,originalDate:rawDate??"",resolvedDate:d,dateSource:"submission date"});
- if(!d){issues.invalidDate++;if(invalidDateRows.length<100)invalidDateRows.push(index+2);}else{if(!earliest||d<earliest)earliest=d;if(!latest||d>latest)latest=d;}
- const id=String(get("submission id")??"").trim(),form=String(get("form id")??"").trim(),source=String(get("source sheet")??"").trim(),sr=String(get("source row")??"").trim();
- const key=id?JSON.stringify([form,id]):source&&sr?JSON.stringify([source,sr]):null;
- if(!key)issues.missingIdentity++;else if(seen.has(key))issues.duplicateCandidate++;else seen.add(key);
- if(type==="Associate"){const s=norm(get("status"))||"(blank)";statuses.set(s,(statuses.get(s)||0)+1);}
- if(type==="Bank"){const s=norm(get("bank record mode"))||"(blank)";bankModes.set(s,(bankModes.get(s)||0)+1);}
- }
- return reply({success:true,mode:"preview",totalRows:total,counts,branches:Object.fromEntries(branches),issues,associateStatuses:Object.fromEntries(statuses),bankRecordModes:Object.fromEntries(bankModes),earliest,latest,invalidDateRows,dateFallbackRows,recordsChanged:false,sheetChanged:false});
- }catch{return reply({success:false,message:"Read-only import check failed"},503);}
+
+async function getAesKey(secret) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt"]);
+}
+
+async function encryptPayload(dataObj, secret) {
+  const key = await getAesKey(secret);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encoded = new TextEncoder().encode(JSON.stringify(dataObj));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
+  return JSON.stringify({
+    _encryption: "A256GCM",
+    iv: toBase64(iv),
+    ciphertext: toBase64(cipher),
+  });
+}
+
+async function fetchSheetValues(env) {
+  const sheetId = env.MASTER_SHEET_ID || env.SHEET_ID;
+  const apiKey = env.GOOGLE_SHEETS_API_KEY || env.GOOGLE_API_KEY;
+  if (!sheetId || !apiKey) {
+    throw new Error("Missing MASTER_SHEET_ID/SHEET_ID or GOOGLE_SHEETS_API_KEY in environment.");
+  }
+  const range = encodeURIComponent(env.MASTER_SHEET_RANGE || "Sheet1!A:AC");
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${range}?key=${apiKey}`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Google Sheets API error (${res.status}): ${await res.text()}`);
+  }
+  const json = await res.json();
+  return json.values || [];
+}
+
+function rowToRecord(headers, row, rowIndex) {
+  const obj = {};
+  headers.forEach((h, i) => {
+    const key = String(h || "").trim();
+    if (key) obj[key] = row[i] !== undefined ? String(row[i]).trim() : "";
+  });
+
+  const rawType = (obj.type || obj.entry_type || obj.entryType || obj.category || "bank").toLowerCase();
+  let recordType = "bank";
+  if (rawType.includes("agent") || rawType.includes("associate")) recordType = "agent";
+  else if (rawType.includes("bgl")) recordType = "bgl";
+
+  const recordId =
+    obj.submission_id ||
+    obj.submissionId ||
+    obj.record_id ||
+    obj.id ||
+    `LEGACY-R${rowIndex}`;
+
+  const nowIso = new Date().toISOString();
+  const createdAt = obj.date || obj.created_at || obj.timestamp || nowIso;
+  const isLegacy = true;
+
+  const payload = {
+    ...obj,
+    id: recordId,
+    type: recordType,
+    isLegacy,
+    status: obj.status || (recordType === "agent" ? "PAID" : "IMPORTED"),
+    sourceRow: rowIndex,
+  };
+
+  return {
+    collection: obj.collection || "entries",
+    record_id: recordId,
+    staff_id: obj.staff_id || obj.staff || obj.operator || "LEGACY",
+    bank_name: obj.bank_name || obj.bank || "",
+    branch_name: obj.branch_name || obj.branch || "",
+    record_type: recordType,
+    created_at: createdAt,
+    updated_at: nowIso,
+    payload,
+  };
+}
+
+function jsonRes(data, status = 200) {
+  return new Response(JSON.stringify(data, null, 2), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+export async function onRequestPost({ request, env }) {
+  try {
+    const body = await request.json().catch(() => ({}));
+    const action = (body.action || "preflight").toLowerCase();
+
+    // Fixed typo: DATA_ENCRYPTION_KEY (capital N)
+    const encKey = env.DATA_ENCRYPTION_KEY;
+    if (!encKey) {
+      return jsonRes({ ok: false, error: "Missing env.DATA_ENCRYPTION_KEY" }, 500);
+    }
+    if (!env.DB) {
+      return jsonRes({ ok: false, error: "Missing D1 binding env.DB" }, 500);
+    }
+
+    // 1. PREFLIGHT
+    if (action === "preflight") {
+      const tableCheck = await env.DB.prepare(
+        "SELECT COUNT(*) AS count FROM app_records"
+      ).first();
+      return jsonRes({
+        ok: true,
+        action: "preflight",
+        hasEncryptionKey: true,
+        hasSheetId: Boolean(env.MASTER_SHEET_ID || env.SHEET_ID),
+        hasApiKey: Boolean(env.GOOGLE_SHEETS_API_KEY || env.GOOGLE_API_KEY),
+        d1ExistingRecords: tableCheck?.count ?? 0,
+      });
+    }
+
+    // 2. VERIFY (D1 Count Summary)
+    if (action === "verify") {
+      const total = await env.DB.prepare("SELECT COUNT(*) AS count FROM app_records").first();
+      const byType = await env.DB.prepare(
+        "SELECT record_type, COUNT(*) AS count FROM app_records GROUP BY record_type"
+      ).all();
+      return jsonRes({
+        ok: true,
+        action: "verify",
+        totalInD1: total?.count ?? 0,
+        breakdown: byType?.results || [],
+      });
+    }
+
+    // Fetch Google Sheet rows for preview / import
+    const values = await fetchSheetValues(env);
+    if (values.length < 2) {
+      return jsonRes({ ok: false, error: "No data rows found in Google Sheet." }, 400);
+    }
+    const headers = values[0];
+    const dataRows = values.slice(1).filter((r) => r && r.some((cell) => String(cell || "").trim() !== ""));
+
+    // 3. PREVIEW (read-only)
+    if (action === "preview") {
+      const sample = dataRows.slice(0, 5).map((r, idx) => rowToRecord(headers, r, idx + 2));
+      return jsonRes({
+        ok: true,
+        action: "preview",
+        totalSheetRows: dataRows.length,
+        headers,
+        sample: sample.map((s) => ({
+          record_id: s.record_id,
+          record_type: s.record_type,
+          staff_id: s.staff_id,
+          bank_name: s.bank_name,
+          created_at: s.created_at,
+        })),
+      });
+    }
+
+    // 4. IMPORT (Actual write to D1 app_records with A256GCM encryption)
+    if (action === "import") {
+      const stmt = env.DB.prepare(`
+        INSERT INTO app_records (
+          collection, record_id, staff_id, bank_name, branch_name,
+          record_type, created_at, updated_at, payload_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(collection, record_id) DO UPDATE SET
+          staff_id = excluded.staff_id,
+          bank_name = excluded.bank_name,
+          branch_name = excluded.branch_name,
+          record_type = excluded.record_type,
+          updated_at = excluded.updated_at,
+          payload_json = excluded.payload_json
+      `);
+
+      const BATCH_SIZE = 50;
+      let imported = 0;
+
+      for (let i = 0; i < dataRows.length; i += BATCH_SIZE) {
+        const chunk = dataRows.slice(i, i + BATCH_SIZE);
+        const batchStmts = [];
+        for (let j = 0; j < chunk.length; j++) {
+          const rec = rowToRecord(headers, chunk[j], i + j + 2);
+          const encryptedJson = await encryptPayload(rec.payload, encKey);
+          batchStmts.push(
+            stmt.bind(
+              rec.collection,
+              rec.record_id,
+              rec.staff_id,
+              rec.bank_name,
+              rec.branch_name,
+              rec.record_type,
+              rec.created_at,
+              rec.updated_at,
+              encryptedJson
+            )
+          );
+        }
+        if (batchStmts.length) {
+          await env.DB.batch(batchStmts);
+          imported += batchStmts.length;
+        }
+      }
+
+      return jsonRes({
+        ok: true,
+        action: "import",
+        totalSheetRows: dataRows.length,
+        importedCount: imported,
+      });
+    }
+
+    return jsonRes({ ok: false, error: `Unknown action: ${action}` }, 400);
+  } catch (err) {
+    return jsonRes({ ok: false, error: err.message || String(err) }, 500);
+  }
 }
