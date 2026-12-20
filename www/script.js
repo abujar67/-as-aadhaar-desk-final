@@ -1798,6 +1798,7 @@ function ensureAgentRegistered(agentName) {
     }
     document.getElementById("deskSyncFooter").classList.toggle("hidden", tabName !== "entry" || !getCurrentStaff());
 
+    if (tabName === "entry") switchEntryMode("agent");
     const activeUser = getCurrentStaff();
     if (activeUser && activeUser.role !== "ADMIN" && tabName === "salary") tabName = "view";
     if (tabName === "dashboard") {
