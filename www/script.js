@@ -5751,10 +5751,12 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     populateAgentDatalist();
     renderViewTab();
     renderPaymentTab();
-    try {
-      renderDashboard();
-    } catch (error) {
-      console.error("Desk dashboard initial render failed:", error);
+    if (!document.getElementById("tabDashboard")?.classList.contains("hidden")) {
+      try {
+        renderDashboard();
+      } catch (error) {
+        console.error("Desk dashboard initial render failed:", error);
+      }
     }
     renderSalaryTab();
     renderDueTab();
