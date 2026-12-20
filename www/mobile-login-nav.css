@@ -530,7 +530,7 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard.hidden {
 }
 
 
-/* Signed-in header with a separate illuminated logo and a visible logout control. */
+/* Signed-in header with an illuminated logo. */
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header {
   overflow:visible!important;gap:10px!important;align-items:center!important;
   padding:5px 12px 5px 10px!important;
@@ -559,34 +559,47 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-text
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-text :is(h1,p) {
   overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
 }
+
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #staffProfile:not(.hidden) {
-  display:flex!important;align-items:center!important;gap:8px!important;
-  flex:0 1 auto!important;min-width:0!important;background:transparent!important;
-  border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;
-}
-html body .app-container:has(#staffProfile:not(.hidden)) .app-header .staff-profile-copy {
-  display:flex!important;order:-1!important;flex:0 1 auto!important;
-  min-width:0!important;max-width:125px!important;align-items:flex-end!important;
-}
-html body .app-container:has(#staffProfile:not(.hidden)) .app-header .staff-profile-name {
-  display:block!important;max-width:100%!important;overflow:hidden!important;
-  text-overflow:ellipsis!important;white-space:nowrap!important;
-  color:#fff!important;font-weight:800!important;
+  display:flex!important;align-items:center!important;position:relative!important;
+  flex:0 1 auto!important;min-width:0!important;max-width:36%!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  padding:0!important;overflow:visible!important;
 }
 html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction {
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  gap:5px!important;flex:0 0 auto!important;width:auto!important;height:38px!important;
-  padding:0 9px!important;border-radius:12px!important;
-  color:#fff!important;background:linear-gradient(145deg,#cf4a59,#a8293b)!important;
-  border:1px solid #ff9ba580!important;
-  box-shadow:0 4px 8px #78203450,inset 0 1px 1px #ffffff60!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;gap:0!important;width:auto!important;height:auto!important;
+  min-width:0!important;min-height:43px!important;padding:5px 12px!important;
+  border-radius:12px!important;color:#fff!important;cursor:pointer!important;
+  background:linear-gradient(145deg,#ffffff35,#81c4ff24 48%,#093c823d)!important;
+  border:1px solid #b6e3ff9c!important;
+  box-shadow:0 4px 9px #12386250,inset 0 1px 1px #ffffff80!important;
 }
-html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction .header-logout-icon {
-  width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;
-  stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction .staff-profile-copy {
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  gap:1px!important;min-width:0!important;max-width:125px!important;
 }
-html body .app-container:has(#staffProfile:not(.hidden)) .app-header .header-logout-label {
-  display:inline!important;color:#fff!important;font-size:12px!important;font-weight:800!important;
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorName {
+  display:block!important;max-width:100%!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;
+  color:#fff!important;font-size:15px!important;line-height:1.15!important;font-weight:800!important;
+}
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction .header-logout-label {
+  display:block!important;color:#d4ecff!important;font-size:10px!important;
+  line-height:1.2!important;font-weight:650!important;
+}
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction :is(.operator-photo,.staff-avatar-initials,.staff-profile-role),
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header #accountMenu .account-menu-user {
+  display:none!important;
+}
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header #accountMenu:not(.hidden) {
+  display:block!important;position:absolute!important;right:0!important;top:calc(100% + 6px)!important;
+  min-width:110px!important;z-index:1100!important;padding:5px!important;
+}
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header #accountMenu.hidden {display:none!important}
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header #accountMenuLogout {
+  display:block!important;width:100%!important;padding:9px 12px!important;
+  border-radius:8px!important;background:#b52d43!important;color:#fff!important;
 }
 @media(max-width:520px) {
   html body .app-container:has(#staffProfile:not(.hidden)) .app-header {
@@ -595,25 +608,18 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header .header-log
   html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-action {
     left:5px!important;width:55px!important;height:55px!important;border-radius:14px!important;
   }
-  html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-wrap {
-    padding-left:57px!important;
-  }
+  html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-wrap {padding-left:57px!important}
   html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-text h1 {
     font-size:clamp(11px,3.2vw,16px)!important;line-height:1.15!important;
   }
   html body .app-container:has(#staffProfile:not(.hidden)) .app-header .brand-text p {
     font-size:9px!important;max-width:100%!important;
   }
-  html body .app-container:has(#staffProfile:not(.hidden)) .app-header .staff-profile-copy {
-    max-width:clamp(54px,19vw,95px)!important;
-  }
-  html body .app-container:has(#staffProfile:not(.hidden)) .app-header .staff-profile-name {
-    font-size:clamp(10px,3vw,13px)!important;
-  }
   html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction {
-    height:33px!important;padding:0 5px!important;gap:3px!important;
+    padding:5px 8px!important;min-height:38px!important;
   }
-  html body .app-container:has(#staffProfile:not(.hidden)) .app-header .header-logout-label {
-    font-size:10px!important;
+  html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction .staff-profile-copy {
+    max-width:clamp(52px,19vw,95px)!important;
   }
+  html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorName {font-size:13px!important}
 }
