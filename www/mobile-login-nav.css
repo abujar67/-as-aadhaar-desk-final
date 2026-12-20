@@ -431,3 +431,27 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-bgl-combined-scroll 
     margin-top:clamp(10px,2dvh,20px)!important;
   }
 }
+
+/* Center the four Desk report headings on a clear, raised glass surface. */
+html body #mainApp#mainApp #tabDashboard#tabDashboard
+:is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report,.desk-daily-bgl-section) > .desk-section-heading {
+  position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-height:38px!important;box-sizing:border-box!important;
+  padding:6px 12px!important;margin:0 0 8px!important;flex:0 0 auto!important;
+  border:1px solid #a9c9e9!important;border-radius:12px!important;
+  background:linear-gradient(155deg,#ffffff 0%,#f5fbff 25%,#d9ebff 48%,#c5dfff 51%,#edf6ff 76%,#ffffff 100%)!important;
+  box-shadow:0 8px 13px -8px #225c9b99,0 3px 5px #416e9826,inset 0 2px 2px #fff,inset 0 -3px 4px #8dbce34d!important;
+  -webkit-backdrop-filter:blur(8px) saturate(130%)!important;
+  backdrop-filter:blur(8px) saturate(130%)!important;
+  color:#12375f!important;-webkit-text-fill-color:#12375f!important;
+  text-align:center!important;font-size:14px!important;font-weight:850!important;
+  line-height:1.2!important;letter-spacing:.055em!important;
+  text-shadow:0 1px 1px #fff!important;
+}
+@media(max-width:700px) {
+  html body #mainApp#mainApp #tabDashboard#tabDashboard
+  :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report,.desk-daily-bgl-section) > .desk-section-heading {
+    min-height:32px!important;padding:5px 7px!important;margin:0 0 5px!important;
+    font-size:clamp(12px,3.4vw,14px)!important;letter-spacing:.035em!important;
+  }
+}
