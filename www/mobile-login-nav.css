@@ -506,3 +506,13 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard #deskDailyBglAmountChart .
     min-height:100px!important;
   }
 }
+
+/* Raise only the BGL plot, keeping its labels clear of the legend. */
+@media(max-width:700px) {
+  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-bgl-section:not(.hidden) .desk-chart-legend {
+    margin-top:0!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-bgl-section:not(.hidden) #deskDailyBglAmountChart:has(svg) {
+    margin-top:-12px!important;
+  }
+}
