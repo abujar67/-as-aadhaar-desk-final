@@ -2536,20 +2536,43 @@ function handleAgentEntrySubmit(e) {
     const title=e.customerName || (e.type==="bgl"?"BGL":e.type==="expense"?"Expenses":"Entry");
     const work=(Array.isArray(e.workDetails)?e.workDetails:[e.workDetails]).filter(Boolean).join(", ");
     const detail=e.type==="agent"?[work,e.agentName]:e.type==="bank"?[work]:e.type==="bgl"?["Amount "+formatMoney(e.bglAmount),"Deposit "+formatMoney(e.bglDeposit)]:["Total "+formatMoney(e.total)];
-    return '<article class="crystal-record '+(rejected?"record-rejected":e.type==="agent"?"record-executed":"record-"+e.type)+'"'+(canEdit?' data-card-edit="'+escapeHtml(e.id)+'" tabindex="0" role="button" aria-label="Edit '+escapeHtml(title)+'" style="cursor:pointer"':'')+'><strong style="font-size:18px;font-weight:850;line-height:1.2">'+escapeHtml(title)+'</strong>'+ (e.type==="agent"?'<span style="font-size:12px;line-height:1.25;overflow-wrap:anywhere">'+escapeHtml(detail.filter(Boolean).join(" • "))+'</span>':detail.filter(Boolean).map(v=>'<span>'+escapeHtml(v)+'</span>').join(""))+'<div class="crystal-record-actions">'+(admin?'<button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>':'')+(e.slipData?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></article>';
+    return '<article class="crystal-record '+(rejected?"record-rejected":e.type==="agent"?"record-executed":"record-"+e.type)+'"'+(canEdit?' data-card-edit="'+escapeHtml(e.id)+'" tabindex="0" role="button" aria-label="Open actions for '+escapeHtml(title)+'" style="cursor:pointer"':'')+'><strong style="font-size:18px;font-weight:850;line-height:1.2">'+escapeHtml(title)+'</strong>'+ (e.type==="agent"?'<span style="font-size:12px;line-height:1.25;overflow-wrap:anywhere">'+escapeHtml(detail.filter(Boolean).join(" • "))+'</span>':detail.filter(Boolean).map(v=>'<span>'+escapeHtml(v)+'</span>').join(""))+'<div class="crystal-record-actions"'+(admin?' style="display:none!important"':'')+'>'+(admin?'<button type="button" data-edit-entry="'+escapeHtml(e.id)+'">Edit</button>':'')+(admin?'<button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>':'')+(e.slipData?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></article>';
   }
   document.addEventListener("click", event=>{
     const target=event.target instanceof Element?event.target:null;
     if(!target || target.closest("button,a,input,select,textarea")) return;
     const card=target.closest(".crystal-record[data-card-edit]");
-    if(card) editEntryRecord(card.dataset.cardEdit);
+    if(card) activateCrystalCard(card);
   });
   document.addEventListener("keydown", event=>{
     const card=event.target instanceof Element?event.target.closest(".crystal-record[data-card-edit]"):null;
     if(card && event.target===card && (event.key==="Enter"||event.key===" ")){
-      event.preventDefault(); editEntryRecord(card.dataset.cardEdit);
+      event.preventDefault(); activateCrystalCard(card);
     }
   });
+  function activateCrystalCard(card) {
+    if (!card.closest("#adminViewDeskHost")) { editEntryRecord(card.dataset.cardEdit); return; }
+    const actions=card.querySelector(".crystal-record-actions");
+    if(!actions) return;
+    const open=actions.style.getPropertyValue("display")==="flex";
+    card.closest("#adminViewDeskHost").querySelectorAll(".crystal-record-actions").forEach(el=>el.style.setProperty("display","none","important"));
+    if(!open) actions.style.setProperty("display","flex","important");
+  }
+  const compactAdminRecordsStyle=document.createElement("style");
+  compactAdminRecordsStyle.textContent=`
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record {
+      min-height:0!important;height:auto!important;padding:7px 9px!important;gap:3px!important;
+      border-radius:12px!important;justify-content:flex-start!important;
+    }
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record.record-executed {border-left:5px solid #12a574!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record.record-rejected {border-left:5px solid #e33b50!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record>strong {font-size:15px!important;line-height:1.15!important;margin:0!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record>span {font-size:11px!important;line-height:1.2!important;margin:0!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record-actions {gap:5px!important;margin:2px 0 0!important;min-height:0!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost .crystal-record-actions button {min-height:25px!important;padding:3px 8px!important;font-size:11px!important}
+    html body #adminPanelModal#adminPanelModal #adminViewDeskHost#adminViewDeskHost #totalEntriesContainer {gap:6px!important;grid-auto-rows:auto!important;align-items:start!important}
+  `;
+  document.head.appendChild(compactAdminRecordsStyle);
   function getFilteredTotalEntries() {
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const dateFilter = document.getElementById("filterEntryDate").value;
