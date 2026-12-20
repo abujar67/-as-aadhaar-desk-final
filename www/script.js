@@ -5675,6 +5675,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     cloudSharedRefreshInFlight = true;
     cloudSharedLastRefreshAt = now;
     try {
+      const revision = await getSnapshotRevision();
+      if (snapshotIsCurrent(profile, revision)) return;
       const result = await callCloudApi("load");
       const before = [
         STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
@@ -5683,6 +5685,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       ].map((key) => localStorage.getItem(key) || "");
       if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" || cloudAutoSyncInFlight || getCurrentStaff()?.id !== profile.id) return;
       const merged = applyCloudData(result.data || {}, profile);
+      rememberVerifiedSnapshot(profile, revision, result.data || {}, merged);
       const after = [
         STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
         STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE,
