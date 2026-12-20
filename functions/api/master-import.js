@@ -29,8 +29,8 @@ export async function onRequestPost({request,env}){
  const missing=required.filter(x=>!headers.includes(x));
  if(missing.length)return reply({success:false,missingHeaders:missing,recordsChanged:false},400);
  const counts={Associate:0,Bank:0,BGL:0,Unknown:0},branches=new Map(),seen=new Set(),issues={unknownType:0,missingBranch:0,invalidDate:0,duplicateCandidate:0,missingIdentity:0},statuses=new Map(),bankModes=new Map();
- let total=0,earliest=null,latest=null;
- for(const row of values.slice(1)){
+ let total=0,earliest=null,latest=null;const invalidDateRows=[];
+ for(const [index,row] of values.slice(1).entries()){
  if(!row.some(v=>String(v??"").trim()))continue;total++;
  const get=k=>row[headers.indexOf(k)];
  const type=({agent:"Associate",bank:"Bank",bgl:"BGL"})[norm(get("entry type"))]||"Unknown";counts[type]++;
@@ -39,13 +39,13 @@ export async function onRequestPost({request,env}){
  if(!bank||!branch)issues.missingBranch++;
  else{const key=bank+" / "+branch;const c=branches.get(key)||{Associate:0,Bank:0,BGL:0,Unknown:0};c[type]++;branches.set(key,c);}
  const rawDate=get("date");const d=date(rawDate==null||rawDate===""?get("submission date"):rawDate);
- if(!d)issues.invalidDate++;else{if(!earliest||d<earliest)earliest=d;if(!latest||d>latest)latest=d;}
+ if(!d){issues.invalidDate++;if(invalidDateRows.length<100)invalidDateRows.push(index+2);}else{if(!earliest||d<earliest)earliest=d;if(!latest||d>latest)latest=d;}
  const id=String(get("submission id")??"").trim(),form=String(get("form id")??"").trim(),source=String(get("source sheet")??"").trim(),sr=String(get("source row")??"").trim();
  const key=id?JSON.stringify([form,id]):source&&sr?JSON.stringify([source,sr]):null;
  if(!key)issues.missingIdentity++;else if(seen.has(key))issues.duplicateCandidate++;else seen.add(key);
  if(type==="Associate"){const s=norm(get("status"))||"(blank)";statuses.set(s,(statuses.get(s)||0)+1);}
  if(type==="Bank"){const s=norm(get("bank record mode"))||"(blank)";bankModes.set(s,(bankModes.get(s)||0)+1);}
  }
- return reply({success:true,mode:"preview",totalRows:total,counts,branches:Object.fromEntries(branches),issues,associateStatuses:Object.fromEntries(statuses),bankRecordModes:Object.fromEntries(bankModes),earliest,latest,recordsChanged:false,sheetChanged:false});
+ return reply({success:true,mode:"preview",totalRows:total,counts,branches:Object.fromEntries(branches),issues,associateStatuses:Object.fromEntries(statuses),bankRecordModes:Object.fromEntries(bankModes),earliest,latest,invalidDateRows,recordsChanged:false,sheetChanged:false});
  }catch{return reply({success:false,message:"Read-only import check failed"},503);}
 }
