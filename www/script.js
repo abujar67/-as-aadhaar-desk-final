@@ -212,18 +212,29 @@
     const names = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
     const data = { version: 3, syncedAt: new Date().toISOString() };
     let index = 0;
+    async function readPages(name, range = "") {
+      const list = [];
+      let after = "";
+      do {
+        const page = await callCloudApi("loadPage", { collection: name, after, ...(range ? { range } : {}) });
+        if (!Array.isArray(page.rows)) throw new Error("Invalid D1 data page.");
+        list.push(...page.rows);
+        if (page.next && page.next === after) throw new Error("D1 pagination did not advance.");
+        after = page.next || "";
+      } while (after);
+      return list;
+    }
     async function worker() {
       while (index < names.length) {
         const name = names[index++];
-        const list = [];
-        let after = "";
-        do {
-          const page = await callCloudApi("loadPage", { collection: name, after });
-          if (!Array.isArray(page.rows)) throw new Error("Invalid D1 data page.");
-          list.push(...page.rows);
-          if (page.next && page.next === after) throw new Error("D1 pagination did not advance.");
-          after = page.next || "";
-        } while (after);
+        let list;
+        if (name === "entries") {
+          const plan = await callCloudApi("loadPagePlan", {});
+          if (!Array.isArray(plan.ranges) || !plan.ranges.length) throw new Error("Invalid D1 page plan.");
+          list = (await Promise.all(plan.ranges.map(range => readPages(name, range)))).flat();
+        } else {
+          list = await readPages(name);
+        }
         if (name === "agents") {
           data.agents = {};
           for (const row of list) {
