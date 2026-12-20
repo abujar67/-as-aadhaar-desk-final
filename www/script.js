@@ -880,7 +880,11 @@ function ensureAgentRegistered(agentName) {
       }).join("") + '</div>';
   }
 
-  function isLegacyAssociateEntry(entry) { return Boolean(entry && (entry.isLegacy || String(entry.status || "").trim().toUpperCase() === "PAID" || String(entry.id || "").startsWith("LEGACY-"))); } function getAgentStatsMap() {
+  function isLegacyAssociateEntry(entry) { return Boolean(entry && (entry.isLegacy || String(entry.status || "").trim().toUpperCase() === "PAID" || String(entry.id || "").startsWith("LEGACY-"))); } function countBankEntries(records) {
+    return records.reduce((sum,e)=>sum+(e.bankRecordMode==="aggregate" && Number.isSafeInteger(Number(e.legacyBankEntryCount)) && Number(e.legacyBankEntryCount)>0 ? Number(e.legacyBankEntryCount):1),0);
+  }
+
+  function getAgentStatsMap() {
     const storedAgents = readJSON(STORAGE_KEYS.AGENTS, {});
     const agents = storedAgents && typeof storedAgents === "object" ? storedAgents : {};
     const storedEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
@@ -959,7 +963,8 @@ function ensureAgentRegistered(agentName) {
       const s = stats[key];
       s.validCount = Math.max(0, s.totalEntries - s.rejectedCount - (s.legacyCount || 0));
       s.totalAmount = s.validCount * s.rate;
-      s.dueAmount = s.totalAmount - s.paidAmount - s.waivedAmount;
+      s.legacySettledAmount = s.entries.filter(e => e.legacySettled === true && e.status !== "Rejected").length * s.rate;
+      s.dueAmount = Math.max(0, s.totalAmount - s.legacySettledAmount - s.paidAmount - s.waivedAmount);
     });
 
     return stats;
@@ -1102,13 +1107,13 @@ function ensureAgentRegistered(agentName) {
     const carry=prevClosings.length?Number(prevClosings[0].closingBalance)||0:0;
     const openingBalance=opening||carry, totalEntryAmount=associateWorkAmount+bankAmount, closingBalance=openingBalance+totalEntryAmount-bglDeposit-withdrawal-salaryTotal-expenseAmount;
     summary.innerHTML=[renderAccountingCard("OPENING BALANCE",weeklyMoney(openingBalance)),renderAccountingCard("ASSOCIATE AMOUNT",weeklyMoney(associateWorkAmount)),renderAccountingCard("BANK AMOUNT",weeklyMoney(bankAmount)),renderAccountingCard("TOTAL AMOUNT",weeklyMoney(totalEntryAmount)),renderAccountingCard("BGL AMOUNT",weeklyMoney(bglAmount)),renderAccountingCard("BGL DEPOSIT (-)",weeklyMoney(bglDeposit)),renderAccountingCard("WITHDRAWAL (-)",weeklyMoney(withdrawal)),renderAccountingCard("STAFF SALARY (-)",weeklyMoney(salaryTotal)),renderAccountingCard("EXPENSES (-)",weeklyMoney(expenseAmount)),renderAccountingCard("CLOSING BALANCE",weeklyMoney(closingBalance))].join("");
-    const rows=[["Opening Balance",weeklyMoney(openingBalance)],["Associate Entry",String(agentEntries.length)],["Associate Amount",weeklyMoney(associateWorkAmount)],["Bank Entry",String(bankEntries.length)],["Bank Amount",weeklyMoney(bankAmount)],["Total Entry & Amount",agentEntries.length+bankEntries.length+" · "+weeklyMoney(totalEntryAmount)],["BGL Amount",weeklyMoney(bglAmount)],["BGL Deposit (-)",weeklyMoney(bglDeposit)],["BGL Due",weeklyMoney(Math.max(0,bglAmount-bglDeposit))],["Withdrawal (-)",weeklyMoney(withdrawal)],["Staff Salary (-)",weeklyMoney(salaryTotal)],["Other Expenses (-)",weeklyMoney(expenseAmount)],["Closing Balance","<strong>"+weeklyMoney(closingBalance)+"</strong>"]];
+    const rows=[["Opening Balance",weeklyMoney(openingBalance)],["Associate Entry",String(agentEntries.length)],["Associate Amount",weeklyMoney(associateWorkAmount)],["Bank Entry",String(countBankEntries(bankEntries))],["Bank Amount",weeklyMoney(bankAmount)],["Total Entry & Amount",agentEntries.length+countBankEntries(bankEntries)+" · "+weeklyMoney(totalEntryAmount)],["BGL Amount",weeklyMoney(bglAmount)],["BGL Deposit (-)",weeklyMoney(bglDeposit)],["BGL Due",weeklyMoney(Math.max(0,bglAmount-bglDeposit))],["Withdrawal (-)",weeklyMoney(withdrawal)],["Staff Salary (-)",weeklyMoney(salaryTotal)],["Other Expenses (-)",weeklyMoney(expenseAmount)],["Closing Balance","<strong>"+weeklyMoney(closingBalance)+"</strong>"]];
     detail.innerHTML=weeklyTable("WEEKLY ACCOUNT SUMMARY",["DETAILS","AMOUNT / COUNT"],rows.map(r=>r.map(v=>v)));
     const agentMap={};
     const allScopedAgentEntries=entries.filter(e=>e.type==="agent"&&weeklyScope(e,bank,branch)&&e.status!=="Rejected");
     const allScopedAssociatePayments=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(p=>p.type!=="waiver"&&weeklyScope(p,bank,branch));
     const allScopedWaivers=readJSON(STORAGE_KEYS.PAYMENTS,[]).filter(p=>p.type==="waiver"&&weeklyScope(p,bank,branch));
-    allScopedAgentEntries.forEach(e=>{const key=normalizeKey(e.agentName),name=String(e.agentName||"Unknown").trim();if(!agentMap[key])agentMap[key]={name,count:0,workAmount:0,received:0,waived:0};agentMap[key].count++;agentMap[key].workAmount+=getEntryAmount(e,stats);});
+    allScopedAgentEntries.forEach(e=>{const key=normalizeKey(e.agentName),name=String(e.agentName||"Unknown").trim();if(!agentMap[key])agentMap[key]={name,count:0,workAmount:0,received:0,waived:0};agentMap[key].count++;agentMap[key].workAmount+=e.legacySettled===true?0:getEntryAmount(e,stats);});
     allScopedAssociatePayments.forEach(p=>{const key=p.agentKey||normalizeKey(p.agentName),name=String(p.agentName||"Unknown").trim();if(!agentMap[key])agentMap[key]={name,count:0,workAmount:0,received:0,waived:0};agentMap[key].received+=Number(p.amount)||0;});
     allScopedWaivers.forEach(p=>{const key=p.agentKey||normalizeKey(p.agentName),name=String(p.agentName||"Unknown").trim();if(!agentMap[key])agentMap[key]={name,count:0,workAmount:0,received:0,waived:0};agentMap[key].waived+=Number(p.waivedAmount)||0;});
     assocHost.innerHTML=weeklyTable("ASSOCIATE-WISE COLLECTION",["ASSOCIATE NAME","ENTRY","AMOUNT RECEIVED","DUE"],Object.values(agentMap).sort((a,b)=>a.name.localeCompare(b.name)).map(v=>[escapeHtml(v.name),String(v.count),weeklyMoney(v.received),weeklyMoney(Math.max(0,v.workAmount-v.received-v.waived))]));
@@ -1489,7 +1494,7 @@ function ensureAgentRegistered(agentName) {
       const key = dateKeyForDate(date);
       const dayRecords = isWorkingWeekDate(date) ? accountingRecords(key,key) : {entries:[],payments:[],paid:0};
       const assocCount = dayRecords.entries.filter(e=>e.type==="agent").length;
-      const bankCount = dayRecords.entries.filter(e=>e.type==="bank").length;
+      const bankCount = countBankEntries(dayRecords.entries.filter(e=>e.type==="bank"));
       const assocAmount = dayRecords.entries.filter(e=>e.type==="agent" && e.status!=="Rejected").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0);
       return {key,label:["Mon","Tue","Wed","Thu","Fri","Sat"][i],assocCount,bankCount,assocAmount,bankAmount:dayRecords.entries.filter(e=>e.type==="bank").reduce((sum,e)=>sum+getEntryAmount(e,allStats),0),amount:assocAmount,paid:dayRecords.paid};
     });
@@ -3904,7 +3909,7 @@ function handleAgentEntrySubmit(e) {
       agentWork.sort((a, b) => new Date(a.entry.timestamp) - new Date(b.entry.timestamp));
       let remainingPayments = agentPayments;
       agentWork.forEach(({ entry, group }) => {
-        const workAmount = getEntryAmount(entry, statsMap);
+        const workAmount = entry.legacySettled === true ? 0 : getEntryAmount(entry, statsMap);
         const allocated = Math.min(workAmount, remainingPayments);
         group.paid += allocated;
         group.due += workAmount - allocated;
