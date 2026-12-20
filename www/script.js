@@ -1941,7 +1941,7 @@ function ensureAgentRegistered(agentName) {
         document.getElementById("bottomNav")?.classList.add("hidden");
         document.getElementById("adminStartChoiceModal")?.classList.add("hidden");
         document.getElementById("adminPanelModal").classList.remove("hidden");
-        showAdminHome();
+        switchAdminTab("viewdesk");
       } else {
         switchMainTab("dashboard");
         updateAuthUI();
