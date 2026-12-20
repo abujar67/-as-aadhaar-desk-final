@@ -1638,7 +1638,7 @@ function ensureAgentRegistered(agentName) {
       name: staff.name,
       mobileNumber: staff.mobileNumber || staff.id,
       bankName: staff.bankName || staff.bank || "",
-      branchName: staff.branchName || staff.branch || "",
+      branchName: staff.branchName || staff.branchName || staff.branch || "",
       bank: staff.bankName || staff.bank || "",
       branch: staff.branchName || staff.branch || "",
       photo: staff.photo || "",
@@ -2060,8 +2060,8 @@ function handleAgentEntrySubmit(e) {
       dateKey: todayDateKey(),
       staffId: staff.id,
       staffName: staff.name,
-      bankName: staff.bank,
-      branchName: staff.branch
+      bankName: staff.bankName || staff.bank || "",
+      branchName: staff.branchName || staff.branch
     };
 
     migrateMunnaAssociateAlias();
@@ -2138,8 +2138,8 @@ function handleAgentEntrySubmit(e) {
       dateKey: todayDateKey(),
       staffId: staff.id,
       staffName: staff.name,
-      bankName: staff.bank,
-      branchName: staff.branch
+      bankName: staff.bankName || staff.bank || "",
+      branchName: staff.branchName || staff.branch
     };
 
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
@@ -2249,8 +2249,8 @@ function handleAgentEntrySubmit(e) {
       dateKey: todayDateKey(),
       staffId: staff.id,
       staffName: staff.name,
-      bankName: staff.bank,
-      branchName: staff.branch
+      bankName: staff.bankName || staff.bank || "",
+      branchName: staff.branchName || staff.branch
     };
 
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
@@ -2318,8 +2318,8 @@ function handleAgentEntrySubmit(e) {
       dateKey: selectedDate,
       staffId: staff.id,
       staffName: staff.name,
-      bankName: staff.bank,
-      branchName: staff.branch
+      bankName: staff.bankName || staff.bank || "",
+      branchName: staff.branchName || staff.branch
     };
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     if (confirmDuplicateEntryBeforeSave(entry, entries, "formExpenseEntry")) return;
@@ -4664,7 +4664,7 @@ function handleAgentEntrySubmit(e) {
       staffMobileNumber: staff.mobileNumber || staff.id || "",
       staffName: staff.name,
       bankName: staff.bankName || staff.bank || "",
-      branchName: staff.branchName || staff.branch || ""
+      branchName: staff.branchName || staff.branchName || staff.branch || ""
     });
     writeJSON(STORAGE_KEYS.PAYMENTS, payments);
 
@@ -4864,8 +4864,8 @@ function handleAgentEntrySubmit(e) {
       id: uid(),
       staffId: staff.id,
       staffName: staff.name,
-      bankName: staff.bank,
-      branchName: staff.branch,
+      bankName: staff.bankName || staff.bank || "",
+      branchName: staff.branchName || staff.branch,
       dateKey,
       worked: true,
       timestamp: new Date().toISOString()
