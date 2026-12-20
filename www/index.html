@@ -18,6 +18,10 @@
   </style>
   <script src="vendor/html2canvas.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
+<style>
+html body #adminPanelModal#adminPanelModal .modal-header #closeAdminPanelBtn#closeAdminPanelBtn {position:static!important;margin-left:auto!important;flex:0 0 auto!important;width:auto!important;padding:8px 10px!important;color:#b00035!important;font-weight:850!important;font-size:12px!important;border-radius:11px!important}
+html body #adminPanelModal#adminPanelModal .modal-header h3 {min-width:0!important;font-size:clamp(14px,4vw,21px)!important}
+</style>
 </head>
 <body>
   <div class="app-container">
@@ -533,10 +537,10 @@
       <div class="modal-header">
         <img class="admin-crystal-logo" src="as-infotech-logo.png" alt="" />
         <h3>Admin Panel</h3>
+        <button type="button" id="closeAdminPanelBtn" class="admin-section-close" aria-label="Logout" title="Logout">Logout</button>
       </div>
       <div class="admin-section-top" id="adminSectionTop">
         <span id="adminSectionTitle">Staff Management</span>
-        <button type="button" id="closeAdminPanelBtn" class="admin-section-close" aria-label="Close Admin Panel" title="Close">Close</button>
       </div>
       <section id="adminHomeWelcome" class="admin-home-welcome" aria-label="Admin welcome"><div class="admin-home-welcome-card"><img src="as-infotech-logo.png" alt="AS Aadhaar Desk Logo" class="admin-home-welcome-logo"/><div class="admin-home-welcome-kicker">AS INFOTECH PRESENTS</div><h2>WELCOME, ADMIN</h2><div class="admin-home-welcome-brand">AS AADHAAR DESK</div><p>Manage your desk, team, finances and reports from one place.</p><div class="admin-home-welcome-note">Choose a section from the buttons below to continue.</div></div></section>
       <div id="managementChoiceScreen" class="management-choice-screen hidden" aria-label="Management options">
