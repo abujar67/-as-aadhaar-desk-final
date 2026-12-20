@@ -240,3 +240,5 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.de
  html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-copy span{font-size:10px!important;line-height:1.1!important}
  html body #mainApp#mainApp #tabDashboard#tabDashboard :is(.desk-daily-report,.desk-weekly-report,.desk-monthly-report) .crystal-kpi-copy strong{font-size:15px!important;line-height:1.12!important}
 }
+/* Lock only the Entry page when all visible controls fit above the navigation. */
+html.entry-screen-fits, html.entry-screen-fits body { overflow-y: hidden !important; }
