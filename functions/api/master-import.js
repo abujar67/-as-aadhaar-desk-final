@@ -156,23 +156,22 @@ export async function onRequestPost({ request, env }) {
           collection, record_id, staff_id, bank_name, branch_name,
           record_type, created_at, updated_at, payload_json
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(collection, record_id) DO UPDATE SET
-          staff_id = excluded.staff_id,
-          bank_name = excluded.bank_name,
-          branch_name = excluded.branch_name,
-          record_type = excluded.record_type,
-          updated_at = excluded.updated_at,
-          payload_json = excluded.payload_json
+        ON CONFLICT(collection, record_id) DO NOTHING
       `);
 
       const BATCH_SIZE = 50;
       let imported = 0;
+      let skippedInvalid = 0;
+      let skippedDuplicates = 0;
+      const nowIso = new Date().toISOString();
 
       for (let i = 0; i < dataRows.length; i += BATCH_SIZE) {
         const chunk = dataRows.slice(i, i + BATCH_SIZE);
         const batchStmts = [];
         for (let j = 0; j < chunk.length; j++) {
           const rec = rowToRecord(headers, chunk[j], i + j + 2);
+          if (!rec.record_id) { skippedInvalid++; continue; }
+          if (rec.record_type === "agent") { rec.payload.legacySettled = true; rec.payload.due = 0; }
           const encryptedJson = await encryptPayload(rec.payload, encKey);
           batchStmts.push(
             stmt.bind(
@@ -182,15 +181,18 @@ export async function onRequestPost({ request, env }) {
               rec.bank_name,
               rec.branch_name,
               rec.record_type,
-              rec.created_at,
-              rec.updated_at,
+              rec.created_at || nowIso,
+              rec.updated_at || rec.created_at || nowIso,
               encryptedJson
             )
           );
         }
         if (batchStmts.length) {
-          await env.DB.batch(batchStmts);
-          imported += batchStmts.length;
+          const results = await env.DB.batch(batchStmts);
+          for (const r of results) {
+            if (r?.meta?.changes > 0) imported++;
+            else skippedDuplicates++;
+          }
         }
       }
 
@@ -199,6 +201,8 @@ export async function onRequestPost({ request, env }) {
         action: "import",
         totalSheetRows: dataRows.length,
         importedCount: imported,
+        skippedDuplicates,
+        skippedInvalid,
       }); */
     }
 
