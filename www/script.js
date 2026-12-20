@@ -4726,6 +4726,9 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("staffPhotoPreview").src = "";
     document.getElementById("staffPhotoPreview").classList.add("hidden");
     document.getElementById("staffPhotoHint").textContent = "A compressed photo is saved with the staff profile.";
+    document.getElementById("staffBranchFields").classList.add("hidden");
+    document.getElementById("staffPinFields").classList.remove("hidden");
+    document.getElementById("staffAppPin").required=true;
     document.getElementById("staffFormHeading").textContent = "Add New Staff";
     document.getElementById("saveStaffBtn").textContent = "Add Staff";
     document.getElementById("cancelEditStaffBtn").classList.add("hidden");
@@ -5066,7 +5069,7 @@ function handleAgentEntrySubmit(e) {
     container.querySelector("#adminAddStaffFromManage")?.addEventListener("click",()=>switchStaffManagementView("add"));
   }
 
-  function handleAdminStaffSubmit(e) {
+  async function handleAdminStaffSubmit(e) {
     e.preventDefault();
     const errEl = document.getElementById("adminStaffError");
     errEl.classList.add("hidden");
@@ -5088,6 +5091,20 @@ function handleAgentEntrySubmit(e) {
     const role = "STAFF";
     const photo = document.getElementById("staffPhotoData").value;
 
+    if(!originalId){
+      const pinEl=document.getElementById("staffAppPin"),btn=document.getElementById("saveStaffBtn");
+      btn.disabled=true;
+      try{
+        const result=await callCloudApi("createStaff",{name,mobileNumber,salaryDailyRate,pin:pinEl.value});
+        const list=readJSON(STORAGE_KEYS.STAFF,[]).filter(s=>s.id!==result.staff.id);
+        list.push(result.staff);
+        writeJSON(STORAGE_KEYS.STAFF,list);
+        resetStaffForm();switchStaffManagementView("manage");
+        showToast("Staff created. Assign Bank and Branch using Edit before entry.");
+      }catch(error){errEl.textContent=error.message;errEl.classList.remove("hidden");}
+      finally{pinEl.value="";btn.disabled=false;}
+      return;
+    }
     if (!customId || !name || !mobileNumber || !bankName || !branchName || !Number.isFinite(salaryDailyRate) || salaryDailyRate < 0) {
       errEl.textContent = "Name, mobile number, bank, branch and valid daily salary are required.";
       errEl.classList.remove("hidden");
@@ -6186,6 +6203,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           document.getElementById("staffPhotoHint").textContent = s.photo
             ? "Current photo is saved. Choose another image to replace it."
             : "A compressed photo is saved with the staff profile.";
+          document.getElementById("staffBranchFields").classList.remove("hidden");
+          document.getElementById("staffPinFields").classList.add("hidden");
+          document.getElementById("staffAppPin").required=false;
           document.getElementById("staffFormHeading").textContent = `Edit Staff (${s.mobileNumber || s.id})`;
           document.getElementById("saveStaffBtn").textContent = "Update Staff";
           document.getElementById("cancelEditStaffBtn").classList.remove("hidden");
