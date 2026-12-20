@@ -4,7 +4,7 @@ import { decryptPayload } from "./auth.js";
 const TAB="Sheet1";
 const HEAD="Submission ID|Respondent ID|Form ID|Submission Date|Entry Type|Customer Name|Work / Task|Customer Mobile|Amount|Remarks|Agent Name|Status|Legacy Bank Entry Count|Legacy Bank Amount|BGL Deposit|BGL Slip|Other Amount|BGL Amount|Date|Agent List|Payment Status|Paid Amount|Due Amount|Source Sheet|Source Row|Original Entry Type|Bank Record Mode|Bank Name|Branch Name".split("|");
 async function deliverUnlocked(env){
-  const q=await env.DB.prepare("SELECT rowid AS slot,record_id,payload_json FROM app_sheet_sync_outbox WHERE collection='entries' AND status IN ('PENDING','RETRY') AND next_attempt_at<=datetime('now') ORDER BY rowid LIMIT 20").all();
+  const q=await env.DB.prepare("SELECT rowid AS slot,record_id,payload_json FROM app_sheet_sync_outbox WHERE collection='entries' AND status IN ('PENDING','RETRY') AND next_attempt_at<=datetime('now') ORDER BY attempts ASC,rowid LIMIT 20").all();
   const rows=q.results||[];
   if(!rows.length)return {sent:0,pending:0};
   let sent=0;
@@ -20,12 +20,13 @@ async function deliverUnlocked(env){
     const sheet=await api("/values/"+encodeURIComponent("Sheet1!A:AC"));
     const values=sheet.values||[];
     if(HEAD.some((h,i)=>String(values[0]?.[i]||"").trim().toLowerCase()!==h.toLowerCase()))throw new Error("Master header mismatch");
-    const data=[];
+    const data=[], delivered=[];
     for(const row of rows){
       const e=await decryptPayload(env,row.payload_json);
       if(e.isLegacy===true){
         // Imported history is already present in the master; do not append a second copy.
-        throw new Error("Legacy update requires source-row reconciliation");
+        await env.DB.prepare("UPDATE app_sheet_sync_outbox SET status='RETRY',attempts=attempts+1,next_attempt_at=datetime('now','+1 day'),last_error='Legacy update requires source-row reconciliation' WHERE collection='entries' AND record_id=? AND payload_json=?").bind(row.record_id,row.payload_json).run();
+        continue;
       }
       const matches=values.map((v,i)=>String(v[0])===row.record_id&&v[2]==="AS_AADHAAR_DESK"?i+1:0).filter(Boolean);
       if(matches.length>1)throw new Error("Duplicate master record identity");
@@ -33,9 +34,10 @@ async function deliverUnlocked(env){
       const v=[row.record_id,"","AS_AADHAAR_DESK",e.timestamp||"",type,e.customerName||"",Array.isArray(e.workDetails)?e.workDetails.join(", "):"",e.customerMobile||"",e.type==="bank"?Number(e.amount)||0:"",e.remarks||"",e.agentName||"",e.status||"","","",e.type==="bgl"?Number(e.bglDeposit)||0:"",e.bglSlipUrl||"",e.type==="expense"?Number(e.total)||0:"",e.type==="bgl"?Number(e.bglAmount)||0:"",e.dateKey||"","","","","","AS Aadhaar Desk","",type,e.type==="bank"?"customer":"",e.bankName||"",e.branchName||""];
       if(matches.length)data.push({range:"Sheet1!A"+matches[0]+":AC"+matches[0],values:[v]});
       else await api("/values/"+encodeURIComponent("Sheet1!A:AC")+":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS","POST",{values:[v]});
+      delivered.push(row);
     }
     if(data.length)await api("/values:batchUpdate","POST",{valueInputOption:"RAW",data});
-    for(const row of rows){
+    for(const row of delivered){
       const result=await env.DB.prepare("UPDATE app_sheet_sync_outbox SET status='SENT',sent_at=datetime('now'),updated_at=datetime('now'),last_error=NULL WHERE collection='entries' AND record_id=? AND payload_json=?").bind(row.record_id,row.payload_json).run();
       sent+=Number(result.meta?.changes||0);
     }
