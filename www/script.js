@@ -1421,9 +1421,10 @@ function ensureAgentRegistered(agentName) {
       if (!bglMonthValues.length) bglChartHost.innerHTML='<div class="desk-bgl-empty">এই মাসে কোনো BGL Entry নেই</div>';
       else {
         const rawMax=Math.max(1,...bglMonthValues.flatMap(x=>[x.amount,x.deposit,x.due]));
-        const unit=Math.pow(10,Math.floor(Math.log10(rawMax/4)));
-        const tick=Math.max(1,([1,2,2.5,5,10].find(n=>n*unit>=rawMax/4)||10)*unit);
-        const maxValue=tick*4;
+        const maxValue=Math.max(5000,Math.ceil(rawMax/1000)*1000);
+        const tick=1000;
+        const tickCount=maxValue/tick;
+        const labelEvery=Math.max(1,Math.ceil(tickCount/8));
         const width=360, height=220, base=181, plotHeight=154, pad=9;
         const moneyLabel=v=>"₹"+v.toLocaleString("en-IN",{maximumFractionDigits:2});
         const left=Math.max(58, moneyLabel(maxValue).length*6+9);
@@ -1431,7 +1432,9 @@ function ensureAgentRegistered(agentName) {
         const y=v=>base-Math.max(0,v)/maxValue*plotHeight;
         const gap=Math.min(4,step*.07), radius=Math.min(3,barWidth*.18);
         const cx=i=>left+step*(i+.5);
-        const grid=Array.from({length:5},(_,i)=>{
+        const grid=Array.from({length:Math.min(tickCount,8)+1},(_,j)=>{
+          const i=j===Math.min(tickCount,8)?tickCount:Math.min(tickCount,j*labelEvery);
+          if(j>0 && j!==Math.min(tickCount,8) && i>=tickCount) return "";
           const value=tick*i, yy=y(value);
           return '<line x1="'+left+'" y1="'+yy+'" x2="'+(width-pad)+'" y2="'+yy+'" stroke="#7895b3" stroke-width=".8" opacity=".35" stroke-dasharray="'+(i?"4 3":"none")+'"/><text x="'+(left-6)+'" y="'+(yy+3.5)+'" text-anchor="end" font-size="10" font-weight="600" fill="#365779">'+moneyLabel(value)+'</text>';
         }).join("");
