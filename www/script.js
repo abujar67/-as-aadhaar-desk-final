@@ -1784,29 +1784,45 @@ function ensureAgentRegistered(agentName) {
     overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden;background:radial-gradient(ellipse at 15% 5%,#b9e1ff 0%,transparent 55%),radial-gradient(ellipse at 90% 90%,#9bc8f7 0%,transparent 55%),#f5faff;color:#12345b;font-family:inherit";
     overlay.innerHTML = `<div style="width:min(100%,420px);max-height:100%;box-sizing:border-box;padding:clamp(12px,3vh,28px) 18px;text-align:center;border:1px solid #b6d6f4;border-radius:28px;background:linear-gradient(142deg,#ffffffef 0%,#ffffffd9 25%,#ebf6ffcc 48%,#c9e3ffdc 51%,#f8fcffef 72%,#ffffffeb 96%);backdrop-filter:blur(24px);box-shadow:inset 0 3px 3px #fff,inset 0 -5px 9px #81b4df55,0 18px 30px -12px #28599288,0 6px 14px #315d9340;display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.5vh,14px)">
     <img src="as-infotech-logo.png" alt="A.S INFOTECH" style="width:clamp(48px,12vh,92px);height:clamp(48px,12vh,92px);object-fit:contain;filter:drop-shadow(0 0 10px #e9c35d88)">
-    <strong style="font-size:clamp(16px,3vh,24px);letter-spacing:1px;color:#193c65;font-weight:750">A.S INFOTECH</strong>
-    <div style="font-size:12px;letter-spacing:3px;color:#365879;font-weight:650">W E L C O M E</div>
-    <strong data-welcome-name style="font-size:clamp(22px,4vh,34px);color:#7139a8;text-shadow:0 1px 1px #fff;font-weight:750;overflow-wrap:anywhere"></strong>
-    <strong style="font-size:15px;color:#245581;font-weight:750">AS AADHAAR DESK</strong>
+    <strong style="font-size:clamp(16px,3vh,24px);letter-spacing:1px;color:#102b50;font-weight:850">A.S INFOTECH</strong>
+    <div style="font-size:12px;letter-spacing:3px;color:#183b62;font-weight:800">W E L C O M E</div>
+    <strong data-welcome-name style="font-size:clamp(22px,4vh,34px);color:#59169b;text-shadow:none;font-weight:850;overflow-wrap:anywhere"></strong>
+    <strong style="font-size:15px;color:#123b70;font-weight:850">AS AADHAAR DESK</strong>
     <div style="color:#137a45;font-size:12px">✓ Login Successful</div>
     <div style="height:clamp(4px,2vh,18px)"></div>
-    <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true" style="filter:drop-shadow(0 5px 5px #477ca955)"><defs><linearGradient id="loginGlassFace" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#d5eaff" stop-opacity=".65"/><stop offset=".52" stop-color="#a9d1f4" stop-opacity=".75"/><stop offset="1" stop-color="#fff"/></linearGradient><linearGradient id="loginGlassRing" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#b9e7ff"/><stop offset=".55" stop-color="#4b91cf"/><stop offset=".8" stop-color="#a6d6ff"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><circle cx="38" cy="38" r="33" fill="url(#loginGlassFace)" stroke="#fff" stroke-width="2"/><circle cx="38" cy="38" r="29" fill="none" stroke="#b8d4ec" stroke-width="6"/><circle data-ring cx="38" cy="38" r="29" fill="none" stroke="url(#loginGlassRing)" stroke-width="6" stroke-linecap="round" stroke-dasharray="182.21 182.21" transform="rotate(-90 38 38)"/><text data-count x="38" y="48" text-anchor="middle" font-size="29" font-weight="650" fill="#245581">${estimate}</text></svg>
+    <svg width="86" height="86" viewBox="0 0 76 76" aria-hidden="true" style="filter:drop-shadow(0 5px 5px #477ca955)"><defs><linearGradient id="loginGlassFace" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#d5eaff" stop-opacity=".65"/><stop offset=".52" stop-color="#a9d1f4" stop-opacity=".75"/><stop offset="1" stop-color="#fff"/></linearGradient><linearGradient id="loginGlassRing" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#65a8e5"/><stop offset=".55" stop-color="#175ca5"/><stop offset=".8" stop-color="#a6d6ff"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><circle cx="38" cy="38" r="33" fill="url(#loginGlassFace)" stroke="#fff" stroke-width="2"/><circle cx="38" cy="38" r="29" fill="none" stroke="#a4c5e4" stroke-width="8"/><circle data-ring cx="38" cy="38" r="29" fill="none" stroke="url(#loginGlassRing)" stroke-width="8" stroke-linecap="round" stroke-dasharray="182.21 182.21" transform="rotate(-90 38 38)"/><text data-count x="38" y="48" text-anchor="middle" font-size="29" font-weight="850" fill="#103d76">${estimate}</text></svg>
     <strong data-loading-label style="font-size:14px;color:#365879;font-weight:650">Loading your workspace...</strong>
-    <div style="font-size:12px;color:#526c88">Please wait a few seconds</div>
-    <div style="font-size:9px;letter-spacing:2px;color:#476b92">SECURE • FAST • RELIABLE</div></div>`;
+    <div style="font-size:12px;color:#294665">Please wait a few seconds</div>
+    <div style="font-size:9px;letter-spacing:2px;color:#294665">SECURE • FAST • RELIABLE</div></div>`;
     overlay.querySelector("[data-welcome-name]").textContent = name || "Welcome";
     document.body.appendChild(overlay);
     const started = performance.now();
     const ring = overlay.querySelector("[data-ring]");
     const count = overlay.querySelector("[data-count]");
     const label = overlay.querySelector("[data-loading-label]");
+    const svg = ring.ownerSVGElement;
+    const supportsAnimation = typeof count.animate === "function";
+    if (supportsAnimation) {
+      count.style.opacity = "0";
+      for (let i = 0; i <= estimate; i++) {
+        const digit = count.cloneNode(true);
+        digit.removeAttribute("data-count");
+        digit.style.opacity = "0";
+        digit.textContent = i === estimate ? "…" : String(estimate - i);
+        svg.appendChild(digit);
+        digit.animate([{opacity:1},{opacity:1,offset:.999},{opacity:0}], {duration:1000,delay:i*1000,fill:i===estimate?"forwards":"none"} );
+        if(i===estimate) digit.animate([{opacity:1},{opacity:1}],{duration:1000,delay:i*1000,fill:"forwards"});
+      }
+      ring.animate([{strokeDashoffset:0},{strokeDashoffset:182.21}],{duration:estimate*1000,fill:"forwards"});
+    }
     let spinning = false;
     const timer = setInterval(() => {
       const remaining = Math.max(0, estimate - Math.floor((performance.now() - started) / 1000));
       count.textContent = remaining || "…";
-      ring.setAttribute("stroke-dasharray", remaining ? (remaining / estimate * 182.21) + " 182.21" : "46 182.21");
+      if (!supportsAnimation || !remaining) ring.setAttribute("stroke-dasharray", remaining ? (remaining / estimate * 182.21) + " 182.21" : "46 182.21");
       if (!remaining && !spinning) {
         spinning = true;
+        ring.getAnimations?.().forEach(animation => animation.cancel());
         label.textContent = "Finalizing workspace...";
         ring.style.transformOrigin = "38px 38px";
         if (ring.animate) ring.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:900,iterations:Infinity});
