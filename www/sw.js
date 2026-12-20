@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-fast-load-v27";
+const CACHE_NAME = "as-aadhaar-desk-verified-login-v28";
 const ASSETS = [
   './',
   './index.html',
