@@ -15,18 +15,21 @@ export async function onRequestPost({request,env}){
  const metrics=[{name:"D1 rows read",used:sum?.rowsRead??0,limit:5000000},{name:"D1 rows written",used:sum?.rowsWritten??0,limit:100000}];
  const unavailable=[];
  try{
- const storage=await env.DB.prepare("PRAGMA page_count").first();
- const page=await env.DB.prepare("PRAGMA page_size").first();
- const bytes=Number(storage?.page_count)*Number(page?.page_size);
- if(!Number.isFinite(bytes)||bytes<=0)throw Error();
- metrics.push({name:"D1 database storage (allocated bytes)",used:bytes,limit:500000000});
- }catch{unavailable.push("D1 storage: database size unavailable");}
+ const dr=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(env.CF_ACCOUNT_ID)+"/d1/database?name=as-aadhaar-db-v2",{headers:{Authorization:"Bearer "+env.CF_ANALYTICS_TOKEN}});
+ const dd=await dr.json();const db=dd.result?.find?.(x=>x.name==="as-aadhaar-db-v2");
+ if(!dr.ok||!dd.success||!db)throw Error();
+ const detail=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(env.CF_ACCOUNT_ID)+"/d1/database/"+encodeURIComponent(db.uuid),{headers:{Authorization:"Bearer "+env.CF_ANALYTICS_TOKEN}});
+ const info=await detail.json();const bytes=info.result?.file_size;
+ if(!detail.ok||!info.success||typeof bytes!=="number")throw Error();
+ metrics.push({name:"D1 database storage (bytes)",used:bytes,limit:500000000});
+ }catch{unavailable.push("D1 storage: check D1 Read permission and database name");}
  try{
  const workerQuery="query($account:String!,$from:Time!,$to:Time!){viewer{accounts(filter:{accountTag:$account}){workersInvocationsAdaptive(limit:1,filter:{datetime_geq:$from,datetime_leq:$to}){sum{requests}}}}}";
  const wr=await fetch("https://api.cloudflare.com/client/v4/graphql",{method:"POST",headers:{Authorization:"Bearer "+env.CF_ANALYTICS_TOKEN,"Content-Type":"application/json"},body:JSON.stringify({query:workerQuery,variables:{account:env.CF_ACCOUNT_ID,from:from.toISOString(),to:now.toISOString()}})});
  const wd=await wr.json();const wg=wd.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive;
  if(!wr.ok||wd.errors?.length||!Array.isArray(wg))throw Error();
- metrics.push({name:"Workers requests (account analytics)",used:wg[0]?.sum?.requests??0,limit:100000});
+ if(!wg.length||typeof wg[0]?.sum?.requests!=="number")throw Error();
+ metrics.push({name:"Workers requests (account analytics; Pages coverage unverified)",used:wg[0].sum.requests,limit:100000});
  }catch{unavailable.push("Workers requests: provider analytics unavailable");}
  unavailable.push("Google Sheets API: project-wide quota telemetry requires Google Cloud Monitoring access.");
  return reply({success:true,configured:true,scope:"Account-wide, UTC day",asOf:now.toISOString(),metrics,unavailable});
