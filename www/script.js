@@ -246,7 +246,7 @@
         } else data[name] = list.map(row => row.value);
       }
     }
-    await Promise.all([worker(), worker(), worker()]);
+    await Promise.all([worker(), worker(), worker(), worker(), worker()]);
     return data;
   }
 
@@ -1751,8 +1751,11 @@ function ensureAgentRegistered(agentName) {
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
+      button.textContent = "Loading workspace…";
       const data = await loadCloudPages();
       const merged = applyCloudData(data, profile);
+      cloudSharedLastRefreshAt = Date.now();
+      cloudAgentLastRefreshAt = Date.now();
       removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
         String(staff.id || "") === String(profile.id || "") ||
@@ -5618,7 +5621,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" || cloudAutoSyncInFlight || !navigator.onLine) return;
 
     const now = Date.now();
-    if (!force && now - cloudSharedLastRefreshAt < 12000) return;
+    if (!force && now - cloudSharedLastRefreshAt < 60000) return;
     cloudSharedRefreshInFlight = true;
     cloudSharedLastRefreshAt = now;
     try {
@@ -5681,14 +5684,27 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     if (!adminUnlocked || !adminSessionPin || getCurrentStaff()?.role !== "ADMIN") return;
 
     const now = Date.now();
-    if (!force && now - cloudAgentLastRefreshAt < 15000) return;
+    if (!force && now - cloudAgentLastRefreshAt < 60000) return;
 
     cloudAgentRefreshInFlight = true;
     cloudAgentLastRefreshAt = now;
 
     try {
-      const result = await callCloudApi("adminLoad", null, { adminPin: adminSessionPin });
-      const cloudData = result.data || {};
+      const agents = {};
+      let after = "";
+      do {
+        const page = await callCloudApi("loadPage", { collection: "agents", after });
+        if (!Array.isArray(page.rows)) throw new Error("Invalid Associate page.");
+        for (const row of page.rows) {
+          const value = { ...row.value };
+          const key = String(value.id || row.id);
+          delete value.id;
+          agents[key] = value;
+        }
+        if (page.next && page.next === after) throw new Error("Associate pagination did not advance.");
+        after = page.next || "";
+      } while (after);
+      const cloudData = { agents, entries: readJSON(STORAGE_KEYS.ENTRIES, []), payments: readJSON(STORAGE_KEYS.PAYMENTS, []) };
       removeRetiredPlaceholderAssociates();
       const deletedAssociateKeys = new Set(readJSON("as_deleted_associate_keys", []));
       const remoteAgentsRaw = cloudData.agents && typeof cloudData.agents === "object" && !Array.isArray(cloudData.agents)
@@ -5741,7 +5757,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           };
 
       if (JSON.stringify(currentAgents) !== JSON.stringify(mergedAgents) || mergedEntries.length !== localEntries.length || mergedPayments.length !== localPayments.length) {
-        writeJSON(STORAGE_KEYS.AGENTS, mergedAgents);
+        localStorage.setItem(STORAGE_KEYS.AGENTS, JSON.stringify(mergedAgents));
         populateAgentDatalist();
         refreshAllViews();
 
@@ -6463,18 +6479,18 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         refreshCloudSharedData();
         refreshCloudAgents();
       }
-    }, 15000);
+    }, 60000);
 
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
-        refreshCloudSharedData(true);
-        refreshCloudAgents(true);
+        refreshCloudSharedData();
+        refreshCloudAgents();
       }
     });
 
     window.addEventListener("focus", () => {
-      refreshCloudSharedData(true);
-      refreshCloudAgents(true);
+      refreshCloudSharedData();
+      refreshCloudAgents();
     });
 
     const agentNameInput = document.getElementById("agentNameInput");
