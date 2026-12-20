@@ -142,7 +142,7 @@ async function logLoginFailure(env, request, reason) {
 
 export async function onRequestPost({ request, env }) {
   if (!env?.DB || !env.AUTH_LOOKUP_SECRET || String(env.AUTH_LOOKUP_SECRET).length < 32 || !env.DATA_ENCRYPTION_KEY) {
-    return json({ success: false, message: "D1 authentication is not configured." }, 503);
+    return json({ success: false, message: "D1 authentication is not configured: " + [!env?.DB ? "DB binding missing" : "", !env?.AUTH_LOOKUP_SECRET ? "AUTH_LOOKUP_SECRET missing" : String(env.AUTH_LOOKUP_SECRET).length < 32 ? "AUTH_LOOKUP_SECRET too short" : "", !env?.DATA_ENCRYPTION_KEY ? "DATA_ENCRYPTION_KEY missing" : ""].filter(Boolean).join("; ") }, 503);
   }
   let body;
   try { body = await request.json(); } catch (_) { return json({ success: false, message: "Invalid JSON." }, 400); }
