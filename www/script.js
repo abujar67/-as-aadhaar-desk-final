@@ -1731,7 +1731,6 @@ function ensureAgentRegistered(agentName) {
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
-      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" || cloudAutoSyncInFlight || getCurrentStaff()?.id !== profile.id) return;
       const merged = applyCloudData(result.data || {}, profile);
       removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
@@ -5576,6 +5575,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE,
         STORAGE_KEYS.INVESTMENTS, STORAGE_KEYS.WEEKLY_FUND_EVENTS, STORAGE_KEYS.WEEKLY_CLOSINGS
       ].map((key) => localStorage.getItem(key) || "");
+      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" || cloudAutoSyncInFlight || getCurrentStaff()?.id !== profile.id) return;
       const merged = applyCloudData(result.data || {}, profile);
       const after = [
         STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
