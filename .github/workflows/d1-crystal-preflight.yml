@@ -1,0 +1,24 @@
+name: D1 Crystal Frontend Preflight
+on:
+  push:
+    branches: [test-crystal-ui]
+    paths: ['d1-release/**','.github/workflows/d1-crystal-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          cp www/A.S.jpg www/style.css www/ui-refresh.css www/manifest.json d1-release/www/
+          cp -r www/vendor d1-release/www/
+          node --check d1-release/www/script.js
+          node --check d1-release/www/sw.js
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8767 -d d1-release/www &
+          node d1-release/preflight.cjs
