@@ -48,3 +48,25 @@ body #tabDashboard .desk-daily-bgl-section{display:none!important}
 body .admin-whatsapp-link,body .desk-whatsapp-chip{pointer-events:none}
 body #staffWelcomeScreen,body #loginSection .helper-note{color:#37566e!important}
 @media(max-width:420px){body #tabEntry .entry-type-grid{gap:5px!important}body #tabEntry .entry-type-card{min-height:66px!important}body #tabEntry .entry-type-name{font-size:10px!important}body .desk-metric-card strong{font-size:16px!important}body #bottomNav .nav-label{font-size:10px!important}}
+/* Strong final overrides for the legacy layout's older high-specificity theme rules. */
+html body,html body .app-container.app-container,html body #mainApp#mainApp,html body #mainApp#mainApp>.tab-panel,html body #loginSection#loginSection{background:#fff!important;background-image:none!important}
+html body #loginSection#loginSection #loginBtn#loginBtn{background:linear-gradient(145deg,#91cfff,#2679d3 45%,#174792)!important;color:#fff!important;text-shadow:0 1px 1px #123f7755!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-picker-heading{display:none!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #entryTypePicker{padding:8px!important;margin:0 auto 10px!important;width:100%!important;max-width:700px!important;background:transparent!important;box-shadow:none!important;border:0!important;min-height:0!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-form{margin:8px auto!important;width:100%!important;max-width:700px!important;min-height:0!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card.is-selected .entry-type-name,html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card.is-selected .entry-type-icon{color:#fff!important}
+html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-icon svg,html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-icon svg path{stroke:currentColor!important;fill:none!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #formAgentEntry #submitAgentEntryBtn{background:linear-gradient(150deg,#6de4b0,#16935a 45%,#087141)!important;color:#fff!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #formBankEntry #submitBankEntryBtn{background:linear-gradient(150deg,#a3d9ff,#277ad5 45%,#184fa0)!important;color:#fff!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #formBglEntry #submitBglEntryBtn{background:linear-gradient(150deg,#d9bcff,#8552cf 45%,#5c2a9d)!important;color:#fff!important}
+html body #mainApp#mainApp #tabEntry#tabEntry #formExpenseEntry #submitExpenseEntryBtn{background:linear-gradient(150deg,#ffd29a,#e97e22 45%,#b9550e)!important;color:#fff!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-section-heading{color:#fff!important;background:linear-gradient(120deg,#1e5792,#2878c4)!important;min-height:24px!important;padding:4px 10px!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-period-tab.is-active{background:linear-gradient(145deg,#80bfff,#1e65bc)!important;color:white!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-1 strong,html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-5 strong,html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-11 strong{color:#087c45!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-2 strong,html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-12 strong{color:#b52e40!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-7 strong,html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-8 strong,html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-9 strong{color:#7845bd!important}
+html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-metric-card.metric-10 strong{color:#bd650e!important}
+html body #staffProfile#staffProfile{background:linear-gradient(145deg,#fff,#e5effb)!important;box-shadow:var(--crystal-shadow)!important;color:#173552!important;border:1px solid #d3e0ed!important}
+html body #staffProfile#staffProfile #operatorLogoutAction{background:linear-gradient(145deg,#fff,#dceafb)!important;color:#17477c!important}
+html body #bottomNav#bottomNav .nav-item.active .nav-label,html body #bottomNav#bottomNav .nav-item.active .nav-icon{color:white!important}
+html body #mainApp#mainApp #deskSyncFooter#deskSyncFooter{position:static!important;margin:10px auto 0!important;transform:none!important;max-width:700px!important;width:100%!important}

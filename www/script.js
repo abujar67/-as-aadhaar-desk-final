@@ -5181,9 +5181,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     <button type="button" class="btn btn-primary btn-block admin-add-master-btn ${editing||box.dataset.addAssociateOpen==="1"?"hidden":""}" id="adminAddAssociateBtn">＋ Add Associate</button>
     <form class="admin-form-box admin-associate-form ${editing||box.dataset.addAssociateOpen==="1"?"":"hidden"}" id="adminAssociateForm"><h4>${editing?"Edit Associate":"Add Associate"}</h4><input type="hidden" id="associateOriginalKey" value="${editing?escapeHtml(chosen[0]):""}">
     <div class="form-group"><label for="associateNameInput">Associate Name *</label><input id="associateNameInput" required value="${escapeHtml(item.name||"")}" placeholder="Enter Associate Name"></div>
-    <div class="form-row-2"><div class="form-group"><label for="associateMobileInput">Mobile Number</label><input id="associateMobileInput" type="tel" value="${escapeHtml(item.mobileNumber||"")}" placeholder="Mobile Number"></div><div class="form-group"><label for="associateWhatsappInput">WhatsApp Number</label><input id="associateWhatsappInput" type="tel" inputmode="tel" value="${escapeHtml(item.whatsappNumber||"")}" placeholder="10-digit WhatsApp Number"></div></div><div class="form-group"><label for="associateRateInput">Rate (₹) *</label><input id="associateRateInput" type="number" min="0" step="0.01" required value="${editing?Number(item.rate||0):300}"></div>
+    <div class="form-row-2"><div class="form-group"><label for="associateMobileInput">Mobile Number</label><input id="associateMobileInput" type="tel" value="${escapeHtml(item.mobileNumber||"")}" placeholder="Mobile Number"></div><div class="form-group"><label for="associateWhatsappInput">WhatsApp Number</label><input id="associateWhatsappInput" type="tel" inputmode="tel" value="${escapeHtml(item.whatsappNumber||"")}" placeholder="10-digit WhatsApp Number"></div></div><div class="form-group"><label for="associateRateInput">Rate (₹) *</label><input id="associateRateInput" type="number" min="0" step="0.01" required value="${editing?Number(item.rate||0):250}"></div>
     <div class="form-group"><label for="associateAddressInput">Address</label><textarea id="associateAddressInput" rows="2" placeholder="Associate Address">${escapeHtml(item.address||"")}</textarea></div>
-    <div class="associate-discount-preview">Automatic Discount: <strong id="associateDiscountPreview">${associateDiscountPercent(editing?item.rate||0:300).toFixed(2)}%</strong> <small>(Base ₹300)</small></div>
+    <div class="associate-discount-preview">Automatic Discount: <strong id="associateDiscountPreview">${associateDiscountPercent(editing?item.rate||0:250).toFixed(2)}%</strong> <small>(Base ₹300)</small></div>
     <div class="form-row-2"><button type="submit" class="btn btn-primary">${editing?"Update Associate":"Add Associate"}</button>${editing?'<button type="button" class="btn btn-outline" id="cancelAssociateEdit">Cancel</button>':""}</div></form>`;
     box.dataset.editingAssociate=editing?"1":"0";
     box.querySelector("#adminAddAssociateBtn")?.addEventListener("click",()=>{box.dataset.addAssociateOpen="1";renderAdminAgentRatesTab();});
@@ -6650,8 +6650,8 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("attendanceForm").addEventListener("submit", handleAttendanceSubmit);
         document.getElementById("dashboardMonth").addEventListener("change", renderDashboard);
     document.getElementById("dashboardYear").addEventListener("change", renderDashboard);
-    document.getElementById("closeAssociateLedgerBtn").addEventListener("click", () => {
-      document.getElementById("associateLedgerPanel").classList.add("hidden");
+    document.getElementById("closeAssociateLedgerBtn")?.addEventListener("click", () => {
+      document.getElementById("associateLedgerPanel")?.classList.add("hidden");
       activeAssociateLedgerKey = "";
     });
 
