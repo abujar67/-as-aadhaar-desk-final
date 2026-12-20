@@ -324,3 +324,44 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active .nav-icon{transform:no
     overflow-y:hidden!important;
   }
 }
+
+/* Login support: keep the name and WhatsApp contact fully visible. */
+html body #loginSection#loginSection .login-card {
+  background:linear-gradient(150deg,#ffffffee 0%,#e8f4ffeb 48%,#ffffffed 72%,#d8eaffee 100%)!important;
+  border:1px solid #b9d7f2!important;
+  box-shadow:0 20px 34px -18px #285b9690,0 6px 12px #315d932e,inset 0 2px 2px #fff,inset 0 -3px 5px #8bbce13b!important;
+}
+html body #loginSection#loginSection .admin-support-card {
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  gap:7px!important;padding:9px 10px!important;min-width:0!important;
+  background:linear-gradient(145deg,#fff 0%,#e7f3ff 50%,#fff 100%)!important;
+  border:1px solid #c0d9ef!important;
+  box-shadow:0 7px 13px -8px #315d9370,inset 0 2px 2px #fff!important;
+}
+html body #loginSection#loginSection .admin-support-card .admin-support-title {display:none!important}
+html body #loginSection#loginSection .admin-support-card .admin-founder-name {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  flex-wrap:nowrap!important;white-space:nowrap!important;gap:7px!important;
+  width:100%!important;margin:0!important;line-height:1.3!important;
+}
+html body #loginSection#loginSection .admin-founder-name svg {
+  display:block!important;width:21px!important;height:21px!important;flex:0 0 21px!important;
+  stroke:#a47728!important;fill:none!important;
+}
+html body #loginSection#loginSection .admin-support-card .admin-whatsapp-link {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  white-space:nowrap!important;gap:8px!important;min-height:42px!important;
+  width:100%!important;margin:0!important;box-sizing:border-box!important;
+}
+html body #loginSection#loginSection .admin-whatsapp-link::after {content:none!important;display:none!important}
+html body #loginSection#loginSection .admin-whatsapp-link svg {
+  width:22px!important;height:22px!important;flex:0 0 22px!important;
+}
+@media(max-width:700px) {
+  html body .app-container.app-container:has(#tabEntry:not(.hidden)) .entry-type-picker .entry-type-card[data-entry-type="agent"] {
+    min-width:0!important;
+  }
+  body.keyboard-open .app-container.app-container:has(#tabEntry:not(.hidden)) {
+    padding-bottom:0!important;
+  }
+}
