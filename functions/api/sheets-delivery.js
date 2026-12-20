@@ -30,6 +30,7 @@ async function deliverUnlocked(env){
       }
       const matches=values.map((v,i)=>String(v[0])===row.record_id&&v[2]==="AS_AADHAAR_DESK"?i+1:0).filter(Boolean);
       if(matches.length>1)throw new Error("Duplicate master record identity");
+      if(e.deleted===true){if(matches.length)await api("/values/"+encodeURIComponent("Sheet1!A"+matches[0]+":AC"+matches[0])+":clear","POST",{});delivered.push(row);continue;}
       const type=e.type==="agent"?"Agent":e.type==="bank"?"Bank":e.type==="bgl"?"BGL":"Expenses";
       const v=[row.record_id,"","AS_AADHAAR_DESK",e.timestamp||"",type,e.customerName||"",Array.isArray(e.workDetails)?e.workDetails.join(", "):"",e.customerMobile||"",e.type==="bank"?Number(e.amount)||0:"",e.remarks||"",e.agentName||"",e.status||"","","",e.type==="bgl"?Number(e.bglDeposit)||0:"",e.bglSlipUrl||"",e.type==="expense"?Number(e.total)||0:"",e.type==="bgl"?Number(e.bglAmount)||0:"",e.dateKey||"","","","","","AS Aadhaar Desk","",type,e.type==="bank"?"customer":"",e.bankName||"",e.branchName||""];
       if(matches.length)data.push({range:"Sheet1!A"+matches[0]+":AC"+matches[0],values:[v]});
