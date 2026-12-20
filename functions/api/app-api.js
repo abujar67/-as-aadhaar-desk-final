@@ -109,14 +109,22 @@ async function writeCollection(env,name,rows,user,isAdmin){
     }
     if(name==="staff")original=cleanStaff(original);
     const raw=JSON.stringify(original);
+    // Unchanged records from full-client snapshots must not be queued again.
+    if(prior && JSON.stringify(prior)===raw)continue;
     if(new TextEncoder().encode(raw).length>MAX_RECORD_BYTES)throw new Error("A record is too large to save.");
     const envelope=await encryptPayload(env,original);
     statements.push(env.DB.prepare(`INSERT INTO app_records(collection,record_id,staff_id,bank_name,branch_name,record_type,created_at,updated_at,payload_json)
       VALUES(?,?,?,?,?,?,?,datetime('now'),?)
       ON CONFLICT(collection,record_id) DO UPDATE SET staff_id=excluded.staff_id,bank_name=excluded.bank_name,branch_name=excluded.branch_name,record_type=excluded.record_type,updated_at=datetime('now'),payload_json=excluded.payload_json`)
       .bind(name,id,String(original.staffId||original.staffMobileNumber||"").slice(0,200)||null,String(original.bankName||original.bank||"").slice(0,200)||null,String(original.branchName||original.branch||"").slice(0,200)||null,String(original.type||original.kind||name).slice(0,100),String(original.createdAt||original.date||original.timestamp||"").slice(0,50)||null,envelope));
+    if(name==="entries"){
+      statements.push(env.DB.prepare(`INSERT INTO app_sheet_sync_outbox(outbox_id,collection,record_id,payload_json,status)
+        VALUES(?,?,?,?,'PENDING')
+        ON CONFLICT(collection,record_id) DO UPDATE SET payload_json=excluded.payload_json,status='PENDING',attempts=0,next_attempt_at=datetime('now'),last_error=NULL,updated_at=datetime('now'),sent_at=NULL`)
+        .bind(crypto.randomUUID(),name,id,envelope));
+    }
     count++;
-    if(statements.length===50){await env.DB.batch(statements);statements=[];}
+    if(statements.length>=48){await env.DB.batch(statements);statements=[];}
   }
   if(statements.length)await env.DB.batch(statements);
   return {upserted:count,skipped:rows.length-count};
