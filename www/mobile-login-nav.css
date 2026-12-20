@@ -263,3 +263,64 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active .nav-icon{transform:no
   html body #loginSection#loginSection .helper-note {grid-column:2;grid-row:3}
   html body #loginSection#loginSection .admin-support-card {grid-column:1;grid-row:2}
 }
+
+/* Entry navigation and form share the available phone height. */
+@media (max-width:700px) {
+  html body .app-container.app-container:has(#tabEntry:not(.hidden)) {
+    height:100vh!important;height:100dvh!important;min-height:0!important;
+    max-height:100dvh!important;display:flex!important;flex-direction:column!important;
+    padding:0 0 calc(66px + max(6px,env(safe-area-inset-bottom)))!important;
+    overflow:hidden!important;box-sizing:border-box!important;
+  }
+  html body .app-container.app-container:has(#tabEntry:not(.hidden)) > .app-header {
+    position:relative!important;top:auto!important;left:auto!important;right:auto!important;
+    flex:0 0 auto!important;margin:4px 8px!important;
+  }
+  html body #mainApp#mainApp:has(#tabEntry:not(.hidden)) {
+    position:relative!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;
+    transform:none!important;flex:1 1 0!important;min-height:0!important;
+    width:100%!important;height:auto!important;max-height:none!important;
+    padding:6px 10px!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+    box-sizing:border-box!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry:not(.hidden) {
+    display:flex!important;flex-direction:column!important;gap:8px!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    padding:0!important;margin:0!important;overflow:visible!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-picker:has(~ .entry-form:not(.hidden)) {
+    width:100%!important;max-width:none!important;padding:5px!important;margin:0!important;
+    border-radius:15px!important;box-sizing:border-box!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-picker:has(~ .entry-form:not(.hidden)) .entry-picker-heading,
+  html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-picker:has(~ .entry-form:not(.hidden)) :is(.entry-type-note,.entry-type-arrow) {
+    display:none!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-picker:has(~ .entry-form:not(.hidden)) .entry-type-grid {
+    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-picker:has(~ .entry-form:not(.hidden)) .entry-type-card {
+    min-width:0!important;min-height:58px!important;height:auto!important;
+    padding:5px 2px!important;display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;gap:3px!important;
+    text-align:center!important;border-radius:12px!important;transform:none!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-icon {
+    width:30px!important;height:30px!important;flex:0 0 30px!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-icon svg {
+    width:20px!important;height:20px!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-name {
+    font-size:12px!important;line-height:1.2!important;
+  }
+  html body #mainApp#mainApp #tabEntry#tabEntry .entry-form:not(.hidden) {
+    margin:0!important;box-sizing:border-box!important;flex:0 0 auto!important;
+  }
+  html body #mainApp#mainApp:has(#tabEntry:not(.hidden)) > .desk-sync-footer:not(.hidden) {
+    flex:0 0 auto!important;margin:6px 0 0!important;
+  }
+  html.entry-screen-fits body #mainApp#mainApp:has(#tabEntry:not(.hidden)) {
+    overflow-y:hidden!important;
+  }
+}
