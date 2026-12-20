@@ -1421,7 +1421,7 @@ function ensureAgentRegistered(agentName) {
       if (!bglMonthValues.length) bglChartHost.innerHTML='<div class="desk-bgl-empty">এই মাসে কোনো BGL Entry নেই</div>';
       else {
         const rawMax=Math.max(1,...bglMonthValues.flatMap(x=>[x.amount,x.deposit,x.due]));
-        const maxValue=Math.max(5000,Math.ceil(rawMax/1000)*1000);
+        const maxValue=Math.max(1000,Math.ceil(rawMax/1000)*1000);
         const tick=1000;
         const tickCount=maxValue/tick;
         const labelEvery=Math.max(1,Math.ceil(tickCount/8));
