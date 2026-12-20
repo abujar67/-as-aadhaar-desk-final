@@ -486,7 +486,7 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard #deskDailyBglAmountChart .
   }
 }
 
-/* BGL plot sits 48px above its original mobile position. */
+/* BGL plot sits 60px above its original mobile position. */
 @media(max-width:700px) {
   html body #mainApp#mainApp #tabDashboard#tabDashboard:has(.desk-daily-bgl-section:not(.hidden)) {
     display:flex!important;flex-direction:column!important;
@@ -503,7 +503,7 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard #deskDailyBglAmountChart .
   html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-bgl-section:not(.hidden) #deskDailyBglAmountChart {
     flex:0 1 auto!important;min-height:0!important;
     height:clamp(120px,calc(100dvh - 420px),260px)!important;
-    margin-top:calc(clamp(8px,1.5dvh,16px) - 48px)!important;
+    margin-top:calc(clamp(8px,1.5dvh,16px) - 60px)!important;
   }
 }
 
