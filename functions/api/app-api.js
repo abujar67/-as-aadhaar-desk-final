@@ -19,7 +19,7 @@ function json(data,status=200){return new Response(JSON.stringify(data),{status,
 function normalize(value){return String(value||"").trim().replace(/\s+/g," ").toLowerCase();}
 function branchNorm(value){return normalize(value).replace(/[._-]+/g," ").replace(/\s+branch$/i,"").replace(/\s+/g," ").trim();}
 function mobile(value){return String(value||"").replace(/\D/g,"").slice(-10);}
-function recordBelongs(record,user){return String(record.staffId||"")===String(user.id||"")||String(record.staffId||"")===String(user.mobileNumber||"")||mobile(record.staffMobileNumber)===mobile(user.mobileNumber);}
+function recordBelongs(record,user){const id=String(record.staffId||"");const phone=mobile(user.mobileNumber);return (!!id&&(id===String(user.id||"")||id===String(user.mobileNumber||"")))||(!!phone&&mobile(record.staffMobileNumber)===phone);}
 function recordBranchScope(record,user,staffRows){
   let bank=record.bankName||record.bank||"", branch=record.branchName||record.branch||"";
   if(!bank||!branch){
@@ -27,7 +27,7 @@ function recordBranchScope(record,user,staffRows){
       const rid=String(record.staffId||"").trim().toLowerCase();
       return String(member.id||"").trim().toLowerCase()===rid ||
         String(member.customId||"").trim().toLowerCase()===rid ||
-        mobile(member.mobileNumber||member.id)===mobile(record.staffMobileNumber||record.staffId) ||
+        (!!mobile(record.staffMobileNumber||record.staffId)&&mobile(member.mobileNumber||member.id)===mobile(record.staffMobileNumber||record.staffId)) ||
         (!!record.staffName && normalize(member.name)===normalize(record.staffName));
     });
     if(owner){bank=bank||owner.bankName||owner.bank||"";branch=branch||owner.branchName||owner.branch||"";}
@@ -101,9 +101,10 @@ async function writeCollection(env,name,rows,user,isAdmin){
     original={...original};
     if(name==="entries" && !prior?.slipData)delete original.slipData;
     if(!isAdmin){
-      if(prior&&!recordBelongs(prior,user))continue;
+      if(!normalize(user.bankName)||!normalize(user.branchName))continue;
+      if(prior&&(!recordBelongs(prior,user)||!recordBranchScope(prior,user,[])))continue;
       if(name==="entries"||name==="payments"){
-        original={...original,staffId:user.id,staffMobileNumber:user.mobileNumber,bankName:original.bankName||original.bank||prior?.bankName||user.bankName||"",branchName:original.branchName||original.branch||prior?.branchName||user.branchName||""};
+        original={...original,staffId:user.id,staffMobileNumber:user.mobileNumber,bankName:user.bankName||"",branchName:user.branchName||"",bank:user.bankName||"",branch:user.branchName||""};
       }
     }
     if(name==="staff")original=cleanStaff(original);
