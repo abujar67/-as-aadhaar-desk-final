@@ -1775,6 +1775,8 @@ function ensureAgentRegistered(agentName) {
   }
 
   function showLoginLoadingWelcome(name) {
+    let estimate = 7;
+    try { estimate = Math.max(3, Math.min(60, Math.ceil(Number(localStorage.getItem("asLoginLoadSeconds")) || 7))); } catch (_) {}
     const overlay = document.createElement("div");
     overlay.id = "loginLoadingWelcome";
     overlay.setAttribute("role", "status");
@@ -1782,14 +1784,14 @@ function ensureAgentRegistered(agentName) {
     overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden;background:radial-gradient(ellipse at 15% 5%,#b9e1ff 0%,transparent 55%),radial-gradient(ellipse at 90% 90%,#9bc8f7 0%,transparent 55%),#f5faff;color:#12345b;font-family:inherit";
     overlay.innerHTML = `<div style="width:min(100%,420px);max-height:100%;box-sizing:border-box;padding:clamp(12px,3vh,28px) 18px;text-align:center;border:1px solid #b6d6f4;border-radius:28px;background:linear-gradient(142deg,#ffffffef 0%,#ffffffd9 25%,#ebf6ffcc 48%,#c9e3ffdc 51%,#f8fcffef 72%,#ffffffeb 96%);backdrop-filter:blur(24px);box-shadow:inset 0 3px 3px #fff,inset 0 -5px 9px #81b4df55,0 18px 30px -12px #28599288,0 6px 14px #315d9340;display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.5vh,14px)">
     <img src="as-infotech-logo.png" alt="A.S INFOTECH" style="width:clamp(48px,12vh,92px);height:clamp(48px,12vh,92px);object-fit:contain;filter:drop-shadow(0 0 10px #e9c35d88)">
-    <strong style="font-size:clamp(16px,3vh,24px);letter-spacing:1px">A.S INFOTECH</strong>
-    <div style="font-size:11px;letter-spacing:4px">W E L C O M E</div>
-    <strong data-welcome-name style="font-size:clamp(22px,4vh,34px);color:#8b27c9;text-shadow:0 0 12px #d7a4ff;overflow-wrap:anywhere"></strong>
-    <strong style="font-size:15px">AS AADHAAR DESK</strong>
+    <strong style="font-size:clamp(16px,3vh,24px);letter-spacing:1px;color:#193c65;font-weight:750">A.S INFOTECH</strong>
+    <div style="font-size:12px;letter-spacing:3px;color:#365879;font-weight:650">W E L C O M E</div>
+    <strong data-welcome-name style="font-size:clamp(22px,4vh,34px);color:#7139a8;text-shadow:0 1px 1px #fff;font-weight:750;overflow-wrap:anywhere"></strong>
+    <strong style="font-size:15px;color:#245581;font-weight:750">AS AADHAAR DESK</strong>
     <div style="color:#137a45;font-size:12px">✓ Login Successful</div>
     <div style="height:clamp(4px,2vh,18px)"></div>
-    <svg width="70" height="70" viewBox="0 0 76 76" aria-hidden="true" style="filter:drop-shadow(0 0 8px #d6ab4655)"><circle cx="38" cy="38" r="29" fill="#edf6ff" stroke="#c5dcf4" stroke-width="4"/><circle data-ring cx="38" cy="38" r="29" fill="none" stroke="#d4a53b" stroke-width="4" stroke-linecap="round" stroke-dasharray="182.21 182.21" transform="rotate(-90 38 38)" style="transition:stroke-dasharray .3s ease"/><text data-count x="38" y="49" text-anchor="middle" font-size="32" font-weight="bold" fill="#12345b">5</text></svg>
-    <strong data-loading-label style="font-size:14px">Loading your workspace...</strong>
+    <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true" style="filter:drop-shadow(0 5px 5px #477ca955)"><defs><linearGradient id="loginGlassFace" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#d5eaff" stop-opacity=".65"/><stop offset=".52" stop-color="#a9d1f4" stop-opacity=".75"/><stop offset="1" stop-color="#fff"/></linearGradient><linearGradient id="loginGlassRing" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#b9e7ff"/><stop offset=".55" stop-color="#4b91cf"/><stop offset=".8" stop-color="#a6d6ff"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><circle cx="38" cy="38" r="33" fill="url(#loginGlassFace)" stroke="#fff" stroke-width="2"/><circle cx="38" cy="38" r="29" fill="none" stroke="#b8d4ec" stroke-width="6"/><circle data-ring cx="38" cy="38" r="29" fill="none" stroke="url(#loginGlassRing)" stroke-width="6" stroke-linecap="round" stroke-dasharray="182.21 182.21" transform="rotate(-90 38 38)"/><text data-count x="38" y="48" text-anchor="middle" font-size="29" font-weight="650" fill="#245581">${estimate}</text></svg>
+    <strong data-loading-label style="font-size:14px;color:#365879;font-weight:650">Loading your workspace...</strong>
     <div style="font-size:12px;color:#526c88">Please wait a few seconds</div>
     <div style="font-size:9px;letter-spacing:2px;color:#476b92">SECURE • FAST • RELIABLE</div></div>`;
     overlay.querySelector("[data-welcome-name]").textContent = name || "Welcome";
@@ -1798,29 +1800,25 @@ function ensureAgentRegistered(agentName) {
     const ring = overlay.querySelector("[data-ring]");
     const count = overlay.querySelector("[data-count]");
     const label = overlay.querySelector("[data-loading-label]");
+    let spinning = false;
     const timer = setInterval(() => {
-      const remaining = Math.max(0, 5 - Math.floor((performance.now() - started) / 1000));
+      const remaining = Math.max(0, estimate - Math.floor((performance.now() - started) / 1000));
       count.textContent = remaining || "…";
-      ring.setAttribute("stroke-dasharray", (remaining * 36.442) + " 182.21");
-      if (!remaining) label.textContent = "Finalizing workspace...";
+      ring.setAttribute("stroke-dasharray", remaining ? (remaining / estimate * 182.21) + " 182.21" : "46 182.21");
+      if (!remaining && !spinning) {
+        spinning = true;
+        label.textContent = "Finalizing workspace...";
+        ring.style.transformOrigin = "38px 38px";
+        if (ring.animate) ring.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:900,iterations:Infinity});
+      }
     }, 100);
-    // Compositor-driven countdown remains animated while synchronous rendering is busy.
-    count.style.visibility = "hidden";
-    const svg = ring.ownerSVGElement;
-    for (let i = 0; i < 6; i++) {
-      const digit = count.cloneNode(true);
-      digit.removeAttribute("data-count");
-      digit.style.visibility = "visible";
-      digit.style.opacity = i === 0 ? "1" : "0";
-      digit.textContent = i === 5 ? "…" : String(5-i);
-      svg.appendChild(digit);
-      if (typeof digit.animate === "function") {
-        const frames = i === 0 ? [{opacity:1},{opacity:1,offset:.999},{opacity:0}] : [{opacity:1},{opacity:1,offset:.999},{opacity:i===5?1:0}];
-        digit.animate(frames,{duration:1000,delay:i*1000,fill:i===5?"forwards":"none"});
-        if(i===0) digit.style.opacity="0";
-      } else { digit.remove(); count.style.visibility="visible"; }
-    }
-    return () => { clearInterval(timer); overlay.remove(); };
+    return (completed = false) => {
+      clearInterval(timer);
+      if (completed) {
+        try { localStorage.setItem("asLoginLoadSeconds", String((performance.now() - started) / 1000)); } catch (_) {}
+      }
+      overlay.remove();
+    };
   }
 
   async function handleLogin(e) {
@@ -1838,6 +1836,7 @@ function ensureAgentRegistered(agentName) {
     button.disabled = true;
     button.textContent = "Logging in…";
     let closeWelcome = null;
+    let loginCompleted = false;
     try {
       const result = await callCloudApi("login", null, { pin });
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
@@ -1898,13 +1897,14 @@ function ensureAgentRegistered(agentName) {
         switchMainTab("dashboard");
         updateAuthUI();
       }
+      loginCompleted = true;
     } catch (error) {
       sessionStorage.removeItem(CLOUD_SESSION_KEY);
       localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
       errEl.textContent = error.message || String(error);
       errEl.classList.remove("hidden");
     } finally {
-      if (closeWelcome) closeWelcome();
+      if (closeWelcome) closeWelcome(loginCompleted);
       button.disabled = false;
       button.textContent = "Login";
       if (pinInput) pinInput.value = "";
