@@ -2683,7 +2683,8 @@ function handleAgentEntrySubmit(e) {
       showToast("Entry not found.", "error");
       return;
     }
-    openConfirm("Permanently delete this entry? This cannot be undone.", () => {
+    openConfirm("Permanently delete this entry? This cannot be undone.", async () => {
+      let result;try{result=await callCloudApi("deleteEntry",{id:entryId});}catch(error){showToast(error.message||"Delete failed","error");return;}
       const latest = readJSON(STORAGE_KEYS.ENTRIES, []);
       const next = latest.filter((item) => String(item.id) !== String(entryId));
       if (next.length === latest.length) {
@@ -2693,7 +2694,7 @@ function handleAgentEntrySubmit(e) {
       writeJSON(STORAGE_KEYS.ENTRIES, next);
       updateCounters();
       refreshAllViews();
-      showToast("Entry deleted. Cloud sync queued.");
+      showToast(result.sheetSync?.pending||result.sheetSync?.busy?"Entry deleted from D1. Sheet sync pending.":"Entry deleted from D1. Check Sheet1.");
     });
   }
 
