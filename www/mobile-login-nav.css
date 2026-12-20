@@ -516,3 +516,41 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard #deskDailyBglAmountChart .
     margin-top:-12px!important;
   }
 }
+
+/* Fit the BGL view between the header and navigation on phones. */
+@media(max-width:700px) {
+  html:has(#tabDashboard:not(.hidden) .desk-daily-bgl-section:not(.hidden)),
+  body:has(#tabDashboard:not(.hidden) .desk-daily-bgl-section:not(.hidden)) {
+    overflow:hidden!important;
+  }
+  html body:has(#tabDashboard:not(.hidden) .desk-daily-bgl-section:not(.hidden)) #mainApp#mainApp {
+    overflow:hidden!important;box-sizing:border-box!important;min-height:0!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard:has(.desk-daily-bgl-section:not(.hidden)) {
+    height:100%!important;min-height:0!important;max-height:100%!important;
+    display:flex!important;flex-direction:column!important;overflow:hidden!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-bgl-section:not(.hidden) {
+    flex:1 1 0!important;min-height:0!important;height:auto!important;
+    overflow:hidden!important;box-sizing:border-box!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-bgl-section:not(.hidden) #deskDailyBglAmountChart {
+    flex:1 1 auto!important;height:clamp(80px,calc(100dvh - 440px),240px)!important;
+    min-height:0!important;max-height:100%!important;margin-top:-24px!important;
+  }
+}
+@media(max-width:700px) and (max-height:500px) {
+  html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards {
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi {
+    flex-direction:column!important;justify-content:center!important;gap:3px!important;
+    padding:4px!important;min-height:64px!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi-icon {
+    flex:0 0 25px!important;width:25px!important;height:25px!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard #deskBglCards .crystal-kpi-icon svg {
+    width:16px!important;height:16px!important;
+  }
+}
