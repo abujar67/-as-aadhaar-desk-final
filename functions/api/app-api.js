@@ -64,7 +64,9 @@ async function readAll(env){
     const rows=query.results||[];
     if(rows.length>MAX_BATCH*2)throw new Error("Collection exceeds safe response limit; pagination is required.");
     for(const row of rows){
-      const payload=await decryptPayload(env,row.payload_json);
+      let payload;
+      try { payload=await decryptPayload(env,row.payload_json); }
+      catch(error) { throw new Error("D1_DECRYPT_FAILURE:"+name); }
       if(name==="agents"){const key=String(payload.id||row.record_id);delete payload.id;result.agents[key]=payload;}
       else result[name].push(payload);
     }
@@ -164,7 +166,7 @@ export async function onRequestPost({request,env}){
   if(!body||typeof body!=="object"||Array.isArray(body))return json({success:false,message:"Invalid request body."},400);
   const action=String(body.action||"");
   if(action==="login"){
-    const authRequest=new Request(request.url,{method:"POST",headers:{"Content-Type":"application/json","User-Agent":request.headers.get("User-Agent")||""},body:JSON.stringify({action:"login",pin:body.pin})});
+    const authRequest=new Request(request.url,{method:"POST",headers:{"Content-Type":"application/json","User-Agent":request.headers.get("User-Agent")||"","CF-Connecting-IP":request.headers.get("CF-Connecting-IP")||"unknown"},body:JSON.stringify({action:"login",pin:body.pin})});
     const authResponse=await authPost({request:authRequest,env});
     const authResult=await authResponse.json();
     if(!authResponse.ok||authResult.success!==true)return json(authResult,authResponse.status);
@@ -173,7 +175,9 @@ export async function onRequestPost({request,env}){
       const profile=authResult.profile;
       return json({...authResult,data:profile.role==="ADMIN"?data:forRole(data,profile)});
     }catch(error){
-      return json({success:false,message:"Login succeeded but D1 data could not be loaded. Please retry."},503);
+      const message=String(error?.message||"");
+      const collection=COLLECTIONS.find(name=>message==="D1_DECRYPT_FAILURE:"+name);
+      return json({success:false,message:authResult.profile?.role==="ADMIN"&&collection?"Login succeeded. D1 decryption failed in collection: "+collection+". Check the original encryption key.":"Login succeeded but D1 data could not be loaded. Please retry."},503);
     }
   }
   if(action==="setStaffPin"){
