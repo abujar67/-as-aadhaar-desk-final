@@ -60,8 +60,21 @@
         if (!a.success) throw Error('Login failed');
         token = a.sessionToken || a.token;
         if (!token) throw Error('Session unavailable');
-        const b = await post('/api/master-import', { action }, token);
-        out.textContent = JSON.stringify(b, null, 2);
+        if(action === 'import'){
+          let offset=0, imported=0, skipped=0;
+          while(offset<1359){
+            const b=await post('/api/master-import',{action,offset},token);
+            if(!b.ok){out.textContent=JSON.stringify({completedRows:offset,imported,skipped,...b},null,2);return;}
+            if(b.offset!==offset||b.nextOffset!==Math.min(offset+50,1359))throw Error('Unexpected batch response at '+offset);
+            imported+=b.importedCount;skipped+=b.skippedDuplicates;offset=b.nextOffset;
+            out.textContent='Processed '+offset+' / 1359; inserted '+imported+'; existing '+skipped;
+          }
+          const verification=await post('/api/master-import',{action:'verify'},token);
+          out.textContent=JSON.stringify({processed:offset,imported,skipped,verification},null,2);
+        }else{
+          const b=await post('/api/master-import',{action},token);
+          out.textContent=JSON.stringify(b,null,2);
+        }
       } catch (e) {
         out.textContent = e.message;
       } finally {
