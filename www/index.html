@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css?v=20261219-nav-compact-v2" />
   <link rel="stylesheet" href="ui-refresh.css?v=20261219-period-pages-v2" />
   <link rel="stylesheet" href="crystal.css?v=production-1" />
-  <link rel="stylesheet" href="deep-crystal.css?v=production-1" />
+  <link rel="stylesheet" href="deep-crystal.css?v=desk-compact-1" />
   <style id="exact-brand-logo-style">
     html body #loginSection img.login-brand-logo {width:108px!important;height:108px!important;padding:0!important;object-fit:contain!important;opacity:1!important;filter:none!important;background:#020617!important;border-radius:17px!important;}
     html body img:is(.brand-logo,.staff-welcome-logo,.admin-crystal-logo,.admin-home-welcome-logo,.admin-welcome-logo){object-fit:contain!important;opacity:1!important;filter:none!important;padding:0!important;}
@@ -146,16 +146,6 @@
         <section class="desk-period-report desk-monthly-report hidden" aria-label="Monthly report">
           <div class="desk-section-heading">MONTHLY REPORT</div>
           <div id="deskMonthlyCards" class="desk-daily-grid"></div>
-        </section>
-        <section class="desk-weekly-section hidden" aria-label="Weekly entry summary chart">
-          <div class="desk-section-heading">WEEKLY ENTRY SUMMARY</div>
-          <div class="desk-chart-legend"><span><i class="assoc"></i> Associate</span><span><i class="bank"></i> Bank</span></div>
-          <div id="deskWeeklyChart" class="desk-weekly-chart"></div>
-        </section>
-        <section class="desk-monthly-section hidden" aria-label="Monthly entry summary chart">
-          <div class="desk-section-heading">MONTHLY ENTRY SUMMARY</div>
-          <div class="desk-chart-legend"><span><i class="assoc"></i> Associate</span><span><i class="bank"></i> Bank</span></div>
-          <div id="deskMonthlyEntryChart" class="desk-monthly-chart"></div>
         </section>
         <div id="legacyDashboardData" class="hidden">
         <div class="dashboard-topbar"><span class="dashboard-topbar-icon">▦</span><div><strong>AS AADHAAR DESK</strong><small id="dailySummaryDate">Today overview</small></div></div>
@@ -865,10 +855,10 @@
   </div>
 
   
-<script src="script.js?v=d1-crystal-logo-3"></script>
+<script src="script.js?v=d1-desk-compact-1"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=d1-crystal-logo-3').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=d1-desk-compact-1').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 </body>
