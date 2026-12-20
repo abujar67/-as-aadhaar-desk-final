@@ -1,3 +1,5 @@
+import { sessionFor } from "./auth.js";
+import { googleToken } from "./sheets-check.js";
 // functions/api/master-import.js
 // Actions: "preflight" | "preview" | "import" | "verify"
 
@@ -26,14 +28,11 @@ async function encryptPayload(dataObj, secret) {
 }
 
 async function fetchSheetValues(env) {
-  const sheetId = env.MASTER_SHEET_ID || env.SHEET_ID;
-  const apiKey = env.GOOGLE_SHEETS_API_KEY || env.GOOGLE_API_KEY;
-  if (!sheetId || !apiKey) {
-    throw new Error("Missing MASTER_SHEET_ID/SHEET_ID or GOOGLE_SHEETS_API_KEY in environment.");
-  }
-  const range = encodeURIComponent(env.MASTER_SHEET_RANGE || "Sheet1!A:AC");
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${range}?key=${apiKey}`;
-  const res = await fetch(url);
+  const sheetId = env.GOOGLE_SPREADSHEET_ID;
+  const token = await googleToken(env);
+  const range = encodeURIComponent("Sheet1!A:AC");
+  const url = "https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(sheetId)+"/values/"+range+"?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER";
+  const res = await fetch(url,{headers:{Authorization:"Bearer "+token}});
   if (!res.ok) {
     throw new Error(`Google Sheets API error (${res.status}): ${await res.text()}`);
   }
@@ -95,6 +94,8 @@ function jsonRes(data, status = 200) {
 
 export async function onRequestPost({ request, env }) {
   try {
+    const session = await sessionFor(request, env);
+    if(session?.profile?.role !== "ADMIN") return jsonRes({ok:false,error:"Admin required"},403);
     const body = await request.json().catch(() => ({}));
     const action = (body.action || "preflight").toLowerCase();
 
@@ -116,8 +117,8 @@ export async function onRequestPost({ request, env }) {
         ok: true,
         action: "preflight",
         hasEncryptionKey: true,
-        hasSheetId: Boolean(env.MASTER_SHEET_ID || env.SHEET_ID),
-        hasApiKey: Boolean(env.GOOGLE_SHEETS_API_KEY || env.GOOGLE_API_KEY),
+        hasSheetId: Boolean(env.GOOGLE_SPREADSHEET_ID),
+        hasServiceAccount: Boolean(env.GOOGLE_SERVICE_ACCOUNT_EMAIL && env.GOOGLE_PRIVATE_KEY),
         d1ExistingRecords: tableCheck?.count ?? 0,
       });
     }
@@ -164,6 +165,8 @@ export async function onRequestPost({ request, env }) {
 
     // 4. IMPORT (Actual write to D1 app_records with A256GCM encryption)
     if (action === "import") {
+      return jsonRes({ok:false,error:"Import temporarily locked pending validated field mapping and accounting checks"},409);
+      /*
       const stmt = env.DB.prepare(`
         INSERT INTO app_records (
           collection, record_id, staff_id, bank_name, branch_name,
@@ -212,7 +215,7 @@ export async function onRequestPost({ request, env }) {
         action: "import",
         totalSheetRows: dataRows.length,
         importedCount: imported,
-      });
+      }); */
     }
 
     return jsonRes({ ok: false, error: `Unknown action: ${action}` }, 400);
