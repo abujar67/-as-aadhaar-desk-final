@@ -208,7 +208,41 @@
     if(stamp)stamp.textContent="Generated: "+new Date().toLocaleString()+" · Device-side diagnostics only.";
   }
   // Extra monitor panels are rendered alongside the core measurements.
+  async function loadCloudPages() {
+    const names = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
+    const data = { version: 3, syncedAt: new Date().toISOString() };
+    let index = 0;
+    async function worker() {
+      while (index < names.length) {
+        const name = names[index++];
+        const list = [];
+        let after = "";
+        do {
+          const page = await callCloudApi("loadPage", { collection: name, after });
+          if (!Array.isArray(page.rows)) throw new Error("Invalid D1 data page.");
+          list.push(...page.rows);
+          if (page.next && page.next === after) throw new Error("D1 pagination did not advance.");
+          after = page.next || "";
+        } while (after);
+        if (name === "agents") {
+          data.agents = {};
+          for (const row of list) {
+            const value = { ...row.value };
+            const key = String(value.id || row.id);
+            delete value.id;
+            data.agents[key] = value;
+          }
+        } else data[name] = list.map(row => row.value);
+      }
+    }
+    await Promise.all([worker(), worker(), worker()]);
+    return data;
+  }
+
   async function callCloudApi(action, data, credentials = {}) {
+    if (action === "load" || action === "adminLoad") {
+      return { success: true, data: await loadCloudPages() };
+    }
     const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
     if (action !== "login" && action !== "logout" && !sessionToken) {
       throw new Error("Please log in again to access shared data.");
@@ -1705,7 +1739,8 @@ function ensureAgentRegistered(agentName) {
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
-      const merged = applyCloudData(result.data || {}, profile);
+      const data = await loadCloudPages();
+      const merged = applyCloudData(data, profile);
       removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
         String(staff.id || "") === String(profile.id || "") ||
