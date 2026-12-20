@@ -40,49 +40,29 @@ async function fetchSheetValues(env) {
   return json.values || [];
 }
 
-function rowToRecord(headers, row, rowIndex) {
-  const obj = {};
-  headers.forEach((h, i) => {
-    const key = String(h || "").trim();
-    if (key) obj[key] = row[i] !== undefined ? String(row[i]).trim() : "";
-  });
-
-  const rawType = (obj.type || obj.entry_type || obj.entryType || obj.category || "bank").toLowerCase();
-  let recordType = "bank";
-  if (rawType.includes("agent") || rawType.includes("associate")) recordType = "agent";
-  else if (rawType.includes("bgl")) recordType = "bgl";
-
-  const recordId =
-    obj.submission_id ||
-    obj.submissionId ||
-    obj.record_id ||
-    obj.id ||
-    `LEGACY-R${rowIndex}`;
-
-  const nowIso = new Date().toISOString();
-  const createdAt = obj.date || obj.created_at || obj.timestamp || nowIso;
-  const isLegacy = true;
-
-  const payload = {
-    ...obj,
-    id: recordId,
-    type: recordType,
-    isLegacy,
-    status: obj.status || (recordType === "agent" ? "PAID" : "IMPORTED"),
-    sourceRow: rowIndex,
-  };
-
-  return {
-    collection: obj.collection || "entries",
-    record_id: recordId,
-    staff_id: obj.staff_id || obj.staff || obj.operator || "LEGACY",
-    bank_name: obj.bank_name || obj.bank || "",
-    branch_name: obj.branch_name || obj.branch || "",
-    record_type: recordType,
-    created_at: createdAt,
-    updated_at: nowIso,
-    payload,
-  };
+function dateKey(v) {
+  if(typeof v==="number" && v>=1 && v<100000) return new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000).toISOString().slice(0,10);
+  const s=String(v??"").trim();
+  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[ T])/), y,a,b;
+  if(m){[,y,a,b]=m;}else{m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:$|\s)/);if(!m)return null;[,b,a,y]=m;}
+  const d=new Date(Date.UTC(+y,+a-1,+b));
+  return d.getUTCFullYear()===+y&&d.getUTCMonth()===+a-1&&d.getUTCDate()===+b?d.toISOString().slice(0,10):null;
+}
+function rowToRecord(headers,row,rowIndex){
+  const norm=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
+  const obj=Object.fromEntries(headers.map((h,i)=>[norm(h),row[i]??""]));
+  const s=k=>String(obj[k]??"").trim();
+  const n=k=>s(k)===""?0:Number(obj[k]);
+  const type=({agent:"agent",associate:"agent",bank:"bank",bgl:"bgl"})[norm(obj["entry type"])]||"unknown";
+  const fallback=["","today"].includes(norm(obj.date));
+  const d=dateKey(fallback?obj["submission date"]:obj.date);
+  const identity=s("submission id")?JSON.stringify([s("form id"),s("submission id")]):s("source sheet")&&s("source row")?JSON.stringify([s("source sheet"),s("source row")]):null;
+  const id=identity?"master:"+identity:null;
+  const mode=norm(obj["bank record mode"]);
+  const status=({executed:"Executed",rejected:"Rejected"})[norm(obj.status)]||s("status");
+  const bankName=s("bank name"),branchName=s("branch name");
+  const payload={id,type,staffId:"LEGACY",bankName,branchName,dateKey:d,timestamp:d?d+"T00:00:00+05:30":null,customerName:s("customer name"),customerMobile:s("customer mobile"),workDetails:s("work / task")?[s("work / task")]:[],agentName:s("agent name")||s("agent list"),status,remarks:s("remarks"),isLegacy:true,legacySettled:type==="agent",bankRecordMode:mode,legacyBankEntryCount:n("legacy bank entry count"),amount:type==="bank"&&mode==="aggregate"?n("legacy bank amount"):n("amount"),bglAmount:n("bgl amount"),bglDeposit:n("bgl deposit"),bglSlipUrl:s("bgl slip"),sourceRow:rowIndex,sourceDate:obj.date,dateSource:fallback?"submission date":"date",source:obj};
+  return {collection:"entries",record_id:id,staff_id:"LEGACY",bank_name:bankName,branch_name:branchName,record_type:type,created_at:payload.timestamp,payload};
 }
 
 function jsonRes(data, status = 200) {
@@ -147,11 +127,15 @@ export async function onRequestPost({ request, env }) {
 
     // 3. PREVIEW (read-only)
     if (action === "preview") {
-      const sample = dataRows.slice(0, 5).map((r, idx) => rowToRecord(headers, r, idx + 2));
+      const mapped=values.slice(1).map((r,i)=>({r,i})).filter(({r})=>r.some(v=>String(v??"").trim())).map(({r,i})=>rowToRecord(headers,r,i+2));
+      const counts={}, issues={unknownType:0,missingBranch:0,invalidDate:0,missingIdentity:0,duplicate:0}, seen=new Set();
+      for(const r of mapped){counts[r.record_type]=(counts[r.record_type]||0)+1;if(r.record_type==="unknown")issues.unknownType++;if(!r.bank_name||!r.branch_name)issues.missingBranch++;if(!r.created_at)issues.invalidDate++;if(!r.record_id)issues.missingIdentity++;else if(seen.has(r.record_id))issues.duplicate++;else seen.add(r.record_id);}
+      const sample=mapped.slice(0,5);
       return jsonRes({
         ok: true,
         action: "preview",
         totalSheetRows: dataRows.length,
+        counts, issues,
         headers,
         sample: sample.map((s) => ({
           record_id: s.record_id,
