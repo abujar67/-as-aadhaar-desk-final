@@ -105,7 +105,7 @@ async function writeCollection(env,name,rows,user,isAdmin){
     original={...original};
     if(name==="entries" && !prior?.slipData)delete original.slipData;
     if(!isAdmin){
-      if(!normalize(user.bankName)||!normalize(user.branchName))continue;
+      if(!normalize(user.bankName)||!normalize(user.branchName))throw new Error("Staff Bank and Branch are not assigned in D1. Contact Admin and log in again.");
       if(prior&&(!recordBelongs(prior,user)||!recordBranchScope(prior,user,[])))continue;
       if(name==="entries"||name==="payments"){
         original={...original,staffId:user.id,staffMobileNumber:user.mobileNumber,bankName:user.bankName||"",branchName:user.branchName||"",bank:user.bankName||"",branch:user.branchName||""};
@@ -258,6 +258,7 @@ export async function onRequestPost({request,env}){
       const data=await readAll(env);
       return json({success:true,data:action==="adminLoad"?data:forRole(data,user)});
     }
+    if(user.role!=="ADMIN"&&(!normalize(user.bankName)||!normalize(user.branchName)))return json({success:false,message:"Staff Bank and Branch are not assigned in D1. Contact Admin and log in again."},409);
     const totals=await writeData(env,body.data,user,user.role==="ADMIN");
     let sheetSync;try{sheetSync=await deliverEntries(env);}catch(_){sheetSync={pending:true,error:"Sheets delivery pending"};}
     return json({success:true,role:user.role,syncedAt:new Date().toISOString(),d1Write:totals,sheetSync});
