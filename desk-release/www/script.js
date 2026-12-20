@@ -1313,6 +1313,21 @@ function ensureAgentRegistered(agentName) {
     periods.forEach(renderCards);
 
 
+    const mode = document.getElementById("deskDateMode")?.value || "daily";
+    document.querySelectorAll("#tabDashboard .desk-period-tab").forEach(button => {
+      const active = button.dataset.reportPeriod === mode;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    const dailyReportSection = document.querySelector("#tabDashboard .desk-daily-report");
+    const weeklyReportSection = document.querySelector("#tabDashboard .desk-weekly-report");
+    const monthlyReportSection = document.querySelector("#tabDashboard .desk-monthly-report");
+    if (dailyReportSection) dailyReportSection.classList.toggle("hidden", mode !== "daily");
+    if (weeklyReportSection) weeklyReportSection.classList.toggle("hidden", mode !== "weekly");
+    if (monthlyReportSection) monthlyReportSection.classList.toggle("hidden", mode !== "monthly");
+    document.querySelectorAll("#tabDashboard .desk-daily-bgl-section").forEach(section => {section.classList.toggle("hidden", mode !== "bgl");section.style.setProperty("display",mode==="bgl"?"flex":"none","important");});
+
+
     // BGL chart uses only recorded dates, with groups filling the available width.
     const monthBglEntries = accountingRecords(dateKeyForDate(monthStart),dateKeyForDate(monthEnd)).entries
       .filter(e=>e.type==="bgl");
@@ -1329,38 +1344,25 @@ function ensureAgentRegistered(agentName) {
       key,day:Number(key.slice(-2)),amount:row.amount,deposit:row.deposit,due:Math.max(0,row.amount-row.deposit)
     }));
     const bglChartHost = document.getElementById("deskDailyBglAmountChart");
-    if (bglChartHost) {
+    if (bglChartHost && mode === "bgl") {
       if (!bglMonthValues.length) bglChartHost.innerHTML='<div class="desk-bgl-empty">এই মাসে কোনো BGL Entry নেই</div>';
       else {
         const maxValue=Math.max(1,...bglMonthValues.flatMap(x=>[x.amount,x.deposit,x.due]));
-        const width=360, height=180, base=145, plotHeight=120, pad=9;
+        const width=Math.max(280,bglChartHost.clientWidth||360), height=Math.max(120,bglChartHost.clientHeight||180), base=height-22, plotHeight=base-12, pad=9;
         const step=(width-2*pad)/bglMonthValues.length, barWidth=Math.min(75,step*.38);
         const y=v=>base-Math.max(0,v)/maxValue*plotHeight;
         const gap=Math.min(4,step*.07), radius=Math.min(3,barWidth*.18);
         const cx=i=>pad+step*(i+.5);
         const bars=bglMonthValues.map((v,i)=>{
           const x=cx(i), ah=Math.max(0,base-y(v.amount)), dh=Math.max(0,base-y(v.deposit));
-          return '<g data-bgl-date="'+v.key+'"><rect class="bgl-amount-bar" x="'+(x-barWidth-gap/2)+'" y="'+y(v.amount)+'" width="'+barWidth+'" height="'+ah+'" rx="'+radius+'" fill="#2563eb"><title>'+v.key+' · BGL AMT '+formatMoney(v.amount)+'</title></rect><rect class="bgl-deposit-bar" x="'+(x+gap/2)+'" y="'+y(v.deposit)+'" width="'+barWidth+'" height="'+dh+'" rx="'+radius+'" fill="#059669"><title>'+v.key+' · BGL DEP '+formatMoney(v.deposit)+'</title></rect><text x="'+x+'" y="163" text-anchor="middle" font-size="'+(step<15?8:11)+'" fill="currentColor">'+v.day+'</text></g>';
+          return '<g data-bgl-date="'+v.key+'"><rect class="bgl-amount-bar" x="'+(x-barWidth-gap/2)+'" y="'+y(v.amount)+'" width="'+barWidth+'" height="'+ah+'" rx="'+radius+'" fill="#2563eb"><title>'+v.key+' · BGL AMT '+formatMoney(v.amount)+'</title></rect><rect class="bgl-deposit-bar" x="'+(x+gap/2)+'" y="'+y(v.deposit)+'" width="'+barWidth+'" height="'+dh+'" rx="'+radius+'" fill="#059669"><title>'+v.key+' · BGL DEP '+formatMoney(v.deposit)+'</title></rect><text x="'+x+'" y="'+(base+16)+'" text-anchor="middle" font-size="'+(step<15?8:11)+'" fill="currentColor">'+v.day+'</text></g>';
         }).join("");
         const points=bglMonthValues.map((v,i)=>cx(i)+","+y(v.due)).join(" ");
         const dots=bglMonthValues.map((v,i)=>'<circle cx="'+cx(i)+'" cy="'+y(v.due)+'" r="'+Math.min(3.5,step*.18)+'" fill="#f59e0b" stroke="white" stroke-width="1"><title>'+v.key+' · BGL DUE '+formatMoney(v.due)+'</title></circle>').join("");
-        bglChartHost.innerHTML='<div class="desk-bgl-combined-scroll"><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="BGL Amount, Deposit and Due by recorded date" style="width:100%;min-width:0;height:auto"><line x1="'+pad+'" y1="'+base+'" x2="'+(width-pad)+'" y2="'+base+'" stroke="currentColor" opacity=".2"/>'+bars+(bglMonthValues.length>1?'<polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>':'')+dots+'</svg></div>';
+        bglChartHost.innerHTML='<div class="desk-bgl-combined-scroll"><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="BGL Amount, Deposit and Due by recorded date" style="width:100%;min-width:0;height:100%"><line x1="'+pad+'" y1="'+base+'" x2="'+(width-pad)+'" y2="'+base+'" stroke="currentColor" opacity=".2"/>'+bars+(bglMonthValues.length>1?'<polyline points="'+points+'" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>':'')+dots+'</svg></div>';
       }
     }
 
-    const mode = document.getElementById("deskDateMode")?.value || "daily";
-    document.querySelectorAll("#tabDashboard .desk-period-tab").forEach(button => {
-      const active = button.dataset.reportPeriod === mode;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-pressed", active ? "true" : "false");
-    });
-    const dailyReportSection = document.querySelector("#tabDashboard .desk-daily-report");
-    const weeklyReportSection = document.querySelector("#tabDashboard .desk-weekly-report");
-    const monthlyReportSection = document.querySelector("#tabDashboard .desk-monthly-report");
-    if (dailyReportSection) dailyReportSection.classList.toggle("hidden", mode !== "daily");
-    if (weeklyReportSection) weeklyReportSection.classList.toggle("hidden", mode !== "weekly");
-    if (monthlyReportSection) monthlyReportSection.classList.toggle("hidden", mode !== "monthly");
-    document.querySelectorAll("#tabDashboard .desk-daily-bgl-section").forEach(section => {section.classList.toggle("hidden", mode !== "bgl");section.style.setProperty("display",mode==="bgl"?"block":"none","important");});
 
   }
 
@@ -6477,6 +6479,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
     window.visualViewport?.addEventListener("resize", updateKeyboardLayout);
     window.addEventListener("resize", updateKeyboardLayout);
+    let bglResizeTimer;
+    window.addEventListener("resize",()=>{
+      clearTimeout(bglResizeTimer);
+      bglResizeTimer=setTimeout(()=>{if(!document.getElementById("tabDashboard").classList.contains("hidden")&&document.getElementById("deskDateMode")?.value==="bgl") renderCompactDeskDashboard();},100);
+    });
 
     const pinField = document.getElementById("loginPin");
     pinField?.addEventListener("input", () => {

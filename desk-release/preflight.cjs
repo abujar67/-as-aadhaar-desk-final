@@ -19,9 +19,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   }
  }
  await p.setViewportSize({width:390,height:844});await p.locator('[data-report-period=bgl]').click();assert.equal(await p.locator('#deskDailyBglAmountChart .desk-bgl-empty').count(),1);
+ await p.locator('[data-tab=entry]').click();
+ for(const size of [{width:390,height:844},{width:360,height:640}]){
+  await p.setViewportSize(size);
+  for(const type of ['agent','bank','bgl','expense']){
+   await p.locator('[data-entry-type='+type+']').click();await p.waitForTimeout(200);
+   const x=await p.evaluate(()=>{const m=document.querySelector('#mainApp'),f=[...document.querySelectorAll('#tabEntry form')].find(e=>e.offsetHeight>0),footer=document.querySelector('#deskSyncFooter'),mr=m.getBoundingClientRect(),fr=f.getBoundingClientRect(),sr=footer.getBoundingClientRect(),style=getComputedStyle(m);return {main:m.clientHeight,scroll:m.scrollHeight,formHeight:fr.height,formBottom:fr.bottom,footerBottom:sr.bottom,mainBottom:mr.bottom,padding:style.paddingBottom};});
+   console.log('ENTRY FIT',size,type,x);
+   if(size.height===844)assert(x.scroll<=x.main+3,'Entry has extra scroll on normal phone');
+   if(x.footerBottom<=x.mainBottom+1&&x.formBottom<=x.mainBottom+1)assert(x.scroll<=x.main+3,'Entry scrolls although form and footer fit');
+  }
+ }
+ await p.setViewportSize({width:390,height:844});
  await p.locator('[data-tab=entry]').click();await p.locator('[data-entry-type=agent]').click();await p.locator('#agentCustomerName').fill('Example Customer');await p.locator('#agentNameInput').fill('Sample Associate');await p.locator('#agentWorkChips [data-work=BIO]').click();await p.locator('#agentStatusGroup [data-status=Executed]').click();await p.locator('#submitAgentEntryBtn').click();
  await p.locator('[data-entry-type=bank]').click();await p.locator('#bankCustomerName').fill('Example Bank Customer');await p.locator('#bankWorkChips [data-work=NEW]').click();await p.locator('#bankAmount').fill('100');await p.locator('#submitBankEntryBtn').click();await p.locator('[data-entry-type=bgl]').click();await p.locator('#bglAmount').fill('500');await p.locator('#bglDeposit').fill('400');await p.locator('#submitBglEntryBtn').click();await p.locator('[data-entry-type=expense]').click();await p.locator('#expenseWelfare').fill('25');await p.locator('#submitExpenseEntryBtn').click();await p.waitForTimeout(2000);assert.equal(db.entries.length,4);
- await p.locator('[data-tab=dashboard]').click();await p.locator('[data-report-period=bgl]').click();assert.equal(await p.locator('#deskDailyBglAmountChart [data-bgl-date]').count(),1);const thick=Number(await p.locator('.bgl-amount-bar').first().getAttribute('width'));assert(thick>=50);
+ await p.locator('[data-tab=dashboard]').click();await p.locator('[data-report-period=bgl]').click();assert.equal(await p.locator('#deskDailyBglAmountChart [data-bgl-date]').count(),1);const thick=Number(await p.locator('.bgl-amount-bar').first().getAttribute('width'));assert(thick>=50);const plot=await p.evaluate(()=>{const m=document.getElementById('mainApp'),svg=document.querySelector('#deskDailyBglAmountChart svg'),r=svg.getBoundingClientRect(),mr=m.getBoundingClientRect();return {height:r.height,bottom:r.bottom,mainBottom:mr.bottom,scroll:m.scrollHeight,client:m.clientHeight,viewBox:svg.getAttribute('viewBox')};});console.log('BGL FIT',plot);assert(plot.height>260,'BGL chart too short');assert(plot.bottom<=plot.mainBottom+1&&plot.mainBottom-plot.bottom<35,'chart fails to occupy bottom space');assert(plot.scroll<=plot.client+3);
  const fixture=await p.evaluate(()=>{const original=localStorage.getItem('as_entries'),rows=JSON.parse(original),template=rows.find(e=>e.type==='bgl'),month=template.dateKey.slice(0,7);localStorage.setItem('as_entries',JSON.stringify([{...template,id:'chart-test-1',dateKey:month+'-01'},{...template,id:'chart-test-2',dateKey:month+'-01'},{...template,id:'chart-test-3',dateKey:month+'-06'},{...template,id:'chart-test-4',dateKey:month+'-12'}]));return {original,month};});
  await p.locator('[data-report-period=bgl]').click();assert.deepEqual(await p.locator('#deskDailyBglAmountChart [data-bgl-date]').evaluateAll(es=>es.map(e=>e.dataset.bglDate)),[fixture.month+'-01',fixture.month+'-06',fixture.month+'-12']);assert(Number(await p.locator('.bgl-amount-bar').first().getAttribute('width'))<thick);
  await p.evaluate(original=>localStorage.setItem('as_entries',original),fixture.original);
