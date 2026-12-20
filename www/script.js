@@ -3501,7 +3501,7 @@ function handleAgentEntrySubmit(e) {
     // Official app logo from the repository.
     try {
       const logo = new Image();
-      logo.src = "A.S.jpg";
+      logo.src = "as-infotech-logo.png";
       await new Promise((resolve, reject) => {
         logo.onload = resolve;
         logo.onerror = reject;
