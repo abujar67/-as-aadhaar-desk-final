@@ -2691,6 +2691,8 @@ function handleAgentEntrySubmit(e) {
     });
   }
 
+  let totalViewLimit = 50;
+  let totalViewFilterKey = "";
   function renderTotalView() {
     const allEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
     const today = todayDateKey();
@@ -2712,12 +2714,16 @@ function handleAgentEntrySubmit(e) {
       const timeB = new Date(b.timestamp || b.dateKey || 0).getTime() || 0;
       return timeB - timeA;
     });
+    const filterKey = [document.getElementById("filterEntryDate").value, document.getElementById("filterEntrySearch").value, crystalRecordType].join("|");
+    if (filterKey !== totalViewFilterKey) { totalViewFilterKey = filterKey; totalViewLimit = 50; }
     const container = document.getElementById("totalEntriesContainer");
     if (filtered.length === 0) {
       container.innerHTML = `<div class="empty-state">No entries found for the selected filter.</div>`;
     } else {
-      container.innerHTML = filtered.map(renderCrystalRecord).join("");
+      container.innerHTML = filtered.slice(0, totalViewLimit).map(renderCrystalRecord).join("") + (filtered.length > totalViewLimit ? '<button type="button" id="showMoreEntriesBtn" class="btn btn-outline btn-block">Show more entries</button>' : "");
       bindEntryActionButtons(container);
+      const more = container.querySelector("#showMoreEntriesBtn");
+      if (more) more.addEventListener("click", () => { totalViewLimit += 50; renderTotalView(); });
     }
   }
 
