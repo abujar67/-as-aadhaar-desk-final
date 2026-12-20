@@ -1,9 +1,9 @@
 import { googleToken } from "./sheets-check.js";
 import { decryptPayload } from "./auth.js";
 
-const TAB="App Entries";
-const HEAD=["Record ID","Date","Entry Type","Bank Name","Branch Name","Customer Name","Work","Customer Mobile","Associate Name","Status","Amount","BGL Amount","BGL Deposit","BGL Due","Staff ID","Remarks"];
-export async function deliverEntries(env){
+const TAB="Sheet1";
+const HEAD="Submission ID|Respondent ID|Form ID|Submission Date|Entry Type|Customer Name|Work / Task|Customer Mobile|Amount|Remarks|Agent Name|Status|Legacy Bank Entry Count|Legacy Bank Amount|BGL Deposit|BGL Slip|Other Amount|BGL Amount|Date|Agent List|Payment Status|Paid Amount|Due Amount|Source Sheet|Source Row|Original Entry Type|Bank Record Mode|Bank Name|Branch Name".split("|");
+async function deliverUnlocked(env){
   const q=await env.DB.prepare("SELECT rowid AS slot,record_id,payload_json FROM app_sheet_sync_outbox WHERE collection='entries' AND status IN ('PENDING','RETRY') AND next_attempt_at<=datetime('now') ORDER BY rowid LIMIT 20").all();
   const rows=q.results||[];
   if(!rows.length)return {sent:0,pending:0};
@@ -16,20 +16,25 @@ export async function deliverEntries(env){
       if(!res.ok)throw new Error("Sheets HTTP "+res.status);
       return res.json();
     }
-    const meta=await api("?fields=sheets(properties(sheetId,title,gridProperties))");
-    if(!(meta.sheets||[]).some(s=>s.properties.title===TAB)){
-      try{await api(":batchUpdate","POST",{requests:[{addSheet:{properties:{title:TAB,gridProperties:{rowCount:100000,columnCount:16}}}}]});}
-      catch(e){const again=await api("?fields=sheets(properties(title))");if(!(again.sheets||[]).some(s=>s.properties.title===TAB))throw e;}
-    }
-    const data=[{range:"'"+TAB+"'!A1:P1",values:[HEAD]}];
+    // A single delivery lease serializes lookup and append across app requests.
+    const sheet=await api("/values/"+encodeURIComponent("Sheet1!A:AC"));
+    const values=sheet.values||[];
+    if(HEAD.some((h,i)=>String(values[0]?.[i]||"").trim().toLowerCase()!==h.toLowerCase()))throw new Error("Master header mismatch");
+    const data=[];
     for(const row of rows){
       const e=await decryptPayload(env,row.payload_json);
-      const n=Number(row.slot)+1;
-      if(!Number.isSafeInteger(n)||n>100000)throw new Error("App Entries capacity reached");
-      const amount=Number(e.bglAmount)||0,deposit=Number(e.bglDeposit)||0;
-      data.push({range:"'"+TAB+"'!A"+n+":P"+n,values:[[row.record_id,e.dateKey||"",e.type==="agent"?"Associate":e.type||"",e.bankName||"",e.branchName||"",e.customerName||"",Array.isArray(e.workDetails)?e.workDetails.join(", "):"",e.customerMobile||"",e.agentName||"",e.status||"",Number(e.amount)||0,amount,deposit,e.type==="bgl"?amount-deposit:0,e.staffId||"",e.remarks||""]]});
+      if(e.isLegacy===true){
+        // Imported history is already present in the master; do not append a second copy.
+        throw new Error("Legacy update requires source-row reconciliation");
+      }
+      const matches=values.map((v,i)=>String(v[0])===row.record_id&&v[2]==="AS_AADHAAR_DESK"?i+1:0).filter(Boolean);
+      if(matches.length>1)throw new Error("Duplicate master record identity");
+      const type=e.type==="agent"?"Agent":e.type==="bank"?"Bank":e.type==="bgl"?"BGL":"Expenses";
+      const v=[row.record_id,"","AS_AADHAAR_DESK",e.timestamp||"",type,e.customerName||"",Array.isArray(e.workDetails)?e.workDetails.join(", "):"",e.customerMobile||"",e.type==="bank"?Number(e.amount)||0:"",e.remarks||"",e.agentName||"",e.status||"","","",e.type==="bgl"?Number(e.bglDeposit)||0:"",e.bglSlipUrl||"",e.type==="expense"?Number(e.total)||0:"",e.type==="bgl"?Number(e.bglAmount)||0:"",e.dateKey||"","","","","","AS Aadhaar Desk","",type,e.type==="bank"?"customer":"",e.bankName||"",e.branchName||""];
+      if(matches.length)data.push({range:"Sheet1!A"+matches[0]+":AC"+matches[0],values:[v]});
+      else await api("/values/"+encodeURIComponent("Sheet1!A:AC")+":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS","POST",{values:[v]});
     }
-    await api("/values:batchUpdate","POST",{valueInputOption:"RAW",data});
+    if(data.length)await api("/values:batchUpdate","POST",{valueInputOption:"RAW",data});
     for(const row of rows){
       const result=await env.DB.prepare("UPDATE app_sheet_sync_outbox SET status='SENT',sent_at=datetime('now'),updated_at=datetime('now'),last_error=NULL WHERE collection='entries' AND record_id=? AND payload_json=?").bind(row.record_id,row.payload_json).run();
       sent+=Number(result.meta?.changes||0);
@@ -39,4 +44,12 @@ export async function deliverEntries(env){
   }
   const pending=await env.DB.prepare("SELECT COUNT(*) AS n FROM app_sheet_sync_outbox WHERE collection='entries' AND status!='SENT'").first();
   return {sent,pending:Number(pending?.n||0)};
+}
+
+export async function deliverEntries(env){
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_sheet_delivery_lock (id INTEGER PRIMARY KEY, token TEXT NOT NULL, expires INTEGER NOT NULL)").run();
+  const token=crypto.randomUUID();
+  const lock=await env.DB.prepare("INSERT INTO app_sheet_delivery_lock(id,token,expires) VALUES(1,?,unixepoch()+600) ON CONFLICT(id) DO UPDATE SET token=excluded.token,expires=excluded.expires WHERE app_sheet_delivery_lock.expires<unixepoch()").bind(token).run();
+  if(!lock.meta?.changes)return {busy:true};
+  try{return await deliverUnlocked(env);}finally{await env.DB.prepare("DELETE FROM app_sheet_delivery_lock WHERE id=1 AND token=?").bind(token).run();}
 }
