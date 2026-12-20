@@ -1783,51 +1783,66 @@ function ensureAgentRegistered(agentName) {
     overlay.setAttribute("aria-live", "polite");
     overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden;background:radial-gradient(ellipse at 15% 5%,#b9e1ff 0%,transparent 55%),radial-gradient(ellipse at 90% 90%,#9bc8f7 0%,transparent 55%),#f5faff;color:#12345b;font-family:inherit";
     overlay.innerHTML = `<div style="width:min(100%,420px);max-height:100%;box-sizing:border-box;padding:clamp(12px,3vh,28px) 18px;text-align:center;border:1px solid #b6d6f4;border-radius:28px;background:linear-gradient(142deg,#ffffffef 0%,#ffffffd9 25%,#ebf6ffcc 48%,#c9e3ffdc 51%,#f8fcffef 72%,#ffffffeb 96%);backdrop-filter:blur(24px);box-shadow:inset 0 3px 3px #fff,inset 0 -5px 9px #81b4df55,0 18px 30px -12px #28599288,0 6px 14px #315d9340;display:flex;flex-direction:column;align-items:center;gap:clamp(5px,1.5vh,14px)">
-    <img src="as-infotech-logo.png" alt="A.S INFOTECH" style="width:clamp(48px,12vh,92px);height:clamp(48px,12vh,92px);object-fit:contain;filter:drop-shadow(0 0 10px #e9c35d88)">
-    <strong style="font-size:clamp(16px,3vh,24px);letter-spacing:1px;color:#102b50;font-weight:850">A.S INFOTECH</strong>
-    <div style="font-size:12px;letter-spacing:3px;color:#183b62;font-weight:800">W E L C O M E</div>
-    <strong data-welcome-name style="font-size:clamp(22px,4vh,34px);color:#59169b;text-shadow:none;font-weight:850;overflow-wrap:anywhere"></strong>
-    <strong style="font-size:15px;color:#123b70;font-weight:850">AS AADHAAR DESK</strong>
-    <div style="color:#137a45;font-size:12px">✓ Login Successful</div>
-    <div style="height:clamp(4px,2vh,18px)"></div>
-    <svg width="86" height="86" viewBox="0 0 76 76" aria-hidden="true" style="filter:drop-shadow(0 5px 5px #477ca955)"><defs><linearGradient id="loginGlassFace" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#d5eaff" stop-opacity=".65"/><stop offset=".52" stop-color="#a9d1f4" stop-opacity=".75"/><stop offset="1" stop-color="#fff"/></linearGradient><linearGradient id="loginGlassRing" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#65a8e5"/><stop offset=".55" stop-color="#175ca5"/><stop offset=".8" stop-color="#a6d6ff"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><circle cx="38" cy="38" r="33" fill="url(#loginGlassFace)" stroke="#fff" stroke-width="2"/><circle cx="38" cy="38" r="29" fill="none" stroke="#a4c5e4" stroke-width="8"/><circle data-ring cx="38" cy="38" r="29" fill="none" stroke="url(#loginGlassRing)" stroke-width="8" stroke-linecap="round" stroke-dasharray="182.21 182.21" transform="rotate(-90 38 38)"/><text data-count x="38" y="48" text-anchor="middle" font-size="29" font-weight="850" fill="#103d76">${estimate}</text></svg>
+    <img src="as-infotech-logo.png" alt="A.S INFOTECH" style="width:clamp(76px,18dvh,132px);height:clamp(76px,18dvh,132px);object-fit:contain;filter:drop-shadow(0 4px 8px #6ba9db88)">
+    <strong style="font-size:clamp(19px,3.5vh,27px);color:#800040;font-weight:850;letter-spacing:.5px">AS AADHAAR DESK</strong>
+    <div style="font-size:12px;letter-spacing:3px;color:#a00075;font-weight:800">WELCOME</div>
+    <strong data-welcome-name style="font-size:clamp(26px,5vh,40px);color:#b00085;font-weight:900;overflow-wrap:anywhere"></strong>
+    <div style="color:#137a45;font-size:12px;font-weight:750">✓ Login Successful</div>
+    <svg width="128" height="128" viewBox="0 0 200 200" aria-hidden="true" style="max-height:24dvh;overflow:visible">
+      <defs>
+        ${["#ed254e","#ff8811","#e8bc16","#16b86a","#168ce6","#5041c9","#c12acb"].map((c,i)=>`<linearGradient id="welcomeGem${i}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="${c}" stop-opacity=".3"/><stop offset=".5" stop-color="${c}"/><stop offset=".8" stop-color="${c}" stop-opacity=".75"/><stop offset="1" stop-color="#fff"/></linearGradient>`).join("")}
+        <linearGradient id="welcomeDigitGlass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe3fa"/><stop offset=".23" stop-color="#ff83dc"/><stop offset=".48" stop-color="#d50091"/><stop offset=".52" stop-color="#85004e"/><stop offset=".8" stop-color="#e82cb0"/><stop offset="1" stop-color="#78004c"/></linearGradient>
+      </defs>
+      <g data-gems style="transform-origin:100px 100px;animation:welcomeGemSpin 3s linear infinite">
+      ${["#ed254e","#ff8811","#e8bc16","#16b86a","#168ce6","#5041c9","#c12acb"].map((c,i)=>`<g transform="translate(${100+74*Math.sin(i*2*Math.PI/7)} ${100-74*Math.cos(i*2*Math.PI/7)}) rotate(${i*360/7})"><path d="M-12 -8 L-6 -14 L7 -14 L13 -5 L9 10 L0 15 L-11 8Z" fill="${c}" opacity=".25" transform="translate(1 4)"/><path d="M-12 -8 L-6 -14 L7 -14 L13 -5 L9 10 L0 15 L-11 8Z" fill="url(#welcomeGem${i})" stroke="${c}"/><path d="M-6 -14 L7 -14 L5 -5 L-5 -5Z" fill="#fff" opacity=".9"/><path d="M7 -14 L13 -5 L9 10 L4 5 L5 -5Z" fill="${c}"/><path d="M-5 -5 L5 -5 L4 5 L-4 5Z" fill="#fff" opacity=".48"/><path d="M-12 -8 L-6 -14 L7 -14 M-5 -5 L-4 5 L0 15" stroke="#fff" stroke-width="1.5" fill="none"/></g>`).join("")}
+      </g><g data-digits></g>
+    </svg>
+    <style>@keyframes welcomeGemSpin{to{transform:rotate(360deg)}} </style>
     <strong data-loading-label style="font-size:14px;color:#365879;font-weight:650">Loading your workspace...</strong>
-    <div style="font-size:12px;color:#294665">Please wait a few seconds</div>
+    <div style="font-size:12px;color:#752d65">Please wait a few seconds</div>
     <div style="font-size:9px;letter-spacing:2px;color:#294665">SECURE • FAST • RELIABLE</div></div>`;
     overlay.querySelector("[data-welcome-name]").textContent = name || "Welcome";
     document.body.appendChild(overlay);
     const started = performance.now();
-    const ring = overlay.querySelector("[data-ring]");
-    const count = overlay.querySelector("[data-count]");
     const label = overlay.querySelector("[data-loading-label]");
-    const svg = ring.ownerSVGElement;
-    const supportsAnimation = typeof count.animate === "function";
-    if (supportsAnimation) {
-      count.style.opacity = "0";
-      for (let i = 0; i <= estimate; i++) {
-        const digit = count.cloneNode(true);
-        digit.removeAttribute("data-count");
-        digit.style.opacity = "0";
-        digit.textContent = i === estimate ? "…" : String(estimate - i);
-        svg.appendChild(digit);
-        digit.animate([{opacity:1},{opacity:1,offset:.999},{opacity:0}], {duration:1000,delay:i*1000,fill:i===estimate?"forwards":"none"} );
-        if(i===estimate) digit.animate([{opacity:1},{opacity:1}],{duration:1000,delay:i*1000,fill:"forwards"});
+    const digits = overlay.querySelector("[data-digits]");
+    const ns = "http://www.w3.org/2000/svg";
+    const segments = ["4,0 36,0 40,4 36,9 4,9 0,4","36,5 40,9 40,34 36,38 31,34 31,10","36,40 40,44 40,69 36,73 31,69 31,45","4,70 36,70 40,75 36,79 4,79 0,75","4,40 9,45 9,69 4,73 0,69 0,44","4,5 9,10 9,34 4,38 0,34 0,9","5,35 35,35 39,39 35,44 5,44 1,39"];
+    const codes = ["012345","12","01643","01623","5612","05623","056423","012","0123456","012356"];
+    function draw(value, delay) {
+      const g = document.createElementNS(ns,"g");
+      const str = String(value);
+      const scale = str.length > 1 ? .94 : 1.12;
+      g.setAttribute("transform","translate("+(100-(str.length*46-6)*scale/2)+" "+(100-39.5*scale)+") scale("+scale+")");
+      g.style.opacity="0";
+      for(let j=0;j<str.length;j++){
+        const n=Number(str[j]);
+        const cell=document.createElementNS(ns,"g");
+        cell.setAttribute("transform","translate("+(j*46)+" 0)");
+        for(const k of codes[n] || ""){
+          const poly=document.createElementNS(ns,"polygon");
+          poly.setAttribute("points",segments[Number(k)]);
+          poly.setAttribute("fill","url(#welcomeDigitGlass)");
+          poly.setAttribute("stroke","#a00071");
+          poly.setAttribute("stroke-width",".7");
+          cell.appendChild(poly);
+        }
+        g.appendChild(cell);
       }
-      ring.animate([{strokeDashoffset:0},{strokeDashoffset:182.21}],{duration:estimate*1000,fill:"forwards"});
+      digits.appendChild(g);
+      if(g.animate) g.animate([{opacity:1},{opacity:1,offset:.999},{opacity:0}],{duration:1000,delay,fill:"none"});
+      return g;
     }
-    let spinning = false;
-    const timer = setInterval(() => {
-      const remaining = Math.max(0, estimate - Math.floor((performance.now() - started) / 1000));
-      count.textContent = remaining || "…";
-      if (!supportsAnimation || !remaining) ring.setAttribute("stroke-dasharray", remaining ? (remaining / estimate * 182.21) + " 182.21" : "46 182.21");
-      if (!remaining && !spinning) {
-        spinning = true;
-        ring.getAnimations?.().forEach(animation => animation.cancel());
-        label.textContent = "Finalizing workspace...";
-        ring.style.transformOrigin = "38px 38px";
-        if (ring.animate) ring.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:900,iterations:Infinity});
-      }
-    }, 100);
+    const animated = typeof digits.animate === "function";
+    if(animated) for(let i=0;i<estimate;i++) draw(estimate-i,i*1000);
+    let last = -1;
+    const timer = setInterval(()=>{
+      const remaining=Math.max(0,estimate-Math.floor((performance.now()-started)/1000));
+      if(!animated && remaining!==last && remaining){digits.replaceChildren();draw(remaining,0).style.opacity="1";}
+      if(!remaining) label.textContent="Finalizing workspace...";
+      last=remaining;
+    },100);
+    if(!animated) draw(estimate,0).style.opacity="1";
     return (completed = false) => {
       clearInterval(timer);
       if (completed) {
