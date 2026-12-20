@@ -149,61 +149,27 @@ export async function onRequestPost({ request, env }) {
 
     // 4. IMPORT (Actual write to D1 app_records with A256GCM encryption)
     if (action === "import") {
-      return jsonRes({ok:false,error:"Import temporarily locked pending validated field mapping and accounting checks"},409);
-      /*
-      const stmt = env.DB.prepare(`
-        INSERT INTO app_records (
-          collection, record_id, staff_id, bank_name, branch_name,
-          record_type, created_at, updated_at, payload_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(collection, record_id) DO NOTHING
-      `);
-
-      const BATCH_SIZE = 50;
-      let imported = 0;
-      let skippedInvalid = 0;
-      let skippedDuplicates = 0;
-      const nowIso = new Date().toISOString();
-
-      for (let i = 0; i < dataRows.length; i += BATCH_SIZE) {
-        const chunk = dataRows.slice(i, i + BATCH_SIZE);
-        const batchStmts = [];
-        for (let j = 0; j < chunk.length; j++) {
-          const rec = rowToRecord(headers, chunk[j], i + j + 2);
-          if (!rec.record_id) { skippedInvalid++; continue; }
-          if (rec.record_type === "agent") { rec.payload.legacySettled = true; rec.payload.due = 0; }
-          const encryptedJson = await encryptPayload(rec.payload, encKey);
-          batchStmts.push(
-            stmt.bind(
-              rec.collection,
-              rec.record_id,
-              rec.staff_id,
-              rec.bank_name,
-              rec.branch_name,
-              rec.record_type,
-              rec.created_at || nowIso,
-              rec.updated_at || rec.created_at || nowIso,
-              encryptedJson
-            )
-          );
-        }
-        if (batchStmts.length) {
-          const results = await env.DB.batch(batchStmts);
-          for (const r of results) {
-            if (r?.meta?.changes > 0) imported++;
-            else skippedDuplicates++;
-          }
-        }
+      const mapped=values.slice(1).map((r,i)=>({r,i})).filter(({r})=>r.some(v=>String(v??"").trim())).map(({r,i})=>rowToRecord(headers,r,i+2));
+      const counts={}, seen=new Set(), invalid=[];
+      for(const r of mapped){
+        const p=r.payload;
+        counts[r.record_type]=(counts[r.record_type]||0)+1;
+        if(!r.record_id||seen.has(r.record_id)||!r.created_at||!r.bank_name||!r.branch_name||!["agent","bank","bgl"].includes(r.record_type)||![p.amount,p.bglAmount,p.bglDeposit].every(Number.isFinite)||(p.type==="agent"&&(!p.agentName||!["Executed","Rejected"].includes(p.status)))||(p.type==="bank"&&(!["aggregate","customer"].includes(p.bankRecordMode)||(p.bankRecordMode==="aggregate"&&(!Number.isSafeInteger(p.legacyBankEntryCount)||p.legacyBankEntryCount<1))))) invalid.push(p.sourceRow);
+        seen.add(r.record_id);
       }
-
-      return jsonRes({
-        ok: true,
-        action: "import",
-        totalSheetRows: dataRows.length,
-        importedCount: imported,
-        skippedDuplicates,
-        skippedInvalid,
-      }); */
+      if(invalid.length||mapped.length!==1359||counts.agent!==1232||counts.bank!==82||counts.bgl!==45)return jsonRes({ok:false,error:"Master validation failed",counts,invalidRows:invalid.slice(0,100)},409);
+      const offset=Number(body.offset??0);
+      if(!Number.isSafeInteger(offset)||offset<0||offset>=mapped.length||offset%50!==0)return jsonRes({ok:false,error:"Invalid batch offset"},400);
+      const chunk=mapped.slice(offset,offset+50);
+      const statements=[];
+      for(const r of chunk){
+        const encrypted=await encryptPayload(r.payload,encKey);
+        statements.push(env.DB.prepare("INSERT INTO app_records(collection,record_id,staff_id,bank_name,branch_name,record_type,created_at,updated_at,payload_json) VALUES(?,?,?,?,?,?,?,datetime('now'),?) ON CONFLICT(collection,record_id) DO NOTHING").bind(r.collection,r.record_id,r.staff_id,r.bank_name,r.branch_name,r.record_type,r.created_at,encrypted));
+      }
+      const results=await env.DB.batch(statements);
+      const importedCount=results.reduce((n,r)=>n+Number(r.meta?.changes||0),0);
+      const nextOffset=offset+chunk.length;
+      return jsonRes({ok:true,action:"import",totalSheetRows:mapped.length,importedCount,skippedDuplicates:chunk.length-importedCount,offset,nextOffset,done:nextOffset===mapped.length});
     }
 
     return jsonRes({ ok: false, error: `Unknown action: ${action}` }, 400);
