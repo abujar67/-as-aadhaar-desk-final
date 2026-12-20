@@ -260,7 +260,8 @@
     // additions, edits and removals appear on every logged-in device.
     const staffSource = Array.isArray(remoteData.staff) ? remoteData.staff : readJSON(STORAGE_KEYS.STAFF, []);
     const staff = staffSource.map(({ pin, ...member }) => member);
-    let entries = mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
+    const pendingLocal = localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1";
+    let entries = Array.isArray(remoteData.entries) && !pendingLocal ? remoteData.entries : mergeCloudRecords(remoteData.entries, localEntries, (item) => String(item.id || ""));
     let payments = mergeCloudRecords(remoteData.payments, localPayments, (item) => String(item.id || ""));
     let salaryPayments = mergeCloudRecords(remoteData.salaryPayments, localSalaryPayments, (item) => String(item.id || ""));
     let attendance = mergeCloudRecords(remoteData.attendance, localAttendance, (item) => String(item.id || ""));
@@ -1727,6 +1728,7 @@ function ensureAgentRegistered(agentName) {
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
       if (!["ADMIN", "STAFF"].includes(role)) throw new Error("The server returned an invalid account role.");
+      if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" || cloudAutoSyncInFlight || getCurrentStaff()?.id !== profile.id) return;
       const merged = applyCloudData(result.data || {}, profile);
       removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
@@ -5558,7 +5560,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   async function refreshCloudSharedData(force = false) {
     const profile = getCurrentStaff();
     if (!profile || !sessionStorage.getItem(CLOUD_SESSION_KEY) || cloudSharedRefreshInFlight) return;
-    if (profile.role === "ADMIN" && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") return;
+    if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" || cloudAutoSyncInFlight || !navigator.onLine) return;
 
     const now = Date.now();
     if (!force && now - cloudSharedLastRefreshAt < 12000) return;
