@@ -90,10 +90,12 @@ async function writeCollection(env,name,rows,user,isAdmin){
   let statements=[],count=0;
   const existingRows=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=?").bind(name).all();
   const existingMap=new Map((existingRows.results||[]).map(row=>[row.record_id,row]));
+  const deletedIds=new Set();
+  if(name==="entries"){const q=await env.DB.prepare("SELECT record_id,payload_json FROM app_sheet_sync_outbox WHERE collection='entries' AND record_id NOT IN (SELECT record_id FROM app_records WHERE collection='entries')").all();for(const row of q.results||[]){if((await decryptPayload(env,row.payload_json)).deleted===true)deletedIds.add(row.record_id);}}
   for(const row of rows){
     if(!row||typeof row!=="object"||Array.isArray(row))continue;
     let original=row;
-    const id=idOf(original);if(!id||id.length>200)continue;
+    const id=idOf(original);if(!id||id.length>200||deletedIds.has(id))continue;
     const existing=existingMap.get(id);
     let prior=null;
     if(existing)prior=await decryptPayload(env,existing.payload_json);
@@ -208,7 +210,7 @@ export async function onRequestPost({request,env}){
     const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
     return await authPost({request:authRequest,env});
   }
-  if(!["createStaff","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
+  if(!["deleteEntry","createStaff","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
   const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
   const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
   const session=await sessionFor(authRequest,env);
@@ -216,6 +218,18 @@ export async function onRequestPost({request,env}){
   const user=session.profile;
   if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
   try{
+    if(action==="deleteEntry"){
+      if(user.role!=="ADMIN")return json({success:false,message:"Admin required"},403);
+      const id=String(body.data?.id||"");
+      const row=await env.DB.prepare("SELECT payload_json FROM app_records WHERE collection='entries' AND record_id=?").bind(id).first();
+      if(!row)return json({success:false,message:"Entry not found"},404);
+      const entry=await decryptPayload(env,row.payload_json);
+      if(entry.isLegacy)return json({success:false,message:"Imported history requires source-row reconciliation before deletion."},409);
+      const envelope=await encryptPayload(env,{id,deleted:true});
+      await env.DB.batch([env.DB.prepare("INSERT INTO app_sheet_sync_outbox(outbox_id,collection,record_id,payload_json,status) VALUES(?,?,?, ?,'PENDING') ON CONFLICT(collection,record_id) DO UPDATE SET payload_json=excluded.payload_json,status='PENDING',attempts=0,next_attempt_at=datetime('now'),last_error=NULL,sent_at=NULL").bind(crypto.randomUUID(),"entries",id,envelope),env.DB.prepare("DELETE FROM app_records WHERE collection='entries' AND record_id=?").bind(id)]);
+      let sheetSync;try{sheetSync=await deliverEntries(env);}catch(_){sheetSync={pending:true};}
+      return json({success:true,sheetSync});
+    }
     if(action==="createStaff"){
       if(user.role!=="ADMIN")return json({success:false,message:"Admin required"},403);
       const d=body.data||{},name=String(d.name||"").trim(),phone=mobile(d.mobileNumber),salary=Number(d.salaryDailyRate);
