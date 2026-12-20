@@ -1,45 +1,26 @@
-
-name: Deploy Web App to GitHub Pages
-
+name: Crystal UI Test Only
 on:
   push:
-    branches: ["main"]
-    paths:
-      - "www/**"
-      - ".github/workflows/deploy-web.yml"
+    branches: [test-crystal-ui]
   workflow_dispatch:
-
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
-
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  test:
+    if: github.ref == 'refs/heads/test-crystal-ui'
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-          path: "./www"
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+          node-version: '22'
+      - run: node --check www/script.js && node --check www/test-backend.js && node tests/backend.cjs
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 -d www &
+          node tests/smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          name: crystal-test-app
+          path: www/

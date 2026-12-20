@@ -1,6 +1,6 @@
 {
-  "name": "AS INFOTECH Aadhaar Desk",
-  "short_name": "Aadhaar Desk",
+  "name": "AS Aadhaar Desk Crystal TEST",
+  "short_name": "Desk TEST",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -14,6 +14,7 @@
     });
   }
 
+  const {local:localStorage,session:sessionStorage}=window.CrystalTest;
   const STORAGE_KEYS = {
     ADMIN_PIN: "as_admin_pin",
     STAFF: "as_staff_list",
@@ -29,7 +30,7 @@
     SYNCED_ENTRY_IDS: "as_synced_entry_ids"
   };
 
-  const APPS_SCRIPT_URL = "/api/app-api";
+  // Production API intentionally absent from this test build.
   const CLOUD_SESSION_KEY = "as_cloud_session";
 
   // ---------- Storage Helpers ----------
@@ -196,52 +197,10 @@
     if(stamp)stamp.textContent="Generated: "+new Date().toLocaleString()+" · Device-side diagnostics only.";
   }
   // Extra monitor panels are rendered alongside the core measurements.
-  async function callCloudApi(action, data, credentials = {}) {
-    const sessionToken = sessionStorage.getItem(CLOUD_SESSION_KEY);
-    if (action !== "login" && action !== "adminSync" && action !== "adminLoad" && !sessionToken) {
-      throw new Error("Please log in again to sync shared data.");
-    }
-    const apiStartedAt = performance.now();
-    let response;
-    try {
-      response = await fetch(APPS_SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action,
-        sessionToken,
-        userAgent: navigator.userAgent,
-        adminPin: credentials.adminPin,
-        data,
-        mobileNumber: credentials.mobileNumber,
-        staffId: credentials.staffId,
-        pin: credentials.pin,
-        role: credentials.role
-      })
-      });
-      savePerformanceRecord(action, performance.now() - apiStartedAt, response.ok);
-    } catch (apiError) {
-      savePerformanceRecord(action, performance.now() - apiStartedAt, false);
-      throw apiError;
-    }
-    if (!response.ok) throw new Error(`Apps Script returned HTTP ${response.status}.`);
-    let responseText = "";
-    try {
-      responseText = await response.text();
-    } catch (_error) {
-      throw new Error("Could not read the Apps Script response. Check deployment and access settings.");
-    }
-    let result;
-    try {
-      result = JSON.parse(responseText);
-    } catch (_error) {
-      const preview = String(responseText || "").replace(/\\s+/g, " ").slice(0, 240);
-      throw new Error("Apps Script returned non-JSON (HTTP " + response.status + "): " + (preview || "empty response"));
-    }
-    if (!result || result.success !== true) {
-      throw new Error(result && result.message ? result.message : "Apps Script rejected the request.");
-    }
-    return result;
+  async function callCloudApi(action,data,credentials={}) {
+    const started=performance.now();
+    try {const result=window.CrystalTest.api(action,data,credentials);savePerformanceRecord(action,performance.now()-started,true);return result;}
+    catch(error){savePerformanceRecord(action,performance.now()-started,false);throw error;}
   }
 
   function reportCloudSyncError(error) {
@@ -641,6 +600,9 @@
       if (!selectedStats) {
         showToast("Selected Associate was not found. Please reopen the Associate list.", "error");
         renderDueTab();
+      populateCustomReportAssociateSelect();
+      renderCustomReportAssociateDetails();
+      const sel=document.getElementById("testLedgerAssociate"); if(sel)sel.innerHTML=document.getElementById("customReportAssociateSelect").innerHTML.replace(/<option value="ALL">[^<]*<\/option>/,"");
         return;
       }
       activeAssociateLedgerKey = selectedStats.key || selected;
@@ -1284,7 +1246,8 @@ function ensureAgentRegistered(agentName) {
       const cards = [
         ["BANK ENTRY",bankEntries.length+" Pcs"],
         ["ASSOCIATE ENTRY",agentEntries.length+" Pcs"],
-        ["TOTAL ENTRY",(bankEntries.length+agentEntries.length)+" Pcs"],
+        ["REJECTED",records.entries.filter(e=>e.type==="agent"&&e.status==="Rejected").length+" Pcs"],
+        ["TOTAL ENTRY",(bankEntries.length+records.entries.filter(e=>e.type==="agent").length)+" Pcs"],
         ["BANK AMOUNT",formatMoney(bankAmount)],
         ["ASSOCIATE AMOUNT",formatMoney(associateAmount)],
         ["TOTAL AMOUNT",formatMoney(bankAmount+associateAmount)],
@@ -1296,7 +1259,7 @@ function ensureAgentRegistered(agentName) {
         ["ASSOCIATE DUE",formatMoney(associateDue)]
       ];
       const host=document.getElementById(period.host);
-      if(host) host.innerHTML=cards.map(([label,value])=>'<article class="desk-metric-card"><span>'+label+'</span><strong>'+value+'</strong></article>').join("");
+      if(host) host.innerHTML=cards.map(([label,value],i)=>'<article class="desk-metric-card metric-'+i+'"><span><i aria-hidden="true">'+(["▥","♟","×","▦","₹","₹","₹","▤","↓","◔","−","✓","◷"][i]||"₹")+'</i> '+label+'</span><strong>'+value+'</strong></article>').join("");
     };
     periods.forEach(renderCards);
 
@@ -1714,34 +1677,22 @@ function ensureAgentRegistered(agentName) {
 
   async function handleLogin(e) {
     e.preventDefault();
-    const role = document.querySelector('input[name="loginRole"]:checked')?.value || "STAFF";
-    const loginIdentity = document.getElementById("loginMobileNumber").value.trim();
-    const staffId = role === "ADMIN" ? "" : loginIdentity.toLowerCase();
-    const mobileNumber = normalizeMobileNumber(role === "ADMIN" ? loginIdentity : document.getElementById("loginStaffMobile").value);
-    
-    const pin = document.getElementById("loginPin").value.trim();
-    const errEl = document.getElementById("loginError");
-    const button = document.getElementById("loginBtn");
+    const pin=document.getElementById("loginPin").value.trim();
+    const errEl=document.getElementById("loginError"),button=document.getElementById("loginBtn");
     errEl.classList.add("hidden");
-
-    if (!loginIdentity || (role !== "ADMIN" && !mobileNumber) || (role === "ADMIN" && !pin)) {
-      errEl.textContent = role === "ADMIN" ? "Please enter admin mobile number and PIN." : "Please enter Staff ID and mobile number.";
-      errEl.classList.remove("hidden");
-      return;
-    }
-
+    if(!/^\d{4}$/.test(pin)){errEl.textContent="Enter exactly four digits.";errEl.classList.remove("hidden");return;}
     button.disabled = true;
     button.textContent = "Logging in…";
     try {
-      const result = await callCloudApi("login", null, { mobileNumber, staffId, pin, role });
+      const result = await callCloudApi("login", null, { pin });
+      const role=result.profile.role;
+      CLOUD_SYNC_DATA_KEYS.forEach(key=>localStorage.removeItem(key));
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
       const profile = result.profile || {};
       if (String(profile.role || "").toUpperCase() !== role) throw new Error("The server did not confirm the selected role.");
       const merged = applyCloudData(result.data || {}, profile);
       removeRetiredPlaceholderAssociates();
-      const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
-        String(staff.customId || "").trim().toLowerCase() === staffId && normalizeMobileNumber(staff.mobileNumber || staff.id) === mobileNumber
-      );
+      const matched = profile;
       if (!matched) throw new Error("Staff login succeeded but the staff profile was not returned.");
       writeJSON(STORAGE_KEYS.CURRENT_STAFF, {
         id: matched.id,
@@ -1774,7 +1725,7 @@ function ensureAgentRegistered(agentName) {
         document.getElementById("adminPanelModal").classList.remove("hidden");
         showAdminHome();
       } else {
-        switchMainTab("entry", true);
+        switchMainTab("dashboard");
         updateAuthUI();
       }
     } catch (error) {
@@ -1788,7 +1739,10 @@ function ensureAgentRegistered(agentName) {
     }
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    if(localStorage.getItem(CLOUD_SYNC_PENDING_KEY)) {try{await syncAppData({silent:true});}catch(error){showToast("Test save failed: "+error.message,"error");return;}}
+    CLOUD_SYNC_DATA_KEYS.forEach(key=>localStorage.removeItem(key));
+    sessionStorage.removeItem("demo_user");
     sessionStorage.removeItem(CLOUD_SESSION_KEY);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_STAFF);
     adminUnlocked = false;
@@ -1930,8 +1884,9 @@ function ensureAgentRegistered(agentName) {
       form.style.setProperty("display", active ? "grid" : "none", "important");
     });
     if (picker) {
-      picker.classList.toggle("hidden", Boolean(mode));
-      picker.style.setProperty("display", mode ? "none" : "", "important");
+      picker.classList.remove("hidden");
+      picker.style.removeProperty("display");
+      document.querySelectorAll("[data-entry-type]").forEach(b=>{b.classList.toggle("is-selected",b.dataset.entryType===mode);b.setAttribute("aria-pressed",String(b.dataset.entryType===mode));});
     }
     if (mode === "expense" && !document.getElementById("expenseEntryDate").value) {
       document.getElementById("expenseEntryDate").value = todayDateKey();
@@ -4405,7 +4360,7 @@ function handleAgentEntrySubmit(e) {
       renderAccountingCard("BANK AMOUNT",formatMoney(t.bankAmount)),
       renderAccountingCard("TOTAL AMOUNT",formatMoney(t.totalAmount)),
       renderAccountingCard("BGL AMOUNT",formatMoney(t.bglAmount)),
-      renderAccountingCard("NGL DEPOSIT",formatMoney(t.bglDeposit)),
+      renderAccountingCard("BGL DEPOSIT",formatMoney(t.bglDeposit)),
       renderAccountingCard("BGL DUE",formatMoney(t.bglDue)),
       renderAccountingCard("TOTAL EXPENSES",formatMoney(t.expenses))
     ].join("");
@@ -5093,6 +5048,8 @@ function handleAgentEntrySubmit(e) {
     const salaryDailyRate = Number(document.getElementById("staffSalaryRateInput").value || 0);
     const status = document.getElementById("staffStatusSelect").value || "Active";
     const role = "STAFF";
+    const testPin=document.getElementById("staffTestPin").value;
+    if((!originalId||testPin)&&!/^\d{4}$/.test(testPin)){errEl.textContent="Set a unique 4-digit test PIN.";errEl.classList.remove("hidden");return;}
     const photo = document.getElementById("staffPhotoData").value;
 
     if (!customId || !name || !mobileNumber || !bankName || !branchName || !Number.isFinite(salaryDailyRate) || salaryDailyRate < 0) {
@@ -5132,6 +5089,8 @@ function handleAgentEntrySubmit(e) {
       return;
     }
 
+    const newStaffId=originalId||uid();
+    if(testPin){try{window.CrystalTest.setPin(newStaffId,testPin);}catch(error){errEl.textContent=error.message;errEl.classList.remove("hidden");return;}}
     if (originalId) {
       staffList[originalIndex] = {
         ...staffList[originalIndex],
@@ -5179,7 +5138,7 @@ function handleAgentEntrySubmit(e) {
       showToast("Staff updated successfully!");
     } else {
       staffList.push({
-        id: uid(),
+        id: newStaffId,
         customId,
         name,
         mobileNumber,
@@ -5764,7 +5723,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       updateCounters();
       localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
       renderAdminCloudSyncStatus();
-      if (!silent) showToast("Data synced with Google Apps Script.");
+      if (!silent) showToast("Demo data saved to isolated test storage.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
         sessionStorage.removeItem(CLOUD_SESSION_KEY);
@@ -5805,12 +5764,12 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const button = document.getElementById("runBackupNowBtn");
     const host = document.getElementById("adminBackupStatus");
     if (button) { button.disabled = true; button.textContent = "Backing up…"; }
-    if (host) host.textContent = "Creating a secure Drive backup…";
+    if (host) host.textContent = "Creating local test backup…";
     try {
       const result = await callCloudApi("adminBackupNow");
       const info = result.data || {};
       if (host) host.textContent = "Backup created: " + (info.fileName || "Google Drive backup") + " · " + formatDateTime(info.lastBackupAt);
-      showToast("Google Drive backup created successfully.");
+      showToast("Local test backup created successfully.");
     } catch (error) {
       if (host) host.textContent = "Backup failed: " + (error.message || String(error));
       showToast("Backup failed: " + (error.message || String(error)), "error");
@@ -5822,6 +5781,27 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   // ---------- Event Wiring ----------
   document.addEventListener("DOMContentLoaded", () => {
     removeRetiredPlaceholderAssociates();
+    document.getElementById("loginPin").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,4);});
+    document.querySelectorAll("[data-test-report]").forEach(b=>b.addEventListener("click",()=>{
+      document.querySelectorAll("[data-test-report]").forEach(x=>x.classList.toggle("active",x===b));
+      document.querySelector("#tabDue .associate-slip-card").classList.toggle("hidden",b.dataset.testReport!=="associate");
+      document.getElementById("testLedger").classList.toggle("hidden",b.dataset.testReport!=="ledger");
+      document.getElementById("testEntryReport").classList.toggle("hidden",b.dataset.testReport!=="entry");
+      const src=document.getElementById("customReportAssociateSelect");
+      document.getElementById("testLedgerAssociate").innerHTML=src.innerHTML.replace(/<option value="ALL">[^<]*<\/option>/,"");
+    }));
+    document.getElementById("testLedgerDownload").addEventListener("click",async()=>{try{activeAssociateLedgerKey=document.getElementById("testLedgerAssociate").value;await printAssociateLedgerPdf();}catch(e){showToast(e.message,"error");}});
+    document.getElementById("testReportPeriod").addEventListener("change",e=>document.getElementById("testReportDates").classList.toggle("hidden",e.target.value!=="custom"));
+    document.getElementById("testReportDownload").addEventListener("click",()=>{
+      const mode=document.getElementById("testReportPeriod").value,today=todayDateKey(),d=new Date(today+"T12:00:00");let start=today,end=today;
+      if(mode==="weekly"){d.setDate(d.getDate()-(d.getDay()+6)%7);start=dateKeyForDate(d);}
+      if(mode==="monthly"){d.setDate(1);start=dateKeyForDate(d);}
+      if(mode==="custom"){start=document.getElementById("testReportStart").value;end=document.getElementById("testReportEnd").value;if(!start||!end||start>end){showToast("Choose valid dates.","error");return;}}
+      const rows=readJSON(STORAGE_KEYS.ENTRIES,[]).filter(e=>e.dateKey>=start&&e.dateKey<=end),stats=getAgentStatsMap(),pdf=new window.jspdf.jsPDF();
+      pdf.setFontSize(16);pdf.text("AS AADHAAR DESK — TEST ENTRY REPORT",10,15);pdf.setFontSize(10);pdf.text(start+" to "+end+" | "+rows.length+" records",10,23);
+      let y=34;for(const e of rows){if(y>280){pdf.addPage();y=15;}pdf.text([e.dateKey,e.type,e.customerName||e.agentName||"",e.status||"",String(getEntryAmount(e,stats)||e.total||e.bglAmount||0)].join(" | ").slice(0,100),10,y);y+=7;}
+      pdf.save("TEST_Entry_Report_"+start+".pdf");
+    });
     // Bind ledger controls before optional page initializers.
     document.addEventListener("click", async (event) => {
       const associateButton = event.target.closest("#ledgerAssociateModeBtn");

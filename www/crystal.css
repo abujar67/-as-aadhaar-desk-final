@@ -1,0 +1,50 @@
+/* Crystal test theme: white base, glass depth and explicit semantic accents. */
+:root{--crystal-shadow:0 14px 25px -12px #23486f65,0 4px 8px #496b8e20,inset 0 2px 0 #fff,inset 0 -3px 6px #acc7e832;--crystal-glass:linear-gradient(155deg,#fff 5%,#f8fbff 48%,#e8f1fc 100%);--crystal-ink:#153552}
+html,body{background:#fff!important;color:var(--crystal-ink)!important;max-width:100%;overflow-x:hidden}
+body .app-container,body .main-app,body .screen-section,body .tab-panel{background:#fff!important;background-image:none!important}
+.test-banner{background:#e8f1fc;color:#244d78;text-align:center;font-size:10px;font-weight:800;letter-spacing:.05em;padding:6px 4px;border-radius:8px;margin-bottom:7px}
+body .app-header,body .card,body .entry-form,body .admin-form-box,body .modal-card,body .settings-detail-panel,body .desk-metric-card,body .staff-welcome-content,body .admin-home-welcome-card{background:var(--crystal-glass)!important;color:var(--crystal-ink)!important;border:1px solid #d8e6f7!important;box-shadow:var(--crystal-shadow)!important;border-radius:18px!important}
+body .app-header{position:relative!important;top:auto!important}
+body #loginSection .login-role-picker,body #loginSection .login-role-options,body #loginSection .login-back-link,body #loginSection .login-role-badge,body #loginSection .login-field-row:has(#loginMobileNumber),body #loginStaffMobileRow{display:none!important}
+body #loginSection .login-form-panel,body #loginSection .login-card,body #loginSection .login-card-heading{background:var(--crystal-glass)!important;color:var(--crystal-ink)!important}
+body #loginPin{letter-spacing:.45em;font-size:23px!important;text-align:center}
+body #bottomNav,body #adminPrimaryNav{background:linear-gradient(160deg,#ffffffed,#edf5fff5)!important;border:1px solid #cbdcf0!important;box-shadow:0 -4px 20px #264a7621,0 8px 24px #164b7d45,inset 0 1px 0 #fff!important;backdrop-filter:blur(20px)}
+body #bottomNav .nav-item{color:#476783!important;background:transparent!important;box-shadow:none!important}
+body #bottomNav .nav-item.active,body #adminPrimaryNav .active{color:#fff!important;background:linear-gradient(155deg,#9cd8ff,#2475ce 47%,#154a9e)!important;box-shadow:0 6px 12px #1d64b84d,inset 0 2px 1px #ffffffb3!important}
+body #bottomNav .nav-item[data-tab=entry]{border:1px solid #c2d7ef!important}
+body #bottomNav.hidden,body .hidden,[hidden]{display:none!important}
+body #tabEntry .entry-picker-heading,body #tabEntry .entry-type-note,body #tabEntry .entry-type-arrow,body #tabEntry .entry-back-btn{display:none!important}
+body #tabEntry .entry-type-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin:9px 0!important}
+body #tabEntry .entry-type-card{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:5px!important;min-height:70px!important;padding:8px 3px!important;border-radius:14px!important;background:var(--crystal-glass)!important;color:#39566e!important;border:1px solid #d7e4f1!important;box-shadow:var(--crystal-shadow)!important}
+body #tabEntry .entry-type-card .entry-type-icon{background:transparent!important;color:inherit!important;box-shadow:none!important;width:28px!important;height:28px!important;flex-basis:28px!important}
+body #tabEntry .entry-type-card .entry-type-icon svg{width:25px!important;height:25px!important;stroke:currentColor!important}
+body #tabEntry .entry-type-card .entry-type-name{width:auto!important;font-size:11px!important;color:inherit!important;white-space:nowrap!important}
+body #tabEntry [data-entry-type=agent].is-selected,body #tabEntry #submitAgentEntryBtn{--a:#70ebbb;--b:#16965e;--c:#087247}
+body #tabEntry [data-entry-type=bank].is-selected,body #tabEntry #submitBankEntryBtn{--a:#a9dbff;--b:#277ad5;--c:#164fa2}
+body #tabEntry [data-entry-type=bgl].is-selected,body #tabEntry #submitBglEntryBtn{--a:#dcbcff;--b:#8552cf;--c:#5c2a9d}
+body #tabEntry [data-entry-type=expense].is-selected,body #tabEntry #submitExpenseEntryBtn{--a:#ffd29a;--b:#e97e22;--c:#b9550e}
+body #tabEntry .entry-type-card.is-selected,body #tabEntry .entry-form button[type=submit]{background:linear-gradient(155deg,var(--a),var(--b) 48%,var(--c))!important;color:#fff!important;text-shadow:0 1px 1px #0004;box-shadow:0 9px 18px -7px var(--c),inset 0 2px 1px #ffffffb8,inset 0 -2px 2px #0002!important;border:1px solid #ffffff99!important}
+body #tabEntry .entry-form{margin:10px 0!important;padding:13px!important;gap:9px!important}
+body #tabEntry .form-title{font-size:15px!important;color:var(--crystal-ink)!important;margin:0!important;padding:0 0 4px!important}
+body #tabEntry .form-group{margin:0!important;min-width:0}
+body #tabEntry .expense-date-group{order:-1}
+body #tabEntry .expense-form-hint{display:none!important}
+body input:not([type=radio]):not([type=checkbox]),body select,body textarea{background:linear-gradient(150deg,#f0f6fd,#fff)!important;color:#173552!important;border:1px solid #cbdced!important;box-shadow:inset 0 2px 4px #214d7d13!important;border-radius:10px!important;max-width:100%;min-width:0}
+body .btn,body .chip-btn,body .status-btn,body .crystal-report-tabs button{border-radius:12px!important;box-shadow:var(--crystal-shadow)!important}
+body .btn:active,body .entry-type-card:active,body .nav-item:active{transform:translateY(2px)!important}
+body .desk-metric-card{padding:9px!important;min-height:60px!important}
+body .desk-metric-card span{color:#3e5871!important;font-size:10px!important}
+body .desk-metric-card strong{color:#17436f!important}
+body .desk-metric-card i{font-style:normal;margin-right:3px;color:#287dc9;font-size:14px}
+body .metric-1 strong,body .metric-5 strong,body .metric-11 strong{color:#087e48!important}
+body .metric-2 strong,body .metric-12 strong{color:#bd3447!important}
+body .metric-7 strong,body .metric-8 strong,body .metric-9 strong{color:#7536b4!important}
+body .metric-10 strong{color:#cb680c!important}
+body #tabDashboard .desk-daily-bgl-section{display:none!important}
+.crystal-report-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+.crystal-report-tabs button{padding:12px 4px;border:1px solid #d6e3f4;background:var(--crystal-glass);color:#264a6e;font-weight:800}
+.crystal-report-tabs button.active{background:linear-gradient(145deg,#86c9ff,#2669bc);color:#fff}
+#testLedger,#testEntryReport{display:grid;gap:12px}
+body .admin-whatsapp-link,body .desk-whatsapp-chip{pointer-events:none}
+body #staffWelcomeScreen,body #loginSection .helper-note{color:#37566e!important}
+@media(max-width:420px){body #tabEntry .entry-type-grid{gap:5px!important}body #tabEntry .entry-type-card{min-height:66px!important}body #tabEntry .entry-type-name{font-size:10px!important}body .desk-metric-card strong{font-size:16px!important}body #bottomNav .nav-label{font-size:10px!important}}
