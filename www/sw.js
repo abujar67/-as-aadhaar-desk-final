@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-bgl-fit-v11";
+const CACHE_NAME = "as-aadhaar-desk-bgl-viewport-v12";
 const ASSETS = [
   './',
   './index.html',
