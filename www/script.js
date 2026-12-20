@@ -4729,6 +4729,7 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("staffBranchFields").classList.remove("hidden");
     document.getElementById("staffPinFields").classList.remove("hidden");
     document.getElementById("staffAppPin").required=true;
+    document.getElementById("staffAppPin").placeholder="Enter 4-digit PIN";
     document.getElementById("staffFormHeading").textContent = "Add New Staff";
     document.getElementById("saveStaffBtn").textContent = "Add Staff";
     document.getElementById("cancelEditStaffBtn").classList.add("hidden");
@@ -5066,7 +5067,7 @@ function handleAgentEntrySubmit(e) {
     container.innerHTML=`<div class="admin-item admin-master-select"><label for="adminStaffSelect">Select Staff</label><select id="adminStaffSelect" data-staff-select><option value="">-- Select Staff --</option>${list.map(s=>`<option value="${escapeHtml(s.id)}" ${chosen&&chosen.id===s.id?"selected":""}>${escapeHtml(s.name)} · ${escapeHtml(s.mobileNumber||s.id)}</option>`).join("")}</select></div>
     ${chosen?`<div class="admin-item admin-selected-profile"><div class="entry-top admin-staff-selected-heading"><strong>${escapeHtml(chosen.name)}</strong><div class="admin-item-actions"><button type="button" class="btn btn-outline btn-xs" data-edit-staff="${escapeHtml(chosen.id)}">Edit</button><button type="button" class="btn btn-primary btn-xs" data-set-staff-pin="${escapeHtml(chosen.id)}">Set PIN</button><button type="button" class="btn btn-danger btn-xs" data-del-staff="${escapeHtml(chosen.id)}">Delete</button><button type="button" class="btn btn-warning btn-xs" data-toggle-staff="${escapeHtml(chosen.id)}">${["Inactive","Blocked"].includes(chosen.status)?"Activate":"Inactive"}</button></div></div><div class="entry-meta">Status: ${escapeHtml(chosen.status||"Active")}</div><div class="entry-meta">Mobile: ${escapeHtml(chosen.mobileNumber||chosen.id)}</div><div class="entry-meta">Bank: ${escapeHtml(chosen.bankName||chosen.bank||"")} · Branch: ${escapeHtml(chosen.branchName||chosen.branch||"")}</div><div class="entry-meta">Daily salary rate: ${formatMoney(chosen.salaryDailyRate??((Number(chosen.salaryMonthly)||0)/30))}/day</div></div>`:`<div class="empty-state">Select a staff member to manage.</div>`}<button type="button" class="btn btn-primary btn-block admin-add-master-btn" id="adminAddStaffFromManage">＋ Add Staff</button>`;
     container.querySelector("[data-staff-select]")?.addEventListener("change",renderAdminStaffList);
-    container.querySelector("#adminAddStaffFromManage")?.addEventListener("click",()=>switchStaffManagementView("add"));
+    container.querySelector("#adminAddStaffFromManage")?.addEventListener("click",()=>{resetStaffForm();switchStaffManagementView("add");});
   }
 
   async function handleAdminStaffSubmit(e) {
@@ -5143,6 +5144,11 @@ function handleAgentEntrySubmit(e) {
     }
 
     if (originalId) {
+      const pinEl=document.getElementById("staffAppPin");
+      if(pinEl.value){
+        if(!/^[0-9]{4}$/.test(pinEl.value)){errEl.textContent="PIN must contain exactly 4 digits.";errEl.classList.remove("hidden");return;}
+        try{await callCloudApi("setStaffPin",{staffId:originalId,pin:pinEl.value});}catch(error){errEl.textContent=error.message;errEl.classList.remove("hidden");return;}finally{pinEl.value="";}
+      }
       staffList[originalIndex] = {
         ...staffList[originalIndex],
         customId,
@@ -6165,7 +6171,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     // Staff actions are bound first so an unrelated widget error cannot disable them.
     const staffForm = document.getElementById("adminStaffForm");
     if (staffForm) staffForm.addEventListener("submit", handleAdminStaffSubmit);
-    document.getElementById("staffAddTabBtn")?.addEventListener("click", () => switchStaffManagementView("add"));
+    document.getElementById("staffAddTabBtn")?.addEventListener("click", () => {resetStaffForm();switchStaffManagementView("add");});
     document.getElementById("staffManageTabBtn")?.addEventListener("click", () => switchStaffManagementView("manage"));
     document.getElementById("staffAddBackBtn")?.addEventListener("click", () => switchStaffManagementView("home"));
     document.getElementById("staffManageBackBtn")?.addEventListener("click", () => switchStaffManagementView("home"));
@@ -6211,7 +6217,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
             ? "Current photo is saved. Choose another image to replace it."
             : "A compressed photo is saved with the staff profile.";
           document.getElementById("staffBranchFields").classList.remove("hidden");
-          document.getElementById("staffPinFields").classList.add("hidden");
+          document.getElementById("staffPinFields").classList.remove("hidden");
+          document.getElementById("staffAppPin").value="";
+          document.getElementById("staffAppPin").placeholder="Leave blank to keep current PIN";
           document.getElementById("staffAppPin").required=false;
           document.getElementById("staffFormHeading").textContent = `Edit Staff (${s.mobileNumber || s.id})`;
           document.getElementById("saveStaffBtn").textContent = "Update Staff";
