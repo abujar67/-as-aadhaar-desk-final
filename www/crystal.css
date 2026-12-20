@@ -117,3 +117,13 @@ html body #mainApp#mainApp #tabView#tabView #totalEntriesContainer .empty-state{
 .crystal-payment-totals article{display:grid;gap:5px;background:linear-gradient(145deg,#fff,#d8f5e8);border:1px solid #b4e3ca;border-radius:14px;padding:12px;color:#087144;box-shadow:var(--crystal-shadow)}
 .crystal-payment-totals article+article{background:linear-gradient(145deg,#fff,#ffe4e7);border-color:#efc1c7;color:#b52845}.crystal-payment-totals span{font-size:12px;font-weight:700}.crystal-payment-totals strong{font-size:20px}
 html body #bottomNav#bottomNav .nav-item[data-tab=entry]{transform:translateY(-6px)!important;min-height:57px!important;box-shadow:0 5px 12px #37629634!important;border-radius:15px!important}
+/* The old Desk used a 60px fixed content offset, but the test banner and
+   larger glass header occupy more space. Keep controls below the header. */
+@media(max-width:700px){
+html body:has(#tabDashboard:not(.hidden)) .app-container.app-container>.test-banner{position:fixed!important;top:0!important;left:7px!important;right:7px!important;height:24px!important;margin:0!important;z-index:101!important}
+html body:has(#tabDashboard:not(.hidden)) .app-container.app-container>header.app-header{position:fixed!important;top:26px!important;left:7px!important;right:7px!important;height:65px!important;min-height:65px!important;max-height:65px!important;margin:0!important;box-sizing:border-box!important;z-index:100!important}
+html body:has(#tabDashboard:not(.hidden)) #mainApp#mainApp{top:98px!important;bottom:76px!important;overflow-y:auto!important;overflow-x:hidden!important;padding:4px 8px 8px!important}
+html body:has(#tabDashboard:not(.hidden)) #mainApp#mainApp #tabDashboard#tabDashboard{height:auto!important;max-height:none!important;min-height:100%!important;overflow:visible!important;display:block!important}
+html body:has(#tabDashboard:not(.hidden)) #tabDashboard#tabDashboard .desk-date-toolbar{position:relative!important;top:auto!important;z-index:1!important;margin:0 0 8px!important}
+html body:has(#tabDashboard:not(.hidden)) #tabDashboard#tabDashboard .desk-period-report,html body:has(#tabDashboard:not(.hidden)) #tabDashboard#tabDashboard .desk-daily-bgl-section{min-height:0!important;height:auto!important;max-height:none!important}
+}
