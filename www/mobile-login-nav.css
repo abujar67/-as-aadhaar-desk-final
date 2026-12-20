@@ -1,11 +1,11 @@
 /* Mobile login and equal-height staff navigation. Loaded after legacy themes. */
 html body #loginSection#loginSection{
-  width:min(100%,480px)!important;margin:clamp(12px,4vh,40px) auto!important;
-  padding:8px!important;min-width:0!important;
+  width:min(100%,640px)!important;max-width:100%!important;margin:clamp(8px,2vh,24px) auto!important;
+  padding:clamp(8px,2vw,16px)!important;min-width:0!important;box-sizing:border-box!important;
 }
 html body #loginSection#loginSection .login-card{
   width:100%!important;max-width:none!important;margin:0!important;
-  padding:clamp(18px,5vw,30px)!important;border-radius:25px!important;
+  padding:clamp(18px,5vw,40px)!important;border-radius:25px!important;box-sizing:border-box!important;
   background:linear-gradient(155deg,#fff 0%,#f3f9ff 52%,#fff 100%)!important;
   box-shadow:0 16px 34px -18px #32649b88,inset 0 2px 2px #fff!important;
 }
@@ -14,7 +14,7 @@ html body #loginSection#loginSection .login-brand{
   gap:5px!important;margin:0 0 18px!important;text-align:center!important;
 }
 html body #loginSection#loginSection .login-brand img.login-brand-logo{
-  display:block!important;width:clamp(112px,34vw,164px)!important;
+  display:block!important;width:clamp(148px,48vw,240px)!important;max-width:100%!important;flex-shrink:0!important;
   height:auto!important;aspect-ratio:1!important;object-fit:contain!important;
   padding:0!important;border-radius:24%!important;margin:0 auto 8px!important;
   border:3px solid #e3effa!important;
@@ -86,7 +86,7 @@ html body #bottomNav#bottomNav#bottomNav .nav-label{
 }
 @media(max-height:540px) and (orientation:landscape){
   html body #loginSection#loginSection{margin:4px auto!important}
-  html body #loginSection#loginSection .login-brand img.login-brand-logo{width:80px!important}
+  html body #loginSection#loginSection .login-brand img.login-brand-logo{width:clamp(120px,24vh,160px)!important}
 }
 
 /* Keep navigation and its icons on the same baseline in every state. */
