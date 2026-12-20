@@ -22,6 +22,21 @@
 html body #adminPanelModal#adminPanelModal .modal-header #closeAdminPanelBtn#closeAdminPanelBtn {position:static!important;margin-left:auto!important;flex:0 0 auto!important;width:auto!important;padding:8px 10px!important;color:#b00035!important;font-weight:850!important;font-size:12px!important;border-radius:11px!important}
 html body #adminPanelModal#adminPanelModal .modal-header h3 {min-width:0!important;font-size:clamp(14px,4vw,21px)!important}
 </style>
+<style>
+html body #adminPanelModal#adminPanelModal #adminTabReports > .admin-form-box:first-child,
+html body #adminPanelModal#adminPanelModal #tabLogs > .page-heading,
+html body #adminPanelModal#adminPanelModal #weeklyClosingCapture > .page-heading,
+html body #adminPanelModal#adminPanelModal #tabPayment > .page-heading {display:none!important}
+html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs,#weeklyClosingCapture,#adminTabReports) {padding:4px!important;margin:0!important;gap:6px!important;min-height:0!important}
+html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs) .card {padding:8px!important;margin:4px 0!important;gap:6px!important}
+html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs) .form-group {margin:0!important;gap:3px!important}
+html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs) :is(input:not([type=hidden]),select) {min-height:36px!important;padding:6px 8px!important}
+html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs) .btn {min-height:34px!important;padding:6px 8px!important}
+html body #adminPanelModal#adminPanelModal :is(#tabPayment,#tabLogs) :is(.form-title,.weekly-report-heading,h4) {margin:3px 0!important;line-height:1.2!important}
+html body #adminPanelModal#adminPanelModal :is(.weekly-select-grid,.weekly-closing-actions,.payment-action-grid,.payment-section-tabs,.accounting-cards) {gap:6px!important;margin-block:4px!important}
+html body #adminPanelModal#adminPanelModal #tabLogs .page-heading p {display:none!important}
+html body #adminPanelModal#adminPanelModal #tabLogs .weekly-closing-table :is(td,th) {padding:5px 6px!important}
+</style>
 </head>
 <body>
   <div class="app-container">
