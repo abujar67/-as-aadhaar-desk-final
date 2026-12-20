@@ -1426,8 +1426,8 @@ function ensureAgentRegistered(agentName) {
         const tickCount=maxValue/tick;
         const labelEvery=Math.max(1,Math.ceil(tickCount/8));
         const width=360, height=220, base=181, plotHeight=154, pad=9;
-        const moneyLabel=v=>"₹"+v.toLocaleString("en-IN",{maximumFractionDigits:2});
-        const left=Math.max(58, moneyLabel(maxValue).length*6+9);
+        const moneyLabel=v=>v===0?"0":(v/1000)+"k";
+        const left=Math.max(30, moneyLabel(maxValue).length*6+9);
         const step=(width-left-pad)/bglMonthValues.length, barWidth=Math.min(75,step*.38);
         const y=v=>base-Math.max(0,v)/maxValue*plotHeight;
         const gap=Math.min(4,step*.07), radius=Math.min(3,barWidth*.18);
