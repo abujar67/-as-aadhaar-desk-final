@@ -206,7 +206,7 @@ export async function onRequestPost({request,env}){
     const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
     return await authPost({request:authRequest,env});
   }
-  if(!["load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
+  if(!["createStaff","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
   const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
   const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
   const session=await sessionFor(authRequest,env);
@@ -214,6 +214,18 @@ export async function onRequestPost({request,env}){
   const user=session.profile;
   if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
   try{
+    if(action==="createStaff"){
+      if(user.role!=="ADMIN")return json({success:false,message:"Admin required"},403);
+      const d=body.data||{},name=String(d.name||"").trim(),phone=mobile(d.mobileNumber),salary=Number(d.salaryDailyRate);
+      if(!name||name.length>120||!/^\\d{10}$/.test(String(d.mobileNumber||""))||!/^\\d{4}$/.test(String(d.pin||""))||!Number.isFinite(salary)||salary<0)return json({success:false,message:"Invalid staff details"},400);
+      if((await readCollection(env,"staff")).some(s=>mobile(s.mobileNumber)===phone))return json({success:false,message:"Mobile already assigned"},409);
+      const id=crypto.randomUUID(),staff={id,customId:id,name,mobileNumber:phone,salaryDailyRate:salary,role:"STAFF",status:"Active",bankName:"",branchName:"",createdAt:new Date().toISOString()};
+      await upsertOne(env,"staff",id,staff);
+      const req=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"setStaffPin",staffId:id,pin:d.pin})});
+      const res=await authPost({request:req,env}),result=await res.json();
+      if(!result.success){await env.DB.prepare("DELETE FROM app_records WHERE collection='staff' AND record_id=?").bind(id).run();return json(result,res.status);}
+      return json({success:true,staff});
+    }
     if(action==="adminReportsLoad")return json({success:true,data:await adminReports(env)});
     if(action==="weeklyFundAddEvent"){
       const payload=body.data||{},kind=String(payload.kind||"").toUpperCase(),amount=Number(payload.amount),dateKey=String(payload.dateKey||"");
