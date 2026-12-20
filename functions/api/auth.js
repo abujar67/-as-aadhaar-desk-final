@@ -13,7 +13,8 @@
  * Never log request bodies, PINs, session tokens, or credential verifiers.
  */
 const SESSION_HOURS = 12;
-const PIN_ITERATIONS = 310000;
+// Cloudflare deployed WebCrypto PBKDF2 ceiling; retain per-record iteration counts.
+const PIN_ITERATIONS = 100000;
 const MAX_ATTEMPTS = 5;
 const ATTEMPT_WINDOW_MINUTES = 15;
 
