@@ -394,7 +394,7 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-bgl-combined-scroll 
 }
 @media(max-width:700px) {
   html body:has(#tabDashboard:not(.hidden)) #mainApp#mainApp:has(.desk-daily-bgl-section:not(.hidden)) {
-    overflow-y:auto!important;box-sizing:border-box!important;
+    overflow:hidden!important;overscroll-behavior:none!important;box-sizing:border-box!important;
   }
   html body #mainApp#mainApp #tabDashboard#tabDashboard:has(.desk-daily-bgl-section:not(.hidden)) {
     display:flex!important;flex-direction:column!important;
@@ -504,6 +504,19 @@ html body #mainApp#mainApp #tabDashboard#tabDashboard #deskDailyBglAmountChart .
     flex:0 1 auto!important;min-height:0!important;
     height:clamp(120px,calc(100dvh - 420px),260px)!important;
     margin-top:calc(clamp(8px,1.5dvh,16px) - 48px)!important;
+  }
+}
+
+/* Fit the BGL chart in the remaining mobile dashboard height. */
+@media(max-width:700px) {
+  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-bgl-section:not(.hidden) {
+    display:flex!important;flex:1 1 0!important;min-height:0!important;
+    max-height:100%!important;box-sizing:border-box!important;
+    padding-bottom:3px!important;
+  }
+  html body #mainApp#mainApp #tabDashboard#tabDashboard .desk-daily-bgl-section:not(.hidden) #deskDailyBglAmountChart {
+    flex:1 1 0!important;height:0!important;min-height:0!important;
+    max-height:none!important;
   }
 }
 
