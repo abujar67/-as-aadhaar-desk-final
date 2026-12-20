@@ -285,10 +285,10 @@
       ? mergeCloudRecords(remoteData.investments, localInvestments, (item) => String(item.id || ""))
       : localInvestments;
     let weeklyFundEvents = profile && profile.role === "ADMIN"
-      ? mergeCloudRecords(remoteData.weeklyFundEvents, localWeeklyFundEvents, (item) => String(item.id || ""))
+      ? (Array.isArray(remoteData.weeklyFundEvents) ? remoteData.weeklyFundEvents : localWeeklyFundEvents)
       : localWeeklyFundEvents;
     let weeklyClosings = profile && profile.role === "ADMIN"
-      ? mergeCloudRecords(remoteData.weeklyClosings, localWeeklyClosings, (item) => String(item.id || ""))
+      ? (Array.isArray(remoteData.weeklyClosings) ? remoteData.weeklyClosings : localWeeklyClosings)
       : localWeeklyClosings;
 
     if (profile && profile.role !== "ADMIN") {
@@ -1103,16 +1103,16 @@ function ensureAgentRegistered(agentName) {
     const salaries=readJSON(STORAGE_KEYS.SALARY_PAYMENTS,[]).filter(p=>dateInRange(p.dateKey||"",range.start,range.end)&&staff.some(s=>normalizeKey(s.id)===normalizeKey(p.staffId)&&weeklyScope(s,bank,branch)));
     const salaryTotal=salaries.reduce((s,p)=>s+(Number(p.amount)||0),0);
     const events=weeklyRead(WEEKLY_FUND_EVENTS_KEY).filter(e=>normalizeKey(e.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(e.branch))===normalizeKey(weeklyCanonicalBranch(branch))&&dateInRange(e.dateKey,range.start,range.end));
-    const opening=events.filter(e=>e.type==="OPENING").reduce((s,e)=>s+(Number(e.amount)||0),0);
+    const openingEvents = events.filter(e => e.type === "OPENING").sort((a,b)=>String(b.timestamp||"").localeCompare(String(a.timestamp||""))); const hasOpening = openingEvents.length > 0; const latestOpeningEvent = hasOpening ? openingEvents[0] : null; const opening = latestOpeningEvent ? Number(latestOpeningEvent.amount) || 0 : 0;
     const withdrawalEvents=events.filter(e=>e.type==="WITHDRAWAL").sort((a,b)=>String(b.dateKey||"").localeCompare(String(a.dateKey||""))||String(b.timestamp||"").localeCompare(String(a.timestamp||"")));
     const withdrawal=withdrawalEvents.reduce((s,e)=>s+(Number(e.amount)||0),0);
     const closingDate=todayDateKey();
     const selectedMonth=monthRange(Number(closingDate.slice(0,4)),Number(closingDate.slice(5,7))-1);
     const allScopedFundEvents=weeklyRead(WEEKLY_FUND_EVENTS_KEY).filter(e=>normalizeKey(e.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(e.branch))===normalizeKey(weeklyCanonicalBranch(branch)));
     const monthlyWithdrawal=allScopedFundEvents.filter(e=>e.type==="WITHDRAWAL"&&dateInRange(e.dateKey,selectedMonth.start,selectedMonth.end)).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
-    const prevClosings=weeklyRead(WEEKLY_CLOSINGS_KEY).filter(x=>normalizeKey(x.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(x.branch))===normalizeKey(weeklyCanonicalBranch(branch))&&x.weekEnd<range.start).sort((a,b)=>b.weekEnd.localeCompare(a.weekEnd));
+    const prevClosings=weeklyRead(WEEKLY_CLOSINGS_KEY).filter(x=>normalizeKey(x.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(x.branch))===normalizeKey(weeklyCanonicalBranch(branch))&&x.weekEnd<range.start&&x.status!=="CANCELLED").sort((a,b)=>b.weekEnd.localeCompare(a.weekEnd));
     const carry=prevClosings.length?Number(prevClosings[0].closingBalance)||0:0;
-    const openingBalance=opening||carry, totalEntryAmount=associateWorkAmount+bankAmount, closingBalance=openingBalance+totalEntryAmount-bglDeposit-withdrawal-salaryTotal-expenseAmount;
+    const openingBalance = hasOpening ? opening : carry; const totalEntryAmount=associateWorkAmount+bankAmount, closingBalance=openingBalance+totalEntryAmount-bglDeposit-withdrawal-salaryTotal-expenseAmount;
     summary.innerHTML=[renderAccountingCard("OPENING BALANCE",weeklyMoney(openingBalance)),renderAccountingCard("ASSOCIATE AMOUNT",weeklyMoney(associateWorkAmount)),renderAccountingCard("BANK AMOUNT",weeklyMoney(bankAmount)),renderAccountingCard("TOTAL AMOUNT",weeklyMoney(totalEntryAmount)),renderAccountingCard("BGL AMOUNT",weeklyMoney(bglAmount)),renderAccountingCard("BGL DEPOSIT (-)",weeklyMoney(bglDeposit)),renderAccountingCard("WITHDRAWAL (-)",weeklyMoney(withdrawal)),renderAccountingCard("STAFF SALARY (-)",weeklyMoney(salaryTotal)),renderAccountingCard("EXPENSES (-)",weeklyMoney(expenseAmount)),renderAccountingCard("CLOSING BALANCE",weeklyMoney(closingBalance))].join("");
     const rows=[["Opening Balance",weeklyMoney(openingBalance)],["Associate Entry",String(agentEntries.length)],["Associate Amount",weeklyMoney(associateWorkAmount)],["Bank Entry",String(bankEntries.length)],["Bank Amount",weeklyMoney(bankAmount)],["Total Entry & Amount",agentEntries.length+bankEntries.length+" · "+weeklyMoney(totalEntryAmount)],["BGL Amount",weeklyMoney(bglAmount)],["BGL Deposit (-)",weeklyMoney(bglDeposit)],["BGL Due",weeklyMoney(Math.max(0,bglAmount-bglDeposit))],["Withdrawal (-)",weeklyMoney(withdrawal)],["Staff Salary (-)",weeklyMoney(salaryTotal)],["Other Expenses (-)",weeklyMoney(expenseAmount)],["Closing Balance","<strong>"+weeklyMoney(closingBalance)+"</strong>"]];
     detail.innerHTML=weeklyTable("WEEKLY ACCOUNT SUMMARY",["DETAILS","AMOUNT / COUNT"],rows.map(r=>r.map(v=>v)));
@@ -1131,23 +1131,25 @@ function ensureAgentRegistered(agentName) {
     document.getElementById("dailyClosingVariance").value="0";
     renderWeeklyClosingHistory();
   }
-  function addWeeklyFundEvent(type) {
+  async function addWeeklyFundEvent(type) {
     const bank=document.getElementById("weeklyBankSelect")?.value,branch=document.getElementById("weeklyBranchSelect")?.value;
     if(!bank||!branch){showToast("Select Bank and Branch first.","error");return;}
     const raw=window.prompt(type==="OPENING"?"Enter opening balance (₹):":"Enter withdrawal amount (₹):");
     if(raw===null)return;const amount=Number(raw);
-    if(!Number.isFinite(amount)||amount<=0){showToast("Enter a valid amount.","error");return;}
-    const dateKey=todayDateKey(),list=weeklyRead(WEEKLY_FUND_EVENTS_KEY);
-    list.unshift({id:uid(),type,bank,branch,amount,dateKey,timestamp:new Date().toISOString(),recordedBy:(getCurrentStaff()||{}).name||"Admin"});
-    writeJSON(WEEKLY_FUND_EVENTS_KEY,list);renderDailyClosingTab();showToast(type==="OPENING"?"Opening balance saved.":"Withdrawal saved.");
+    if(!Number.isFinite(amount)||amount<0||(type!=="OPENING"&&amount<=0)){showToast("Enter a valid amount.","error");return;}
+    try {
+      const result=await callCloudApi("weeklyFundAddEvent",{type,kind:type,bank,branch,amount,dateKey:todayDateKey()});
+      if(Array.isArray(result.data?.weeklyFundEvents)) writeJSON(WEEKLY_FUND_EVENTS_KEY,result.data.weeklyFundEvents);
+      renderDailyClosingTab();showToast(type==="OPENING"?"Opening balance saved.":"Withdrawal saved.");
+    } catch(error) { showToast(error?.message||"Could not save the fund event.","error"); }
   }
   function renderWeeklyClosingHistory() {
     const host=document.getElementById("dailyClosingHistory");if(!host)return;
     const bank=document.getElementById("weeklyBankSelect")?.value,branch=document.getElementById("weeklyBranchSelect")?.value;
-    const list=weeklyRead(WEEKLY_CLOSINGS_KEY).filter(x=>normalizeKey(x.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(x.branch))===normalizeKey(weeklyCanonicalBranch(branch))).sort((a,b)=>b.weekEnd.localeCompare(a.weekEnd));
-    host.innerHTML=list.length?list.map(x=>'<div class="entry-item"><div class="entry-top"><strong>'+escapeHtml(x.weekStart+' to '+x.weekEnd)+'</strong><strong>'+weeklyMoney(x.closingBalance)+'</strong></div><small>'+escapeHtml(x.bank+' / '+x.branch)+' · Closed '+escapeHtml(x.closedAt||"")+'</small></div>').join(""):'<div class="empty-state">No weekly closing history yet.</div>';
+    const list=weeklyRead(WEEKLY_CLOSINGS_KEY).filter(x=>normalizeKey(x.bank)===normalizeKey(bank)&&normalizeKey(weeklyCanonicalBranch(x.branch))===normalizeKey(weeklyCanonicalBranch(branch))).sort((a,b)=>String(b.timestamp||b.weekEnd||"").localeCompare(String(a.timestamp||a.weekEnd||"")));
+    host.innerHTML=list.length?list.map(x=>'<div class="entry-item"><div class="entry-top"><strong>'+escapeHtml(x.weekStart+' to '+x.weekEnd)+'</strong><strong>'+weeklyMoney(x.closingBalance)+'</strong></div><small>'+escapeHtml(x.bank+' / '+x.branch)+' · '+(String(x.status||"ACTIVE").toUpperCase()==="CANCELLED"?'CANCELLED':'Closed '+escapeHtml(x.closedAt||""))+'</small></div>').join(""):'<div class="empty-state">No weekly closing history yet.</div>';
   }
-  function saveDailyClosingRecord() {
+  async function saveDailyClosingRecord() {
     // Validate the live Admin session rather than relying only on a transient UI flag.
     if (!isAdminPaymentManager()) {
       showToast("Please sign in with the Admin account before closing the week.", "error");
@@ -1169,7 +1171,7 @@ function ensureAgentRegistered(agentName) {
       normalizeKey(item.bank) === normalizeKey(bank) &&
       normalizeKey(weeklyCanonicalBranch(item.branch)) === normalizeKey(weeklyCanonicalBranch(branch)) &&
       item.weekStart === range.start &&
-      item.weekEnd === range.end
+      item.weekEnd === range.end && String(item.status||"ACTIVE").toUpperCase()!=="CANCELLED"
     );
     if (existing) {
       showToast("This week is already closed for this Branch.", "error");
@@ -1182,8 +1184,7 @@ function ensureAgentRegistered(agentName) {
     // Native confirmation is independent of the app's custom modal/CSS.
     if (!window.confirm(message)) return;
 
-    const list = weeklyRead(WEEKLY_CLOSINGS_KEY);
-    list.unshift({
+    const closingRecord = {
       id: uid(),
       bank,
       branch,
@@ -1191,11 +1192,32 @@ function ensureAgentRegistered(agentName) {
       weekEnd: range.end,
       closingBalance: closing,
       closedAt: new Date().toLocaleString("en-IN"),
-      timestamp: new Date().toISOString()
-    });
-    writeJSON(WEEKLY_CLOSINGS_KEY, list);
-    renderDailyClosingTab();
-    showToast("Weekly closing saved.");
+      timestamp: new Date().toISOString(), status:"ACTIVE"
+    };
+    try {
+      const result=await callCloudApi("saveWeeklyClosing",closingRecord);
+      if(Array.isArray(result.data?.weeklyClosings)) writeJSON(WEEKLY_CLOSINGS_KEY,result.data.weeklyClosings);
+      renderDailyClosingTab(); showToast("Weekly closing saved.");
+    } catch(error) { showToast(error?.message||"Weekly closing could not be saved.","error"); }
+  }
+
+  function currentWeeklyScopePayload() {
+    const bank=document.getElementById("weeklyBankSelect")?.value||"",branch=document.getElementById("weeklyBranchSelect")?.value||"";
+    if(!bank||!branch){showToast("Select Bank and Branch first.","error");return null;}
+    const range=weeklyDateRange(document.getElementById("dailyClosingDate")?.value||todayDateKey());
+    return {bank,branch,weekStart:range.start,weekEnd:range.end};
+  }
+  async function undoWeeklyClosing() {
+    if(!isAdminPaymentManager())return showToast("Admin login is required.","error");
+    const payload=currentWeeklyScopePayload();if(!payload)return;
+    if(!window.confirm("Undo the latest active closing for this Bank, Branch and week?"))return;
+    try{const result=await callCloudApi("undoWeeklyClosing",payload);if(Array.isArray(result.data?.weeklyClosings))writeJSON(WEEKLY_CLOSINGS_KEY,result.data.weeklyClosings);renderDailyClosingTab();showToast("Last Weekly Closing cancelled.");}catch(error){showToast(error?.message||"Undo failed.","error");}
+  }
+  async function resetWeeklyClosing() {
+    if(!isAdminPaymentManager())return showToast("Admin login is required.","error");
+    const payload=currentWeeklyScopePayload();if(!payload)return;
+    if(!window.confirm("Reset this week's Opening/Withdrawal and cancel its active Closing records? Original Entries, Payments, Salary and Expenses will remain unchanged."))return;
+    try{const result=await callCloudApi("resetWeeklyClosing",payload);if(Array.isArray(result.data?.weeklyClosings))writeJSON(WEEKLY_CLOSINGS_KEY,result.data.weeklyClosings);if(Array.isArray(result.data?.weeklyFundEvents))writeJSON(WEEKLY_FUND_EVENTS_KEY,result.data.weeklyFundEvents);renderDailyClosingTab();showToast("Weekly account reset. Enter the new Opening Balance.");}catch(error){showToast(error?.message||"Reset failed.","error");}
   }
 
   function getCurrentDueTotal(statsMap = getAgentStatsMap()) {
@@ -6935,12 +6957,14 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   // Handle FINAL CLOSE in capture phase so nested panels cannot swallow its click.
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    const button = target?.closest("#saveDailyClosingBtn");
+    const button = target?.closest("#saveDailyClosingBtn, #undoWeeklyClosingBtn, #resetWeeklyClosingBtn");
     if (!button) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
-    saveDailyClosingRecord();
+    if(button.id==="saveDailyClosingBtn") saveDailyClosingRecord();
+    else if(button.id==="undoWeeklyClosingBtn") undoWeeklyClosing();
+    else resetWeeklyClosing();
   }, true);
 
   document.addEventListener("click", (event) => {
