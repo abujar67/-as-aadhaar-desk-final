@@ -5224,6 +5224,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       if(name&&key&&!deleted.has(key)&&!agents[key]) recovered[key]={name,rate:key===normalizeKey("Pranab")?230:key===normalizeKey("Munna P")?200:250};
     });
     const activeAgents={...agents,...recovered};
+    let ratesRepaired=Object.keys(recovered).length>0;
+    for(const [key,profile] of Object.entries(activeAgents)){
+      if(!profile||deleted.has(normalizeKey(key)))continue;
+      const n=normalizeKey(profile.name||key);
+      if(!Number.isFinite(Number(profile.rate))||Number(profile.rate)<=0){
+        activeAgents[key]={...profile,rate:n==="pranab"?230:(n==="munna p"||n==="munna")?200:250};
+        ratesRepaired=true;
+      }
+    }
+    if(ratesRepaired&&adminUnlocked){writeJSON(STORAGE_KEYS.AGENTS,activeAgents);queueCloudAutoSync(300);}
     const sorted=Object.entries(activeAgents).filter(([k,v])=>v&&!deleted.has(normalizeKey(k))).sort((a,b)=>String(a[1].name||a[0]).localeCompare(String(b[1].name||b[0])));
     const box=document.getElementById("adminAgentRatesList"), prior=box.querySelector("[data-associate-select]")?.value||"", chosen=sorted.find(([k])=>k===prior), editing=box.dataset.editingAssociate==="1"&&!!chosen, item=editing?chosen[1]:{};
     box.innerHTML=`<div class="admin-item admin-master-select"><label for="adminAssociateSelect">Select Assoc.</label><select id="adminAssociateSelect" data-associate-select><option value="">-- Select Assoc. --</option>${sorted.map(([k,v])=>`<option value="${escapeHtml(k)}" ${chosen&&chosen[0]===k?"selected":""}>${escapeHtml(v.name||k)}</option>`).join("")}</select></div>
