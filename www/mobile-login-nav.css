@@ -300,19 +300,19 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active .nav-icon{transform:no
     display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;
   }
   html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-picker:has(~ .entry-form:not(.hidden)) .entry-type-card {
-    min-width:0!important;min-height:58px!important;height:auto!important;
+    min-width:0!important;min-height:70px!important;height:auto!important;
     padding:5px 2px!important;display:flex!important;flex-direction:column!important;
     align-items:center!important;justify-content:center!important;gap:3px!important;
     text-align:center!important;border-radius:12px!important;transform:none!important;
   }
   html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-icon {
-    width:30px!important;height:30px!important;flex:0 0 30px!important;
+    width:36px!important;height:36px!important;flex:0 0 36px!important;
   }
   html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-icon svg {
-    width:20px!important;height:20px!important;
+    width:23px!important;height:23px!important;
   }
   html body #mainApp#mainApp #tabEntry#tabEntry .entry-type-card .entry-type-name {
-    font-size:12px!important;line-height:1.2!important;
+    font-size:.87rem!important;line-height:1.2!important;
   }
   html body #mainApp#mainApp #tabEntry#tabEntry .entry-form:not(.hidden) {
     margin:0!important;box-sizing:border-box!important;flex:0 0 auto!important;
