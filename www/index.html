@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="ui-refresh.css?v=20261219-period-pages-v2" />
   <link rel="stylesheet" href="crystal.css?v=production-1" />
   <link rel="stylesheet" href="deep-crystal.css?v=desk-roomy-2" />
-  <link rel="stylesheet" href="mobile-login-nav.css?v=staff-header-24" />
+  <link rel="stylesheet" href="mobile-login-nav.css?v=account-box-25" />
   <style id="exact-brand-logo-style">
     html body #loginSection img.login-brand-logo {width:108px!important;height:108px!important;padding:0!important;object-fit:contain!important;opacity:1!important;filter:none!important;background:#020617!important;border-radius:17px!important;}
     html body img:is(.brand-logo,.staff-welcome-logo,.admin-crystal-logo,.admin-home-welcome-logo,.admin-welcome-logo){object-fit:contain!important;opacity:1!important;filter:none!important;padding:0!important;}
@@ -33,16 +33,14 @@
         </div>
       </div>
       <div id="staffProfile" class="staff-profile hidden">
-        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Log out" title="Log out">
+        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Account options" aria-controls="accountMenu" aria-expanded="false">
           <img id="operatorPhoto" class="operator-photo hidden" alt="" />
           <span id="staffAvatarInitials" class="staff-avatar-initials hidden" aria-hidden="true"></span>
-          <svg class="header-logout-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5.8A1.8 1.8 0 0 0 4 5.8v12.4A1.8 1.8 0 0 0 5.8 20H10M14 8l4 4-4 4M8 12h10" /></svg>
-          <span class="header-logout-label">Logout</span>
+          <span class="staff-profile-copy"><strong id="operatorName" class="staff-profile-name"></strong><small id="operatorRole" class="staff-profile-role"></small><small class="header-logout-label">Logout</small></span>
         </button>
-        <span class="staff-profile-copy"><strong id="operatorName" class="staff-profile-name"></strong><small id="operatorRole" class="staff-profile-role"></small></span>
         <div id="accountMenu" class="account-menu hidden">
           <div class="account-menu-user"><strong id="accountMenuName"></strong><small id="accountMenuRole"></small></div>
-          <button id="accountMenuLogout" type="button">Log Out</button>
+          <button id="accountMenuLogout" type="button">Logout</button>
         </div>
       </div>
     </header>
@@ -856,11 +854,11 @@
   </div>
 
   
-<script src="script.js?v=staff-header-24"></script>
+<script src="script.js?v=account-box-25"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
-  navigator.serviceWorker.register('./sw.js?v=staff-header-24').catch(error => console.warn('Offline cache registration failed:', error.message));
+  navigator.serviceWorker.register('./sw.js?v=account-box-25').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
 </script>
 </body>
