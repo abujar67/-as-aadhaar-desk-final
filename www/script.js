@@ -864,7 +864,7 @@ function ensureAgentRegistered(agentName) {
     const inPeriod = (dateKey) => period === "all" || (period === "today" ? dateKey === today : dateKey >= startKey && dateKey <= today);
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(e => e.type === "agent" && normalizeKey(e.agentName) === selectedKey && inPeriod(String(e.dateKey || "")));
     const rejected = entries.filter(e => String(e.status || "").toLowerCase() === "rejected").length;
-    const valid = entries.length - rejected;
+    const legacyCount = entries.filter(e => String(e.status || "").toLowerCase() !== "rejected" && isLegacyAssociateEntry(e)).length; const valid = Math.max(0, entries.length - rejected - legacyCount);
     const earned = valid * (Number(agent.rate) || 0);
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(p => (p.agentKey || normalizeKey(p.agentName)) === selectedKey && inPeriod(String(p.dateKey || "")));
     const paid = payments.filter(p => p.type !== "waiver").reduce((sum,p) => sum + (Number(p.amount) || 0), 0);
@@ -880,7 +880,7 @@ function ensureAgentRegistered(agentName) {
       }).join("") + '</div>';
   }
 
-  function getAgentStatsMap() {
+  function isLegacyAssociateEntry(entry) { return Boolean(entry && (entry.isLegacy || String(entry.status || "").trim().toUpperCase() === "PAID" || String(entry.id || "").startsWith("LEGACY-"))); } function getAgentStatsMap() {
     const storedAgents = readJSON(STORAGE_KEYS.AGENTS, {});
     const agents = storedAgents && typeof storedAgents === "object" ? storedAgents : {};
     const storedEntries = readJSON(STORAGE_KEYS.ENTRIES, []);
@@ -911,7 +911,7 @@ function ensureAgentRegistered(agentName) {
         testOnly: savedAgent.testOnly === true,
         rate: Number.isFinite(savedRate) && savedRate > 0 ? savedRate : fallbackAssociateRate(savedName),
         totalEntries: 0,
-        rejectedCount: 0,
+        rejectedCount: 0, legacyCount: 0,
         validCount: 0,
         totalAmount: 0,
         paidAmount: 0,
@@ -932,7 +932,7 @@ function ensureAgentRegistered(agentName) {
           testOnly: false,
           rate: fallbackAssociateRate(entry.agentName),
           totalEntries: 0,
-          rejectedCount: 0,
+          rejectedCount: 0, legacyCount: 0,
           validCount: 0,
           totalAmount: 0,
           paidAmount: 0,
@@ -943,7 +943,7 @@ function ensureAgentRegistered(agentName) {
       }
       stats[key].totalEntries += 1;
       if (entry.status === "Rejected") {
-        stats[key].rejectedCount += 1;
+        stats[key].rejectedCount += 1; } else if (isLegacyAssociateEntry(entry)) { stats[key].legacyCount += 1;
       }
       stats[key].entries.push(entry);
     });
@@ -957,7 +957,7 @@ function ensureAgentRegistered(agentName) {
 
     Object.keys(stats).forEach((key) => {
       const s = stats[key];
-      s.validCount = Math.max(0, s.totalEntries - s.rejectedCount);
+      s.validCount = Math.max(0, s.totalEntries - s.rejectedCount - (s.legacyCount || 0));
       s.totalAmount = s.validCount * s.rate;
       s.dueAmount = s.totalAmount - s.paidAmount - s.waivedAmount;
     });
@@ -1400,7 +1400,7 @@ function ensureAgentRegistered(agentName) {
     const agentEntries = entries.filter(e => e.type === "agent");
     const executedAgentEntries = agentEntries.filter(e => e.status !== "Rejected");
     const rejectedAgentEntries = agentEntries.filter(e => e.status === "Rejected");
-    const bankEntries = entries.filter(e => e.type === "bank");
+    const bankEntries = entries.filter(e => e.type === "bank"); const bankTotalCount = bankEntries.reduce((sum, e) => sum + (Number(e.count || e.qty || e.pcs) > 0 ? Number(e.count || e.qty || e.pcs) : 1), 0);
     const bglEntries = entries.filter(e => e.type === "bgl");
     const expenseEntries = entries.filter(e => e.type === "expense");
     const agentAmount = agentEntries.reduce((sum,e) => sum + getEntryAmount(e,allStats),0);
@@ -1421,7 +1421,7 @@ function ensureAgentRegistered(agentName) {
     const quickStats = [
       {label:"TOTAL ENTRY",value:String(agentEntries.length + bankTotalCount),detail:"Associate + Bank",kind:"gold"},
       {label:"ASSOC WORK",value:String(executedAgentEntries.length),detail:"Executed entries",kind:"green"},
-      {label:"BANK ENTRY",value:String(bankEntries.length),detail:"Today's bank work",kind:"blue"},
+      {label:"BANK ENTRY",value:String(bankTotalCount),detail:"Today's bank work",kind:"blue"},
       {label:"REJECTED",value:String(rejectedAgentEntries.length),detail:"Rejected associate work",kind:"red"},
       {label:"TOTAL AMOUNT",value:formatMoney(totalAmount),detail:"Assoc. + Bank",kind:"gold"},
       {label:"TOTAL EXPENSES",value:formatMoney(expenseTotal),detail:"Today's expenses",kind:"red"}
