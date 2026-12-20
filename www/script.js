@@ -1845,6 +1845,22 @@ function ensureAgentRegistered(agentName) {
     else if (view === "withdrawal") renderWeeklyWithdrawalLedger(document.getElementById("dailyClosingDate")?.value || todayDateKey());
   }
 
+  let testLogData={login:[],audit:[]};
+  function renderTestLog(kind){
+    const host=document.getElementById(kind==="login"?"loginActivityResults":"auditHistoryResults");
+    const query=(document.getElementById(kind==="login"?"loginActivitySearch":"auditHistorySearch")?.value||"").toLowerCase();
+    if(!host)return;
+    const rows=(testLogData[kind]||[]).filter(r=>JSON.stringify(r).toLowerCase().includes(query));
+    host.innerHTML=rows.length?rows.map(r=>'<div class="entry-item"><strong>'+escapeHtml(r.name||"Test")+' · '+escapeHtml(r.status||r.action||"")+'</strong><div>'+escapeHtml(r.record||"")+' '+escapeHtml(formatDateTime(r.timestamp))+'</div></div>').join(""):'<div class="empty-state">No local test activity found.</div>';
+  }
+  function renderLoginActivityTab(){renderTestLog("login");}
+  function renderAuditHistoryTab(){renderTestLog("audit");}
+  async function loadAdminReportLogs(view){
+    if(view==="daily")return renderDailyClosingTab();
+    try{const result=await callCloudApi("adminReportLogs");testLogData=result.data||{login:[],audit:[]};renderTestLog(view==="audit"?"audit":"login");}
+    catch(error){showToast(error.message,"error");}
+  }
+
   function switchSettingsHistory(view) {
     if (!["login","audit"].includes(view)) view = "login";
     const settings = document.getElementById("adminTabSettings");
