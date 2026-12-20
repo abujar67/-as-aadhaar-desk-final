@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-d1-desk-roomy-v2";
+const CACHE_NAME = "as-aadhaar-desk-pin-mobile-v1";
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './ui-refresh.css',
   './crystal.css',
   './deep-crystal.css',
+  './mobile-login-nav.css',
   './script.js',
   './manifest.json',
   './A.S.jpg',
