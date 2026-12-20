@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-d1-crystal-v1";
+const CACHE_NAME = "as-aadhaar-desk-d1-crystal-logo-v2";
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const ASSETS = [
   './script.js',
   './manifest.json',
   './A.S.jpg',
+  './icon-192.jpg',
+  './icon-512.jpg',
   './vendor/html2canvas.js',
   './vendor/jspdf.umd.min.js'
 ];
@@ -50,6 +52,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('/script.js') ||
     url.pathname.endsWith('.css') ||
     url.pathname.endsWith('/sw.js') ||
+    url.pathname.endsWith('/A.S.jpg') ||
     url.pathname.endsWith('/manifest.json') ||
     event.request.mode === 'navigate';
 
