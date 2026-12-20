@@ -190,15 +190,8 @@ export async function onRequestPost({request,env}){
     const authResponse=await authPost({request:authRequest,env});
     const authResult=await authResponse.json();
     if(!authResponse.ok||authResult.success!==true)return json(authResult,authResponse.status);
-    try{
-      const data=await readAll(env);
-      const profile=authResult.profile;
-      return json({...authResult,data:profile.role==="ADMIN"?data:forRole(data,profile)});
-    }catch(error){
-      const message=String(error?.message||"");
-      const collection=COLLECTIONS.find(name=>message==="D1_DECRYPT_FAILURE:"+name);
-      return json({success:false,message:authResult.profile?.role==="ADMIN"&&collection?"Login succeeded. D1 decryption failed in collection: "+collection+". Check the original encryption key.":"Login succeeded but D1 data could not be loaded. Please retry."},503);
-    }
+    // Keep credential verification independent of the size of application history.
+    return json(authResult);
   }
   if(action==="setStaffPin"){
     const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
@@ -210,7 +203,7 @@ export async function onRequestPost({request,env}){
     const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
     return await authPost({request:authRequest,env});
   }
-  if(!["deleteEntry","createStaff","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
+  if(!["deleteEntry","createStaff","loadPage","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
   const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
   const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
   const session=await sessionFor(authRequest,env);
@@ -218,6 +211,21 @@ export async function onRequestPost({request,env}){
   const user=session.profile;
   if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
   try{
+    if(action==="loadPage"){
+      const name=String(body.data?.collection||"");
+      const after=String(body.data?.after||"");
+      if(!COLLECTIONS.includes(name)||after.length>300)return json({success:false,message:"Invalid data page."},400);
+      if(user.role!=="ADMIN"&&ADMIN_ONLY.has(name))return json({success:true,rows:[],next:null});
+      const page=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=? AND record_id>? ORDER BY record_id LIMIT 50").bind(name,after).all();
+      const raw=page.results||[],rows=[];
+      const staff=user.role!=="ADMIN"&&["entries","payments"].includes(name)?await readCollection(env,"staff"):[];
+      for(const row of raw){
+        const value=await decryptPayload(env,row.payload_json);
+        if(user.role!=="ADMIN"&&["entries","payments"].includes(name)&&!recordBranchScope(value,user,staff))continue;
+        rows.push({id:row.record_id,value:name==="staff"?cleanStaff(value):value});
+      }
+      return json({success:true,rows,next:raw.length===50?raw[raw.length-1].record_id:null});
+    }
     if(action==="deleteEntry"){
       if(user.role!=="ADMIN")return json({success:false,message:"Admin required"},403);
       const id=String(body.data?.id||"");
