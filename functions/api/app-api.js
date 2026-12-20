@@ -10,6 +10,8 @@
  */
 import { sessionFor, decryptPayload, onRequestPost as authPost } from "./auth.js";
 
+import { deliverEntries } from "./sheets-delivery.js";
+
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
 const MAX_BATCH = 2500;
@@ -238,7 +240,8 @@ export async function onRequestPost({request,env}){
       return json({success:true,data:action==="adminLoad"?data:forRole(data,user)});
     }
     const totals=await writeData(env,body.data,user,user.role==="ADMIN");
-    return json({success:true,role:user.role,syncedAt:new Date().toISOString(),d1Write:totals});
+    let sheetSync;try{sheetSync=await deliverEntries(env);}catch(_){sheetSync={pending:true,error:"Sheets delivery pending"};}
+    return json({success:true,role:user.role,syncedAt:new Date().toISOString(),d1Write:totals,sheetSync});
   }catch(error){
     return json({success:false,message:String(error?.message||"D1 data operation failed.")},500);
   }
