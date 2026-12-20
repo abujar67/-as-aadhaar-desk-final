@@ -196,7 +196,15 @@ export async function onRequestPost({ request, env }) {
       if (existing) return json({ success: false, message: "Admin is already configured." }, 409);
       const adminMobile = mobile(env.ADMIN_MOBILE_NUMBER);
       if (adminMobile.length !== 10) return json({ success: false, message: "ADMIN_MOBILE_NUMBER must be configured as a 10-digit number." }, 503);
-      const id = await createCredential(env, "ADMIN", adminMobile, body.pin);
+      let id;
+      try {
+        id = await createCredential(env, "ADMIN", adminMobile, body.pin);
+      } catch (error) {
+        const m = String(error?.message || "");
+        if (m.includes("PIN")) throw error;
+        const category = /iteration|PBKDF2|deriveBits/i.test(m) ? "PBKDF2 runtime limit" : /D1|SQL|constraint|bind/i.test(m) ? "D1 credential query failure" : "credential creation runtime failure";
+        return json({success:false,message:"Admin setup failed: " + category},503);
+      }
       return json({ success: true, message: "Admin PIN configured. Remove ADMIN_BOOTSTRAP_SECRET from deployment secrets now.", credentialId: id });
     }
 
