@@ -181,8 +181,9 @@ async function writeData(env,payload,user,isAdmin){
   return totals;
 }
 
-export async function onRequestPost({request,env,context}){
-  const queueNotification = (event, lines) => { if (context?.waitUntil) context.waitUntil(notifyTelegram(env,event,lines)); };
+export async function onRequestPost({request,env,waitUntil}){
+  // Cloudflare Pages exposes waitUntil directly on the function argument, not as context.waitUntil.
+  const queueNotification = (event, lines) => { if (typeof waitUntil === "function") waitUntil(notifyTelegram(env,event,lines)); };
   if(!env?.DB||!env.DATA_ENCRYPTION_KEY)return json({success:false,message:"D1 application database is not configured."},503);
   let body;try{body=await request.json();}catch(_){return json({success:false,message:"Invalid JSON request."},400);}
   if(!body||typeof body!=="object"||Array.isArray(body))return json({success:false,message:"Invalid request body."},400);
