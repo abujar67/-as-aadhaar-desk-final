@@ -177,6 +177,8 @@ async function upsertOne(env,collection,id,payload){
     VALUES(?,?,?,?,?,?,?,datetime('now'),?)
     ON CONFLICT(collection,record_id) DO UPDATE SET staff_id=excluded.staff_id,bank_name=excluded.bank_name,branch_name=excluded.branch_name,record_type=excluded.record_type,updated_at=datetime('now'),payload_json=excluded.payload_json`)
     .bind(collection,id,String(payload.staffId||"").slice(0,200)||null,String(payload.bankName||"").slice(0,200)||null,String(payload.branchName||"").slice(0,200)||null,String(payload.type||payload.kind||collection).slice(0,100),String(payload.createdAt||payload.dateKey||"").slice(0,50)||null,envelope).run();
+  await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,collection,record_id) VALUES(?,?,?,?,?)")
+    .bind("SYSTEM","ADMIN","DIRECT_UPSERT",collection,id).run();
 }
 async function readCollection(env,collection){
   const rows=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=? ORDER BY record_id").bind(collection).all();
@@ -211,8 +213,10 @@ async function writeData(env,payload,user,isAdmin){
   const names=isAdmin?COLLECTIONS:["entries","payments"];
   for(const name of names)totals[name]=await writeCollection(env,name,rowsFor(incoming,name),user,isAdmin);
   if(isAdmin&&Array.isArray(payload.staff))await syncStaffCredentialStates(env,incoming.staff);
-  await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,details_json) VALUES(?,?,?,?)")
-    .bind(user.id,user.role,isAdmin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",JSON.stringify(totals)).run();
+  if(Object.values(totals).some(result=>result.upserted>0)){
+    await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,details_json) VALUES(?,?,?,?)")
+      .bind(user.id,user.role,isAdmin?"ADMIN_DATA_SYNC":"STAFF_DATA_SYNC",JSON.stringify(totals)).run();
+  }
   return totals;
 }
 
@@ -255,23 +259,10 @@ export async function onRequestPost({request,env,waitUntil}){
       return json({success:result.sent,configured:result.configured,delivered:result.sent,message:!result.configured?"Telegram secrets are missing in this deployment environment.":result.sent?"Telegram accepted the test message.":"Telegram delivery failed. Verify bot token, chat ID, bot access and Preview secrets."},result.sent?200:503);
     }
     if(action==="dataRevision"){
-      // Fingerprint encrypted records without returning record contents.
-      // A new encryption IV changes the prefix whenever a payload is written.
-      const result=await env.DB.prepare(`
-        SELECT bucket,COUNT(*) AS n,group_concat(stamp,'|') AS stamps
-        FROM (
-          SELECT rowid % 64 AS bucket,
-            collection || ':' || record_id || ':' || substr(payload_json,1,100) AS stamp
-          FROM app_records ORDER BY rowid LIMIT 20001
-        )
-        GROUP BY bucket ORDER BY bucket
-      `).all();
-      const groups=result.results||[];
-      if(groups.reduce((n,row)=>n+Number(row.n||0),0)>20000)return json({success:true,revision:null});
-      const bytes=new TextEncoder().encode(JSON.stringify(groups.map(row=>[row.bucket,row.n,row.stamps])));
-      const digest=await crypto.subtle.digest("SHA-256",bytes);
-      const revision=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-      return json({success:true,revision});
+      // One indexed lookup instead of fingerprinting every encrypted record.
+      // Every successful data mutation records an audit event below.
+      const row=await env.DB.prepare("SELECT id FROM app_audit_log ORDER BY id DESC LIMIT 1").first();
+      return json({success:true,revision:String(row?.id||0)});
     }
     if(action==="loadPagePlan"){
       const countRow=await env.DB.prepare("SELECT COUNT(*) AS n FROM app_records WHERE collection=?").bind("entries").first();
@@ -324,6 +315,7 @@ export async function onRequestPost({request,env,waitUntil}){
       const envelope=await encryptPayload(env,{id,deleted:true});
       await env.DB.batch([env.DB.prepare("INSERT INTO app_sheet_sync_outbox(outbox_id,collection,record_id,payload_json,status) VALUES(?,?,?, ?,'PENDING') ON CONFLICT(collection,record_id) DO UPDATE SET payload_json=excluded.payload_json,status='PENDING',attempts=0,next_attempt_at=datetime('now'),last_error=NULL,sent_at=NULL").bind(crypto.randomUUID(),"entries",id,envelope),env.DB.prepare("DELETE FROM app_records WHERE collection='entries' AND record_id=?").bind(id)]);
       let sheetSync;try{sheetSync=await deliverEntries(env);}catch(_){sheetSync={pending:true};}
+      await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,collection,record_id) VALUES(?,?,?,?,?)").bind(user.id,user.role,"ENTRY_DELETED","entries",id).run();
       queueNotification("Entry deleted",["By: "+String(user.name||"Admin")]);
       return json({success:true,sheetSync});
     }
