@@ -5953,6 +5953,12 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     cloudAgentLastRefreshAt = now;
 
     try {
+      // Associate directory is already cached. Avoid full pagination when unchanged.
+      const revision = await getSnapshotRevision();
+      const cachedRevision = localStorage.getItem("as_agent_directory_revision_v1");
+      if (revision && revision === cachedRevision &&
+          localStorage.getItem(CLOUD_SYNC_PENDING_KEY) !== "1" &&
+          !!readJSON(STORAGE_KEYS.AGENTS, null)) return;
       const agents = {};
       let after = "";
       do {
@@ -5967,6 +5973,9 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         if (page.next && page.next === after) throw new Error("Associate pagination did not advance.");
         after = page.next || "";
       } while (after);
+      if (revision && localStorage.getItem(CLOUD_SYNC_PENDING_KEY) !== "1") {
+        localStorage.setItem("as_agent_directory_revision_v1", revision);
+      }
       const cloudData = { agents, entries: readJSON(STORAGE_KEYS.ENTRIES, []), payments: readJSON(STORAGE_KEYS.PAYMENTS, []) };
       removeRetiredPlaceholderAssociates();
       const deletedAssociateKeys = new Set(readJSON("as_deleted_associate_keys", []));
