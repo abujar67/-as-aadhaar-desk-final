@@ -224,7 +224,7 @@
       const usage=await res.json();
       if(!res.ok||!usage.success)throw new Error("Unavailable");
       if(!usage.configured)usageHost.textContent="Cloudflare usage: API credentials not configured.";
-      else usageHost.innerHTML='<strong>Cloudflare · Account-wide UTC day</strong>'+usage.metrics.map(m=>{const p=Math.ceil(100*m.used/m.limit);return '<div style="margin:10px 0"><small>'+escapeHtml(m.name)+'</small><strong style="display:block;color:'+usageColor(p)+'">'+Number(m.used).toLocaleString()+' / '+Number(m.limit).toLocaleString()+' · '+p+'%</strong><div style="height:8px;background:#555;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+usageColor(p)+'"></div></div></div>';}).join("")+(usage.unavailable||[]).map(s=>'<small style="display:block">'+escapeHtml(s)+'</small>').join('')+'<small>Provider analytics may be delayed.</small>';
+      else usageHost.innerHTML='<strong>Cloudflare · Account-wide UTC day</strong>'+usage.metrics.map(m=>{const p=m.limit>0?Math.ceil(100*m.used/m.limit):0;const status=p>=90?'CRITICAL WARNING':p>=70?'WARNING':'';return '<div style="margin:10px 0"><small>'+escapeHtml(m.name)+'</small><strong style="display:block;color:'+usageColor(p)+'">'+Number(m.used).toLocaleString()+' / '+Number(m.limit).toLocaleString()+' · '+p+'%</strong>'+(status?'<strong role="alert" style="display:block;color:'+usageColor(p)+'">'+status+(p>=90?' · D1 limit nearly exhausted. Entry may remain Pending Cloud Sync.':' · Monitor remaining quota.')+'</strong>':'')+'<div style="height:8px;background:#555;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,p)+'%;background:'+usageColor(p)+'"></div></div></div>';}).join("")+(usage.unavailable||[]).map(s=>'<small style="display:block">'+escapeHtml(s)+'</small>').join('')+'<small>Provider analytics may be delayed.</small>';
     }catch{usageHost.textContent="Cloudflare usage unavailable; check configuration.";}
     if(stamp)stamp.textContent="Generated: "+new Date().toLocaleString()+" · Device-side diagnostics only.";
   }
@@ -2296,7 +2296,7 @@ function handleAgentEntrySubmit(e) {
 
     updateCounters();
     populateAgentDatalist();
-    showToast("Associate Entry saved!");
+    showToast("Associate Entry saved on this device · Pending Cloud Sync.");
   }
 
   function handleBankEntrySubmit(e) {
@@ -2353,7 +2353,7 @@ function handleAgentEntrySubmit(e) {
     document.getElementById("formBankEntry").reset();
     clearWorkChips("bankWorkChips");
     updateCounters();
-    showToast("Bank Entry saved!");
+    showToast("Bank Entry saved on this device · Pending Cloud Sync.");
   }
 
   let currentBglSlipName = "";
@@ -2491,7 +2491,7 @@ function handleAgentEntrySubmit(e) {
     currentBglSlipLoading = false;
     document.getElementById("bglSlipPreview").classList.add("hidden");
     updateCounters();
-    showToast("BGL Entry saved!");
+    showToast("BGL Entry saved on this device · Pending Cloud Sync.");
   }
 
   function updateExpenseTotal() {
@@ -2559,7 +2559,7 @@ function handleAgentEntrySubmit(e) {
     });
     updateExpenseTotal();
     updateCounters();
-    showToast("Expenses saved!");
+    showToast("Expenses saved on this device · Pending Cloud Sync.");
   }
 
   // ---------- View Tab Logic ----------
@@ -2770,7 +2770,7 @@ function handleAgentEntrySubmit(e) {
     if (associateReportSelect && updated.type === "agent" && updated.agentName) {
       associateReportSelect.value = String(updated.agentName).trim();
     }
-    showToast("Entry updated successfully. Cloud sync queued.");
+    showToast("Entry updated on this device · Pending Cloud Sync.");
     return true;
   }
 
