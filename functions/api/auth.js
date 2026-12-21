@@ -187,7 +187,18 @@ export async function onRequestPost({ request, env }) {
         .bind(tokenHash, profile.mobileNumber || profile.id, credential.role === "ADMIN" ? "ADMIN" : profile.id, credential.role, expires).run();
       await recordSuccess(env, attempt.key);
       await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,details_json) VALUES(?,?,?,?)")
-        .bind(profile.id, credential.role, "LOGIN_SUCCESS", JSON.stringify({ staffId: profile.customId || profile.id, mobileNumber: profile.mobileNumber, userAgent: String(request.headers.get("User-Agent") || "").slice(0, 300) })).run();
+        .bind(profile.id, credential.role, "LOGIN_SUCCESS", JSON.stringify({ staffId: profile.customId || profile.id, staffName: profile.name || (credential.role === "ADMIN" ? "ADMIN" : ""), mobileNumber: profile.mobileNumber, userAgent: String(request.headers.get("User-Agent") || "").slice(0, 300) })).run();
+      // Telegram delivery is best-effort: a notification failure must never block login.
+      try {
+        const { notifyTelegram } = await import("./telegram-notify.js");
+        await notifyTelegram(env, "LOGIN SUCCESS", [
+          "Staff: " + String(profile.name || (credential.role === "ADMIN" ? "ADMIN" : "Unknown")),
+          "Staff ID: " + String(profile.customId || profile.id || ""),
+          "Role: " + String(credential.role || ""),
+          "Bank: " + String(profile.bankName || ""),
+          "Branch: " + String(profile.branchName || "")
+        ]);
+      } catch (_) { /* Login remains successful even when Telegram is unavailable. */ }
       return json({ success: true, sessionToken: token, profile, expiresAt: expires });
     }
 
