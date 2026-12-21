@@ -2407,6 +2407,13 @@ function handleAgentEntrySubmit(e) {
       return;
     }
 
+    // BGL slips are mandatory. Prevent saving without an attached, fully loaded file.
+    if(!currentBglSlipData || !currentBglSlipName){
+      showToast("BGL Slip photo or PDF is required. Attach a slip before saving.", "error");
+      document.getElementById("bglSlipFile")?.focus();
+      return;
+    }
+
     const bglAmountRaw = document.getElementById("bglAmount").value;
     const bglDepositRaw = document.getElementById("bglDeposit").value;
 
