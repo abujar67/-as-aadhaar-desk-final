@@ -5745,20 +5745,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       renderAdminCloudSyncStatus();
     }
   }
-  function showAdminHome() {
-    restoreAdminViewDesk();
-    ["viewdesk","staff","rates","salary","investment","reports","settings"].forEach(name => document.getElementById("adminTab"+name[0].toUpperCase()+name.slice(1))?.classList.add("hidden"));
-    document.getElementById("tabLogs")?.classList.add("hidden");
-    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.remove("active"));
-    const homeSubNav = document.getElementById("adminSubNav");
-    if (homeSubNav) { homeSubNav.classList.add("hidden"); homeSubNav.style.setProperty("display", "none", "important"); homeSubNav.dataset.group = ""; homeSubNav.innerHTML = ""; }
-    document.getElementById("adminHomeWelcome")?.classList.add("hidden");
-    document.getElementById("adminNewBackBtn")?.classList.add("hidden");
-    document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.setAttribute("aria-current", "false"));
-    const adminScrollCard = document.querySelector("#adminPanelModal .modal-card");
-    if (adminScrollCard) adminScrollCard.scrollTop = 0;
-    const title = document.getElementById("adminSectionTitle"); if (title) title.textContent = "WELCOME";
-  }
+  function showAdminHome() { switchAdminTab("viewdesk"); }
     document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>{
     btn.addEventListener("click",()=>switchAdminTab(btn.dataset.managementChoice));
   });
