@@ -5593,25 +5593,42 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     root.querySelectorAll(".admin-page-hidden").forEach(el => el.classList.remove("admin-page-hidden"));
     const panels = Array.from(root.querySelectorAll(".admin-tab-content")).filter(el => !el.classList.contains("hidden") && getComputedStyle(el).display !== "none");
     const panel = panels.find(el => el.offsetHeight > 0) || panels[0];
-    const content = panel && (Array.from(panel.querySelectorAll(".settings-detail-panel")).find(el => !el.classList.contains("hidden")) || panel);
-    if (!content) { pager.classList.add("hidden"); return; }
-    const available = Math.max(120, panel.clientHeight - 12);
-    let children = Array.from(content.children).filter(el => !el.classList.contains("hidden") && getComputedStyle(el).display !== "none");
-    // A large form or report is paged by its field groups rather than reducing font size.
-    if (children.length === 1 && children[0].scrollHeight > available) {
-      const inner = children[0];
-      if (inner.children.length > 1 && !["TABLE","TBODY","SELECT"].includes(inner.tagName)) children = Array.from(inner.children).filter(el => getComputedStyle(el).display !== "none");
+    if (!panel) { pager.classList.add("hidden"); return; }
+    const available = Math.max(100, panel.clientHeight - 12);
+    const visible = el => !el.classList.contains("hidden") && getComputedStyle(el).display !== "none";
+    const settings = Array.from(panel.querySelectorAll(".settings-detail-panel")).find(visible);
+    let content = settings || panel;
+    // Walk through single outer wrappers until actual page sections are found.
+    for (let depth = 0; depth < 5; depth++) {
+      const children = Array.from(content.children).filter(visible);
+      if (children.length !== 1) break;
+      const child = children[0];
+      if (["FORM","TABLE","TBODY","SELECT","TEXTAREA"].includes(child.tagName)) break;
+      if (child.scrollHeight <= available) break;
+      if (child.children.length < 2) break;
+      content = child;
     }
-    const pages = [[]]; let used = 0;
-    children.forEach(el => {
-      const height = Math.max(el.getBoundingClientRect().height, el.scrollHeight || 0) + 10;
-      if (pages[pages.length - 1].length && used + height > available) { pages.push([]); used = 0; }
-      pages[pages.length - 1].push(el); used += height;
-    });
+    let children = Array.from(content.children).filter(visible);
+    // If one large form is the only content, page by its direct field groups,
+    // keeping the submit/action controls on the final page.
+    if (children.length === 1 && children[0].tagName === "FORM" && children[0].scrollHeight > available) {
+      content = children[0];
+      children = Array.from(content.children).filter(visible);
+    }
+    const pages = [[]];
+    let used = 0;
+    for (const el of children) {
+      const height = Math.max(el.getBoundingClientRect().height, el.scrollHeight || 0) + 8;
+      if (pages[pages.length - 1].length && used + height > available) {
+        pages.push([]); used = 0;
+      }
+      pages[pages.length - 1].push(el);
+      used += height;
+    }
     adminPageGroups = pages;
     if (reset) adminPageIndex = 0;
-    adminPageIndex = Math.min(adminPageIndex, pages.length - 1);
-    pages.forEach((group,i) => group.forEach(el => el.classList.toggle("admin-page-hidden", i !== adminPageIndex)));
+    adminPageIndex = Math.max(0, Math.min(adminPageIndex, pages.length - 1));
+    pages.forEach((group, i) => group.forEach(el => el.classList.toggle("admin-page-hidden", i !== adminPageIndex)));
     pager.classList.toggle("hidden", pages.length <= 1);
     document.getElementById("adminPageCount").textContent = (adminPageIndex + 1) + " / " + pages.length;
     document.getElementById("adminPagePrev").disabled = adminPageIndex === 0;
