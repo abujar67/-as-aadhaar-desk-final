@@ -192,7 +192,7 @@ export async function onRequestPost({request,env,context}){
     const authResponse=await authPost({request:authRequest,env});
     const authResult=await authResponse.json();
     if(!authResponse.ok||authResult.success!==true)return json(authResult,authResponse.status);
-    queueNotification("Successful login", ["Role: "+String(authResult?.data?.user?.role || authResult?.user?.role || "User"), "Time: "+new Date().toISOString()]);
+    queueNotification("Successful login", ["Role: "+String(authResult?.profile?.role || "User"), "Time: "+new Date().toISOString()]);
     // Keep credential verification independent of the size of application history.
     return json(authResult);
   }
@@ -206,14 +206,18 @@ export async function onRequestPost({request,env,context}){
     const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
     return await authPost({request:authRequest,env});
   }
-  if(!["deleteEntry","createStaff","loadPage","loadPagePlan","dataRevision","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
+  if(!["deleteEntry","createStaff","loadPage","loadPagePlan","dataRevision","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing","telegramTest"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
   const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
   const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
   const session=await sessionFor(authRequest,env);
   if(!session)return json({success:false,message:"Session expired. Please log in again."},401);
   const user=session.profile;
-  if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
+  if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing"||action==="telegramTest")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
   try{
+    if(action==="telegramTest"){
+      const result=await notifyTelegram(env,"TEST NOTIFICATION",["Admin verified","Time: "+new Date().toISOString()]);
+      return json({success:result.sent,configured:result.configured,delivered:result.sent,message:!result.configured?"Telegram secrets are missing in this deployment environment.":result.sent?"Telegram accepted the test message.":"Telegram delivery failed. Verify bot token, chat ID, bot access and Preview secrets."},result.sent?200:503);
+    }
     if(action==="dataRevision"){
       // Fingerprint encrypted records without returning record contents.
       // A new encryption IV changes the prefix whenever a payload is written.
