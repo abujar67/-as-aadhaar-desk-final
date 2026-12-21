@@ -5681,11 +5681,12 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
 
   function switchAdminGroup(groupName) { switchAdminTab(groupName); }
   function switchAdminTab(tabName) {
-    const titles = {viewdesk:"VIEW",management:"MANAGEMENT",finance:"PAYMENT",reports:"REPORT",settings:"SETTING"};
-    const allowed = ["viewdesk","management","finance","reports","settings"];
+    const titles = {viewdesk:"VIEW",management:"CONTROL",finance:"PAYMENT",reports:"REPORT",logs:"LOGS",settings:"SETTING"};
+    const allowed = ["viewdesk","management","finance","reports","logs","settings"];
     if (!allowed.includes(tabName)) tabName = "viewdesk";
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === tabName));
     document.getElementById("adminHomeWelcome")?.classList.add("hidden");
+    document.getElementById("adminNewBackBtn")?.classList.remove("hidden");
     document.getElementById("managementChoiceScreen")?.classList.add("hidden");
     const adminSubNav = document.getElementById("adminSubNav");
     if (adminSubNav) {
@@ -5732,6 +5733,17 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         logPanel.style.setProperty("visibility", "visible", "important");
       }
       renderAdminSubNav("reports", "daily");
+    } else if (tabName === "logs") {
+      const settingsPanel = document.getElementById("adminTabSettings");
+      if (settingsPanel) {
+        settingsPanel.classList.remove("hidden");
+        settingsPanel.style.setProperty("display", "block", "important");
+        settingsPanel.querySelectorAll("[data-settings-panel]").forEach(panel => panel.classList.add("hidden"));
+        settingsPanel.querySelector(".settings-launch-grid")?.classList.remove("hidden");
+        settingsPanel.querySelectorAll("[data-settings-open]").forEach(button => {
+          button.classList.toggle("hidden", !["login","audit"].includes(button.dataset.settingsOpen));
+        });
+      }
     } else if (tabName === "settings") {
       const settingsPanel = document.getElementById("adminTabSettings");
       if (settingsPanel) {
@@ -5739,6 +5751,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         settingsPanel.style.setProperty("display", "block", "important");
         settingsPanel.querySelectorAll("[data-settings-panel]").forEach(panel => panel.classList.add("hidden"));
         settingsPanel.querySelector(".settings-launch-grid")?.classList.remove("hidden");
+        settingsPanel.querySelectorAll("[data-settings-open]").forEach(button => button.classList.remove("hidden"));
       }
       renderAdminCloudSyncStatus();
     }
@@ -5751,6 +5764,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const homeSubNav = document.getElementById("adminSubNav");
     if (homeSubNav) { homeSubNav.classList.add("hidden"); homeSubNav.style.setProperty("display", "none", "important"); homeSubNav.dataset.group = ""; homeSubNav.innerHTML = ""; }
     document.getElementById("adminHomeWelcome")?.classList.remove("hidden");
+    document.getElementById("adminNewBackBtn")?.classList.add("hidden");
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.setAttribute("aria-current", "false"));
     const adminScrollCard = document.querySelector("#adminPanelModal .modal-card");
     if (adminScrollCard) adminScrollCard.scrollTop = 0;
@@ -5760,6 +5774,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     btn.addEventListener("click",()=>switchAdminTab(btn.dataset.managementChoice));
   });
 
+  // Admin six-card home menu: reuse existing section navigation and permissions.
+  document.querySelectorAll("#adminHomeWelcome [data-admin-home-menu]").forEach(button => {
+    button.addEventListener("click", () => switchAdminTab(button.dataset.adminHomeMenu));
+  });
+  document.getElementById("adminNewBackBtn")?.addEventListener("click", () => showAdminHome());
   // Bind the back button directly; keep delegated handling only for dashboard cards.
   const adminBackHomeButton = document.getElementById("adminBackHome");
   if (adminBackHomeButton) {
