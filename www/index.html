@@ -560,11 +560,11 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
     <div class="modal-card modal-lg">
       <div class="modal-header">
         <img class="admin-crystal-logo" src="as-infotech-logo.png" alt="" />
-        <button type="button" id="adminNewBackBtn" class="admin-new-back hidden" aria-label="Back to admin main menu">‹ Back</button><h3>Admin Panel</h3>
+        <h3>Admin Panel</h3>
         <button type="button" id="closeAdminPanelBtn" class="admin-section-close" aria-label="Logout" title="Logout">Logout</button>
       </div>
       <div class="admin-section-top" id="adminSectionTop">
-        <span id="adminSectionTitle">Staff Management</span>
+        <button type="button" id="adminNewBackBtn" class="admin-new-back hidden" aria-label="Back to admin main menu">‹ Back</button><span id="adminSectionTitle">Staff Management</span>
       </div>
       <section id="adminHomeWelcome" class="admin-home-welcome" aria-label="Admin main menu"><div class="admin-menu-intro"><strong>MAIN MENU</strong><small>Select a section to continue</small></div><div class="admin-six-grid"><button type="button" class="admin-six-card" data-admin-home-menu="viewdesk"><span class="admin-six-icon" aria-hidden="true">◉</span><strong>VIEW</strong><small>Entries & Search</small></button><button type="button" class="admin-six-card" data-admin-home-menu="management"><span class="admin-six-icon" aria-hidden="true">♙</span><strong>CONTROL</strong><small>Staff & Associate</small></button><button type="button" class="admin-six-card" data-admin-home-menu="finance"><span class="admin-six-icon" aria-hidden="true">₹</span><strong>PAYMENT</strong><small>Payment, Salary & Invest</small></button><button type="button" class="admin-six-card" data-admin-home-menu="reports"><span class="admin-six-icon" aria-hidden="true">▤</span><strong>REPORT</strong><small>Ledger & Reports</small></button><button type="button" class="admin-six-card" data-admin-home-menu="logs"><span class="admin-six-icon" aria-hidden="true">≡</span><strong>LOGS</strong><small>Login & Edit History</small></button><button type="button" class="admin-six-card" data-admin-home-menu="settings"><span class="admin-six-icon" aria-hidden="true">⚙</span><strong>SETTING</strong><small>Cloud & Security</small></button></div></section>
       <div id="managementChoiceScreen" class="management-choice-screen hidden" aria-label="Management options">
@@ -896,6 +896,9 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
 #adminPanelModal .admin-six-card small{font-size:9px;line-height:1.3;text-align:center;max-width:100%;overflow-wrap:anywhere}
 #adminPanelModal .admin-new-back{border:1px solid rgba(120,184,230,.5);background:rgba(226,243,255,.9);color:#175d96;border-radius:10px;padding:7px 10px;font-weight:700;cursor:pointer}
 #adminPanelModal .admin-new-back.hidden{display:none!important}
+#adminPanelModal .admin-section-top{display:flex;align-items:center;gap:9px;min-height:35px;padding:5px 10px!important}
+#adminPanelModal .admin-section-top #adminSectionTitle{font-size:13px!important;font-weight:700;letter-spacing:.04em}
+#adminPanelModal .admin-section-top .admin-new-back{font-size:11px!important;padding:4px 8px!important;line-height:1.2;flex-shrink:0}
 #adminPanelModal .modal-header:has(.admin-new-back:not(.hidden)) h3{font-size:16px}
 #adminPanelModal .admin-section-top:has(+ #adminHomeWelcome:not(.hidden)){display:none}
 @media(max-width:370px){#adminPanelModal .admin-six-grid{gap:7px}#adminPanelModal .admin-six-card{min-height:112px;padding:9px 2px}#adminPanelModal .admin-six-icon{width:43px;height:43px;font-size:26px}}
