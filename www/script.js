@@ -3316,11 +3316,11 @@ function handleAgentEntrySubmit(e) {
     const today = options.date || todayDateKey();
     const selectedKey = options.name ? normalizeKey(options.name) : (document.getElementById("customReportAssociateSelect")?.value || "ALL");
     const period = options.name ? "today" : (document.getElementById("customReportPeriod")?.value || "today");
-    const todayDate = new Date(today + "T12:00:00");
-    const weekStart = new Date(todayDate);
+    const baseDate = new Date(today + "T12:00:00");
+    const weekStart = new Date(baseDate);
     weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
-    const monthStart = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
-    const toKey = (date) => date.getFullYear() + "-" + String(date.getMonth()+1).padStart(2,"0") + "-" + String(date.getDate()).padStart(2,"0");
+    const monthStart = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
+    const toKey = date => date.getFullYear() + "-" + String(date.getMonth()+1).padStart(2,"0") + "-" + String(date.getDate()).padStart(2,"0");
     const startKey = period === "weekly" ? toKey(weekStart) : period === "monthly" ? toKey(monthStart) : today;
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry => {
       if (entry.type !== "agent") return false;
@@ -3328,165 +3328,151 @@ function handleAgentEntrySubmit(e) {
       if (period === "today" && dateKey !== today) return false;
       if (period === "weekly" && (dateKey < startKey || dateKey > today)) return false;
       if (period === "monthly" && (dateKey < startKey || dateKey > today)) return false;
-      if (selectedKey !== "ALL" && normalizeKey(entry.agentName) !== selectedKey) return false;
-      return true;
+      return selectedKey === "ALL" || normalizeKey(entry.agentName) === selectedKey;
     }).sort((a,b) => String(a.dateKey || "").localeCompare(String(b.dateKey || "")) || new Date(a.timestamp || 0)-new Date(b.timestamp || 0));
     if (!entries.length) { showToast("No entries found for this report.", "error"); return; }
 
-    const selectedName = selectedKey === "ALL" ? "ALL ENTRIES" : (entries[0].agentName || "—");
+    const selectedName = selectedKey === "ALL" ? "ALL ENTRIES" : String(entries[0].agentName || "—");
     const staffId = entries[0].staffId || "";
     const staff = readJSON(STORAGE_KEYS.STAFF, []).find(item => normalizeKey(item.id) === normalizeKey(staffId) || normalizeKey(item.mobileNumber) === normalizeKey(staffId)) || {};
-    const staffName = entries[0].staffName || staff.name || "—";
-    const staffMobile = staff.mobileNumber || entries[0].staffMobileNumber || "—";
-    const dateText = period === "today" ? new Date(today+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : period === "weekly" ? "THIS WEEK" : period === "monthly" ? "THIS MONTH" : "ALL ENTRIES · ALL DATES";
+    const staffName = String(entries[0].staffName || staff.name || "—");
+    const staffMobile = String(staff.mobileNumber || entries[0].staffMobileNumber || "—");
+    const dateText = period === "today" ? new Date(today+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : period === "weekly" ? "THIS WEEK" : period === "monthly" ? "THIS MONTH" : "ALL DATES";
+    const rejected = entries.filter(entry => String(entry.status || "").toLowerCase() === "rejected").length;
+    const executed = entries.length - rejected;
+    const count = value => String(value).padStart(2,"0");
 
-    const width = 794, margin = 30, gap = 18, colWidth = (width - margin*2 - gap)/2;
-    const splitAt = Math.ceil(entries.length / 2);
-    const left = entries.slice(0, splitAt), right = entries.slice(splitAt);
-    const measureCanvas = document.createElement("canvas");
-    const measure = measureCanvas.getContext("2d");
-    if (!measure) { showToast("Could not prepare the report PNG.", "error"); return; }
-    const rowFont = "bold 14px Arial, sans-serif";
-    measure.font = rowFont;
-    const wrapText = (value, maxWidth) => {
-      const words = String(value || "—").trim().split(/\s+/);
-      const lines = [];
-      let line = "";
-      words.forEach(word => {
-        const test = line ? line + " " + word : word;
-        if (line && measure.measureText(test).width > maxWidth) { lines.push(line); line = word; }
-        else line = test;
-      });
-      if (line) lines.push(line);
-      return lines.length ? lines : ["—"];
-    };
-    const rowData = entries.map((entry, index) => ({
-      entry,
-      serial: String(index + 1).padStart(2, "0") + ".",
-      customer: String(entry.customerName || "—").trim(),
-      details: (entry.workDetails || []).join(", ") || "—",
-      height: 38,
-      rejected: String(entry.status || "Executed").toLowerCase() === "rejected"
-    }));
-    const leftRows = rowData.slice(0, splitAt), rightRows = rowData.slice(splitAt);
-    const rowsHeight = Math.max(leftRows.reduce((sum,row)=>sum+row.height,0), rightRows.reduce((sum,row)=>sum+row.height,0));
-    const headerTop = 274, sectionH = 38, tableTop = headerTop + sectionH;
-    const footerH = 190, height = Math.max(1123, tableTop + rowsHeight + footerH + 35);
+    const width = 900, margin = 25, gap = 18, colWidth = (width - 2*margin - gap)/2;
     const canvas = document.createElement("canvas");
-    canvas.width = width * 2; canvas.height = height * 2;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) { showToast("Could not prepare the report PNG.", "error"); return; }
+    const measure = canvas.getContext("2d");
+    if (!measure) { showToast("Could not prepare the report PNG.", "error"); return; }
+    function wrap(value, maxWidth, font) {
+      measure.font = font;
+      const result = [], words = String(value || "—").trim().split(/\s+/);
+      let line = "";
+      for (const word of words) {
+        const candidate = line ? line + " " + word : word;
+        if (measure.measureText(candidate).width <= maxWidth) { line = candidate; continue; }
+        if (line) { result.push(line); line = ""; }
+        let fragment = "";
+        for (const character of Array.from(word)) {
+          if (fragment && measure.measureText(fragment + character).width > maxWidth) { result.push(fragment); fragment = character; }
+          else fragment += character;
+        }
+        line = fragment;
+      }
+      if (line) result.push(line);
+      return result.length ? result : ["—"];
+    }
+    const nameFont = "bold 15px Arial, sans-serif", workFont = "bold 14px Arial, sans-serif";
+    const nameWidth = colWidth*.48, workWidth = colWidth*.19;
+    const prepared = entries.map((entry,index) => {
+      const work = Array.isArray(entry.workDetails) ? entry.workDetails.join(", ") : String(entry.workDetails || "");
+      const names = wrap(entry.customerName || "—", nameWidth, nameFont);
+      const works = wrap(work || "—", workWidth, workFont);
+      return { index:index+1, names, works, rejected:String(entry.status||"").toLowerCase()==="rejected", height:Math.max(40, 14+19*Math.max(names.length,works.length)) };
+    });
+    const splitAt = Math.ceil(prepared.length/2);
+    const left = prepared.slice(0,splitAt), right = prepared.slice(splitAt);
+    const rowsHeight = Math.max(left.reduce((sum,row)=>sum+row.height,0),right.reduce((sum,row)=>sum+row.height,0));
+    const tableTop = 398, tableHeader = 78, footerTop = tableTop + tableHeader + rowsHeight + 48;
+    const height = footerTop + 176;
+    canvas.width=width*2;canvas.height=height*2;
+    const ctx=canvas.getContext("2d");
+    if(!ctx){showToast("Could not prepare the report PNG.","error");return;}
     ctx.scale(2,2);
-
-    ctx.fillStyle = "#f1f5f9"; ctx.fillRect(0,0,width,height);
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(16,16,width-32,height-32);
-
-    // Subtle repeated brand watermark and a larger centered logo watermark.
-    ctx.save();
-    ctx.globalAlpha = 0.045;
-    ctx.fillStyle = "#31547b";
-    ctx.font = "bold 19px Arial, sans-serif";
-    for (let wy = 390; wy < height - footerH; wy += 150) {
-      for (let wx = -40; wx < width + 100; wx += 280) {
-        ctx.save(); ctx.translate(wx, wy); ctx.rotate(-Math.PI/7);
-        ctx.fillText("AS Aadhaar Desk", 0, 0); ctx.restore();
-      }
-    }
-    const logo = document.getElementById("brandLogo");
-    if (logo && logo.complete && logo.naturalWidth > 0) {
-      const wmSize = 250, ratio = Math.min(wmSize/logo.naturalWidth, wmSize/logo.naturalHeight);
-      ctx.globalAlpha = 0.055;
-      ctx.drawImage(logo, (width-wmSize*ratio)/2, Math.max(390,(height-footerH)/2-wmSize*ratio/2), wmSize*ratio, wmSize*ratio);
-    }
-    ctx.restore();
-
-    // Header
-    const brandLogo = document.getElementById("brandLogo");
-    if (brandLogo && brandLogo.complete && brandLogo.naturalWidth > 0) {
-      const ratio = Math.min(78/brandLogo.naturalWidth, 78/brandLogo.naturalHeight);
-      const logoW = brandLogo.naturalWidth*ratio, logoH = brandLogo.naturalHeight*ratio;
-      ctx.drawImage(brandLogo, (width-logoW)/2, 28, logoW, logoH);
-    }
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#123b70"; ctx.font = "bold 25px Arial, sans-serif";
-    ctx.fillText("AS Aadhaar Desk", width/2, 132);
-    ctx.fillStyle = "#17365d"; ctx.font = "bold 19px Arial, sans-serif";
-    ctx.fillText("SERVICE ACTIVITY REPORT", width/2, 166);
-    ctx.fillStyle = "#102b4e"; ctx.font = "bold 34px Arial, sans-serif";
-    ctx.fillText(selectedName.toUpperCase(), width/2, 211);
-    ctx.fillStyle = "#52647a"; ctx.font = "15px Arial, sans-serif";
-    ctx.fillText("Date: " + dateText, width/2, 239);
-    ctx.font = "bold 15px Arial, sans-serif";
-    ctx.fillText(String(staffName || "—") + " • " + String(staffMobile || "—"), width/2, 261);
-
-    const drawColumn = (items, x) => {
-      ctx.fillStyle = "#123b70";
-      ctx.beginPath(); ctx.roundRect(x, headerTop, colWidth, sectionH, 7); ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.font = "bold 15px Arial, sans-serif";
-      ctx.textAlign = "center"; ctx.fillText("CUSTOMER DETAILS", x + colWidth/2, headerTop + 25);
-      let y = tableTop;
-      items.forEach(row => {
-        ctx.fillStyle = "rgba(255,255,255,0.82)";
-        ctx.fillRect(x, y, colWidth, row.height);
-        ctx.strokeStyle = "#dbe3ee"; ctx.lineWidth = 0.8;
-        ctx.beginPath(); ctx.moveTo(x, y + row.height); ctx.lineTo(x + colWidth, y + row.height); ctx.stroke();
-        // Three aligned fields: name left, work centered, status right.
-        // The complete row uses one status color, not just the status label.
-        ctx.fillStyle = row.rejected ? "#dc2626" : "#15803d";
-        ctx.font = rowFont;
-        const baseY = y + 24;
-        ctx.textAlign = "left";
-        ctx.fillText(row.serial + " " + row.customer, x + 10, baseY, colWidth * 0.47);
-        ctx.textAlign = "center";
-        ctx.fillText(row.details, x + colWidth * 0.66, baseY, colWidth * 0.32);
-        ctx.textAlign = "right";
-        ctx.fillText(row.rejected ? "Rej" : "Exe", x + colWidth - 10, baseY, 42);
-        y += row.height;
-      });
+    const rounded=(x,y,w,h,r,fill,stroke,shadow=false)=>{
+      ctx.save();
+      if(shadow){ctx.shadowColor="rgba(20,74,120,.18)";ctx.shadowBlur=14;ctx.shadowOffsetY=6;}
+      ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+      if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+      ctx.restore();
     };
-    drawColumn(leftRows, margin);
-    drawColumn(rightRows, margin + colWidth + gap);
+    const centered=(text,x,y,font,color,maxWidth)=>{ctx.font=font;ctx.fillStyle=color;ctx.textAlign="center";ctx.fillText(String(text),x,y,maxWidth);};
+    const bg=ctx.createLinearGradient(0,0,width,height);
+    bg.addColorStop(0,"#eefaff");bg.addColorStop(.45,"#ffffff");bg.addColorStop(1,"#e5f5ff");
+    ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+    const logo=document.getElementById("brandLogo");
+    rounded(width/2-34,14,68,68,12,"#ffffff","#b7e5ff",true);
+    if(logo&&logo.complete&&logo.naturalWidth>0){
+      const scale=Math.min(60/logo.naturalWidth,60/logo.naturalHeight);
+      ctx.drawImage(logo,(width-logo.naturalWidth*scale)/2,18,logo.naturalWidth*scale,logo.naturalHeight*scale);
+    }
+    centered("A.S AADHAAR DESK",width/2,118,"bold 35px Arial, sans-serif","#0c3264",width-50);
+    rounded(175,132,550,42,15,"#10467e","#48cfee",true);
+    centered("SERVICE ACTIVITY REPORT",width/2,161,"bold 22px Arial, sans-serif","#ffffff",530);
+    rounded(240,184,420,51,22,"#d9f2ff","#a6dffa",true);
+    centered(selectedName.toUpperCase(),width/2,219,"bold 30px Arial, sans-serif","#0c3264",400);
+    rounded(135,247,630,40,18,"rgba(238,249,255,.96)","#c5e6f5",true);
+    centered("DATE: "+dateText.toUpperCase()+"   |   "+staffName.toUpperCase()+" • "+staffMobile,width/2,273,"bold 15px Arial, sans-serif","#103965",610);
 
-    // Preserve the existing report footer wording and helpline.
-    const foot = height - footerH + 8;
-    ctx.fillStyle = "#eff6ff";
-    ctx.fillRect(margin, foot, width-margin*2, footerH-28);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#123b70"; ctx.font = "bold 22px Arial, sans-serif";
-    ctx.fillText("THANK YOU FOR WORKING WITH US!", width/2, foot+42);
-    ctx.fillStyle = "#334155"; ctx.font = "17px Arial, sans-serif";
-    ctx.fillText("We truly appreciate your support and cooperation.", width/2, foot+76);
-    ctx.fillText("We are committed to serving your customers with care, accuracy and professionalism.", width/2, foot+105);
-    ctx.fillText("Together, we deliver a smooth and reliable Aadhaar service experience.", width/2, foot+134);
-    ctx.fillStyle = "#16a34a"; ctx.beginPath(); ctx.arc(width/2-170, foot+177, 19, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#ffffff"; ctx.font = "bold 20px Arial, sans-serif"; ctx.fillText("☎", width/2-170, foot+184);
-    ctx.fillStyle = "#14532d"; ctx.font = "bold 21px Arial, sans-serif"; ctx.fillText("WhatsApp Helpline: 9144607467", width/2+85, foot+184);
-    ctx.textAlign = "left";
-
-    const filename = "AS_" + selectedName.replace(/[^a-z0-9]+/gi,"_") + "_" + period + "_" + today + ".png";
-    try {
-      const blob = await canvasToBlob(canvas, "image/png");
-      const reportFile = new File([blob], filename, { type: "image/png" });
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [reportFile] })) {
-        const rejectedCount = entries.filter(entry => String(entry.status || "Executed").toLowerCase() === "rejected").length;
-        const displayStaffName = String(staffName || "—").trim().replace(/^\p{L}/u, ch => ch.toUpperCase());
-        const shareMessage = "Share by :- " + displayStaffName + " • " + staffMobile +
-          "\nDate :- " + dateText +
-          "\nEntry :- Total - " + String(entries.length).padStart(2, "0") + " • Reject " + String(rejectedCount).padStart(2, "0");
-        await navigator.share({ files: [reportFile], title: "AS Aadhaar Desk Service Activity Report", text: shareMessage });
-        showToast("High-quality 2× PNG report ready. Select WhatsApp and send it to your contact.");
-      } else {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url; link.download = filename; link.style.display = "none";
-        document.body.appendChild(link); link.click(); link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-        showToast("This browser cannot share PNG files directly. Report downloaded instead.", "error");
+    rounded(margin,302,width-2*margin,76,18,"rgba(255,255,255,.92)","#c3e9f9",true);
+    const statGap=12, statWidth=(width-2*margin-36-2*statGap)/3;
+    const stats=[["TOTAL",count(entries.length),"#e0f3ff","#1265ab"],["EXECUTED",count(executed),"#dcf9e8","#078043"],["REJECTED",count(rejected),"#ffeaee","#bc263b"]];
+    stats.forEach((stat,i)=>{
+      const x=margin+18+i*(statWidth+statGap);
+      rounded(x,312,statWidth,56,12,stat[2],null);
+      ctx.save();ctx.fillStyle=stat[3];ctx.beginPath();ctx.arc(x+30,340,18,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#ffffff";ctx.fillStyle="#ffffff";ctx.lineWidth=2.3;ctx.lineCap="round";ctx.lineJoin="round";
+      if(i===0){ctx.beginPath();ctx.arc(x+30,335,4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x+30,345,7,Math.PI,0);ctx.stroke();}
+      if(i===1){ctx.beginPath();ctx.moveTo(x+22,340);ctx.lineTo(x+28,346);ctx.lineTo(x+39,334);ctx.stroke();}
+      if(i===2){ctx.beginPath();ctx.moveTo(x+24,334);ctx.lineTo(x+36,346);ctx.moveTo(x+36,334);ctx.lineTo(x+24,346);ctx.stroke();}
+      ctx.restore();
+      centered(stat[0],x+statWidth*.62,334,"bold 14px Arial, sans-serif",stat[3]);
+      centered(stat[1],x+statWidth*.62,359,"bold 25px Arial, sans-serif",stat[3]);
+    });
+    function drawColumn(rows,x) {
+      rounded(x,tableTop,colWidth,tableHeader+rowsHeight,16,"rgba(255,255,255,.93)","#c9e3f1",true);
+      rounded(x+4,tableTop+4,colWidth-8,38,12,"#0d4073",null);
+      centered("CUSTOMER DETAILS",x+colWidth/2,tableTop+30,"bold 17px Arial, sans-serif","#fff");
+      rounded(x+9,tableTop+48,colWidth-18,25,8,"#d2f4ff",null);
+      ctx.font="bold 11px Arial, sans-serif";ctx.fillStyle="#123a67";ctx.textAlign="left";
+      ctx.fillText("NO.   NAME",x+16,tableTop+65);
+      ctx.fillText("WORK",x+colWidth*.62,tableTop+65);
+      ctx.textAlign="right";ctx.fillText("STATUS",x+colWidth-16,tableTop+65);
+      let y=tableTop+tableHeader;
+      for(const row of rows) {
+        const ink=row.rejected?"#bd1c2c":"#137443";
+        ctx.textAlign="left";ctx.fillStyle=ink;ctx.font=nameFont;
+        ctx.fillText(count(row.index)+".",x+14,y+23);
+        row.names.forEach((part,i)=>ctx.fillText(part,x+46,y+23+i*19,nameWidth));
+        ctx.font=workFont;
+        row.works.forEach((part,i)=>ctx.fillText(part,x+colWidth*.62,y+23+i*19,workWidth));
+        rounded(x+colWidth-69,y+7,54,25,8,row.rejected?"#c92336":"#0d9949",null);
+        centered(row.rejected?"REJ":"EXE",x+colWidth-42,y+25,"bold 12px Arial, sans-serif","#fff");
+        ctx.beginPath();ctx.moveTo(x+12,y+row.height-1);ctx.lineTo(x+colWidth-12,y+row.height-1);ctx.strokeStyle="#dceaf1";ctx.lineWidth=.7;ctx.stroke();
+        y+=row.height;
       }
-    } catch (error) {
-      showToast("Report sharing failed. " + (error?.message || ""), "error");
+    }
+    drawColumn(left,margin);drawColumn(right,margin+colWidth+gap);
+    ctx.save();ctx.globalAlpha=.12;centered("AS AADHAAR DESK",width/2,footerTop-15,"bold 19px Arial, sans-serif","#41678c");ctx.restore();
+    rounded(margin,footerTop,width-2*margin,112,16,"#e7f6ff","#bfe5f6",true);
+    rounded(160,footerTop-9,580,37,14,"#10467e","#47cfee",true);
+    centered("THANK YOU FOR WORKING WITH US!",width/2,footerTop+16,"bold 18px Arial, sans-serif","#fff",560);
+    centered("We truly appreciate your support and cooperation.",width/2,footerTop+50,"15px Arial, sans-serif","#24415e",width-80);
+    centered("Together, we deliver a smooth and reliable service experience.",width/2,footerTop+77,"15px Arial, sans-serif","#24415e",width-80);
+    rounded(190,footerTop+127,520,37,17,"#10467e","#47cfee",true);
+    centered("WHATSAPP HELPLINE: 9144607467",width/2,footerTop+152,"bold 18px Arial, sans-serif","#ffffff",500);
+
+    const filename="AS_"+selectedName.replace(/[^a-z0-9]+/gi,"_")+"_"+period+"_"+today+".png";
+    try {
+      const blob=await canvasToBlob(canvas,"image/png");
+      const reportFile=new File([blob],filename,{type:"image/png"});
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[reportFile]})){
+        const caption="Share by :- "+staffName+" • "+staffMobile+"\nDate :- "+dateText+"\nEntry :- Total - "+count(entries.length)+" • Reject "+count(rejected);
+        await navigator.share({files:[reportFile],title:"AS Aadhaar Desk Service Activity Report",text:caption});
+        showToast("Report ready. Select WhatsApp and send it to your contact.");
+      } else {
+        const url=URL.createObjectURL(blob),link=document.createElement("a");
+        link.href=url;link.download=filename;link.style.display="none";document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),5000);
+        showToast("PNG downloaded. Open WhatsApp to share it.");
+      }
+    } catch(error) {
+      if(error?.name!=="AbortError")showToast("Report sharing failed. "+(error?.message||""),"error");
     }
   }
+
+
   window.shareQuickAssociateReport = (name, date) => exportCustomAssociateStylePng({ name, date });
 
   function exportTotalEntryJpg(scope = "all") {
