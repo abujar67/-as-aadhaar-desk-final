@@ -3291,10 +3291,10 @@ function handleAgentEntrySubmit(e) {
     ctx.fillText(subtitle, 24, 85);
   }
 
-  async function exportCustomAssociateStylePng() {
-    const today = todayDateKey();
-    const selectedKey = document.getElementById("customReportAssociateSelect")?.value || "ALL";
-    const period = document.getElementById("customReportPeriod")?.value || "today";
+  async function exportCustomAssociateStylePng(options = {}) {
+    const today = options.date || todayDateKey();
+    const selectedKey = options.name ? normalizeKey(options.name) : (document.getElementById("customReportAssociateSelect")?.value || "ALL");
+    const period = options.name ? "today" : (document.getElementById("customReportPeriod")?.value || "today");
     const todayDate = new Date(today + "T12:00:00");
     const weekStart = new Date(todayDate);
     weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
@@ -3466,6 +3466,8 @@ function handleAgentEntrySubmit(e) {
       showToast("Report sharing failed. " + (error?.message || ""), "error");
     }
   }
+  window.shareQuickAssociateReport = (name, date) => exportCustomAssociateStylePng({ name, date });
+
   function exportTotalEntryJpg(scope = "all") {
     const today = todayDateKey();
     const selectedAssociate = document.getElementById("customReportAssociateSelect")?.value || "ALL";
