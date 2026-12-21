@@ -5682,11 +5682,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
   function switchAdminGroup(groupName) { switchAdminTab(groupName); }
   function switchAdminTab(tabName) {
     const titles = {viewdesk:"VIEW",management:"CONTROL",finance:"PAYMENT",reports:"REPORT",logs:"LOGS",settings:"SETTING"};
-    const allowed = ["viewdesk","management","finance","reports","logs","settings"];
+    const allowed = ["viewdesk","management","finance","reports","settings"];
     if (!allowed.includes(tabName)) tabName = "viewdesk";
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.toggle("active", btn.dataset.admingroup === tabName));
     document.getElementById("adminHomeWelcome")?.classList.add("hidden");
-    document.getElementById("adminNewBackBtn")?.classList.remove("hidden");
+    document.getElementById("adminNewBackBtn")?.classList.add("hidden");
     document.getElementById("managementChoiceScreen")?.classList.add("hidden");
     const adminSubNav = document.getElementById("adminSubNav");
     if (adminSubNav) {
@@ -5733,17 +5733,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         logPanel.style.setProperty("visibility", "visible", "important");
       }
       renderAdminSubNav("reports", "daily");
-    } else if (tabName === "logs") {
-      const settingsPanel = document.getElementById("adminTabSettings");
-      if (settingsPanel) {
-        settingsPanel.classList.remove("hidden");
-        settingsPanel.style.setProperty("display", "block", "important");
-        settingsPanel.querySelectorAll("[data-settings-panel]").forEach(panel => panel.classList.add("hidden"));
-        settingsPanel.querySelector(".settings-launch-grid")?.classList.remove("hidden");
-        settingsPanel.querySelectorAll("[data-settings-open]").forEach(button => {
-          button.classList.toggle("hidden", !["login","audit"].includes(button.dataset.settingsOpen));
-        });
-      }
     } else if (tabName === "settings") {
       const settingsPanel = document.getElementById("adminTabSettings");
       if (settingsPanel) {
@@ -5763,7 +5752,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.classList.remove("active"));
     const homeSubNav = document.getElementById("adminSubNav");
     if (homeSubNav) { homeSubNav.classList.add("hidden"); homeSubNav.style.setProperty("display", "none", "important"); homeSubNav.dataset.group = ""; homeSubNav.innerHTML = ""; }
-    document.getElementById("adminHomeWelcome")?.classList.remove("hidden");
+    document.getElementById("adminHomeWelcome")?.classList.add("hidden");
     document.getElementById("adminNewBackBtn")?.classList.add("hidden");
     document.querySelectorAll("#adminPrimaryNav [data-admingroup]").forEach(btn => btn.setAttribute("aria-current", "false"));
     const adminScrollCard = document.querySelector("#adminPanelModal .modal-card");
@@ -5774,11 +5763,6 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     btn.addEventListener("click",()=>switchAdminTab(btn.dataset.managementChoice));
   });
 
-  // Admin six-card home menu: reuse existing section navigation and permissions.
-  document.querySelectorAll("#adminHomeWelcome [data-admin-home-menu]").forEach(button => {
-    button.addEventListener("click", () => switchAdminTab(button.dataset.adminHomeMenu));
-  });
-  document.getElementById("adminNewBackBtn")?.addEventListener("click", () => showAdminHome());
   // Bind the back button directly; keep delegated handling only for dashboard cards.
   const adminBackHomeButton = document.getElementById("adminBackHome");
   if (adminBackHomeButton) {
@@ -6781,24 +6765,40 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const button = event.target.closest("[data-admin-subtab]");
       if (button) switchAdminSubTab(button.dataset.adminSubtab);
     });
+    function openAdminCombinedLog(kind) {
+      const root = document.getElementById("adminTabSettings");
+      const host = document.getElementById("adminSettingsLogsHost");
+      const panel = root?.querySelector('[data-settings-panel="' + kind + '"]');
+      if (!root || !host || !panel) return;
+      root.querySelectorAll("[data-settings-log]").forEach(btn => btn.classList.toggle("active", btn.dataset.settingsLog === kind));
+      host.appendChild(panel);
+      panel.classList.remove("hidden");
+      root.querySelectorAll('[data-settings-panel="login"],[data-settings-panel="audit"]').forEach(other => {
+        if (other !== panel) other.classList.add("hidden");
+      });
+      switchSettingsHistory(kind);
+    }
     document.getElementById("adminTabSettings")?.addEventListener("click", event => {
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
       const openButton = target.closest("[data-settings-open]");
       const backButton = target.closest("[data-settings-back]");
       const staffButton = target.closest("[data-settings-open-staff-management]");
+      const logButton = target.closest("[data-settings-log]");
       const root = document.getElementById("adminTabSettings");
       const showPanel = (name) => {
         root.querySelectorAll("[data-settings-panel]").forEach(panel => panel.classList.toggle("hidden", panel.dataset.settingsPanel !== name));
         root.querySelector(".settings-launch-grid")?.classList.toggle("hidden", Boolean(name));
       };
       if (backButton) { event.preventDefault(); showPanel(""); return; }
+      if (logButton) { event.preventDefault(); openAdminCombinedLog(logButton.dataset.settingsLog); return; }
       if (staffButton) { event.preventDefault(); switchAdminTab("management"); return; }
       if (openButton) {
         event.preventDefault();
         const name = openButton.dataset.settingsOpen;
-        if (!["backup","cloud","login","audit","performance","health","d1"].includes(name)) return;
+        if (!["backup","cloud","login","audit","performance","health","d1","logs"].includes(name)) return;
         showPanel(name);
+        if (name === "logs") openAdminCombinedLog("login");
         if (name === "backup") refreshAdminBackupStatus();
         if (name === "cloud") renderAdminCloudSyncStatus();
         if (name === "login" || name === "audit") switchSettingsHistory(name);
