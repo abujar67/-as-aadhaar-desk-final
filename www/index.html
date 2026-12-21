@@ -72,6 +72,18 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
 #adminPanelModal .admin-settings-log-tabs button{flex:1;min-width:0}
 </style>
 <style>
+/* Keep the Report page within the mobile viewport. */
+html:has(#mainApp:not(.hidden) #tabDue:not(.hidden)),
+body:has(#mainApp:not(.hidden) #tabDue:not(.hidden)) {
+  height:100dvh!important; max-height:100dvh!important; overflow:hidden!important; overscroll-behavior:none!important;
+}
+html body:has(#mainApp:not(.hidden) #tabDue:not(.hidden)) .app-container.app-container {
+  height:100dvh!important; min-height:0!important; max-height:100dvh!important;
+  padding-bottom:0!important; overflow:hidden!important; box-sizing:border-box!important;
+}
+html body:has(#mainApp:not(.hidden) #tabDue:not(.hidden)) #mainApp.main-app {
+  min-height:0!important; overflow:hidden!important;
+}
 #tabDue:not(.hidden):has(#quickReportPage) { padding:4px!important; margin:0!important; overflow:hidden!important; box-sizing:border-box!important; min-height:0!important; }
 #tabDue > :not(#quickReportPage) { display:none!important; }
 #quickReportPage { height:100%; min-height:0; display:flex; flex-direction:column; gap:5px; overflow:hidden; }
@@ -962,7 +974,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)):not(:has(#adminPanelModal
   if (!navigator.onLine) showConnectionNotice(false);
 })();
 </script>
-<script src="script.js?v=verified-login-28"></script>
+<script src="script.js?v=dated-associate-report-31"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
@@ -1024,32 +1036,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     });
   }
   async function shareReport(item,date) {
-    try {
-      const rows=item.entries, width=900, margin=35, colGap=20, colWidth=(width-margin*2-colGap)/2;
-      const cellHeight=54, perColumn=Math.ceil(rows.length/2), top=180, footer=75;
-      const canvas=document.createElement("canvas");canvas.width=width;canvas.height=top+perColumn*cellHeight+footer;
-      const ctx=canvas.getContext("2d");if(!ctx)throw Error("Image could not be prepared.");
-      ctx.fillStyle="#fff";ctx.fillRect(0,0,width,canvas.height);ctx.fillStyle="#113e70";ctx.fillRect(0,0,width,130);
-      ctx.fillStyle="#fff";ctx.font="bold 28px Arial";ctx.fillText("AS AADHAAR DESK",margin,44);ctx.font="bold 23px Arial";ctx.fillText(item.name.toUpperCase(),margin,80);
-      ctx.font="18px Arial";ctx.fillText(date+"  |  Entries: "+rows.length,margin,111);
-      rows.forEach((entry,i)=>{
-        const col=i<perColumn?0:1, y=top+(i%perColumn)*cellHeight, x=margin+col*(colWidth+colGap);
-        const reject=String(entry.status||"").toLowerCase()==="rejected";
-        ctx.fillStyle=reject?"#fff0f0":"#ecfaf1";ctx.fillRect(x,y,colWidth,cellHeight-4);
-        ctx.fillStyle=reject?"#b91c1c":"#15803d";ctx.font="bold 16px Arial";
-        const name=String(entry.customerName||"—"), work=Array.isArray(entry.workDetails)?entry.workDetails.join(", "):String(entry.workDetails||"");
-        ctx.fillText((i+1)+". "+name,x+8,y+21,colWidth-16);
-        ctx.font="14px Arial";ctx.fillText(work+"  •  "+(reject?"REJ":"EXE"),x+8,y+42,colWidth-16);
-      });
-      ctx.fillStyle="#174c7f";ctx.font="bold 17px Arial";ctx.textAlign="center";ctx.fillText("Thank you  •  WhatsApp Help Desk: 9144607467",width/2,canvas.height-28);
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw Error("Image could not be prepared.");
-      const file=new File([blob],"AS_"+item.name.replace(/[^a-z0-9]+/gi,"_")+"_"+date+".png",{type:"image/png"});
-      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})) {
-        await navigator.share({files:[file],title:item.name+" - "+date});return;
-      }
-      const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=file.name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
-      alert("PNG downloaded. Open WhatsApp to share it.");
-    } catch(error) { if(error.name!=="AbortError") alert("Could not share the report. Please try again."); }
+    if (typeof window.shareQuickAssociateReport !== "function") {
+      alert("Report is loading. Please refresh the app and try again.");
+      return;
+    }
+    await window.shareQuickAssociateReport(item.name, date);
   }
   picker.addEventListener("change",()=>{userSelectedDate=true;render(true);});
   new MutationObserver(()=>{if(!panel.classList.contains("hidden"))render(true);}).observe(panel,{attributes:true,attributeFilter:["class"]});
@@ -1059,4 +1050,5 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 </script>
 </body>
 </html>
+
 
