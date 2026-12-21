@@ -5583,6 +5583,49 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       node.classList.add("hidden");
     });
   }
+  // Admin-only fixed viewport pagination; preserve form nodes and their event handlers.
+  let adminPageIndex = 0;
+  let adminPageGroups = [];
+  function refreshAdminPages(reset = true) {
+    const root = document.getElementById("adminPanelModal");
+    const pager = document.getElementById("adminPager");
+    if (!root || root.classList.contains("hidden") || !pager) return;
+    root.querySelectorAll(".admin-page-hidden").forEach(el => el.classList.remove("admin-page-hidden"));
+    const panels = Array.from(root.querySelectorAll(".admin-tab-content")).filter(el => !el.classList.contains("hidden") && getComputedStyle(el).display !== "none");
+    const panel = panels.find(el => el.offsetHeight > 0) || panels[0];
+    const content = panel && (Array.from(panel.querySelectorAll(".settings-detail-panel")).find(el => !el.classList.contains("hidden")) || panel);
+    if (!content) { pager.classList.add("hidden"); return; }
+    const available = Math.max(120, panel.clientHeight - 12);
+    let children = Array.from(content.children).filter(el => !el.classList.contains("hidden") && getComputedStyle(el).display !== "none");
+    // A large form or report is paged by its field groups rather than reducing font size.
+    if (children.length === 1 && children[0].scrollHeight > available) {
+      const inner = children[0];
+      if (inner.children.length > 1 && !["TABLE","TBODY","SELECT"].includes(inner.tagName)) children = Array.from(inner.children).filter(el => getComputedStyle(el).display !== "none");
+    }
+    const pages = [[]]; let used = 0;
+    children.forEach(el => {
+      const height = Math.max(el.getBoundingClientRect().height, el.scrollHeight || 0) + 10;
+      if (pages[pages.length - 1].length && used + height > available) { pages.push([]); used = 0; }
+      pages[pages.length - 1].push(el); used += height;
+    });
+    adminPageGroups = pages;
+    if (reset) adminPageIndex = 0;
+    adminPageIndex = Math.min(adminPageIndex, pages.length - 1);
+    pages.forEach((group,i) => group.forEach(el => el.classList.toggle("admin-page-hidden", i !== adminPageIndex)));
+    pager.classList.toggle("hidden", pages.length <= 1);
+    document.getElementById("adminPageCount").textContent = (adminPageIndex + 1) + " / " + pages.length;
+    document.getElementById("adminPagePrev").disabled = adminPageIndex === 0;
+    document.getElementById("adminPageNext").disabled = adminPageIndex === pages.length - 1;
+  }
+  function scheduleAdminPages() { requestAnimationFrame(() => requestAnimationFrame(() => refreshAdminPages(true))); }
+  document.getElementById("adminPagePrev")?.addEventListener("click", () => { adminPageIndex--; refreshAdminPages(false); });
+  document.getElementById("adminPageNext")?.addEventListener("click", () => { adminPageIndex++; refreshAdminPages(false); });
+  function keepAdminSubnavBelowHeading() {
+    const root = document.getElementById("adminPanelModal");
+    const nav = document.getElementById("adminSubNav");
+    const heading = document.getElementById("adminSectionTop");
+    if (root && nav && heading && heading.parentNode) heading.after(nav);
+  }
   function renderAdminSubNav(groupName, activeTab) {
     const nav = document.getElementById("adminSubNav");
     if (!nav) return;
@@ -5592,6 +5635,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       reports: [{id:"daily",label:"Weekly Closing"},{id:"ledger",label:"Ledger Book"},{id:"reports",label:"Entry Reports"},{id:"withdrawal",label:"Withdrawal"}]
     };
     const items = config[groupName] || [];
+    keepAdminSubnavBelowHeading();
     nav.dataset.group = groupName;
     nav.innerHTML = items.map(item => '<button type="button" class="admin-sub-nav-item" role="tab" data-admin-subtab="' + item.id + '" aria-selected="' + (item.id === activeTab) + '">' + item.label + '</button>').join("");
     const visible = items.length > 0;
@@ -5677,6 +5721,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     }
     const card = document.querySelector("#adminPanelModal>.modal-card");
     if (card) card.scrollTop = 0;
+    scheduleAdminPages();
   }
 
   function switchAdminGroup(groupName) { switchAdminTab(groupName); }
@@ -5712,6 +5757,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     });
     const adminScrollCard = document.querySelector("#adminPanelModal .modal-card");
     if (adminScrollCard) adminScrollCard.scrollTop = 0;
+    keepAdminSubnavBelowHeading();
     if (tabName === "viewdesk") {
       document.getElementById("adminTabViewDesk")?.classList.remove("hidden"); document.getElementById("adminTabViewDesk")?.style.removeProperty("display"); mountAdminViewDesk();
     } else if (tabName === "management") {
@@ -5744,6 +5790,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }
       renderAdminCloudSyncStatus();
     }
+    scheduleAdminPages();
   }
   function showAdminHome() { switchAdminTab("viewdesk"); }
     document.querySelectorAll("#managementChoiceScreen [data-management-choice]").forEach(btn=>{
