@@ -2447,6 +2447,18 @@ function handleAgentEntrySubmit(e) {
       return;
     }
 
+    // Send the attached slip directly to Telegram; no photo is uploaded to D1.
+    if(entry.slipData && sessionStorage.getItem(CLOUD_SESSION_KEY)){
+      fetch("/api/bgl-slip",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionStorage.getItem(CLOUD_SESSION_KEY)},
+        body:JSON.stringify({slipData:entry.slipData,slipName:entry.slipName,bglAmount:entry.bglAmount,bglDeposit:entry.bglDeposit})
+      }).then(async response=>{
+        if(!response.ok)throw new Error((await response.json()).message||"Telegram upload failed");
+      }).catch(error=>{
+        showToast("BGL slip Telegram upload failed: "+String(error.message||error),"error");
+      });
+    }
     document.getElementById("formBglEntry").reset();
     currentBglSlipName = "";
     currentBglSlipData = "";
