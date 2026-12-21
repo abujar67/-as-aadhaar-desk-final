@@ -560,13 +560,13 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
     <div class="modal-card modal-lg">
       <div class="modal-header">
         <img class="admin-crystal-logo" src="as-infotech-logo.png" alt="" />
-        <h3>Admin Panel</h3>
+        <button type="button" id="adminNewBackBtn" class="admin-new-back hidden" aria-label="Back to admin main menu">‹ Back</button><h3>Admin Panel</h3>
         <button type="button" id="closeAdminPanelBtn" class="admin-section-close" aria-label="Logout" title="Logout">Logout</button>
       </div>
       <div class="admin-section-top" id="adminSectionTop">
         <span id="adminSectionTitle">Staff Management</span>
       </div>
-      <section id="adminHomeWelcome" class="admin-home-welcome" aria-label="Admin welcome"><div class="admin-home-welcome-card"><img src="as-infotech-logo.png" alt="AS Aadhaar Desk Logo" class="admin-home-welcome-logo"/><div class="admin-home-welcome-kicker">AS INFOTECH PRESENTS</div><h2>WELCOME, ADMIN</h2><div class="admin-home-welcome-brand">AS AADHAAR DESK</div><p>Manage your desk, team, finances and reports from one place.</p><div class="admin-home-welcome-note">Choose a section from the buttons below to continue.</div></div></section>
+      <section id="adminHomeWelcome" class="admin-home-welcome" aria-label="Admin main menu"><div class="admin-menu-intro"><strong>MAIN MENU</strong><small>Select a section to continue</small></div><div class="admin-six-grid"><button type="button" class="admin-six-card" data-admin-home-menu="viewdesk"><span class="admin-six-icon" aria-hidden="true">◉</span><strong>VIEW</strong><small>Entries & Search</small></button><button type="button" class="admin-six-card" data-admin-home-menu="management"><span class="admin-six-icon" aria-hidden="true">♙</span><strong>CONTROL</strong><small>Staff & Associate</small></button><button type="button" class="admin-six-card" data-admin-home-menu="finance"><span class="admin-six-icon" aria-hidden="true">₹</span><strong>PAYMENT</strong><small>Payment, Salary & Invest</small></button><button type="button" class="admin-six-card" data-admin-home-menu="reports"><span class="admin-six-icon" aria-hidden="true">▤</span><strong>REPORT</strong><small>Ledger & Reports</small></button><button type="button" class="admin-six-card" data-admin-home-menu="logs"><span class="admin-six-icon" aria-hidden="true">≡</span><strong>LOGS</strong><small>Login & Edit History</small></button><button type="button" class="admin-six-card" data-admin-home-menu="settings"><span class="admin-six-icon" aria-hidden="true">⚙</span><strong>SETTING</strong><small>Cloud & Security</small></button></div></section>
       <div id="managementChoiceScreen" class="management-choice-screen hidden" aria-label="Management options">
         <div class="admin-welcome-content">
           <img src="as-infotech-logo.png" alt="AS Aadhaar Desk Logo" class="admin-welcome-logo" />
@@ -882,6 +882,24 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
   </div>
 
   
+<style id="admin-six-menu-style">
+#adminPanelModal #adminPrimaryNav{display:none!important}
+#adminPanelModal .admin-home-welcome{display:block;min-height:0;padding:10px 8px;background:transparent}
+#adminPanelModal .admin-home-welcome.hidden{display:none!important}
+#adminPanelModal .admin-menu-intro{display:flex;flex-direction:column;gap:4px;margin:5px 4px 15px}
+#adminPanelModal .admin-menu-intro strong{font-size:17px;letter-spacing:.1em}
+#adminPanelModal .admin-menu-intro small{opacity:.7}
+#adminPanelModal .admin-six-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#adminPanelModal .admin-six-card{min-width:0;min-height:126px;border-radius:17px;border:1px solid rgba(117,185,233,.5);background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(210,235,255,.78));color:#174a78;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 4px;box-shadow:0 5px 15px rgba(24,87,146,.1);cursor:pointer}
+#adminPanelModal .admin-six-icon{font-size:30px;display:grid;place-items:center;width:49px;height:49px;border-radius:15px;background:#dcefff;color:#1765a4}
+#adminPanelModal .admin-six-card strong{font-size:11px;letter-spacing:.035em}
+#adminPanelModal .admin-six-card small{font-size:9px;line-height:1.3;text-align:center;max-width:100%;overflow-wrap:anywhere}
+#adminPanelModal .admin-new-back{border:1px solid rgba(120,184,230,.5);background:rgba(226,243,255,.9);color:#175d96;border-radius:10px;padding:7px 10px;font-weight:700;cursor:pointer}
+#adminPanelModal .admin-new-back.hidden{display:none!important}
+#adminPanelModal .modal-header:has(.admin-new-back:not(.hidden)) h3{font-size:16px}
+#adminPanelModal .admin-section-top:has(+ #adminHomeWelcome:not(.hidden)){display:none}
+@media(max-width:370px){#adminPanelModal .admin-six-grid{gap:7px}#adminPanelModal .admin-six-card{min-height:112px;padding:9px 2px}#adminPanelModal .admin-six-icon{width:43px;height:43px;font-size:26px}}
+</style>
 <script src="script.js?v=verified-login-28"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
