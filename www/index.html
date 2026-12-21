@@ -593,7 +593,7 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
 <button type="button" class="admin-primary-item" data-admingroup="reports"><span class="luxury-nav-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M15 6h25l11 11v41H15Z"/><path d="M40 6v12h11M23 44V34m10 10V27m10 17V21M22 50h22"/></svg></span><strong>REPORT</strong></button>
 <button type="button" class="admin-primary-item" data-admingroup="settings"><span class="luxury-nav-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M27 5h10l2 8 7 3 7-4 7 8-5 7 1 8 6 5-4 10-9-1-6 5-1 8H25l-2-8-7-3-7 4-7-8 5-7-1-8-6-5 4-10 9 1 6-5 1-8Z" transform="translate(7 0) scale(.82)"/><circle cx="32" cy="32" r="10"/></svg></span><strong>SETTING</strong></button>
 </div>
-      <div id="adminSubNav" class="admin-sub-nav hidden" role="tablist" aria-label="Section pages"></div>
+      <div id="adminSubNav" class="admin-sub-nav hidden" role="tablist" aria-label="Section pages"></div><div id="adminPager" class="admin-pager hidden" aria-label="Admin pages"><button type="button" id="adminPagePrev">‹ Previous</button><span id="adminPageCount">1 / 1</span><button type="button" id="adminPageNext">Next ›</button></div>
       <div id="adminTabViewDesk" class="admin-tab-content hidden">
         <div id="adminViewDeskHost" class="admin-view-desk-host"></div>
       </div>
@@ -875,7 +875,22 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
   </div>
 
   
-<style id="admin-final-nav-style">
+<style id="admin-fixed-paged-style">
+#adminPanelModal .modal-card{display:flex!important;flex-direction:column!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;min-height:0!important}
+#adminPanelModal .modal-header,#adminPanelModal #adminSectionTop{flex:0 0 auto}
+#adminPanelModal #adminSubNav{order:2!important;flex:0 0 auto;position:relative!important;top:auto!important;overflow-x:auto!important;overflow-y:hidden!important;max-width:100%;white-space:nowrap}
+#adminPanelModal .admin-tab-content:not(.hidden){order:3;flex:1 1 auto;min-height:0;overflow:hidden!important}
+#adminPanelModal #adminPrimaryNav{order:5!important;position:relative!important;bottom:auto!important;flex:0 0 auto}
+#adminPanelModal .admin-pager{order:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;background:#eaf4fc;flex:0 0 auto}
+#adminPanelModal .admin-pager.hidden{display:none!important}
+#adminPanelModal .admin-pager button{border:1px solid #b7d9ee;background:#fff;color:#185b8e;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700}
+#adminPanelModal .admin-pager button:disabled{opacity:.35}
+#adminPanelModal .admin-pager span{font-size:11px;color:#507e9d}
+#adminPanelModal .admin-page-hidden{display:none!important}
+#adminPanelModal .admin-section-top{order:1!important}
+#adminPanelModal .modal-header{order:0!important}
+#adminPanelModal .settings-detail-panel:not(.hidden){max-height:100%;overflow:hidden}
+</style><style id="admin-final-nav-style">
 #adminPanelModal #adminHomeWelcome{display:none!important}
 #adminPanelModal #adminNewBackBtn{display:none!important}
 #adminPanelModal #adminPrimaryNav{display:flex!important;flex-wrap:nowrap!important;gap:3px!important;position:sticky;bottom:0;z-index:20;width:100%;padding:5px 3px;background:rgba(239,248,255,.97);order:99}
