@@ -288,6 +288,7 @@ export async function onRequestPost({request,env,context}){
       const envelope=await encryptPayload(env,{id,deleted:true});
       await env.DB.batch([env.DB.prepare("INSERT INTO app_sheet_sync_outbox(outbox_id,collection,record_id,payload_json,status) VALUES(?,?,?, ?,'PENDING') ON CONFLICT(collection,record_id) DO UPDATE SET payload_json=excluded.payload_json,status='PENDING',attempts=0,next_attempt_at=datetime('now'),last_error=NULL,sent_at=NULL").bind(crypto.randomUUID(),"entries",id,envelope),env.DB.prepare("DELETE FROM app_records WHERE collection='entries' AND record_id=?").bind(id)]);
       let sheetSync;try{sheetSync=await deliverEntries(env);}catch(_){sheetSync={pending:true};}
+      queueNotification("Entry deleted",["By: "+String(user.name||"Admin")]);
       return json({success:true,sheetSync});
     }
     if(action==="createStaff"){
@@ -321,6 +322,7 @@ export async function onRequestPost({request,env,context}){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(dateKey))return json({success:false,message:"Invalid closing date."},400);
       const item={...payload,id:dateKey,dateKey,closedBy:user.name||"Admin",timestamp:new Date().toISOString(),notes:String(payload.notes||"").slice(0,1000)};
       await upsertOne(env,"dailyClosings",dateKey,item);
+      queueNotification("Daily closing report saved",["Date: "+dateKey,"By: "+String(user.name||"Admin")]);
       return json({success:true,data:{saved:true,dateKey}});
     }
     if(action==="adminD1PrimaryReadiness"){
@@ -335,7 +337,11 @@ export async function onRequestPost({request,env,context}){
     if(user.role!=="ADMIN"&&(!normalize(user.bankName)||!normalize(user.branchName)))return json({success:false,message:"Staff Bank and Branch are not assigned in D1. Contact Admin and log in again."},409);
     const totals=await writeData(env,body.data,user,user.role==="ADMIN");
     let sheetSync;try{sheetSync=await deliverEntries(env);}catch(_){sheetSync={pending:true,error:"Sheets delivery pending"};}
-    if (Object.values(totals).some(value => Number(value) > 0)) queueNotification("Data sync", ["Role: "+user.role,"Records: "+JSON.stringify(totals).slice(0,500)]);
+    const entryCount=Number(totals.entries?.upserted||0);
+    const paymentCount=Number(totals.payments?.upserted||0);
+    if(entryCount>0)queueNotification("Entry saved / updated",["Count: "+entryCount,"By: "+String(user.name||user.role)]);
+    if(paymentCount>0)queueNotification("Associate payment saved / updated",["Count: "+paymentCount,"By: "+String(user.name||user.role)]);
+    // Never notify for unchanged snapshots or routine background sync.
     return json({success:true,role:user.role,syncedAt:new Date().toISOString(),d1Write:totals,sheetSync});
   }catch(error){
     return json({success:false,message:String(error?.message||"D1 data operation failed.")},500);
