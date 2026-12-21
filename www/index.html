@@ -135,6 +135,34 @@ html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLo
 }
 #adminTabSettings #adminSettingsLogout { margin:8px 0!important; color:#c52b3c!important; }
 </style>
+<style>
+/* Extra glass depth on the existing Login layout. */
+html body #loginSection#loginSection .login-card {
+  background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(224,242,255,.79) 48%,rgba(244,249,255,.91))!important;
+  border:1px solid rgba(255,255,255,.94)!important;
+  box-shadow:0 20px 38px rgba(18,65,115,.30),0 7px 14px rgba(15,63,115,.18),inset 0 2px 3px rgba(255,255,255,.98),inset 0 -2px 5px rgba(79,151,205,.16)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
+}
+html body #loginSection#loginSection .login-form-panel {
+  background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(214,235,255,.48))!important;
+  border:1px solid rgba(255,255,255,.88)!important;
+  border-radius:19px!important;
+  box-shadow:0 9px 18px rgba(23,82,140,.18),inset 0 1px 3px rgba(255,255,255,.95)!important;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+html body #loginSection#loginSection .login-field-row {
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(224,240,255,.85))!important;
+  border:1px solid rgba(124,178,224,.8)!important;
+  box-shadow:inset 0 3px 7px rgba(25,74,125,.13),0 4px 10px rgba(26,90,148,.15),inset 0 1px 1px #fff!important;
+}
+html body #loginSection#loginSection #loginBtn {
+  background:linear-gradient(145deg,#70c7ff,#177bd2 55%,#0b4e9b)!important;
+  border:1px solid rgba(255,255,255,.7)!important;
+  box-shadow:0 8px 16px rgba(18,96,176,.33),inset 0 2px 2px rgba(255,255,255,.6),inset 0 -2px 3px rgba(0,41,100,.25)!important;
+  color:#fff!important;
+}
+html body #loginSection#loginSection #loginPin:disabled { opacity:.7; cursor:wait; }
+</style>
 </head>
 <body>
   <div class="app-container">
@@ -1025,7 +1053,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)):not(:has(#adminPanelModal
   if (!navigator.onLine) showConnectionNotice(false);
 })();
 </script>
-<script src="script.js?v=login-retry-34"></script>
+<script src="script.js?v=auto-pin-login-35"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
