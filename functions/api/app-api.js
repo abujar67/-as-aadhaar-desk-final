@@ -379,7 +379,9 @@ export async function onRequestPost({request,env,waitUntil}){
       lines.push("Bank: "+field(entry,"bankName","bank"),
         "Branch: "+field(entry,"branchName","branch"),
         "Staff: "+field(entry,"staffName") );
-      queueNotification(item.isNew?"New entry":"Entry updated",lines);
+      // BGL slips are sent as one Telegram photo/document with caption by /api/bgl-slip.
+      // Do not send a second text-only BGL notification.
+      if(type!=="bgl")queueNotification(item.isNew?"New entry":"Entry updated",lines);
     }
     for(const item of totals.payments?.notificationRows||[]){
       const payment=item.record;
