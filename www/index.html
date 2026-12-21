@@ -165,6 +165,16 @@ html body #loginSection#loginSection #loginBtn {
 }
 html body #loginSection#loginSection #loginPin:disabled { opacity:.7; cursor:wait; }
 </style>
+<style>
+#tabDue#tabDue #quickReportGrid .quick-report-name {
+  color:var(--associate-ink, #164879)!important;
+  font-weight:900!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.98),0 2px 2px rgba(22,55,93,.22),0 0 7px rgba(255,255,255,.85)!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-report-counts .qt { color:#075dc4!important; }
+#tabDue#tabDue #quickReportGrid .quick-report-counts .qr { color:#cf1834!important; }
+#tabDue#tabDue #quickReportGrid .quick-report-counts .qe { color:#078346!important; }
+</style>
 </head>
 <body>
   <div class="app-container">
@@ -1107,10 +1117,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     grid.replaceChildren();
     grid.style.gridTemplateRows=items.length?"repeat("+Math.ceil(items.length/2)+", minmax(0, 1fr))":"1fr";
     if(!items.length){const empty=document.createElement("div");empty.className="quick-report-empty";empty.textContent="No Associate entries for this date.";grid.appendChild(empty);return;}
-    items.forEach(item=>{
+    items.forEach((item,index)=>{
       const bad=item.entries.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
       const button=document.createElement("button");button.type="button";button.className="quick-report-card";button.setAttribute("aria-label",item.name+", Total "+item.entries.length+", Executed "+(item.entries.length-bad)+", Rejected "+bad+". Share PNG");
       const title=document.createElement("span");title.className="quick-report-name";title.textContent=item.name;
+      title.style.setProperty("--associate-ink", "hsl(" + Math.round((index * 137.508) % 360) + " 88% 31%)");
       const info=document.createElement("span");info.className="quick-report-counts";
       [["qt","Total "+countText(item.entries.length)],["qe","Exe "+countText(item.entries.length-bad)],["qr","Rej "+countText(bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className=cl;v.textContent=text;info.appendChild(v);});
       button.append(title,info);button.addEventListener("click",()=>shareReport(item,date));grid.appendChild(button);
