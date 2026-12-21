@@ -1784,7 +1784,7 @@ function ensureAgentRegistered(agentName) {
       avatarInitials.textContent = staffInitials(current.name);
       avatarInitials.classList.toggle("hidden", Boolean(current.photo));
       operatorName.textContent = current.name;
-      document.getElementById("operatorLogoutAction").setAttribute("aria-label", current.name + " account options");
+      document.getElementById("operatorLogoutAction").setAttribute("aria-label", "Refresh page");
       document.getElementById("operatorRole").textContent = current.role;
       document.getElementById("accountMenuName").textContent = current.name;
       document.getElementById("accountMenuRole").textContent = current.role;
@@ -7032,10 +7032,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     document.getElementById("operatorLogoutAction").addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      const menu = document.getElementById("accountMenu");
-      const opening = menu.classList.contains("hidden");
-      menu.classList.toggle("hidden", !opening);
-      event.currentTarget.setAttribute("aria-expanded", String(opening));
+      window.location.reload();
     });
     document.getElementById("accountMenuLogout").addEventListener("click", (event) => {
       event.preventDefault();
