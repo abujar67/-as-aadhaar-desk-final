@@ -58,33 +58,53 @@
     if (CLOUD_SYNC_DATA_KEYS.has(key) && !applyingCloudData) queueCloudAutoSync();
   }
 
+  const CLOUD_RETRY_AT_KEY = "as_cloud_sync_retry_at";
+  const CLOUD_RETRY_COUNT_KEY = "as_cloud_sync_retry_count";
+  function cloudRetryDelay(error) {
+    const message = String(error?.message || error || "").toLowerCase();
+    const quota = /quota|limit exceeded|too many requests|429|d1.*(read|write)/.test(message);
+    const count = Math.min(8, Number(localStorage.getItem(CLOUD_RETRY_COUNT_KEY) || 0) + 1);
+    localStorage.setItem(CLOUD_RETRY_COUNT_KEY, String(count));
+    // Avoid hammering D1 after a daily quota or service failure.
+    return quota ? 15 * 60000 : Math.min(15 * 60000, 15000 * Math.pow(2, count - 1));
+  }
+
   function queueCloudAutoSync(delay = 1400) {
     if (!sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
     localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
     renderAdminCloudSyncStatus();
     if (!navigator.onLine) return;
+    const wait = Math.max(delay, Number(localStorage.getItem(CLOUD_RETRY_AT_KEY) || 0) - Date.now(), 0);
     if (cloudAutoSyncTimer) window.clearTimeout(cloudAutoSyncTimer);
     cloudAutoSyncTimer = window.setTimeout(() => {
       cloudAutoSyncTimer = null;
       runCloudAutoSync();
-    }, delay);
+    }, wait);
   }
 
   async function runCloudAutoSync() {
-    if (cloudAutoSyncInFlight || !localStorage.getItem(CLOUD_SYNC_PENDING_KEY)) return;
+    if (cloudAutoSyncInFlight || localStorage.getItem(CLOUD_SYNC_PENDING_KEY) !== "1") return;
     if (!navigator.onLine || !sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+    const retryAt = Number(localStorage.getItem(CLOUD_RETRY_AT_KEY) || 0);
+    if (retryAt > Date.now()) { queueCloudAutoSync(retryAt - Date.now()); return; }
     cloudAutoSyncInFlight = true;
     try {
       await syncAppData({ silent: true });
       localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
+      localStorage.removeItem(CLOUD_RETRY_AT_KEY);
+      localStorage.removeItem(CLOUD_RETRY_COUNT_KEY);
       renderAdminCloudSyncStatus();
     } catch (error) {
       console.warn("Automatic cloud sync is pending:", error);
       localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
+      const delay = cloudRetryDelay(error);
+      localStorage.setItem(CLOUD_RETRY_AT_KEY, String(Date.now() + delay));
       renderAdminCloudSyncStatus();
     } finally {
       cloudAutoSyncInFlight = false;
     }
+    if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1" && navigator.onLine &&
+        sessionStorage.getItem(CLOUD_SESSION_KEY)) queueCloudAutoSync(1000);
   }
 
   const PERFORMANCE_STORAGE_KEY = "as_performance_metrics_v1";
@@ -6080,7 +6100,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       });
     }
     if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") {
-      state.textContent = "Changes are waiting. Press Sync Now to synchronize.";
+      state.textContent = "Saved on this device · Pending Cloud Sync. Keep browser data until Synced.";
       state.classList.add("error-msg");
     } else {
       state.textContent = "Press Sync Now to check and synchronize all data.";
