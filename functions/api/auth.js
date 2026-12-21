@@ -246,7 +246,15 @@ export async function onRequestPost({ request, env }) {
   } catch (error) {
     const message = String(error?.message || "");
     if (message.includes("PIN") || message.includes("already assigned")) return json({ success: false, message }, 400);
-    return json({ success: false, message: "Authentication service error. No credentials were returned." }, 503);
+    // Report a safe error category without exposing PINs, keys, SQL, or personal data.
+    const category = /no such table|no such column|SQLITE_ERROR|D1_ERROR|database|prepare|constraint/i.test(message)
+      ? "D1 query or schema failure"
+      : /decrypt|OperationError|authentication tag|AES-GCM/i.test(message)
+      ? "encrypted data or key mismatch"
+      : /PBKDF2|deriveBits|iterations|crypto/i.test(message)
+      ? "PIN verification runtime failure"
+      : "authentication runtime failure";
+    return json({ success: false, message: "Authentication service error: " + category + "." }, 503);
   }
 }
 export async function onRequestGet() {
