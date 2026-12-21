@@ -14910,3 +14910,15 @@ html body #adminPanelModal>.modal-card>#adminTabViewDesk:not(.hidden){
  padding-top:4px!important;
 }
 html body #adminPanelModal>.modal-card>.admin-tab-content.hidden{display:none!important}
+
+/* Admin only: no vertical swipe; long sections use Previous / Next. */
+html body #adminPanelModal,
+html body #adminPanelModal>.modal-card,
+html body #adminPanelModal>.modal-card>.admin-tab-content:not(.hidden),
+html body #adminPanelModal>.modal-card>.admin-tab-content:not(.hidden) .tab-panel,
+html body #adminPanelModal>.modal-card>.admin-tab-content:not(.hidden) .settings-control-center{
+ overflow-y:hidden!important;overscroll-behavior-y:none!important;
+}
+html body #adminPanelModal #adminPager:not(.hidden){display:flex!important;z-index:3!important}
+html body #adminPanelModal #adminPagePrev,
+html body #adminPanelModal #adminPageNext{min-height:36px!important;touch-action:manipulation}
