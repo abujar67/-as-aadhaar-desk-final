@@ -347,16 +347,39 @@ export async function onRequestPost({request,env,waitUntil}){
     const field=(obj,...keys)=>{for(const key of keys){const value=obj?.[key];if(value!==undefined&&value!==null&&value!=="")return Array.isArray(value)?value.join(", "):String(value);}return "—";};
     for(const item of totals.entries?.notificationRows||[]){
       const entry=item.record;
-      queueNotification(item.isNew?"New entry":"Entry updated",[
-        "Customer: "+field(entry,"customerName","name"),
-        "Associate: "+field(entry,"agentName","associateName"),
-        "Work: "+field(entry,"workDetails","workDetail","work"),
-        "Status: "+field(entry,"status"),
-        "Type: "+field(entry,"type"),
-        "Bank: "+field(entry,"bankName","bank"),
+      const type=String(entry.type||"").toLowerCase();
+      const lines=["Type: "+field(entry,"type"),"Date: "+field(entry,"dateKey","date")];
+      if(type==="agent"||type==="associate"){
+        lines.push("Customer: "+field(entry,"customerName","name"),
+          "Associate: "+field(entry,"agentName","associateName"),
+          "Work: "+field(entry,"workDetails","workDetail","work"),
+          "Status: "+field(entry,"status"));
+      }else if(type==="bank"){
+        lines.push("Customer: "+field(entry,"customerName","name"),
+          "Mobile: "+field(entry,"customerMobile","customerMobileNumber"),
+          "Work: "+field(entry,"workDetails","workDetail","work"),
+          "Amount: ₹"+field(entry,"amount","bankAmount"));
+      }else if(type==="bgl"){
+        const amount=Number(entry.bglAmount||0),deposit=Number(entry.bglDeposit||0);
+        lines.push("BGL Amount: ₹"+amount,
+          "Deposit: ₹"+deposit,
+          "Due: ₹"+(amount-deposit),
+          "Slip: "+field(entry,"slipName"));
+        // slipData is a base64 image, not a public URL; never send it as text.
+      }else if(type==="expense"||type==="expenses"){
+        lines.push("Welfare: ₹"+Number(entry.welfare||0),
+          "Fuel: ₹"+Number(entry.fuel||0),
+          "Stationery: ₹"+Number(entry.stationery||0),
+          "Total Expenses: ₹"+Number(entry.total??(Number(entry.welfare||0)+Number(entry.fuel||0)+Number(entry.stationery||0))));
+      }else{
+        lines.push("Customer: "+field(entry,"customerName"),
+          "Work: "+field(entry,"workDetails"),
+          "Amount: ₹"+field(entry,"amount"));
+      }
+      lines.push("Bank: "+field(entry,"bankName","bank"),
         "Branch: "+field(entry,"branchName","branch"),
-        "Staff: "+String(user.name||user.role)
-      ]);
+        "Staff: "+field(entry,"staffName") );
+      queueNotification(item.isNew?"New entry":"Entry updated",lines);
     }
     for(const item of totals.payments?.notificationRows||[]){
       const payment=item.record;
