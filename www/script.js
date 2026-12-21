@@ -1911,13 +1911,17 @@ function ensureAgentRegistered(agentName) {
     const pin = String(pinInput?.value || "");
     const errEl = document.getElementById("loginError");
     const button = document.getElementById("loginBtn");
+    if (button.disabled || pinInput?.disabled) return;
     errEl.classList.add("hidden");
     if (!/^[0-9]{4}$/.test(pin)) {
       errEl.textContent = "Please enter your 4-digit PIN.";
       errEl.classList.remove("hidden");
       return;
     }
+    pinInput.blur();
+    pinInput.disabled = true;
     button.disabled = true;
+    document.getElementById("loginForm").setAttribute("aria-busy", "true");
     button.textContent = "Logging in…";
     let closeWelcome = null;
     let loginCompleted = false;
@@ -1991,7 +1995,8 @@ function ensureAgentRegistered(agentName) {
       if (closeWelcome) closeWelcome(loginCompleted);
       button.disabled = false;
       button.textContent = "Login";
-      if (pinInput) pinInput.value = "";
+      if (pinInput) { pinInput.value = ""; pinInput.disabled = false; }
+      document.getElementById("loginForm").removeAttribute("aria-busy");
     }
   }
 
@@ -6897,10 +6902,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     window.addEventListener("resize", updateKeyboardLayout);
 
     const pinField = document.getElementById("loginPin");
+    const pinLoginForm = document.getElementById("loginForm");
     pinField?.addEventListener("input", () => {
-      pinField.value = pinField.value.replace(/\\D/g, "").slice(0, 4);
+      pinField.value = pinField.value.replace(/\D/g, "").slice(0, 4);
+      if (pinField.value.length === 4 && !pinField.disabled && !document.getElementById("loginBtn").disabled) {
+        pinField.blur();
+        if (typeof pinLoginForm.requestSubmit === "function") pinLoginForm.requestSubmit();
+        else pinLoginForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      }
     });
-    document.getElementById("loginForm").addEventListener("submit", handleLogin);
+    pinLoginForm.addEventListener("submit", handleLogin);
     const adminPrimaryNav = document.getElementById("adminPrimaryNav");
     const adminPanelOverlay = document.getElementById("adminPanelModal");
     if (adminPrimaryNav && adminPanelOverlay && adminPrimaryNav.parentElement !== adminPanelOverlay) {
