@@ -71,6 +71,23 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
 #adminPanelModal .admin-settings-log-tabs{display:flex;gap:8px}
 #adminPanelModal .admin-settings-log-tabs button{flex:1;min-width:0}
 </style>
+<style>
+#tabDue:not(.hidden):has(#quickReportPage) { padding:4px!important; margin:0!important; overflow:hidden!important; box-sizing:border-box!important; min-height:0!important; }
+#tabDue > :not(#quickReportPage) { display:none!important; }
+#quickReportPage { height:100%; min-height:0; display:flex; flex-direction:column; gap:5px; overflow:hidden; }
+#quickReportTotals { flex:none; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+#quickReportTotals span { min-width:0; text-align:center; border-radius:8px; background:#e7f1fb; padding:4px 1px; color:#15528d; font-size:clamp(9px,2.7vw,12px); font-weight:800; white-space:nowrap; }
+#quickReportTotals span.rej { background:#fff0f0; color:#c32335; }
+.quick-report-date { flex:none; display:flex; align-items:center; gap:8px; padding:2px 6px; background:#fff; border:1px solid #c9def3; border-radius:9px; }
+.quick-report-date label { color:#174c7f; font-size:11px; font-weight:800; }
+.quick-report-date input { flex:1; min-width:0; height:28px; border:0; padding:0 4px; background:transparent; font-weight:700; color:#12375e; }
+#quickReportGrid { flex:1; min-height:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; overflow:hidden; }
+#quickReportGrid .quick-report-card { min-width:0; min-height:0; border:1px solid #bdd9ef; border-radius:10px; background:linear-gradient(145deg,#fff,#e7f2ff); padding:2px 4px; display:flex; flex-direction:column; justify-content:center; align-items:stretch; box-shadow:0 2px 5px #16375e18; }
+.quick-report-name { display:block; font-weight:850; font-size:clamp(10px,3.2vw,15px); line-height:1.2; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; color:#143a66; text-transform:uppercase; }
+.quick-report-counts { display:flex; justify-content:space-between; align-items:center; gap:2px; font-size:clamp(9px,2.45vw,12px); line-height:1.15; font-weight:800; white-space:nowrap; }
+.quick-report-counts .qt {color:#1164bd}.quick-report-counts .qe {color:#11834e}.quick-report-counts .qr {color:#cb2636}
+.quick-report-empty { grid-column:1/-1; align-self:center; text-align:center; color:#64748b; font-size:13px; }
+</style>
 </head>
 <body>
   <div class="app-container">
@@ -144,9 +161,9 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10Zm0 8h8v-6H3v6Zm10 0h8V11h-8v10Zm0-18v6h8V3h-8Z"/></svg></span>
         <span class="nav-label">Desk</span>
       </button>
-      <button type="button" class="nav-item" data-tab="view">
+      <button type="button" class="nav-item" data-tab="due">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16v2H2V3h2v16Zm3-2H5v-6h2v6Zm5 0h-2V7h2v10Zm5 0h-2V4h2v13Zm5 0h-2V9h2v8Z"/></svg></span>
-        <span class="nav-label">Records</span>
+        <span class="nav-label">Report</span>
       </button>
       <button type="button" class="nav-item active" data-tab="entry">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.95l-3.75-3.75L3 17.25Zm17.7-10.04a1 1 0 0 0 0-1.42l-2.49-2.49a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.99-1.67Z"/></svg></span>
@@ -155,10 +172,6 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
       <button type="button" class="nav-item" data-tab="payment">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v2h-5.5a4.5 4.5 0 0 1 2.8 3H19v2h-2.5a4.5 4.5 0 0 1-4.5 4H9.4l6.3 5H12l-7-5.5V12h7a2.5 2.5 0 0 0 2.4-1.5H5v-2h9.4A2.5 2.5 0 0 0 12 7H5V4Z"/></svg></span>
         <span class="nav-label">Payment</span>
-      </button>
-      <button type="button" class="nav-item" data-tab="due">
-        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 11a3 3 0 1 0 0-6M18 14a5 5 0 0 1 3 4.5V20"/></svg></span>
-        <span class="nav-label">Reports</span>
       </button>
     </nav>
 
@@ -543,6 +556,11 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
     </footer>
         <!-- Associate due management -->
     <section id="tabDue" class="tab-panel hidden">
+<div id="quickReportPage" aria-label="Associate report">
+  <div id="quickReportTotals" aria-label="Selected date totals"></div>
+  <div class="quick-report-date"><label for="quickReportDate">DATE</label><input type="date" id="quickReportDate" aria-label="Report date"></div>
+  <div id="quickReportGrid" aria-live="polite"></div>
+</div>
       <div class="crystal-report-tabs"><button type="button" data-crystal-report="associate" class="active">Assoc.</button><button type="button" data-crystal-report="ledger">Ledger</button><button type="button" data-crystal-report="entry">Report</button></div>
       <div id="crystalLedger" class="card hidden"><h3>Work Ledger</h3><select id="crystalLedgerAssociate" aria-label="Select Associate"></select><button class="btn btn-primary btn-block" id="crystalLedgerDownload" type="button">Download PDF</button></div>
       <div id="crystalEntryReport" class="card hidden"><h3>Entry Report</h3><select id="crystalReportPeriod"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="custom">Custom</option></select><div id="crystalReportDates" class="form-row-2 hidden"><input id="crystalReportStart" type="date" aria-label="Start date"><input id="crystalReportEnd" type="date" aria-label="End date"></div><button id="crystalReportDownload" class="btn btn-primary btn-block" type="button">Download PDF</button></div>
@@ -950,6 +968,94 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)):not(:has(#adminPanelModal
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   navigator.serviceWorker.register('./sw.js?v=verified-login-28').catch(error => console.warn('Offline cache registration failed:', error.message));
 });
+</script>
+<script>
+(function () {
+  "use strict";
+  const panel = document.getElementById("tabDue");
+  const picker = document.getElementById("quickReportDate");
+  const grid = document.getElementById("quickReportGrid");
+  const totals = document.getElementById("quickReportTotals");
+  let userSelectedDate = false, lastData = "", lastSelected = "";
+  function localDate() {
+    const d = new Date();
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+  function records() {
+    try { const data=JSON.parse(localStorage.getItem("as_entries")||"[]"); return Array.isArray(data)?data:[]; }
+    catch (_) { return []; }
+  }
+  function latestDate(all) {
+    return all.map(e=>String(e.dateKey||"")).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop()||localDate();
+  }
+  function countText(n) { return String(n).padStart(2,"0"); }
+  function resizePanel() {
+    if (panel.classList.contains("hidden")) return;
+    const nav=document.getElementById("bottomNav"), bounds=panel.getBoundingClientRect();
+    const bottom=nav&&!nav.classList.contains("hidden")?nav.getBoundingClientRect().top:window.innerHeight;
+    panel.style.height=Math.max(100,Math.floor(bottom-bounds.top-5))+"px";
+  }
+  function render(force) {
+    if(panel.classList.contains("hidden")) return;
+    const raw=localStorage.getItem("as_entries")||"[]", all=records();
+    if(!userSelectedDate) picker.value=latestDate(all);
+    const date=picker.value||localDate();
+    resizePanel();
+    if(!force&&raw===lastData&&date===lastSelected) return;
+    lastData=raw; lastSelected=date;
+    const day=all.filter(e=>String(e.dateKey||"")===date);
+    const agents=day.filter(e=>e.type==="agent"), banks=day.filter(e=>e.type==="bank");
+    const rejected=agents.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
+    const counts=[["BANK",banks.length],["ASSOC",agents.length],["REJ",rejected],["TOTAL",banks.length+agents.length]];
+    totals.replaceChildren(...counts.map(([label,n])=>{let x=document.createElement("span");if(label==="REJ")x.className="rej";x.textContent=label+" "+countText(n);return x;}));
+    const groups=new Map();
+    agents.forEach(e=>{const name=String(e.agentName||"").trim();if(!name)return;const key=name.toLocaleLowerCase();if(!groups.has(key))groups.set(key,{name,entries:[]});groups.get(key).entries.push(e);});
+    const items=Array.from(groups.values()).sort((a,b)=>a.name.localeCompare(b.name));
+    grid.replaceChildren();
+    grid.style.gridTemplateRows=items.length?"repeat("+Math.ceil(items.length/2)+", minmax(0, 1fr))":"1fr";
+    if(!items.length){const empty=document.createElement("div");empty.className="quick-report-empty";empty.textContent="No Associate entries for this date.";grid.appendChild(empty);return;}
+    items.forEach(item=>{
+      const bad=item.entries.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
+      const button=document.createElement("button");button.type="button";button.className="quick-report-card";button.setAttribute("aria-label",item.name+", Total "+item.entries.length+", Executed "+(item.entries.length-bad)+", Rejected "+bad+". Share PNG");
+      const title=document.createElement("span");title.className="quick-report-name";title.textContent=item.name;
+      const info=document.createElement("span");info.className="quick-report-counts";
+      [["qt","Total "+countText(item.entries.length)],["qe","Exe "+countText(item.entries.length-bad)],["qr","Rej "+countText(bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className=cl;v.textContent=text;info.appendChild(v);});
+      button.append(title,info);button.addEventListener("click",()=>shareReport(item,date));grid.appendChild(button);
+    });
+  }
+  async function shareReport(item,date) {
+    try {
+      const rows=item.entries, width=900, margin=35, colGap=20, colWidth=(width-margin*2-colGap)/2;
+      const cellHeight=54, perColumn=Math.ceil(rows.length/2), top=180, footer=75;
+      const canvas=document.createElement("canvas");canvas.width=width;canvas.height=top+perColumn*cellHeight+footer;
+      const ctx=canvas.getContext("2d");if(!ctx)throw Error("Image could not be prepared.");
+      ctx.fillStyle="#fff";ctx.fillRect(0,0,width,canvas.height);ctx.fillStyle="#113e70";ctx.fillRect(0,0,width,130);
+      ctx.fillStyle="#fff";ctx.font="bold 28px Arial";ctx.fillText("AS AADHAAR DESK",margin,44);ctx.font="bold 23px Arial";ctx.fillText(item.name.toUpperCase(),margin,80);
+      ctx.font="18px Arial";ctx.fillText(date+"  |  Entries: "+rows.length,margin,111);
+      rows.forEach((entry,i)=>{
+        const col=i<perColumn?0:1, y=top+(i%perColumn)*cellHeight, x=margin+col*(colWidth+colGap);
+        const reject=String(entry.status||"").toLowerCase()==="rejected";
+        ctx.fillStyle=reject?"#fff0f0":"#ecfaf1";ctx.fillRect(x,y,colWidth,cellHeight-4);
+        ctx.fillStyle=reject?"#b91c1c":"#15803d";ctx.font="bold 16px Arial";
+        const name=String(entry.customerName||"—"), work=Array.isArray(entry.workDetails)?entry.workDetails.join(", "):String(entry.workDetails||"");
+        ctx.fillText((i+1)+". "+name,x+8,y+21,colWidth-16);
+        ctx.font="14px Arial";ctx.fillText(work+"  •  "+(reject?"REJ":"EXE"),x+8,y+42,colWidth-16);
+      });
+      ctx.fillStyle="#174c7f";ctx.font="bold 17px Arial";ctx.textAlign="center";ctx.fillText("Thank you  •  WhatsApp Help Desk: 9144607467",width/2,canvas.height-28);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw Error("Image could not be prepared.");
+      const file=new File([blob],"AS_"+item.name.replace(/[^a-z0-9]+/gi,"_")+"_"+date+".png",{type:"image/png"});
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})) {
+        await navigator.share({files:[file],title:item.name+" - "+date});return;
+      }
+      const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=file.name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+      alert("PNG downloaded. Open WhatsApp to share it.");
+    } catch(error) { if(error.name!=="AbortError") alert("Could not share the report. Please try again."); }
+  }
+  picker.addEventListener("change",()=>{userSelectedDate=true;render(true);});
+  new MutationObserver(()=>{if(!panel.classList.contains("hidden"))render(true);}).observe(panel,{attributes:true,attributeFilter:["class"]});
+  window.addEventListener("resize",resizePanel);
+  window.setInterval(()=>{if(!document.hidden)render(false);},3000);
+})();
 </script>
 </body>
 </html>
