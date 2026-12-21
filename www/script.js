@@ -1892,6 +1892,19 @@ function ensureAgentRegistered(agentName) {
     };
   }
 
+  // Retry once only for a transport failure. Rejected PINs and server responses
+  // are never retried, avoiding accidental failed-attempt lockouts.
+  async function loginWithConnectionRetry(pin, onRetry) {
+    try {
+      return await callCloudApi("login", null, { pin });
+    } catch (error) {
+      if (!(error instanceof TypeError) || !navigator.onLine) throw error;
+      if (onRetry) onRetry();
+      await new Promise(resolve => window.setTimeout(resolve, 1200));
+      return await callCloudApi("login", null, { pin });
+    }
+  }
+
   async function handleLogin(e) {
     e.preventDefault();
     const pinInput = document.getElementById("loginPin");
@@ -1909,7 +1922,7 @@ function ensureAgentRegistered(agentName) {
     let closeWelcome = null;
     let loginCompleted = false;
     try {
-      const result = await callCloudApi("login", null, { pin });
+      const result = await loginWithConnectionRetry(pin, () => { button.textContent = "Connection slow. Retrying…"; });
       sessionStorage.setItem(CLOUD_SESSION_KEY, result.sessionToken);
       const profile = result.profile || {};
       const role = String(profile.role || "").toUpperCase();
