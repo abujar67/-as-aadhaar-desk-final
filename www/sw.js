@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-verified-login-v28";
+const CACHE_NAME = "as-aadhaar-desk-verified-login-v29-offline";
 const ASSETS = [
   './',
   './index.html',
@@ -29,7 +29,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith("as-aadhaar-desk-") && key !== CACHE_NAME).map((key) => caches.delete(key))
       )
     )
   );
@@ -68,14 +68,22 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
         return response;
-      }).catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+      }).catch(async () => {
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          const shell = await caches.match('./index.html');
+          if (shell) return shell;
+        }
+        return Response.error();
+      })
     );
     return;
   }
 
   event.respondWith(
     caches.match(event.request).then((cached) =>
-      cached || fetch(event.request).catch(() => caches.match('./index.html'))
+      cached || fetch(event.request).catch(() => Response.error())
     )
   );
 });
