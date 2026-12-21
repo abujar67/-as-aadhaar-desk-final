@@ -14862,3 +14862,36 @@ html body #loginSection .admin-whatsapp-link{
     height:23px !important;
   }
 }
+
+/* ADMIN SHELL: single canonical layout, content directly beneath submenus. */
+html body #adminPanelModal>.modal-card.modal-lg{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-template-rows:auto auto auto minmax(0,1fr) auto auto!important;
+ align-content:start!important;justify-content:stretch!important;
+ gap:0!important;padding:0!important;margin:0!important;
+ height:100dvh!important;max-height:100dvh!important;
+ overflow:hidden!important;
+}
+html body #adminPanelModal>.modal-card>.modal-header{grid-row:1!important;min-height:0!important;margin:0!important}
+html body #adminPanelModal #adminSectionTop{grid-row:2!important;margin:0!important;min-height:0!important}
+html body #adminPanelModal #adminSubNav:not(.hidden){
+ grid-row:3!important;grid-column:1!important;
+ position:static!important;align-self:start!important;
+ margin:0!important;padding:5px 6px!important;
+ transform:none!important;min-height:0!important;
+ display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;
+}
+html body #adminPanelModal .admin-tab-content:not(.hidden){
+ grid-row:4!important;grid-column:1!important;
+ display:block!important;align-self:start!important;
+ justify-self:stretch!important;align-content:start!important;
+ position:relative!important;top:0!important;bottom:auto!important;
+ margin:0!important;padding:4px 8px!important;
+ transform:none!important;min-height:0!important;
+ height:100%!important;max-height:100%!important;
+ overflow:hidden!important;
+}
+html body #adminPanelModal #adminPager:not(.hidden){grid-row:5!important;grid-column:1!important;margin:0!important}
+html body #adminPanelModal #adminPrimaryNav{grid-row:6!important;grid-column:1!important;position:static!important;bottom:auto!important;margin:0!important}
+html body #adminPanelModal .admin-tab-content:not(.hidden)>:first-child{margin-top:0!important}
