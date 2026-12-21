@@ -14922,3 +14922,31 @@ html body #adminPanelModal>.modal-card>.admin-tab-content:not(.hidden) .settings
 html body #adminPanelModal #adminPager:not(.hidden){display:flex!important;z-index:3!important}
 html body #adminPanelModal #adminPagePrev,
 html body #adminPanelModal #adminPageNext{min-height:36px!important;touch-action:manipulation}
+
+/* Center-screen save feedback: green for saved locally, red for failures. */
+#toast.toast {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: min(90vw, 420px);
+  box-sizing: border-box;
+  padding: 15px 22px;
+  border-radius: 14px;
+  background: rgba(12, 16, 23, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.4;
+  z-index: 99999;
+  box-shadow: 0 12px 36px rgba(0,0,0,.4);
+  animation: save-toast-appear .2s ease-out both;
+}
+#toast.toast-success { color: #4ade80; border: 1px solid rgba(74,222,128,.6); }
+#toast.toast-error { color: #fb7185; border: 1px solid rgba(251,113,133,.65); }
+@keyframes save-toast-appear {
+  from { opacity: 0; transform: translate(-50%, -43%) scale(.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { #toast.toast { animation: none; } }
