@@ -875,7 +875,15 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
   </div>
 
   
-<style id="admin-fixed-paged-style">
+<style id="admin-content-under-submenu-fix">
+#adminPanelModal .modal-card{justify-content:flex-start!important;align-items:stretch!important;gap:0!important}
+#adminPanelModal #adminSectionTop{order:1!important;margin-bottom:0!important}
+#adminPanelModal #adminSubNav{order:2!important;margin-top:0!important;margin-bottom:0!important;flex-shrink:0!important}
+#adminPanelModal .admin-tab-content:not(.hidden){order:3!important;align-self:stretch!important;justify-content:flex-start!important;align-content:start!important;margin-top:0!important;padding-top:4px!important;min-height:0!important;flex:1 1 auto!important}
+#adminPanelModal .admin-tab-content:not(.hidden)>:first-child{margin-top:0!important}
+#adminPanelModal #adminPager{order:4!important}
+#adminPanelModal #adminPrimaryNav{order:5!important;margin-top:auto!important}
+</style><style id="admin-fixed-paged-style">
 #adminPanelModal .modal-card{display:flex!important;flex-direction:column!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;min-height:0!important}
 #adminPanelModal .modal-header,#adminPanelModal #adminSectionTop{flex:0 0 auto}
 #adminPanelModal #adminSubNav{order:2!important;flex:0 0 auto;position:relative!important;top:auto!important;overflow-x:auto!important;overflow-y:hidden!important;max-width:100%;white-space:nowrap}
