@@ -5665,7 +5665,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const staff = document.getElementById("adminTabStaff");
       const associate = document.getElementById("adminTabRates");
       const activePanel = tabName === "associate" ? associate : staff;
-      if (activePanel && activePanel.parentNode && activePanel.previousElementSibling !== nav) activePanel.parentNode.insertBefore(nav, activePanel);
+      keepAdminSubnavBelowHeading();
       [staff, associate].forEach(panel => {
         if (!panel) return;
         const active = (panel === staff && tabName === "staff") || (panel === associate && tabName === "associate");
@@ -5681,7 +5681,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const investment = document.getElementById("adminTabInvestment");
       const showSalaryShell = tabName === "payment" || tabName === "salary";
       const activeFinancePanel = showSalaryShell ? salary : investment;
-      if (activeFinancePanel && activeFinancePanel.parentNode && activeFinancePanel.previousElementSibling !== nav) activeFinancePanel.parentNode.insertBefore(nav, activeFinancePanel);
+      keepAdminSubnavBelowHeading();
       if (salary) { salary.classList.toggle("hidden", !showSalaryShell); salary.style.setProperty("display", showSalaryShell ? "block" : "none", "important"); }
       if (paymentHost) { paymentHost.classList.toggle("hidden", tabName !== "payment"); paymentHost.style.setProperty("display", tabName === "payment" ? "block" : "none", "important"); }
       if (salaryContent) salaryContent.classList.toggle("hidden", tabName !== "salary");
@@ -5693,9 +5693,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const reportsPanel = document.getElementById("adminTabReports");
       const logPanel = document.getElementById("tabLogs");
       // Keep the shared tab row directly above the active page content.
-      if (reportsPanel && reportsPanel.parentNode && reportsPanel.previousElementSibling !== nav) {
-        reportsPanel.parentNode.insertBefore(nav, reportsPanel);
-      }
+      keepAdminSubnavBelowHeading();
       // Force the complete Reports workspace and its active page visible.
       // The admin shell applies inline display:none while changing sections;
       // clearing only the hidden class on a child is not enough in every path.
