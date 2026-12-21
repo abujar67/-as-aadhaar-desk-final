@@ -901,7 +901,45 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
 
   
 
-<script src="script.js?v=verified-login-28"></script>
+<style>
+#globalRefreshButton {
+  position:fixed; top:calc(env(safe-area-inset-top, 0px) + 8px); right:8px;
+  z-index:2147483000; width:38px; height:38px; display:flex; align-items:center;
+  justify-content:center; border:1px solid rgba(100,150,200,.65);
+  border-radius:50%; background:#123867; color:#fff; font-size:23px;
+  line-height:1; box-shadow:0 3px 12px rgba(0,0,0,.24); cursor:pointer;
+}
+#connectionNotice {
+  position:fixed; top:calc(env(safe-area-inset-top, 0px) + 54px); left:50%;
+  transform:translateX(-50%); z-index:2147483001; max-width:calc(100vw - 32px);
+  padding:9px 16px; border-radius:12px; color:white; font:600 14px system-ui,sans-serif;
+  background:#a52c36; box-shadow:0 4px 16px rgba(0,0,0,.24);
+  pointer-events:none; text-align:center;
+}
+#connectionNotice.online { background:#087c51; }
+#connectionNotice[hidden] { display:none!important; }
+</style>
+<button id="globalRefreshButton" type="button" aria-label="Refresh page" title="Refresh">↻</button>
+<div id="connectionNotice" role="status" aria-live="polite" hidden></div>
+<script>
+(function () {
+  const button = document.getElementById("globalRefreshButton");
+  const notice = document.getElementById("connectionNotice");
+  let noticeTimer;
+  button.addEventListener("click", function () { window.location.reload(); });
+  function showConnectionNotice(online) {
+    window.clearTimeout(noticeTimer);
+    notice.classList.toggle("online", online);
+    notice.textContent = online ? "Online — connection restored" : "Offline — no network connection";
+    notice.hidden = false;
+    noticeTimer = window.setTimeout(function () { notice.hidden = true; }, 3500);
+  }
+  window.addEventListener("online", function () { showConnectionNotice(true); });
+  window.addEventListener("offline", function () { showConnectionNotice(false); });
+  if (!navigator.onLine) showConnectionNotice(false);
+})();
+</script>
+<script src="script.js?v=verified-login-29-offline-sync"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
