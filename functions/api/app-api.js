@@ -232,7 +232,7 @@ export async function onRequestPost({request,env,waitUntil}){
     const authResponse=await authPost({request:authRequest,env});
     const authResult=await authResponse.json();
     if(!authResponse.ok||authResult.success!==true)return json(authResult,authResponse.status);
-    queueNotification("Successful login", ["Role: "+String(authResult?.profile?.role || "User"), "Time: "+new Date().toISOString()]);
+    // Login Telegram notification is sent once by auth.js with staff details.
     // Keep credential verification independent of the size of application history.
     return json(authResult);
   }
