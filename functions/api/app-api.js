@@ -11,6 +11,7 @@
 import { sessionFor, decryptPayload, onRequestPost as authPost } from "./auth.js";
 
 import { deliverEntries } from "./sheets-delivery.js";
+import { notifyTelegram } from "./telegram-notify.js";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
 const ADMIN_ONLY = new Set(["salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"]);
@@ -180,7 +181,8 @@ async function writeData(env,payload,user,isAdmin){
   return totals;
 }
 
-export async function onRequestPost({request,env}){
+export async function onRequestPost({request,env,context}){
+  const queueNotification = (event, lines) => { if (context?.waitUntil) context.waitUntil(notifyTelegram(env,event,lines)); };
   if(!env?.DB||!env.DATA_ENCRYPTION_KEY)return json({success:false,message:"D1 application database is not configured."},503);
   let body;try{body=await request.json();}catch(_){return json({success:false,message:"Invalid JSON request."},400);}
   if(!body||typeof body!=="object"||Array.isArray(body))return json({success:false,message:"Invalid request body."},400);
@@ -190,6 +192,7 @@ export async function onRequestPost({request,env}){
     const authResponse=await authPost({request:authRequest,env});
     const authResult=await authResponse.json();
     if(!authResponse.ok||authResult.success!==true)return json(authResult,authResponse.status);
+    queueNotification("Successful login", ["Role: "+String(authResult?.data?.user?.role || authResult?.user?.role || "User"), "Time: "+new Date().toISOString()]);
     // Keep credential verification independent of the size of application history.
     return json(authResult);
   }
@@ -328,6 +331,7 @@ export async function onRequestPost({request,env}){
     if(user.role!=="ADMIN"&&(!normalize(user.bankName)||!normalize(user.branchName)))return json({success:false,message:"Staff Bank and Branch are not assigned in D1. Contact Admin and log in again."},409);
     const totals=await writeData(env,body.data,user,user.role==="ADMIN");
     let sheetSync;try{sheetSync=await deliverEntries(env);}catch(_){sheetSync={pending:true,error:"Sheets delivery pending"};}
+    if (Object.values(totals).some(value => Number(value) > 0)) queueNotification("Data sync", ["Role: "+user.role,"Records: "+JSON.stringify(totals).slice(0,500)]);
     return json({success:true,role:user.role,syncedAt:new Date().toISOString(),d1Write:totals,sheetSync});
   }catch(error){
     return json({success:false,message:String(error?.message||"D1 data operation failed.")},500);
