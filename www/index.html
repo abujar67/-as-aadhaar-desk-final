@@ -909,6 +909,7 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
   border-radius:50%; background:#123867; color:#fff; font-size:23px;
   line-height:1; box-shadow:0 3px 12px rgba(0,0,0,.24); cursor:pointer;
 }
+body:has(#loginSection:not(.hidden)) #globalRefreshButton { display:none; }
 /* Entry already has its own Sync control. Keep refresh on other screens. */
 body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)):not(:has(#adminPanelModal:not(.hidden))) #globalRefreshButton {
   display:none;
