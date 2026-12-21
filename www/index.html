@@ -115,6 +115,26 @@ html body:has(#mainApp:not(.hidden) #tabDue:not(.hidden)) #mainApp.main-app {
 #staffSettingsPanel .staff-settings-detail:not(.hidden) { margin-top:12px; padding:12px; border-radius:12px; background:#fff; border:1px solid #d8e4f3; color:#173b65; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
 #staffSettingsPanel .staff-settings-detail p { margin:2px 0; }
 </style>
+<style>
+#globalRefreshButton { display:none!important; }
+html body .app-container:has(#staffProfile:not(.hidden)) .app-header #operatorLogoutAction .header-logout-label {
+  color:#0074dc!important; font-size:11px!important; font-weight:900!important;
+  text-shadow:0 0 8px rgba(59,169,255,.7)!important;
+}
+@media(max-width:700px) {
+  html body .app-container.app-container:has(#staffProfile:not(.hidden)) > .app-header {
+    width:100%!important; max-width:none!important; margin-left:0!important;
+    margin-right:0!important; box-sizing:border-box!important;
+  }
+}
+#adminPanelModal #closeAdminPanelBtn { display:none!important; }
+#adminPanelModal #adminHeaderRefresh {
+  margin-left:auto!important; border:1px solid #7bc6ff!important; border-radius:10px!important;
+  padding:7px 10px!important; background:#086fc5!important; color:#fff!important;
+  font-size:12px!important; font-weight:850!important; cursor:pointer!important;
+}
+#adminTabSettings #adminSettingsLogout { margin:8px 0!important; color:#c52b3c!important; }
+</style>
 </head>
 <body>
   <div class="app-container">
@@ -130,10 +150,10 @@ html body:has(#mainApp:not(.hidden) #tabDue:not(.hidden)) #mainApp.main-app {
         </div>
       </div>
       <div id="staffProfile" class="staff-profile hidden">
-        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Account options" aria-controls="accountMenu" aria-expanded="false">
+        <button id="operatorLogoutAction" class="operator-logout-action" type="button" aria-label="Refresh page" title="Refresh">
           <img id="operatorPhoto" class="operator-photo hidden" alt="" />
           <span id="staffAvatarInitials" class="staff-avatar-initials hidden" aria-hidden="true"></span>
-          <span class="staff-profile-copy"><strong id="operatorName" class="staff-profile-name"></strong><small id="operatorRole" class="staff-profile-role"></small><small class="header-logout-label">Logout</small></span>
+          <span class="staff-profile-copy"><strong id="operatorName" class="staff-profile-name"></strong><small id="operatorRole" class="staff-profile-role"></small><small class="header-logout-label">↻ Refresh</small></span>
         </button>
         <div id="accountMenu" class="account-menu hidden">
           <div class="account-menu-user"><strong id="accountMenuName"></strong><small id="accountMenuRole"></small></div>
@@ -645,7 +665,8 @@ html body:has(#mainApp:not(.hidden) #tabDue:not(.hidden)) #mainApp.main-app {
       <div class="modal-header">
         <img class="admin-crystal-logo" src="as-infotech-logo.png" alt="" />
         <h3>Admin Panel</h3>
-        <button type="button" id="closeAdminPanelBtn" class="admin-section-close" aria-label="Logout" title="Logout">Logout</button>
+        <button type="button" id="adminHeaderRefresh" aria-label="Refresh page" title="Refresh">↻ Refresh</button>
+        <button type="button" id="closeAdminPanelBtn" class="admin-section-close" aria-label="Close admin panel" title="Close admin panel">Close</button>
       </div>
       <div class="admin-section-top" id="adminSectionTop">
         <button type="button" id="adminNewBackBtn" class="admin-new-back hidden" aria-label="Back to admin main menu">‹ Back</button><span id="adminSectionTitle">Staff Management</span>
@@ -905,6 +926,7 @@ html body:has(#mainApp:not(.hidden) #tabDue:not(.hidden)) #mainApp.main-app {
 <div id="adminTabSettings" class="admin-tab-content hidden">
   <section class="settings-control-center">
     <header class="settings-control-header"><span class="settings-control-kicker">ADMIN CONTROL CENTER</span><h3>SETTINGS</h3><p>Backup, cloud synchronization, login and record history, performance and system health.</p></header>
+    <button type="button" id="adminSettingsLogout" class="settings-launch-btn"><span><strong>Logout</strong><small>Sign out</small></span></button>
     <div class="settings-launch-grid" role="group" aria-label="Settings options"><button type="button" class="settings-launch-btn" data-settings-open="cloud"><span><strong>Cloud Sync</strong><small>Sync status and D1 database checks</small></span><span class="settings-launch-arrow">›</span></button><button type="button" class="settings-launch-btn" data-settings-open="backup"><span><strong>Backup</strong><small>Backup and restore</small></span><span class="settings-launch-arrow">›</span></button><button type="button" class="settings-launch-btn" data-settings-open="logs"><span><strong>LOGS</strong><small>Login activity and edit/delete history</small></span><span class="settings-launch-arrow">›</span></button><button type="button" class="settings-launch-btn" data-settings-open="health"><span><strong>Health</strong><small>System health and performance</small></span><span class="settings-launch-arrow">›</span></button></div>
     <section class="settings-detail-panel hidden" data-settings-panel="logs"><h4>LOGS</h4><div class="admin-settings-log-tabs"><button type="button" class="settings-launch-btn" data-settings-log="login">Login Activity</button><button type="button" class="settings-launch-btn" data-settings-log="audit">Edit / Delete History</button></div><div id="adminSettingsLogsHost"></div></section>
     <section class="settings-detail-panel hidden" data-settings-panel="backup"><button type="button" class="settings-back-btn" data-settings-back>← Back to Settings</button><h4>Backup &amp; Restore</h4><p class="hint">Create a server-side Google Drive backup or download/restore a local JSON backup. Restore replaces current local app data, so confirm carefully.</p><div class="admin-form-box"><h5>Google Drive Backup</h5><div id="adminBackupStatus" class="admin-sync-state" role="status" aria-live="polite">Checking backup status…</div><div class="form-actions-row"><button type="button" id="refreshBackupStatusBtn" class="btn btn-outline btn-sm">Refresh Status</button><button type="button" id="runBackupNowBtn" class="btn btn-primary btn-sm">Backup Now</button></div></div><div class="admin-form-box"><h5>Local JSON Backup</h5><div class="form-actions-row"><button type="button" id="backupJsonBtn" class="btn btn-outline btn-sm">Download JSON Backup</button><label class="btn btn-outline btn-sm" for="restoreJsonInput">Restore JSON</label><input type="file" id="restoreJsonInput" accept="application/json,.json" class="hidden" /></div></div><div class="admin-form-box"><h5>Suri Branch Historical Data Import</h5><p class="hint">Admin only. Select the verified SURI_1293_ASSOCIATE_NAMES_MERGED.json file. This replaces current test data after creating a fresh Drive backup. Admin login credentials are not changed.</p><input type="file" id="suriImportJsonInput" accept="application/json,.json" /><div id="suriImportPreview" class="admin-sync-state" role="status" aria-live="polite">No dataset selected.</div><button type="button" id="suriImportStartBtn" class="btn btn-primary btn-sm" disabled>Validate &amp; Import 1,293 Entries</button></div></section>
@@ -1003,7 +1025,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)):not(:has(#adminPanelModal
   if (!navigator.onLine) showConnectionNotice(false);
 })();
 </script>
-<script src="script.js?v=dated-associate-report-31"></script>
+<script src="script.js?v=header-refresh-32"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
@@ -1140,6 +1162,17 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     detail.replaceChildren(line("Full Sync",pending?"Pending — check connection and retry":"Sync request finished. Check the app notification."));
   }).observe(syncButton,{attributes:true,attributeFilter:["disabled"]});
   ["online","offline"].forEach(type=>window.addEventListener(type,function(){if(detailType==="health")showHealth();}));
+})();
+</script>
+<script>
+(function(){
+  const refresh=document.getElementById("adminHeaderRefresh");
+  const logout=document.getElementById("adminSettingsLogout");
+  if(refresh) refresh.addEventListener("click",function(){window.location.reload();});
+  if(logout) logout.addEventListener("click",function(){
+    const action=document.getElementById("accountMenuLogout");
+    if(action) action.click();
+  });
 })();
 </script>
 </body>
