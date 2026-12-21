@@ -89,6 +89,7 @@ async function writeCollection(env,name,rows,user,isAdmin){
   if(!Array.isArray(rows)||rows.length>MAX_BATCH)throw new Error("Invalid or oversized collection: "+name);
   if(isAdmin===false && !["entries","payments"].includes(name))return {upserted:0,skipped:rows.length};
   let statements=[],count=0;
+  const notificationRows=[];
   const existingRows=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=?").bind(name).all();
   const existingMap=new Map((existingRows.results||[]).map(row=>[row.record_id,row]));
   const deletedIds=new Set();
@@ -119,6 +120,9 @@ async function writeCollection(env,name,rows,user,isAdmin){
     // Unchanged records from full-client snapshots must not be queued again.
     if(prior && JSON.stringify(prior)===raw)continue;
     if(new TextEncoder().encode(raw).length>MAX_RECORD_BYTES)throw new Error("A record is too large to save.");
+    if((name==="entries"||name==="payments")&&notificationRows.length<12){
+      notificationRows.push({record:original,isNew:!prior});
+    }
     const envelope=await encryptPayload(env,original);
     statements.push(env.DB.prepare(`INSERT INTO app_records(collection,record_id,staff_id,bank_name,branch_name,record_type,created_at,updated_at,payload_json)
       VALUES(?,?,?,?,?,?,?,datetime('now'),?)
@@ -134,7 +138,7 @@ async function writeCollection(env,name,rows,user,isAdmin){
     if(statements.length>=48){await env.DB.batch(statements);statements=[];}
   }
   if(statements.length)await env.DB.batch(statements);
-  return {upserted:count,skipped:rows.length-count};
+  return {upserted:count,skipped:rows.length-count,notificationRows};
 }
 async function upsertOne(env,collection,id,payload){
   const envelope=await encryptPayload(env,payload);
@@ -340,10 +344,34 @@ export async function onRequestPost({request,env,waitUntil}){
     let sheetSync;try{sheetSync=await deliverEntries(env);}catch(_){sheetSync={pending:true,error:"Sheets delivery pending"};}
     const entryCount=Number(totals.entries?.upserted||0);
     const paymentCount=Number(totals.payments?.upserted||0);
-    if(entryCount>0)queueNotification("Entry saved / updated",["Count: "+entryCount,"By: "+String(user.name||user.role)]);
-    if(paymentCount>0)queueNotification("Associate payment saved / updated",["Count: "+paymentCount,"By: "+String(user.name||user.role)]);
+    const field=(obj,...keys)=>{for(const key of keys){const value=obj?.[key];if(value!==undefined&&value!==null&&value!=="")return Array.isArray(value)?value.join(", "):String(value);}return "—";};
+    for(const item of totals.entries?.notificationRows||[]){
+      const entry=item.record;
+      queueNotification(item.isNew?"New entry":"Entry updated",[
+        "Customer: "+field(entry,"customerName","name"),
+        "Associate: "+field(entry,"agentName","associateName"),
+        "Work: "+field(entry,"workDetails","workDetail","work"),
+        "Status: "+field(entry,"status"),
+        "Type: "+field(entry,"type"),
+        "Bank: "+field(entry,"bankName","bank"),
+        "Branch: "+field(entry,"branchName","branch"),
+        "Staff: "+String(user.name||user.role)
+      ]);
+    }
+    for(const item of totals.payments?.notificationRows||[]){
+      const payment=item.record;
+      queueNotification(item.isNew?"New associate payment":"Associate payment updated",[
+        "Associate: "+field(payment,"agentName","associateName"),
+        "Amount: "+field(payment,"amount","paidAmount"),
+        "Date: "+field(payment,"dateKey","date"),
+        "Staff: "+String(user.name||user.role)
+      ]);
+    }
+    if(entryCount>12)queueNotification("Additional entry changes",["More records: "+(entryCount-12)]);
+    if(paymentCount>12)queueNotification("Additional payment changes",["More records: "+(paymentCount-12)]);
     // Never notify for unchanged snapshots or routine background sync.
-    return json({success:true,role:user.role,syncedAt:new Date().toISOString(),d1Write:totals,sheetSync});
+    const publicTotals=Object.fromEntries(Object.entries(totals).map(([name,result])=>[name,{upserted:result.upserted,skipped:result.skipped}]));
+    return json({success:true,role:user.role,syncedAt:new Date().toISOString(),d1Write:publicTotals,sheetSync});
   }catch(error){
     return json({success:false,message:String(error?.message||"D1 data operation failed.")},500);
   }
