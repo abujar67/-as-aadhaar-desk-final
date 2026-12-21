@@ -6027,6 +6027,31 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     const button = document.getElementById("adminSyncDashboardBtn");
     if (!state || !button) return;
     button.classList.remove("hidden");
+    // Explicit admin-only Telegram test; no credentials are exposed to the browser.
+    let telegramTest = document.getElementById("adminTelegramTestBtn");
+    if (!telegramTest) {
+      telegramTest = document.createElement("button");
+      telegramTest.id = "adminTelegramTestBtn";
+      telegramTest.type = "button";
+      telegramTest.className = button.className;
+      telegramTest.textContent = "TEST TELEGRAM";
+      const result = document.createElement("p");
+      result.id = "adminTelegramTestResult";
+      button.insertAdjacentElement("afterend", telegramTest);
+      telegramTest.insertAdjacentElement("afterend", result);
+      telegramTest.addEventListener("click", async () => {
+        telegramTest.disabled = true;
+        result.textContent = "Testing Telegram...";
+        try {
+          const response = await callCloudApi("telegramTest", {});
+          result.textContent = response.message || "Telegram accepted the test message. Check your chat.";
+        } catch (error) {
+          result.textContent = "Telegram test failed: " + String(error.message || error);
+        } finally {
+          telegramTest.disabled = false;
+        }
+      });
+    }
     if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") {
       state.textContent = "Changes are waiting. Press Sync Now to synchronize.";
       state.classList.add("error-msg");
