@@ -197,7 +197,6 @@
     overall.textContent=bad?"ATTENTION REQUIRED · "+bad+" item(s)":pending?"PARTIAL REPORT · "+pending+" check(s) pending":"SYSTEM CHECK LOOKS GOOD";
     checks.innerHTML=rows.map(x=>'<div class="system-health-row"><span><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(x.detail)+'</small></span><b class="'+(x.status==="PASS"?"is-good":x.status==="WARN"?"is-error":"health-pending-text")+'">'+x.status+'</b></div>').join("");
     const usageColor=p=>p<=40?"#16a34a":p<=69?"#2563eb":p<=89?"#eab308":"#dc2626";
-    checks.insertAdjacentHTML("beforeend",'<div class="system-health-row" style="display:block"><strong>Usage Monitor</strong><small style="display:block">Browser storage (device only)</small>'+(usagePercent===null?'Unavailable':'<div style="height:8px;background:#555;border-radius:8px;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+usagePercent+'%;background:'+usageColor(usagePercent)+'"></div></div><b style="color:'+usageColor(usagePercent)+'">'+usagePercent+'%</b>')+'<div style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0">'+[[0,"0–40%"],[41,"41–69%"],[70,"70–89%"],[90,"90–100%"]].map(([p,label])=>'<span style="color:'+usageColor(p)+'">'+label+'</span>').join("")+'</div><small style="display:block">Provider usage is shown separately below.</small></div>');
     checks.insertAdjacentHTML("beforeend",'<div id="providerUsageMonitor" class="system-health-row" style="display:block">Cloudflare usage: checking…</div>');
     const usageHost=document.getElementById("providerUsageMonitor");
     try{
