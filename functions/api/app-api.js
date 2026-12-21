@@ -52,6 +52,14 @@ function rowsFor(data,name){
   return Array.isArray(data[name])?data[name]:[];
 }
 function idOf(row){return String(row&&row.id||"").trim();}
+// Staff may edit only the latest work-date across all staff. A new date's
+// first saved entry advances this lock globally, including across holidays.
+function workDate(row){
+  const raw=String(row?.dateKey||row?.timestamp||row?.createdAt||"");
+  const key=raw.slice(0,10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(key)?key:"";
+}
+
 function b64(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s);}
 async function encryptPayload(env,payload){
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(env.DATA_ENCRYPTION_KEY)));
@@ -92,6 +100,24 @@ async function writeCollection(env,name,rows,user,isAdmin){
   const notificationRows=[];
   const existingRows=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=?").bind(name).all();
   const existingMap=new Map((existingRows.results||[]).map(row=>[row.record_id,row]));
+
+// Determine the latest work date from persisted entries, not the user's device.
+// Include incoming new entries so edits to the previous date in the same sync
+// cannot bypass the global lock.
+  let latestWorkDate="";
+  if(name==="entries"&&!isAdmin){
+    for(const item of existingMap.values()){
+      const value=await decryptPayload(env,item.payload_json);
+      const day=workDate(value);
+      if(day>latestWorkDate)latestWorkDate=day;
+    }
+    for(const item of rows){
+      if(item&&!existingMap.has(idOf(item))){
+        const day=workDate(item);
+        if(day>latestWorkDate)latestWorkDate=day;
+      }
+    }
+  }
   const deletedIds=new Set();
   if(name==="entries"){const q=await env.DB.prepare("SELECT record_id,payload_json FROM app_sheet_sync_outbox WHERE collection='entries' AND record_id NOT IN (SELECT record_id FROM app_records WHERE collection='entries')").all();for(const row of q.results||[]){if((await decryptPayload(env,row.payload_json)).deleted===true)deletedIds.add(row.record_id);}}
   for(const row of rows){
@@ -108,6 +134,11 @@ async function writeCollection(env,name,rows,user,isAdmin){
     }
     original={...original};
     if(name==="entries" && !prior?.slipData)delete original.slipData;
+    if(name==="entries"&&!isAdmin&&prior){
+      const originalDate=workDate(prior);
+      if(!originalDate||originalDate!==latestWorkDate||workDate(original)!==originalDate)continue;
+    }
+
     if(!isAdmin){
       if(!normalize(user.bankName)||!normalize(user.branchName))throw new Error("Staff Bank and Branch are not assigned in D1. Contact Admin and log in again.");
       if(prior&&(!recordBelongs(prior,user)||!recordBranchScope(prior,user,[])))continue;
