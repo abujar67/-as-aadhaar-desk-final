@@ -45,6 +45,31 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content {margin-top:0!impo
 html body #adminPanelModal#adminPanelModal :is(#adminViewDeskHost,#adminFinancePaymentHost,#adminSubNav,#tabView,#tabPayment,#tabLogs) {margin-top:0!important;padding-top:0!important}
 html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {margin-top:0!important}
 
+</style><style id="admin-layout-clean">
+#adminPanelModal>.modal-card{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:0!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;min-height:0!important}
+#adminPanelModal .modal-header{order:0;flex:0 0 auto}
+#adminPanelModal #adminSectionTop{order:1;flex:0 0 auto;margin:0!important;padding:5px 10px}
+#adminPanelModal #adminNewBackBtn,#adminPanelModal #adminHomeWelcome,#adminPanelModal #managementChoiceScreen{display:none!important}
+#adminPanelModal #adminSubNav{order:2!important;flex:0 0 auto!important;position:static!important;display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;overflow-y:hidden;margin:0!important;padding:4px 6px;transform:none!important}
+#adminPanelModal #adminSubNav.hidden{display:none!important}
+#adminPanelModal #adminSubNav .admin-sub-nav-item{flex:1 0 auto;white-space:nowrap;padding:7px 5px;font-size:11px}
+#adminPanelModal .admin-tab-content:not(.hidden){order:3!important;display:block!important;flex:1 1 0!important;min-height:0!important;overflow:hidden!important;position:static!important;transform:none!important;margin:0!important;padding:4px 8px!important;align-self:stretch!important;align-content:start!important;justify-content:flex-start!important}
+#adminPanelModal .admin-tab-content:not(.hidden)>:first-child{margin-top:0!important}
+#adminPanelModal #adminPager{order:4!important;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;background:#eaf4fc}
+#adminPanelModal #adminPager.hidden{display:none!important}
+#adminPanelModal #adminPager button{border:1px solid #b7d9ee;background:white;color:#185b8e;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700}
+#adminPanelModal #adminPager button:disabled{opacity:.35}
+#adminPanelModal #adminPageCount{font-size:11px}
+#adminPanelModal .admin-page-hidden{display:none!important}
+#adminPanelModal #adminPrimaryNav{order:5!important;display:flex!important;flex-wrap:nowrap!important;position:static!important;flex:0 0 auto!important;gap:3px!important;width:100%;padding:5px 3px;background:rgba(239,248,255,.97);margin:0!important}
+#adminPanelModal #adminPrimaryNav .admin-primary-item{flex:1 1 0!important;min-width:0!important;width:20%!important;padding:7px 1px!important}
+#adminPanelModal #adminPrimaryNav .admin-primary-item strong{font-size:9px!important}
+#adminPanelModal .settings-launch-grid:not(.hidden){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#adminPanelModal .settings-launch-grid .settings-launch-btn{min-width:0;padding:9px 2px;display:flex;justify-content:center;text-align:center}
+#adminPanelModal .settings-launch-grid .settings-launch-btn strong{font-size:10px;overflow-wrap:anywhere}
+#adminPanelModal .settings-launch-grid .settings-launch-btn small,#adminPanelModal .settings-launch-grid .settings-launch-arrow{display:none}
+#adminPanelModal .admin-settings-log-tabs{display:flex;gap:8px}
+#adminPanelModal .admin-settings-log-tabs button{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -875,73 +900,7 @@ html body #adminPanelModal#adminPanelModal .admin-tab-content > :first-child {ma
   </div>
 
   
-<style id="admin-content-under-submenu-fix">
-#adminPanelModal .modal-card{justify-content:flex-start!important;align-items:stretch!important;gap:0!important}
-#adminPanelModal #adminSectionTop{order:1!important;margin-bottom:0!important}
-#adminPanelModal #adminSubNav{order:2!important;margin-top:0!important;margin-bottom:0!important;flex-shrink:0!important}
-#adminPanelModal .admin-tab-content:not(.hidden){order:3!important;align-self:stretch!important;justify-content:flex-start!important;align-content:start!important;margin-top:0!important;padding-top:4px!important;min-height:0!important;flex:1 1 auto!important}
-#adminPanelModal .admin-tab-content:not(.hidden)>:first-child{margin-top:0!important}
-#adminPanelModal #adminPager{order:4!important}
-#adminPanelModal #adminPrimaryNav{order:5!important;margin-top:auto!important}
-</style><style id="admin-fixed-paged-style">
-#adminPanelModal .modal-card{display:flex!important;flex-direction:column!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;min-height:0!important}
-#adminPanelModal .modal-header,#adminPanelModal #adminSectionTop{flex:0 0 auto}
-#adminPanelModal #adminSubNav{order:2!important;flex:0 0 auto;position:relative!important;top:auto!important;overflow-x:auto!important;overflow-y:hidden!important;max-width:100%;white-space:nowrap}
-#adminPanelModal .admin-tab-content:not(.hidden){order:3;flex:1 1 auto;min-height:0;overflow:hidden!important}
-#adminPanelModal #adminPrimaryNav{order:5!important;position:relative!important;bottom:auto!important;flex:0 0 auto}
-#adminPanelModal .admin-pager{order:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;background:#eaf4fc;flex:0 0 auto}
-#adminPanelModal .admin-pager.hidden{display:none!important}
-#adminPanelModal .admin-pager button{border:1px solid #b7d9ee;background:#fff;color:#185b8e;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700}
-#adminPanelModal .admin-pager button:disabled{opacity:.35}
-#adminPanelModal .admin-pager span{font-size:11px;color:#507e9d}
-#adminPanelModal .admin-page-hidden{display:none!important}
-#adminPanelModal .admin-section-top{order:1!important}
-#adminPanelModal .modal-header{order:0!important}
-#adminPanelModal .settings-detail-panel:not(.hidden){max-height:100%;overflow:hidden}
-</style><style id="admin-final-nav-style">
-#adminPanelModal #adminHomeWelcome{display:none!important}
-#adminPanelModal #adminNewBackBtn{display:none!important}
-#adminPanelModal #adminPrimaryNav{display:flex!important;flex-wrap:nowrap!important;gap:3px!important;position:sticky;bottom:0;z-index:20;width:100%;padding:5px 3px;background:rgba(239,248,255,.97);order:99}
-#adminPanelModal #adminPrimaryNav .admin-primary-item{flex:1 1 0!important;min-width:0!important;width:20%!important;padding:7px 1px!important}
-#adminPanelModal #adminPrimaryNav .admin-primary-item strong{font-size:9px!important}
-#adminPanelModal #adminSubNav{flex-wrap:nowrap!important;overflow-x:auto;gap:4px!important;scrollbar-width:thin}
-#adminPanelModal #adminSubNav .admin-sub-nav-item{flex:1 0 auto;white-space:nowrap;padding:8px 6px;font-size:11px}
-#adminPanelModal .settings-launch-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-#adminPanelModal .settings-launch-grid.hidden{display:none!important}
-#adminPanelModal .settings-launch-grid .settings-launch-btn{min-width:0;padding:9px 2px;display:flex;justify-content:center;text-align:center}
-#adminPanelModal .settings-launch-grid .settings-launch-btn strong{font-size:10px;overflow-wrap:anywhere}
-#adminPanelModal .settings-launch-grid .settings-launch-btn small,#adminPanelModal .settings-launch-grid .settings-launch-arrow{display:none}
-#adminPanelModal .admin-settings-log-tabs{display:flex;gap:8px}
-#adminPanelModal .admin-settings-log-tabs button{flex:1;min-width:0}
-</style><style id="admin-six-menu-style">
-#adminPanelModal #adminPrimaryNav{display:flex!important}
-#adminPanelModal .admin-home-welcome{display:block;min-height:0;padding:10px 8px;background:transparent}
-#adminPanelModal .admin-home-welcome.hidden{display:none!important}
-#adminPanelModal .admin-menu-intro{display:flex;flex-direction:column;gap:4px;margin:5px 4px 15px}
-#adminPanelModal .admin-menu-intro strong{font-size:17px;letter-spacing:.1em}
-#adminPanelModal .admin-menu-intro small{opacity:.7}
-#adminPanelModal .admin-six-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#adminPanelModal .admin-six-card{min-width:0;min-height:126px;border-radius:17px;border:1px solid rgba(117,185,233,.5);background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(210,235,255,.78));color:#174a78;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 4px;box-shadow:0 5px 15px rgba(24,87,146,.1);cursor:pointer}
-#adminPanelModal .admin-six-icon{font-size:30px;display:grid;place-items:center;width:49px;height:49px;border-radius:15px;background:#dcefff;color:#1765a4}
-#adminPanelModal .admin-six-card strong{font-size:11px;letter-spacing:.035em}
-#adminPanelModal .admin-six-card small{font-size:9px;line-height:1.3;text-align:center;max-width:100%;overflow-wrap:anywhere}
-#adminPanelModal .admin-new-back{border:1px solid rgba(120,184,230,.5);background:rgba(226,243,255,.9);color:#175d96;border-radius:10px;padding:7px 10px;font-weight:700;cursor:pointer}
-#adminPanelModal .admin-new-back.hidden{display:none!important}
-#adminPanelModal .admin-section-top{display:flex;align-items:center;gap:9px;min-height:35px;padding:5px 10px!important}
-#adminPanelModal .admin-section-top #adminSectionTitle{font-size:13px!important;font-weight:700;letter-spacing:.04em}
-#adminPanelModal .admin-section-top .admin-new-back{font-size:11px!important;padding:4px 8px!important;line-height:1.2;flex-shrink:0}
-#adminPanelModal .modal-header:has(.admin-new-back:not(.hidden)) h3{font-size:16px}
-#adminPanelModal .admin-section-top:has(+ #adminHomeWelcome:not(.hidden)){display:none}
-@media(max-width:370px){#adminPanelModal .admin-six-grid{gap:7px}#adminPanelModal .admin-six-card{min-height:112px;padding:9px 2px}#adminPanelModal .admin-six-icon{width:43px;height:43px;font-size:26px}}
-</style><style id="admin-content-top-anchor-v2">
-#adminPanelModal>.modal-card{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important}
-#adminPanelModal #adminSubNav{order:2!important;position:static!important;flex:0 0 auto!important;align-self:stretch!important;margin:0!important;transform:none!important}
-#adminPanelModal .admin-tab-content:not(.hidden){order:3!important;display:block!important;position:relative!important;top:auto!important;bottom:auto!important;transform:none!important;margin:0!important;padding:0 8px!important;flex:1 1 0!important;min-height:0!important;max-height:none!important;align-self:stretch!important;align-content:start!important;justify-content:flex-start!important;text-align:left}
-#adminPanelModal .admin-tab-content:not(.hidden) > *{margin-top:0!important;transform:none!important}
-#adminPanelModal #adminPager{order:4!important}
-#adminPanelModal #adminPrimaryNav{order:5!important;margin-top:0!important}
-#adminPanelModal #adminTabSettings .settings-launch-grid{margin-top:0!important}
-</style>
+
 <script src="script.js?v=verified-login-28"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
