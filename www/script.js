@@ -42,6 +42,7 @@
     }
   }
   const CLOUD_SYNC_PENDING_KEY = "as_cloud_sync_pending";
+  const CLOUD_LOCAL_REVISION_KEY = "as_cloud_local_revision_v1";
   const LOGIN_SNAPSHOT_KEY = "as_verified_login_snapshot_v1";
   const CLOUD_SYNC_DATA_KEYS = new Set([
     STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
@@ -55,7 +56,10 @@
   function writeJSON(key, value) {
     if (CLOUD_SYNC_DATA_KEYS.has(key)) localStorage.removeItem(LOGIN_SNAPSHOT_KEY);
     localStorage.setItem(key, JSON.stringify(value));
-    if (CLOUD_SYNC_DATA_KEYS.has(key) && !applyingCloudData) queueCloudAutoSync();
+    if (CLOUD_SYNC_DATA_KEYS.has(key) && !applyingCloudData) {
+      localStorage.setItem(CLOUD_LOCAL_REVISION_KEY, String(Date.now()) + ":" + Math.random().toString(36).slice(2));
+      queueCloudAutoSync();
+    }
   }
 
   const CLOUD_RETRY_AT_KEY = "as_cloud_sync_retry_at";
@@ -90,7 +94,6 @@
     cloudAutoSyncInFlight = true;
     try {
       await syncAppData({ silent: true });
-      localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
       localStorage.removeItem(CLOUD_RETRY_AT_KEY);
       localStorage.removeItem(CLOUD_RETRY_COUNT_KEY);
       renderAdminCloudSyncStatus();
@@ -6162,6 +6165,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       button.textContent = "Syncing…";
     }
     try {
+      const syncRevision = localStorage.getItem(CLOUD_LOCAL_REVISION_KEY);
       const staff = readJSON(STORAGE_KEYS.STAFF, []).map((member) => ({
           ...member,
           mobileNumber: member.mobileNumber || member.id,
@@ -6183,9 +6187,14 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         weeklyClosings: readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, [])
       };
       await callCloudApi("sync", payload);
-      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, readJSON(STORAGE_KEYS.ENTRIES, []).map((entry) => entry.id));
+      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, payload.entries.map((entry) => entry.id));
       updateCounters();
-      localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
+      if (localStorage.getItem(CLOUD_LOCAL_REVISION_KEY) === syncRevision) {
+        localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
+      } else {
+        localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
+        queueCloudAutoSync();
+      }
       renderAdminCloudSyncStatus();
       if (!silent) showToast("Data saved to D1 cloud.");
     } catch (error) {
