@@ -222,9 +222,14 @@ export async function onRequestPost({ request, env }) {
 
     // 4. IMPORT (Actual write to D1 app_records with A256GCM encryption)
     if (action === "import") {
-      const mapped=dataRows.map((r,i)=>({r,i})).map(({r,i})=>rowToRecord(headers,r,i+2));
+      const offset=Number(body.offset??0);
+      if(!Number.isSafeInteger(offset)||offset<0||offset>=dataRows.length||offset%IMPORT_BATCH_SIZE!==0)return jsonRes({ok:false,error:"Invalid batch offset",totalSheetRows:dataRows.length,offset},400);
+      // Import only the requested chunk. Preview already validates the full
+      // Sheet; remapping all 2,593 rows on every batch can exceed the Pages
+      // Function execution window and return an HTML 503 response.
+      const chunk=dataRows.slice(offset,offset+IMPORT_BATCH_SIZE).map((r,i)=>rowToRecord(headers,r,offset+i+2));
       const counts={}, seen=new Set(), invalid=[], invalidExamples=[];
-      for(const r of mapped){
+      for(const r of chunk){
         const p=r.payload;
         counts[r.record_type]=(counts[r.record_type]||0)+1;
         const bad=!r.record_id||seen.has(r.record_id)||!r.created_at||!r.bank_name||!r.branch_name||!["agent","bank","bgl","expense"].includes(r.record_type)||![p.amount,p.bglAmount,p.bglDeposit].every(Number.isFinite)||(p.type==="agent"&&(!p.agentName||!["Executed","Rejected"].includes(p.status)))||(p.type==="bank"&&(!["aggregate","customer"].includes(p.bankRecordMode)||(p.bankRecordMode==="aggregate"&&(!Number.isSafeInteger(p.legacyBankEntryCount)||p.legacyBankEntryCount<1))));
@@ -234,10 +239,7 @@ export async function onRequestPost({ request, env }) {
         }
         seen.add(r.record_id);
       }
-      if(invalid.length)return jsonRes({ok:false,error:"Master validation failed",totalSheetRows:mapped.length,counts,invalidRows:invalid.slice(0,100),invalidExamples},409);
-      const offset=Number(body.offset??0);
-      if(!Number.isSafeInteger(offset)||offset<0||offset>=mapped.length||offset%IMPORT_BATCH_SIZE!==0)return jsonRes({ok:false,error:"Invalid batch offset"},400);
-      const chunk=mapped.slice(offset,offset+IMPORT_BATCH_SIZE);
+      if(invalid.length)return jsonRes({ok:false,error:"Master validation failed",totalSheetRows:dataRows.length,counts,invalidRows:invalid.slice(0,100),invalidExamples},409);
       const statements=[];
       for(const r of chunk){
         const encrypted=await encryptPayload(r.payload,encKey);
@@ -246,7 +248,7 @@ export async function onRequestPost({ request, env }) {
       const results=await env.DB.batch(statements);
       const importedCount=results.reduce((n,r)=>n+Number(r.meta?.changes||0),0);
       const nextOffset=offset+chunk.length;
-      return jsonRes({ok:true,action:"import",totalSheetRows:mapped.length,importedCount,skippedDuplicates:chunk.length-importedCount,offset,nextOffset,done:nextOffset===mapped.length});
+      return jsonRes({ok:true,action:"import",totalSheetRows:dataRows.length,importedCount,skippedDuplicates:chunk.length-importedCount,offset,nextOffset,done:nextOffset===dataRows.length});
     }
 
     return jsonRes({ ok: false, error: `Unknown action: ${action}` }, 400);
