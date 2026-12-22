@@ -29,6 +29,7 @@
     const f = document.getElementById('f'),
           pin = document.getElementById('pin'),
           out = document.getElementById('out');
+    const IMPORT_OFFSET_KEY = 'as-aadhaar-master-import-offset';
 
     async function post(url, body, token, attempt = 0) {
       const r = await fetch(url, {
@@ -40,8 +41,8 @@
         body: JSON.stringify(body)
       });
       const text = await r.text();
-      if (r.status >= 500 && attempt < 4) {
-        await new Promise(resolve => setTimeout(resolve, 800 * (attempt + 1)));
+      if (r.status >= 500 && attempt < 8) {
+        await new Promise(resolve => setTimeout(resolve, Math.min(6000, 1000 * (attempt + 1))));
         return post(url, body, token, attempt + 1);
       }
       try {
@@ -74,18 +75,26 @@
           if(!preview.ok) throw Error(preview.error||'Sheet preview failed');
           const total=Number(preview.totalSheetRows||0);
           if(!total) throw Error('No importable rows found in the Sheet.');
-          let offset=0, imported=0, skipped=0;
+          let offset=Math.min(Number(localStorage.getItem(IMPORT_OFFSET_KEY)||0), total), imported=0, skipped=0;
           while(offset<total){
-            const b=await post('/api/master-import',{action,offset},token);
+            let b;
+            try {
+              b=await post('/api/master-import',{action,offset},token);
+            } catch (error) {
+              localStorage.setItem(IMPORT_OFFSET_KEY, String(offset));
+              throw Error(`Import paused safely at ${offset} / ${total}. Press Import Now again to resume. ${error.message}`);
+            }
             if(!b.ok){out.textContent=JSON.stringify({completedRows:offset,imported,skipped,...b},null,2);return;}
             const responseOffset=Number(b.offset), responseNextOffset=Number(b.nextOffset);
             if(!Number.isFinite(responseNextOffset)||responseNextOffset<=offset||responseNextOffset>total){
               throw Error(`Unexpected batch response at ${offset}: ${JSON.stringify({responseOffset,responseNextOffset,total,action:b.action,ok:b.ok,error:b.error})}`);
             }
             imported+=Number(b.importedCount||0);skipped+=Number(b.skippedDuplicates||0);offset=responseNextOffset;
+            localStorage.setItem(IMPORT_OFFSET_KEY, String(offset));
             out.textContent='Processed '+offset+' / '+total+'; inserted '+imported+'; existing '+skipped;
           }
           const verification=await post('/api/master-import',{action:'verify'},token);
+          localStorage.removeItem(IMPORT_OFFSET_KEY);
           out.textContent=JSON.stringify({processed:offset,imported,skipped,verification},null,2);
         }else{
           const b=await post('/api/master-import',{action},token);
