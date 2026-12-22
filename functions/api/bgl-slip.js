@@ -4,7 +4,7 @@ function json(data,status=200){return new Response(JSON.stringify(data),{status,
 export async function onRequestPost({request,env}){
   const session=await sessionFor(request,env);
   if(!session)return json({success:false,message:"Login required"},401);
-  if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_ADMIN_CHAT_ID)return json({success:false,message:"Telegram not configured"},503);
+  if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_PERSONAL_CHAT_ID)return json({success:false,message:"Telegram not configured"},503);
   if(Number(request.headers.get("content-length")||0)>7500000)return json({success:false,message:"Slip too large"},413);
   let body;try{body=await request.json();}catch(_){return json({success:false,message:"Invalid slip request"},400);}
   const data=String(body?.slipData||"");
@@ -25,7 +25,7 @@ export async function onRequestPost({request,env}){
     "Staff: "+String(session.profile?.name||"").slice(0,100)
   ].join("\n");
   const form=new FormData();
-  form.append("chat_id",String(env.TELEGRAM_ADMIN_CHAT_ID));
+  form.append("chat_id",String(env.TELEGRAM_PERSONAL_CHAT_ID));
   form.append("caption",caption);
   const isPdf=mime==="application/pdf";
   form.append(isPdf?"document":"photo",new Blob([bytes],{type:mime}),String(body.slipName|| (isPdf?"slip.pdf":"slip.jpg")).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,100));
