@@ -33,7 +33,7 @@ export async function onRequestPost({request,env}){
     await env.DB.prepare('DELETE FROM app_drive_oauth_state WHERE expires_at<unixepoch()').run();
     await env.DB.prepare('INSERT INTO app_drive_oauth_state(state_hash,session_hash,expires_at) VALUES(?,?,unixepoch()+600)').bind(await hash(state),session.tokenHash).run();
     const url=new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    url.search=new URLSearchParams({client_id:String(env.GOOGLE_DRIVE_CLIENT_ID),redirect_uri:CALLBACK,response_type:'code',scope:'openid email https://www.googleapis.com/auth/drive.file',access_type:'offline',prompt:'consent',state}).toString();
+    url.search=new URLSearchParams({client_id:String(env.GOOGLE_DRIVE_CLIENT_ID),redirect_uri:CALLBACK,response_type:'code',scope:'openid email https://www.googleapis.com/auth/drive',access_type:'offline',prompt:'consent',state}).toString();
     return json({success:true,authorizationUrl:url.toString()});
   }catch(_){return json({success:false,message:'Unable to start Drive authorization'},500);}
 }
