@@ -107,9 +107,13 @@ async function writeCollection(env,name,rows,user,isAdmin){
   let latestWorkDate="";
   if(name==="entries"&&!isAdmin){
     for(const item of existingMap.values()){
-      const value=await decryptPayload(env,item.payload_json);
-      const day=workDate(value);
-      if(day>latestWorkDate)latestWorkDate=day;
+      try {
+        const value=await decryptPayload(env,item.payload_json);
+        const day=workDate(value);
+        if(day>latestWorkDate)latestWorkDate=day;
+      } catch (_) {
+        // Preserve unreadable historical rows, but never let one row block new staff work.
+      }
     }
     for(const item of rows){
       if(item&&!existingMap.has(idOf(item))){
@@ -119,14 +123,17 @@ async function writeCollection(env,name,rows,user,isAdmin){
     }
   }
   const deletedIds=new Set();
-  if(name==="entries"){const q=await env.DB.prepare("SELECT record_id,payload_json FROM app_sheet_sync_outbox WHERE collection='entries' AND record_id NOT IN (SELECT record_id FROM app_records WHERE collection='entries')").all();for(const row of q.results||[]){if((await decryptPayload(env,row.payload_json)).deleted===true)deletedIds.add(row.record_id);}}
+  if(name==="entries"){const q=await env.DB.prepare("SELECT record_id,payload_json FROM app_sheet_sync_outbox WHERE collection='entries' AND record_id NOT IN (SELECT record_id FROM app_records WHERE collection='entries')").all();for(const row of q.results||[]){try{if((await decryptPayload(env,row.payload_json)).deleted===true)deletedIds.add(row.record_id);}catch(_){/* keep unreadable tombstones untouched */}}}
   for(const row of rows){
     if(!row||typeof row!=="object"||Array.isArray(row))continue;
     let original=row;
     const id=idOf(original);if(!id||id.length>200||deletedIds.has(id))continue;
     const existing=existingMap.get(id);
     let prior=null;
-    if(existing)prior=await decryptPayload(env,existing.payload_json);
+    if(existing){
+      try { prior=await decryptPayload(env,existing.payload_json); }
+      catch (_) { continue; } // Never overwrite an unreadable existing row.
+    }
     // Existing BGL entries are immutable for staff; admin may change amounts only.
     if(name==="entries" && prior?.type==="bgl"){
       if(!isAdmin)continue;
@@ -303,13 +310,15 @@ export async function onRequestPost({request,env,waitUntil}){
         : await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=? AND record_id>? ORDER BY record_id LIMIT ?").bind(name,after,limit).all();
       const raw=page.results||[],rows=[];
       const staff=user.role!=="ADMIN"&&["entries","payments"].includes(name)?await readCollection(env,"staff"):[];
-      const values=await Promise.all(raw.map(row=>decryptPayload(env,row.payload_json)));
-      for(let i=0;i<raw.length;i++){
-        const row=raw[i],value=values[i];
+      let unreadable=0;
+      for(const row of raw){
+        let value;
+        try { value=await decryptPayload(env,row.payload_json); }
+        catch (_) { unreadable++; continue; }
         if(user.role!=="ADMIN"&&["entries","payments"].includes(name)&&!recordBranchScope(value,user,staff))continue;
         rows.push({id:row.record_id,value:name==="staff"?cleanStaff(value):value});
       }
-      return json({success:true,rows,next:raw.length===limit&&raw[raw.length-1].record_id!==range?.end?raw[raw.length-1].record_id:null});
+      return json({success:true,rows,unreadable,next:raw.length===limit&&raw[raw.length-1].record_id!==range?.end?raw[raw.length-1].record_id:null});
     }
     if(action==="deleteEntry"){
       if(user.role!=="ADMIN")return json({success:false,message:"Admin required"},403);
