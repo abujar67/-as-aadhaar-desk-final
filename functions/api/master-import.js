@@ -46,13 +46,16 @@ function dateKey(v) {
   let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[ T])/), y,a,b;
   if(m){[,y,a,b]=m;}else{m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:$|\s)/);if(!m)return null;[,b,a,y]=m;}
   const d=new Date(Date.UTC(+y,+a-1,+b));
-  return d.getUTCFullYear()===+y&&d.getUTCMonth()===+a-1&&d.getUTCDate()===+b?d.toISOString().slice(0,10):null;
+  if(d.getUTCFullYear()===+y&&d.getUTCMonth()===+a-1&&d.getUTCDate()===+b)return d.toISOString().slice(0,10);
+  const parsed=new Date(s.replace(/\./g,"/"));
+  return Number.isNaN(parsed.getTime())?null:parsed.toISOString().slice(0,10);
 }
 function rowToRecord(headers,row,rowIndex){
   const norm=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
   const obj=Object.fromEntries(headers.map((h,i)=>[norm(h),row[i]??""]));
   const s=k=>String(obj[k]??"").trim();
-  const n=k=>s(k)===""?0:Number(obj[k]);
+  const any=(...keys)=>{for(const key of keys){const direct=s(key);if(direct)return direct;const suffix=": "+norm(key);for(const [header,value] of Object.entries(obj)){if(header.endsWith(suffix)&&String(value??"").trim())return String(value).trim();}}return "";};
+  const n=k=>any(k)===""?0:Number(any(k));
   const jsonCell=String(row[58]??"").trim();
   if(jsonCell.startsWith("{")){
     try{
@@ -66,10 +69,15 @@ function rowToRecord(headers,row,rowIndex){
       }
     }catch(_){ /* Use columns below when JSON is malformed. */ }
   }
-  const get=(...keys)=>{for(const key of keys){const value=s(key);if(value)return value;}return "";};
-  const rawType=norm(get("entry type","entry type original","status / category","type"));
-  const type=rawType.includes("associate")||rawType.includes("agent")?"agent":rawType.includes("bank")?"bank":rawType.includes("bgl")?"bgl":rawType.includes("expense")?"expense":"unknown";
-  const rawDate=get("date","submission date");
+  const get=(...keys)=>any(...keys);
+  const rawType=norm(get("entry type","entry type original","original entry type","status / category","type"));
+  let type=rawType.includes("associate")||rawType.includes("agent")?"agent":rawType.includes("bank")?"bank":rawType.includes("bgl")?"bgl":rawType.includes("expense")?"expense":"unknown";
+  if(type==="unknown"){
+    if(get("bgl amount","bgl deposit","upload slip"))type="bgl";
+    else if(get("associate name clean","associate name original","a-name","agent name","agent list"))type="agent";
+    else if(get("amount","bank amount"))type="bank";
+  }
+  const rawDate=get("date","submission date","submitted at");
   const d=dateKey(rawDate);
   const id=get("submission id")||("master:sheet1:"+rowIndex);
   const mode=norm(get("bank record mode"))||"customer";
