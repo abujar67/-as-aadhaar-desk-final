@@ -1140,6 +1140,7 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)):not(:has(#adminPanelModal
   display:block!important;
   overflow:hidden!important;
   padding:3px!important;
+  container-type:size!important;
 }
 #tabDue#tabDue #quickReportGrid .quick-report-name {
   position:absolute!important;
@@ -1160,6 +1161,22 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)):not(:has(#adminPanelModal
 }
 #tabDue#tabDue #quickReportGrid .quick-report-counts {
   display:contents!important;
+}
+/* Scale the centered name from the card's real height, not the phone width. */
+@container (min-height:72px) {
+  .quick-report-name { font-size:clamp(13px,4.2vw,17px)!important; }
+}
+@container (min-height:100px) {
+  .quick-report-name { font-size:clamp(15px,4.8vw,20px)!important; }
+}
+@container (min-height:135px) {
+  .quick-report-name { font-size:clamp(18px,5.8vw,24px)!important; }
+}
+@container (min-height:180px) {
+  .quick-report-name { font-size:clamp(21px,6.8vw,29px)!important; }
+}
+@container (min-height:235px) {
+  .quick-report-name { font-size:clamp(25px,8vw,34px)!important; }
 }
 #tabDue#tabDue #quickReportGrid .quick-report-orb {
   position:absolute!important;
