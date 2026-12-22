@@ -3475,9 +3475,25 @@ function handleAgentEntrySubmit(e) {
 
     const selectedName = selectedKey === "ALL" ? "ALL ENTRIES" : String(entries[0].agentName || "—");
     const staffId = entries[0].staffId || "";
-    const staff = readJSON(STORAGE_KEYS.STAFF, []).find(item => normalizeKey(item.id) === normalizeKey(staffId) || normalizeKey(item.mobileNumber) === normalizeKey(staffId)) || {};
-    const staffName = String(entries[0].staffName || staff.name || "—");
-    const staffMobile = String(staff.mobileNumber || entries[0].staffMobileNumber || "—");
+    const entryStaffName = String(entries[0].staffName || "").trim();
+    const currentStaff = getCurrentStaff() || {};
+    const staff = readJSON(STORAGE_KEYS.STAFF, []).find(item =>
+      normalizeKey(item.id) === normalizeKey(staffId) ||
+      normalizeKey(item.customId) === normalizeKey(staffId) ||
+      normalizeKey(item.mobileNumber) === normalizeKey(staffId) ||
+      (entryStaffName && normalizeKey(item.name) === normalizeKey(entryStaffName))
+    ) || {};
+    const currentMatchesEntry =
+      normalizeKey(currentStaff.id) === normalizeKey(staffId) ||
+      normalizeKey(currentStaff.customId) === normalizeKey(staffId) ||
+      (entryStaffName && normalizeKey(currentStaff.name) === normalizeKey(entryStaffName));
+    const staffName = String(entryStaffName || staff.name || (currentMatchesEntry ? currentStaff.name : "") || "—");
+    const staffMobile = String(
+      staff.mobileNumber ||
+      entries[0].staffMobileNumber ||
+      (currentMatchesEntry ? currentStaff.mobileNumber : "") ||
+      "—"
+    );
     const dateText = period === "today" ? new Date(today+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : period === "weekly" ? "THIS WEEK" : period === "monthly" ? "THIS MONTH" : "ALL DATES";
     const rejected = entries.filter(entry => String(entry.status || "").toLowerCase() === "rejected").length;
     const executed = entries.length - rejected;
@@ -3544,8 +3560,9 @@ function handleAgentEntrySubmit(e) {
     centered("SERVICE ACTIVITY REPORT",width/2,161,"bold 22px Arial, sans-serif","#ffffff",530);
     rounded(240,184,420,51,22,"#d9f2ff","#a6dffa",true);
     centered(selectedName.toUpperCase(),width/2,219,"bold 30px Arial, sans-serif","#0c3264",400);
-    rounded(135,247,630,40,18,"rgba(238,249,255,.96)","#c5e6f5",true);
-    centered("DATE: "+dateText.toUpperCase()+"   |   "+staffName.toUpperCase()+" • "+staffMobile,width/2,273,"bold 15px Arial, sans-serif","#103965",610);
+    rounded(135,242,630,50,18,"rgba(238,249,255,.96)","#c5e6f5",true);
+    centered("DATE: "+dateText.toUpperCase(),width/2,261,"bold 14px Arial, sans-serif","#103965",610);
+    centered("SHARE BY: "+staffName.toUpperCase()+" • "+staffMobile,width/2,281,"bold 14px Arial, sans-serif","#103965",610);
 
     rounded(margin,302,width-2*margin,76,18,"rgba(255,255,255,.92)","#c3e9f9",true);
     const statGap=12, statWidth=(width-2*margin-36-2*statGap)/3;
@@ -3600,7 +3617,8 @@ function handleAgentEntrySubmit(e) {
       const blob=await canvasToBlob(canvas,"image/png");
       const reportFile=new File([blob],filename,{type:"image/png"});
       if(navigator.share&&navigator.canShare&&navigator.canShare({files:[reportFile]})){
-        const caption="Share by :- "+staffName+" • "+staffMobile+"\nDate :- "+dateText+"\nEntry :- Total - "+count(entries.length)+" • Reject "+count(rejected);
+        const caption="Share by "+staffName.toUpperCase()+" • "+staffMobile+"\nDate: "+dateText+"\nEntry: Total "+count(entries.length)+" • Reject "+count(rejected);
+        try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(caption); } catch (_) {}
         await navigator.share({files:[reportFile],title:"AS Aadhaar Desk Service Activity Report",text:caption});
         showToast("Report ready. Select WhatsApp and send it to your contact.");
       } else {
