@@ -43,6 +43,8 @@ async function fetchSheetValues(env) {
 function dateKey(v) {
   if(typeof v==="number" && v>=1 && v<100000) return new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000).toISOString().slice(0,10);
   const s=String(v??"").trim();
+  const serial=Number(s);
+  if(/^\d+(?:\.\d+)?$/.test(s)&&serial>=1&&serial<100000)return new Date(Date.UTC(1899,11,30)+Math.floor(serial)*86400000).toISOString().slice(0,10);
   let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[ T])/), y,a,b;
   if(m){[,y,a,b]=m;}else{m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:$|\s)/);if(!m)return null;[,b,a,y]=m;}
   const d=new Date(Date.UTC(+y,+a-1,+b));
@@ -76,6 +78,7 @@ function rowToRecord(headers,row,rowIndex){
     if(get("bgl amount","bgl deposit","upload slip"))type="bgl";
     else if(get("associate name clean","associate name original","a-name","agent name","agent list"))type="agent";
     else if(get("amount","bank amount"))type="bank";
+    else if(get("customer name","customer")&&(get("work / task","work","work detail")||get("reject category")))type="agent";
   }
   const rawDate=get("date","submission date","submitted at");
   const d=dateKey(rawDate);
