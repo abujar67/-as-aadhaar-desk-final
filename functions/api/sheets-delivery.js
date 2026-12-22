@@ -3,6 +3,46 @@ import { decryptPayload } from "./auth.js";
 
 const TAB="Sheet1";
 const HEAD="Submission ID|Respondent ID|Form ID|Submission Date|Entry Type|Customer Name|Work / Task|Customer Mobile|Amount|Remarks|Agent Name|Status|Legacy Bank Entry Count|Legacy Bank Amount|BGL Deposit|BGL Slip|Other Amount|BGL Amount|Date|Agent List|Payment Status|Paid Amount|Due Amount|Source Sheet|Source Row|Original Entry Type|Bank Record Mode|Bank Name|Branch Name".split("|");
+const NEW_HEAD = ["Submission ID","Date","Customer name","Associate name clean","Branch","Bank","Source file","Source row","Row status","Entry type original","Associate name original","Name review","Status / category","Work / task"];
+function isNewMaster(header) {
+  return NEW_HEAD.every((h,i)=>String(header?.[i]||"").trim().toLowerCase()===h.toLowerCase());
+}
+function buildNewMasterRow(header, id, e) {
+  const branch=String(e.branchName||e.branch||"").trim();
+  const bank=String(e.bankName||e.bank||"").trim();
+  if(!branch||!bank) throw new Error("Missing entry bank or branch");
+  const type=e.type==="agent"?"Agent":e.type==="bank"?"Bank":e.type==="bgl"?"BGL":e.type==="expense"?"Expenses":"";
+  if(!type) throw new Error("Unsupported entry type");
+  const work=Array.isArray(e.workDetails)?e.workDetails.join(", "):String(e.workDetails||"");
+  const customer=e.customerName||"", associate=e.agentName||e.associateName||"";
+  const day=e.dateKey||e.timestamp||"", status=e.status||"";
+  const payload=JSON.stringify(e);
+  if(payload.length>45000)throw new Error("Entry too large for Sheets; original remains in D1");
+  const values=Array(59).fill("");
+  values[58]=payload;
+  const first=[id,day,customer,associate,branch,bank,"AS Aadhaar Desk","","ENTRY",type,associate,"",status,work];
+  first.forEach((v,i)=>values[i]=v);
+  const fields={
+    "SURI: Submission ID":id,"SURI: Submission Date":e.timestamp||day,"SURI: Entry Type":type,
+    "SURI: Customer Name":customer,"SURI: Work / Task":work,"SURI: Customer Mobile":e.customerMobile||"",
+    "SURI: Amount":type==="Bank"?(e.amount??""):"","SURI: Remarks":e.remarks||"",
+    "SURI: Agent Name":associate,"SURI: Status":status,"SURI: BGL Deposit":type==="BGL"?(e.bglDeposit??""):"",
+    "SURI: BGL Slip":e.bglSlipUrl||"","SURI: Other Amount":type==="Expenses"?(e.total??""):"",
+    "SURI: BGL Amount":type==="BGL"?(e.bglAmount??""):"","SURI: Date":day,
+    "SURI: Source Sheet":"AS Aadhaar Desk","SURI: Original Entry Type":type,
+    "SURI: Bank Record Mode":type==="Bank"?"customer":"","SURI: Bank Name":bank,"SURI: Branch Name":branch,
+    "BAZAR: Submission ID":id,"BAZAR: Submitted at":e.timestamp||day,
+    "BAZAR: WORK INFORMATION":work,"BAZAR: CUSTOMER INFORMATION":type,
+    "BAZAR: CUSTOMER NAME":customer,"BAZAR: A-NAME":associate,"BAZAR: MOBILE NUMBER":e.customerMobile||"",
+    "BAZAR: AMOUNT":type==="Bank"?(e.amount??""):"","BAZAR: REMARKS":e.remarks||"",
+    "BAZAR: BGL AMOUNT":type==="BGL"?(e.bglAmount??""):"",
+    "BAZAR: BGL DEPOSIT":type==="BGL"?(e.bglDeposit??""):"","BAZAR: UPLOAD SLIP":e.bglSlipUrl||""
+  };
+  const prefix=branch.toUpperCase().includes("BAZAR")?"BAZAR:":branch.toUpperCase().includes("SURI")?"SURI:":"";
+  if(!prefix)throw new Error("Unrecognized branch for master layout");
+  header.forEach((h,i)=>{if(String(h).startsWith(prefix)&&Object.prototype.hasOwnProperty.call(fields,h))values[i]=fields[h];});
+  return values;
+}
 async function deliverUnlocked(env){
   const q=await env.DB.prepare("SELECT rowid AS slot,record_id,payload_json FROM app_sheet_sync_outbox WHERE collection='entries' AND status IN ('PENDING','RETRY') AND next_attempt_at<=datetime('now') ORDER BY attempts ASC,rowid LIMIT 20").all();
   const rows=q.results||[];
@@ -17,9 +57,26 @@ async function deliverUnlocked(env){
       return res.json();
     }
     // A single delivery lease serializes lookup and append across app requests.
-    const sheet=await api("/values/"+encodeURIComponent("Sheet1!A:AC"));
+    const metadata=await api("?fields=sheets(properties(sheetId,title,gridProperties(columnCount)))");
+    const tabInfo=(metadata.sheets||[]).map(x=>x.properties).find(x=>x?.title===TAB);
+    if(!tabInfo)throw new Error("Master sheet tab missing");
+    const columns=Number(tabInfo.gridProperties?.columnCount||0);
+    const sheet=await api("/values/"+encodeURIComponent(columns>=59?"Sheet1!A:BG":"Sheet1!A:BF"));
     const values=sheet.values||[];
-    if(HEAD.some((h,i)=>String(values[0]?.[i]||"").trim().toLowerCase()!==h.toLowerCase()))throw new Error("Master header mismatch");
+    const modern=isNewMaster(values[0]);
+    if(modern){
+      const expected=[ "SURI: Submission ID", "SURI: Submission Date", "SURI: Entry Type", "SURI: Customer Name", "SURI: Work / Task", "SURI: Amount", "SURI: BGL Amount", "BAZAR: Submission ID", "BAZAR: CUSTOMER NAME", "BAZAR: A-NAME", "BAZAR: AMOUNT" ];
+      if(expected.some(h=>!(values[0]||[]).includes(h)))throw new Error("Master source columns mismatch");
+      const payloadHeader=String(values[0]?.[58]||"").trim();
+      if(payloadHeader!=="App data JSON"){
+        if(payloadHeader||values.slice(1).some(v=>v[58]))throw new Error("Master payload column occupied");
+        if(columns<58)throw new Error("Master sheet columns missing");
+        if(columns===58)await api(":batchUpdate","POST",{requests:[{appendDimension:{sheetId:tabInfo.sheetId,dimension:"COLUMNS",length:1}}]});
+        await api("/values/"+encodeURIComponent("Sheet1!BG1")+"?valueInputOption=RAW","PUT",{values:[["App data JSON"]]});
+        values[0][58]="App data JSON";
+      }
+    }
+    if(!modern&&HEAD.some((h,i)=>String(values[0]?.[i]||"").trim().toLowerCase()!==h.toLowerCase()))throw new Error("Master header mismatch");
     const data=[], delivered=[];
     for(const row of rows){
       const e=await decryptPayload(env,row.payload_json);
@@ -28,13 +85,14 @@ async function deliverUnlocked(env){
         await env.DB.prepare("UPDATE app_sheet_sync_outbox SET status='RETRY',attempts=attempts+1,next_attempt_at=datetime('now','+1 day'),last_error='Legacy update requires source-row reconciliation' WHERE collection='entries' AND record_id=? AND payload_json=?").bind(row.record_id,row.payload_json).run();
         continue;
       }
-      const matches=values.map((v,i)=>String(v[0])===row.record_id&&v[2]==="AS_AADHAAR_DESK"?i+1:0).filter(Boolean);
+      const matches=values.map((v,i)=>String(v[0])===row.record_id&&(modern?v[6]==="AS Aadhaar Desk":v[2]==="AS_AADHAAR_DESK")?i+1:0).filter(Boolean);
+      if(modern&&values.slice(1).some(v=>String(v[0])===row.record_id&&v[6]!=="AS Aadhaar Desk"))throw new Error("Historical ID collision; review required");
       if(matches.length>1)throw new Error("Duplicate master record identity");
-      if(e.deleted===true){if(matches.length)await api("/values/"+encodeURIComponent("Sheet1!A"+matches[0]+":AC"+matches[0])+":clear","POST",{});delivered.push(row);continue;}
+      if(e.deleted===true){if(matches.length)await api("/values/"+encodeURIComponent("Sheet1!A"+matches[0]+":"+(modern?"BG":"AC")+matches[0])+":clear","POST",{});delivered.push(row);continue;}
       const type=e.type==="agent"?"Agent":e.type==="bank"?"Bank":e.type==="bgl"?"BGL":"Expenses";
-      const v=[row.record_id,"","AS_AADHAAR_DESK",e.timestamp||"",type,e.customerName||"",Array.isArray(e.workDetails)?e.workDetails.join(", "):"",e.customerMobile||"",e.type==="bank"?Number(e.amount)||0:"",e.remarks||"",e.agentName||"",e.status||"","","",e.type==="bgl"?Number(e.bglDeposit)||0:"",e.bglSlipUrl||"",e.type==="expense"?Number(e.total)||0:"",e.type==="bgl"?Number(e.bglAmount)||0:"",e.dateKey||"","","","","","AS Aadhaar Desk","",type,e.type==="bank"?"customer":"",e.bankName||"",e.branchName||""];
-      if(matches.length)data.push({range:"Sheet1!A"+matches[0]+":AC"+matches[0],values:[v]});
-      else await api("/values/"+encodeURIComponent("Sheet1!A:AC")+":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS","POST",{values:[v]});
+      const v=modern?buildNewMasterRow(values[0],row.record_id,e):[row.record_id,"","AS_AADHAAR_DESK",e.timestamp||"",type,e.customerName||"",Array.isArray(e.workDetails)?e.workDetails.join(", "):"",e.customerMobile||"",e.type==="bank"?Number(e.amount)||0:"",e.remarks||"",e.agentName||"",e.status||"","","",e.type==="bgl"?Number(e.bglDeposit)||0:"",e.bglSlipUrl||"",e.type==="expense"?Number(e.total)||0:"",e.type==="bgl"?Number(e.bglAmount)||0:"",e.dateKey||"","","","","","AS Aadhaar Desk","",type,e.type==="bank"?"customer":"",e.bankName||"",e.branchName||""];
+      if(matches.length)data.push({range:"Sheet1!A"+matches[0]+":"+(modern?"BG":"AC")+matches[0],values:[v]});
+      else await api("/values/"+encodeURIComponent(modern?"Sheet1!A:BG":"Sheet1!A:AC")+":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS","POST",{values:[v]});
       delivered.push(row);
     }
     if(data.length)await api("/values:batchUpdate","POST",{valueInputOption:"RAW",data});
