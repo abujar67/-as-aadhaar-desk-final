@@ -2378,52 +2378,121 @@ function handleAgentEntrySubmit(e) {
   }
 
   let currentBglSlipName = "";
-  let currentBglSlipData = "";
+  let currentBglSlipFile = null;
   let currentBglSlipLoading = false;
 
   function handleBglFileChange(e) {
     const file = e.target.files && e.target.files[0];
     const preview = document.getElementById("bglSlipPreview");
-    if (!file) {
-      currentBglSlipName = "";
-      currentBglSlipData = "";
-      currentBglSlipLoading = false;
-      preview.classList.add("hidden");
-      preview.textContent = "";
-      return;
-    }
     currentBglSlipName = "";
-    currentBglSlipData = "";
+    currentBglSlipFile = null;
     currentBglSlipLoading = false;
     preview.classList.add("hidden");
     preview.textContent = "";
-    if (!(file.type.startsWith("image/") || file.type === "application/pdf")) {
+    if (!file) return;
+    if (!(file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp" || file.type === "image/gif" || file.type === "application/pdf")) {
       e.target.value = "";
-      showToast("Attach an image or PDF slip.", "error");
+      showToast("Attach a JPEG, PNG, WEBP, GIF image or PDF slip.", "error");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
       e.target.value = "";
-      showToast("BGL slips must be 5 MB or smaller. Please compress larger files.", "error");
+      showToast("BGL slips must be between 1 byte and 5 MB.", "error");
       return;
     }
     currentBglSlipName = file.name;
-    preview.textContent = `Attached: ${file.name}`;
+    currentBglSlipFile = file;
+    preview.textContent = "Attached: " + file.name + " · Stored securely in this device's offline upload queue.";
     preview.classList.remove("hidden");
-    currentBglSlipLoading = true;
-    const reader = new FileReader();
-    reader.onload = () => {
-      currentBglSlipData = String(reader.result || "");
-      currentBglSlipLoading = false;
-    };
-    reader.onerror = () => {
-      currentBglSlipData = "";
-      currentBglSlipLoading = false;
-      currentBglSlipName = "";
-      preview.classList.add("hidden");
-      showToast("Could not read the BGL slip attachment.", "error");
-    };
-    reader.readAsDataURL(file);
+  }
+
+  const BGL_QUEUE_DB = "as_aadhaar_bgl_uploads_v1";
+  const BGL_QUEUE_STORE = "pending";
+  function openBglQueueDb() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(BGL_QUEUE_DB, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(BGL_QUEUE_STORE)) db.createObjectStore(BGL_QUEUE_STORE, { keyPath: "id" });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open offline BGL queue."));
+    });
+  }
+  async function putBglQueueItem(item) {
+    const db = await openBglQueueDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(BGL_QUEUE_STORE, "readwrite");
+        tx.objectStore(BGL_QUEUE_STORE).put(item);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Could not save BGL slip offline."));
+        tx.onabort = () => reject(tx.error || new Error("BGL offline queue write was cancelled."));
+      });
+    } finally { db.close(); }
+  }
+  async function getBglQueueItems() {
+    const db = await openBglQueueDb();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(BGL_QUEUE_STORE, "readonly");
+        const req = tx.objectStore(BGL_QUEUE_STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error || new Error("Could not read BGL upload queue."));
+      });
+    } finally { db.close(); }
+  }
+  async function deleteBglQueueItem(id) {
+    const db = await openBglQueueDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(BGL_QUEUE_STORE, "readwrite");
+        tx.objectStore(BGL_QUEUE_STORE).delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Could not clear completed BGL upload."));
+      });
+    } finally { db.close(); }
+  }
+  let bglQueueWorkerRunning = false;
+  async function processBglUploadQueue() {
+    if (bglQueueWorkerRunning || !navigator.onLine || !sessionStorage.getItem(CLOUD_SESSION_KEY)) return;
+    bglQueueWorkerRunning = true;
+    try {
+      const queue = await getBglQueueItems();
+      for (const item of queue) {
+        try {
+          const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
+          const entry = entries.find(row => String(row.id) === String(item.id));
+          if (!entry || entry.type !== "bgl") continue;
+          // Ensure the entry and its bank/branch scope have reached D1 before photo upload.
+          if (!readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String).includes(String(item.id))) continue;
+          const form = new FormData();
+          form.append("entryId", String(item.id));
+          form.append("file", item.file, String(item.name || "BGL-slip"));
+          const response = await fetch("/api/bgl-drive-upload", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + sessionStorage.getItem(CLOUD_SESSION_KEY) },
+            body: form,
+            cache: "no-store"
+          });
+          const result = await response.json();
+          if (!response.ok || result.success !== true) throw new Error(result.message || "Drive upload failed.");
+          const latest = readJSON(STORAGE_KEYS.ENTRIES, []);
+          const index = latest.findIndex(row => String(row.id) === String(item.id));
+          if (index >= 0) {
+            latest[index] = { ...latest[index], bglPhotoFileId: result.fileId, bglPhotoLink: result.url, slipName: result.name || item.name };
+            writeJSON(STORAGE_KEYS.ENTRIES, latest);
+          }
+          // Delete the local Blob only after the server confirms Drive + D1 metadata commit.
+          await deleteBglQueueItem(item.id);
+          showToast("BGL slip uploaded securely to Google Drive.");
+        } catch (error) {
+          console.warn("BGL upload remains queued:", error);
+        }
+      }
+    } catch (error) {
+      console.warn("BGL offline queue is unavailable:", error);
+    } finally { bglQueueWorkerRunning = false; }
   }
 
   function updateBglDuePreview() {
@@ -2434,7 +2503,7 @@ function handleAgentEntrySubmit(e) {
     if (output) output.textContent = formatMoney(due);
   }
 
-  function handleBglEntrySubmit(e) {
+  async function handleBglEntrySubmit(e) {
     e.preventDefault();
     const staff = getCurrentStaff();
     if (!staff) return;
@@ -2442,13 +2511,13 @@ function handleAgentEntrySubmit(e) {
       showToast("Wait for the BGL slip to finish loading before submitting.", "error");
       return;
     }
-    if (document.getElementById("bglSlipFile").files.length && !currentBglSlipData) {
+    if (document.getElementById("bglSlipFile").files.length && !currentBglSlipFile) {
       showToast("The BGL slip could not be attached. Choose the file again.", "error");
       return;
     }
 
     // BGL slips are mandatory. Prevent saving without an attached, fully loaded file.
-    if(!currentBglSlipData || !currentBglSlipName){
+    if(!currentBglSlipFile || !currentBglSlipName){
       showToast("BGL Slip photo or PDF is required. Attach a slip before saving.", "error");
       document.getElementById("bglSlipFile")?.focus();
       return;
@@ -2475,7 +2544,6 @@ function handleAgentEntrySubmit(e) {
       bglAmount,
       bglDeposit,
       slipName: currentBglSlipName || "No Slip Attached",
-      slipData: currentBglSlipData || "",
       timestamp: now.toISOString(),
       dateKey: todayDateKey(),
       staffId: staff.id,
@@ -2486,6 +2554,13 @@ function handleAgentEntrySubmit(e) {
 
     const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
     if (confirmDuplicateEntryBeforeSave(entry, entries, "formBglEntry")) return;
+    try {
+      // Persist the original binary Blob in IndexedDB before saving the entry.
+      await putBglQueueItem({ id: entry.id, file: currentBglSlipFile, name: currentBglSlipName, mimeType: currentBglSlipFile.type, queuedAt: new Date().toISOString() });
+    } catch (err) {
+      showToast("Could not save the slip in the offline queue. Entry was not saved: " + String(err.message || err), "error");
+      return;
+    }
     entries.unshift(entry);
     try {
       writeJSON(STORAGE_KEYS.ENTRIES, entries);
@@ -2494,21 +2569,12 @@ function handleAgentEntrySubmit(e) {
       return;
     }
 
-    // Send the attached slip directly to Telegram; no photo is uploaded to D1.
-    if(entry.slipData && sessionStorage.getItem(CLOUD_SESSION_KEY)){
-      fetch("/api/bgl-slip",{
-        method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionStorage.getItem(CLOUD_SESSION_KEY)},
-        body:JSON.stringify({slipData:entry.slipData,slipName:entry.slipName,bglAmount:entry.bglAmount,bglDeposit:entry.bglDeposit})
-      }).then(async response=>{
-        if(!response.ok)throw new Error((await response.json()).message||"Telegram upload failed");
-      }).catch(error=>{
-        showToast("BGL slip Telegram upload failed: "+String(error.message||error),"error");
-      });
-    }
+    // Upload is attempted only after the metadata entry is committed to D1.
+    try { await syncAppData({ silent: true }); await processBglUploadQueue(); }
+    catch (_) { /* IndexedDB keeps the original Blob for a later retry. */ }
     document.getElementById("formBglEntry").reset();
     currentBglSlipName = "";
-    currentBglSlipData = "";
+    currentBglSlipFile = null;
     currentBglSlipLoading = false;
     document.getElementById("bglSlipPreview").classList.add("hidden");
     updateCounters();
@@ -6200,6 +6266,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         queueCloudAutoSync();
       }
       renderAdminCloudSyncStatus();
+      await processBglUploadQueue();
       if (!silent) showToast("Data saved to D1 cloud.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
@@ -6796,9 +6863,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     // Resume any offline changes as soon as the connection returns.
     window.addEventListener("online", () => {
       if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY)) queueCloudAutoSync(300);
+      processBglUploadQueue();
     });
     window.setInterval(() => {
       if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) && navigator.onLine) queueCloudAutoSync(300);
+      processBglUploadQueue();
     }, 20000);
 
     // Automatic two-way shared-data refresh for Admin and every Staff device.
