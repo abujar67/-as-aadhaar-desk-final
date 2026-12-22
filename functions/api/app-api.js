@@ -255,8 +255,14 @@ export async function onRequestPost({request,env,waitUntil}){
   if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing"||action==="telegramTest")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
   try{
     if(action==="telegramTest"){
-      const result=await notifyTelegram(env,"TEST NOTIFICATION",["Admin verified","Time: "+new Date().toISOString()]);
-      return json({success:result.sent,configured:result.configured,delivered:result.sent,message:!result.configured?"Telegram secrets are missing in this deployment environment.":result.sent?"Telegram accepted the test message.":"Telegram delivery failed. Verify bot token, chat ID, bot access and Preview secrets."},result.sent?200:503);
+      const { notifyPersonalTelegram, notifyGroupTelegram } = await import("./telegram-notify.js");
+      const stamp = new Date().toISOString();
+      const [personal, group] = await Promise.all([
+        notifyPersonalTelegram(env,"PERSONAL TEST NOTIFICATION",["Admin verified","Time: "+stamp]),
+        notifyGroupTelegram(env,"GROUP TEST NOTIFICATION",["A.S. Aadhaar Desk group verified","Time: "+stamp])
+      ]);
+      const success = personal.sent && group.sent;
+      return json({success,personal:{configured:personal.configured,sent:personal.sent},group:{configured:group.configured,sent:group.sent},message:"Personal: "+(personal.sent?"sent":personal.configured?"failed":"not configured")+"; Group: "+(group.sent?"sent":group.configured?"failed":"not configured")},success?200:503);
     }
     if(action==="dataRevision"){
       // One indexed lookup instead of fingerprinting every encrypted record.
