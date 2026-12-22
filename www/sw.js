@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-report-share-v33-offline";
+const CACHE_NAME = "as-aadhaar-desk-report-layout-v34-offline";
 const ASSETS = [
   './',
   './index.html',
