@@ -199,3 +199,74 @@ export async function deliverEntries(env){
   if(!lock.meta?.changes)return {busy:true};
   try{return await deliverUnlocked(env);}finally{await env.DB.prepare("DELETE FROM app_sheet_delivery_lock WHERE id=1 AND token=?").bind(token).run();}
 }
+
+
+export async function auditSheetEntries(env,{requeue=false}={}){
+  const token=await googleToken(env);
+  const base="https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(env.GOOGLE_SPREADSHEET_ID);
+  const response=await fetch(base+"?fields=sheets(properties(sheetId,title,gridProperties(columnCount)))",{
+    headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(15000)
+  });
+  if(!response.ok)throw new Error("Sheets metadata HTTP "+response.status);
+  const metadata=await response.json();
+  const tab=(metadata.sheets||[]).map(x=>x.properties).find(x=>x?.title===TAB);
+  if(!tab)throw new Error("Master sheet tab missing");
+  const columns=Number(tab.gridProperties?.columnCount||0);
+  const range=columns>=59?"Sheet1!A:BG":"Sheet1!A:BF";
+  const valuesResponse=await fetch(base+"/values/"+encodeURIComponent(range),{
+    headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(20000)
+  });
+  if(!valuesResponse.ok)throw new Error("Sheets values HTTP "+valuesResponse.status);
+  const values=(await valuesResponse.json()).values||[];
+  const modern=isNewMaster(values[0]);
+  if(!modern&&HEAD.some((h,i)=>String(values[0]?.[i]||"").trim().toLowerCase()!==h.toLowerCase()))throw new Error("Master header mismatch");
+  if(modern){
+    const expected=["SURI: Submission ID","SURI: Submission Date","SURI: Entry Type","SURI: Customer Name","SURI: Work / Task","SURI: Amount","SURI: BGL Amount","BAZAR: Submission ID","BAZAR: CUSTOMER NAME","BAZAR: A-NAME","BAZAR: AMOUNT"];
+    if(expected.some(h=>!(values[0]||[]).includes(h)))throw new Error("Master source columns mismatch");
+  }
+  const sheetIds=new Set(),duplicates=new Set();
+  for(const row of values.slice(1)){
+    const marker=modern?row[6]:row[2];
+    const id=String(row[0]||"").trim();
+    if(!id||marker!==(modern?"AS Aadhaar Desk":"AS_AADHAAR_DESK"))continue;
+    if(sheetIds.has(id))duplicates.add(id);
+    sheetIds.add(id);
+  }
+  const d1Rows=await env.DB.prepare("SELECT record_id FROM app_records WHERE collection='entries' ORDER BY record_id").all();
+  const d1Ids=new Set((d1Rows.results||[]).map(row=>String(row.record_id)));
+  const missing=[...d1Ids].filter(id=>!sheetIds.has(id));
+  const extra=[...sheetIds].filter(id=>!d1Ids.has(id));
+  let queued=0,review=0;
+  if(requeue&&missing.length){
+    for(let offset=0;offset<missing.length;offset+=50){
+      const ids=missing.slice(offset,offset+50),marks=ids.map(()=>"?").join(",");
+      const rows=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection='entries' AND record_id IN ("+marks+")").bind(...ids).all();
+      for(const row of rows.results||[]){
+        let entry;
+        try{entry=await decryptPayload(env,row.payload_json);}catch(_){continue;}
+        const legacy=entry?.isLegacy===true;
+        await env.DB.prepare(`
+          INSERT INTO app_sheet_sync_outbox
+            (outbox_id,collection,record_id,payload_json,status,next_attempt_at,last_error)
+          VALUES(?, 'entries', ?, ?, ?, datetime('now'), ?)
+          ON CONFLICT(collection,record_id) DO UPDATE SET
+            payload_json=excluded.payload_json,status=excluded.status,attempts=0,
+            next_attempt_at=datetime('now'),last_error=excluded.last_error,
+            updated_at=datetime('now'),sent_at=NULL
+        `).bind(
+          crypto.randomUUID(),row.record_id,row.payload_json,
+          legacy?"REVIEW":"PENDING",
+          legacy?"Legacy row missing from Sheet; source-row verification required before append.":null
+        ).run();
+        if(legacy)review++;else queued++;
+      }
+    }
+  }
+  const statusRows=await env.DB.prepare("SELECT status,COUNT(*) AS total FROM app_sheet_sync_outbox WHERE collection='entries' GROUP BY status").all();
+  const outbox={};for(const row of statusRows.results||[])outbox[String(row.status||"UNKNOWN")]=Number(row.total)||0;
+  return {
+    d1Count:d1Ids.size,sheetCount:sheetIds.size,missingCount:missing.length,
+    duplicateIds:duplicates.size,extraSheetIds:extra.length,
+    queued,reviewsCreated:review,outbox,layout:modern?"modern":"legacy"
+  };
+}
