@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-instant-login-v39-offline";
+const CACHE_NAME = "as-aadhaar-desk-admin-payment-v40-offline";
 const ASSETS = [
   './',
   './index.html',
