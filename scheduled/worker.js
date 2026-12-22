@@ -1,5 +1,6 @@
 import {decryptPayload} from "../functions/api/auth.js";
-import {notifyTelegram} from "../functions/api/telegram-notify.js";
+import {notifyTelegram,notifyGroupTelegram,sendTelegramFile} from "../functions/api/telegram-notify.js";
+import {driveAccessToken} from "../lib/google-drive-auth.js";
 const tz="Asia/Kolkata";
 const parts=d=>Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",weekday:"short"}).formatToParts(d).map(p=>[p.type,p.value]));
 const date=p=>p.year+"-"+p.month+"-"+p.day;
@@ -23,7 +24,36 @@ async function once(env,key,run){
  await run();
  await env.DB.prepare("INSERT OR IGNORE INTO app_scheduled_jobs VALUES(?,datetime('now'))").bind(key).run();
 }
-async function send(env,key,title,rows){await once(env,key,async()=>{const r=await notifyTelegram(env,title,summary(rows));if(!r.sent)throw Error("Telegram delivery failed");});}
+async function sendDailyReport(env,day,rows){
+ await once(env,"daily:"+day,async()=>{
+   const result=await notifyGroupTelegram(env,"DAILY REPORT "+day,summary(rows));
+   if(!result.sent)throw Error("Group Telegram daily report delivery failed or group chat is not configured.");
+   const bgl=rows.filter(e=>String(e.type||"").toLowerCase()==="bgl"&&e.bglPhotoFileId);
+   if(!bgl.length){
+     await notifyGroupTelegram(env,"BGL SLIP UPDATE",["No BGL slip photo was uploaded for "+day+"."]);
+     return;
+   }
+   let accessToken="";
+   try { accessToken=await driveAccessToken(env); } catch (_) {
+     await notifyGroupTelegram(env,"BGL SLIP PHOTO WARNING",["Daily report was sent, but Google Drive access failed. BGL slip photos could not be attached."]);
+     return;
+   }
+   let failed=0,sent=0;
+   for(const entry of bgl){
+     try{
+       const meta=await env.DB.prepare("SELECT mime_type,file_name FROM app_bgl_drive_uploads WHERE entry_id=? AND status='DONE'").bind(String(entry.id||"")).first();
+       const response=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(String(entry.bglPhotoFileId))+"?alt=media",{headers:{Authorization:"Bearer "+accessToken},signal:AbortSignal.timeout(20000)});
+       if(!response.ok)throw Error("Drive file fetch failed");
+       const bytes=new Uint8Array(await response.arrayBuffer());
+       if(!bytes.length||bytes.length>5*1024*1024)throw Error("BGL slip size is invalid");
+       const caption=["BGL SLIP — "+day,"Bank: "+String(entry.bankName||entry.bank||"").slice(0,100),"Branch: "+String(entry.branchName||entry.branch||"").slice(0,100),"Amount: ₹"+Number(entry.bglAmount||0),"Deposit: ₹"+Number(entry.bglDeposit||0),"Due: ₹"+(Number(entry.bglAmount||0)-Number(entry.bglDeposit||0))].join("\n");
+       const delivered=await sendTelegramFile(env,"TELEGRAM_GROUP_CHAT_ID",{bytes,mimeType:meta?.mime_type||"application/pdf"},caption,meta?.file_name||entry.slipName||"bgl-slip");
+       if(delivered.sent)sent++;else failed++;
+     }catch(_){failed++;}
+   }
+   if(failed)await notifyGroupTelegram(env,"BGL SLIP DELIVERY WARNING",["Slip photos sent: "+sent,"Slip photos failed: "+failed,"Please check Drive and Telegram group permissions."]);
+ });
+}
 async function backup(env,day){
  if(!env.BACKUP_BUCKET)throw Error("Private R2 bucket binding missing");
  const tables={};for(const name of ["app_records","app_sheet_sync_outbox","app_audit_log","app_sessions","app_login_attempts"]){try{tables[name]=(await env.DB.prepare("SELECT * FROM "+name).all()).results||[];}catch(e){if(!String(e).includes("no such table"))throw e;}}
@@ -37,8 +67,5 @@ export default {async scheduled(event,env){
  if(now.getUTCHours()===21&&now.getUTCMinutes()===0){await once(env,"backup:"+day,()=>backup(env,day));return;}
  if(now.getUTCHours()!==15||now.getUTCMinutes()!==30)return;
  const all=await entries(env),key=e=>String(e.dateKey||"").slice(0,10);
- await send(env,"daily:"+day,"Daily report "+day,all.filter(e=>key(e)===day));
- if(p.weekday==="Sun"){const start=date(parts(new Date(now.getTime()-6*86400000)));await send(env,"weekly:"+day,"Weekly report "+start+" to "+day,all.filter(e=>key(e)>=start&&key(e)<=day));}
- const tomorrow=parts(new Date(now.getTime()+86400000));
- if(p.month!==tomorrow.month)await send(env,"monthly:"+day,"Monthly report "+day.slice(0,7),all.filter(e=>key(e).slice(0,7)===day.slice(0,7)));
+ await sendDailyReport(env,day,all.filter(e=>key(e)===day));
 }};
