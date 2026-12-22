@@ -13,7 +13,7 @@ const EXCLUDED_TEST_IDS = new Set([
   "id_1797874054338_4smnm",
   "id_1797923290919_nm9k2"
 ]);
-const IMPORT_BATCH_SIZE = 50;
+const IMPORT_BATCH_SIZE = 5;
 
 function stripBinaryFields(value) {
   if (Array.isArray(value)) return value.map(stripBinaryFields);
