@@ -190,8 +190,8 @@ export async function onRequestPost({ request, env }) {
         .bind(profile.id, credential.role, "LOGIN_SUCCESS", JSON.stringify({ staffId: profile.customId || profile.id, staffName: profile.name || (credential.role === "ADMIN" ? "ADMIN" : ""), mobileNumber: profile.mobileNumber, userAgent: String(request.headers.get("User-Agent") || "").slice(0, 300) })).run();
       // Telegram delivery is best-effort: a notification failure must never block login.
       try {
-        const { notifyTelegram } = await import("./telegram-notify.js");
-        await notifyTelegram(env, "LOGIN SUCCESS", [
+        const { notifyPersonalTelegram } = await import("./telegram-notify.js");
+        await notifyPersonalTelegram(env, "LOGIN SUCCESS", [
           "Staff: " + String(profile.name || (credential.role === "ADMIN" ? "ADMIN" : "Unknown")),
           "Staff ID: " + String(profile.customId || profile.id || ""),
           "Role: " + String(credential.role || ""),
@@ -226,7 +226,19 @@ export async function onRequestPost({ request, env }) {
     }
     if (action === "logout") {
       const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") || "";
-      if (token) await env.DB.prepare("DELETE FROM app_sessions WHERE token_hash=?").bind(await sha256(token)).run();
+      if (token) {
+        try {
+          const hash = await sha256(token);
+          const row = await env.DB.prepare("SELECT staff_id,role FROM app_sessions WHERE token_hash=?").bind(hash).first();
+          await env.DB.prepare("DELETE FROM app_sessions WHERE token_hash=?").bind(hash).run();
+          if (row) {
+            try {
+              const { notifyPersonalTelegram } = await import("./telegram-notify.js");
+              await notifyPersonalTelegram(env, "LOGOUT", ["Staff ID: "+String(row.staff_id||""), "Role: "+String(row.role||"")]);
+            } catch (_) { /* Logout must succeed even if Telegram is unavailable. */ }
+          }
+        } catch (_) { /* Session cleanup remains best-effort. */ }
+      }
       return json({ success: true });
     }
     if (action === "setStaffPin") {
