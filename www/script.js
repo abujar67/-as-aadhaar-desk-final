@@ -2227,9 +2227,16 @@ function ensureAgentRegistered(agentName) {
   function updateCounters() {
     const current = getCurrentStaff();
     const isAdmin = String(current?.role || "").toUpperCase() === "ADMIN";
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
-      entry && entry.isLegacy !== true && (isAdmin || belongsToCurrentUser(entry))
-    );
+    const currentId = String(current?.id || "");
+    const currentMobile = normalizeMobileNumber(current?.mobileNumber || current?.id || "");
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) => {
+      if (!entry || entry.isLegacy === true) return false;
+      if (isAdmin) return true;
+      const entryId = String(entry.staffId || "");
+      const entryMobile = normalizeMobileNumber(entry.staffMobileNumber || entry.staffId || "");
+      return (!!entryId && !!currentId && entryId === currentId) ||
+        (!!entryMobile && !!currentMobile && entryMobile === currentMobile);
+    });
     const syncedIds = new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String));
     const syncedCount = entries.filter((entry) => syncedIds.has(String(entry.id))).length;
     document.getElementById("syncedCount").textContent = String(syncedCount);
