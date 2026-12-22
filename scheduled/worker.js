@@ -1,4 +1,5 @@
 import {decryptPayload} from "../functions/api/auth.js";
+import {deliverEntries} from "../functions/api/sheets-delivery.js";
 import {notifyTelegram,notifyGroupTelegram,sendTelegramFile} from "../functions/api/telegram-notify.js";
 import {driveAccessToken} from "../lib/google-drive-auth.js";
 const tz="Asia/Kolkata";
@@ -109,6 +110,10 @@ async function backup(env,day){
 }
 export default {async scheduled(event,env){
  const now=new Date(event.scheduledTime||Date.now()),p=parts(now),day=date(p);
+ // Run the durable Google Sheets outbox on every configured Cron tick.
+ // Sheet failures stay isolated from the daily report and D1 backup jobs.
+ try{const sync=await deliverEntries(env);if(sync.sent)console.log("Google Sheets outbox delivered",sync.sent,"entry(s); pending",sync.pending);}
+ catch(error){console.warn("Google Sheets outbox retry deferred",String(error?.message||error).slice(0,180));}
  if(now.getUTCHours()===21&&now.getUTCMinutes()===0){await once(env,"backup:"+day,()=>backup(env,day));return;}
  if(now.getUTCHours()!==15||now.getUTCMinutes()!==30)return;
  const all=await entries(env),key=e=>String(e.dateKey||"").slice(0,10);
