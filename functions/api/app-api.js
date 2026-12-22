@@ -332,9 +332,22 @@ export async function onRequestPost({request,env,waitUntil}){
       if(!/^(?:\+91)?[0-9]{10}$/.test(String(d.mobileNumber||"").replace(/[\s-]/g,"")))return json({success:false,message:"Enter a valid 10-digit mobile number."},400);
       if(!/^[0-9]{4}$/.test(String(d.pin||"")))return json({success:false,message:"App PIN must contain exactly 4 digits."},400);
       if(d.salaryDailyRate==null||d.salaryDailyRate===""||!Number.isFinite(salary)||salary<0)return json({success:false,message:"Enter a valid Salary / Day."},400);
-      if((await readCollection(env,"staff")).some(s=>mobile(s.mobileNumber)===phone))return json({success:false,message:"Mobile already assigned"},409);
       const bankName=String(d.bankName||"").trim(),branchName=String(d.branchName||"").trim();
       if(!bankName||!branchName||bankName.length>150||branchName.length>150)return json({success:false,message:"Bank and Branch Name are required."},400);
+      const existingStaff=(await readCollection(env,"staff")).find(s=>mobile(s.mobileNumber)===phone);
+      if(existingStaff){
+        const existingStatus=normalize(existingStaff.status);
+        const reusable=["inactive","deleted","disabled","permanently deleted"].includes(existingStatus);
+        if(!reusable)return json({success:false,message:"Mobile already assigned to "+String(existingStaff.name||"an active staff")+" ("+String(existingStaff.status||"Active")+")."},409);
+        const id=String(existingStaff.id||crypto.randomUUID());
+        const staff={...existingStaff,id,customId:String(existingStaff.customId||id),name,mobileNumber:phone,salaryDailyRate:salary,role:"STAFF",status:"Active",bankName,branchName,createdAt:existingStaff.createdAt||new Date().toISOString()};
+        await upsertOne(env,"staff",id,staff);
+        const req=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"setStaffPin",staffId:id,pin:d.pin})});
+        const res=await authPost({request:req,env}),result=await res.json();
+        if(!result.success)return json(result,res.status);
+        queueNotification("STAFF REACTIVATED",["Name: "+name,"Staff ID: "+id,"Bank: "+bankName,"Branch: "+branchName]);
+        return json({success:true,staff,reactivated:true});
+      }
       const id=crypto.randomUUID(),staff={id,customId:id,name,mobileNumber:phone,salaryDailyRate:salary,role:"STAFF",status:"Active",bankName,branchName,createdAt:new Date().toISOString()};
       await upsertOne(env,"staff",id,staff);
       const req=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"setStaffPin",staffId:id,pin:d.pin})});
