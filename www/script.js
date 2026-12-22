@@ -2695,14 +2695,15 @@ function handleAgentEntrySubmit(e) {
   }
   function renderCrystalRecord(e) {
     const user = getCurrentStaff(), admin=String(user?.role).toUpperCase()==="ADMIN";
-    const canEdit=crystalCanEdit(e,user);
+    const importedLegacy=e.isLegacy===true;
+    const canEdit=!importedLegacy && crystalCanEdit(e,user);
     const rejected=e.status==="Rejected";
     const title=e.customerName || (e.type==="bgl"?"BGL":e.type==="expense"?"Expenses":"Entry");
     const work=(Array.isArray(e.workDetails)?e.workDetails:[e.workDetails]).filter(Boolean).join(", ");
     const entryDate = String(e.dateKey || e.date || e.createdAt || "").slice(0, 10);
     const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(entryDate) ? entryDate.split("-").reverse().join("/") : "Date unavailable";
     const detail=e.type==="agent"?[work,e.agentName]:e.type==="bank"?[work]:e.type==="bgl"?["Amount "+formatMoney(e.bglAmount),"Deposit "+formatMoney(e.bglDeposit)]:["Total "+formatMoney(e.total)];
-    return '<article class="crystal-record '+(rejected?"record-rejected":e.type==="agent"?"record-executed":"record-"+e.type)+'"'+(canEdit?' data-card-edit="'+escapeHtml(e.id)+'" tabindex="0" role="button" aria-label="Open actions for '+escapeHtml(title)+'" style="cursor:pointer"':'')+'><strong style="font-size:18px;font-weight:850;line-height:1.2">'+escapeHtml(title)+'</strong><span class="crystal-entry-date" style="font-size:12px;font-weight:750;color:#f4ce73">Date: '+escapeHtml(dateLabel)+'</span>'+ (e.type==="agent"?'<span style="font-size:12px;line-height:1.25;overflow-wrap:anywhere">'+escapeHtml(detail.filter(Boolean).join(" • "))+'</span>':detail.filter(Boolean).map(v=>'<span>'+escapeHtml(v)+'</span>').join(""))+'<div class="crystal-record-actions"'+(admin?' style="display:none!important"':'')+'>'+(admin?'<button type="button" data-edit-entry="'+escapeHtml(e.id)+'">Edit</button>':'')+(admin?'<button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>':'')+((e.slipData||e.bglPhotoLink)?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></article>';
+    return '<article class="crystal-record '+(rejected?"record-rejected":e.type==="agent"?"record-executed":"record-"+e.type)+'"'+(canEdit?' data-card-edit="'+escapeHtml(e.id)+'" tabindex="0" role="button" aria-label="Open actions for '+escapeHtml(title)+'" style="cursor:pointer"':'')+'><strong style="font-size:18px;font-weight:850;line-height:1.2">'+escapeHtml(title)+'</strong><span class="crystal-entry-date" style="font-size:12px;font-weight:750;color:#f4ce73">Date: '+escapeHtml(dateLabel)+'</span>'+ (e.type==="agent"?'<span style="font-size:12px;line-height:1.25;overflow-wrap:anywhere">'+escapeHtml(detail.filter(Boolean).join(" • "))+'</span>':detail.filter(Boolean).map(v=>'<span>'+escapeHtml(v)+'</span>').join(""))+'<div class="crystal-record-actions"'+(admin?' style="display:none!important"':'')+'>'+(admin && !importedLegacy?'<button type="button" data-edit-entry="'+escapeHtml(e.id)+'">Edit</button>':'')+(admin && !importedLegacy?'<button type="button" data-delete-entry="'+escapeHtml(e.id)+'">Delete</button>':'')+(importedLegacy?'<span class="helper-note">Imported history · read-only</span>':'')+((e.slipData||e.bglPhotoLink)?'<button type="button" data-download-slip="'+escapeHtml(e.id)+'">Slip</button>':'')+'</div></article>';
   }
   document.addEventListener("click", event=>{
     const target=event.target instanceof Element?event.target:null;
@@ -3000,6 +3001,7 @@ function handleAgentEntrySubmit(e) {
       return;
     }
     const original = entries[index];
+    if (original.isLegacy) { showToast("Imported history is read-only. Edit the source Sheet instead.", "error"); return; }
     if (!crystalCanEdit(original,current)) { showToast("You may edit only your own entries.","error"); return; }
     const updated = { ...original };
     const ask = (label, value) => window.prompt(label, String(value ?? ""));
@@ -3081,6 +3083,10 @@ function handleAgentEntrySubmit(e) {
     const entry = entries.find((item) => String(item.id) === String(entryId));
     if (!entry) {
       showToast("Entry not found.", "error");
+      return;
+    }
+    if (entry.isLegacy) {
+      showToast("Imported history is read-only. Reconcile the source Sheet before deletion.", "error");
       return;
     }
     openConfirm("Permanently delete this entry? This cannot be undone.", async () => {
