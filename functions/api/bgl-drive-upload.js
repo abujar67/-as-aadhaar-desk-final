@@ -66,7 +66,7 @@ export async function onRequestPost({ request, env }) {
     try {
       const accessToken = await driveAccessToken(env);
       const uploaded = await uploadBglSlip({ accessToken, folderId: env.GOOGLE_DRIVE_FOLDER_ID, entryId, checksum, name: file.name, mimeType: mime, bytes });
-      const updatedEntry = { ...entry, bglPhotoFileId: uploaded.fileId, bglPhotoLink: uploaded.url, slipName: uploaded.name };
+      const updatedEntry = { ...entry, bglPhotoFileId: uploaded.fileId, bglPhotoLink: uploaded.url, bglSlipUrl: uploaded.url, slipName: uploaded.name };
       delete updatedEntry.slipData;
       const envelope = await encrypt(env, updatedEntry);
       await env.DB.batch([

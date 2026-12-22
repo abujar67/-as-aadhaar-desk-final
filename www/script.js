@@ -2481,7 +2481,7 @@ function handleAgentEntrySubmit(e) {
           const latest = readJSON(STORAGE_KEYS.ENTRIES, []);
           const index = latest.findIndex(row => String(row.id) === String(item.id));
           if (index >= 0) {
-            latest[index] = { ...latest[index], bglPhotoFileId: result.fileId, bglPhotoLink: result.url, slipName: result.name || item.name };
+            latest[index] = { ...latest[index], bglPhotoFileId: result.fileId, bglPhotoLink: result.url, bglSlipUrl: result.url, slipName: result.name || item.name };
             writeJSON(STORAGE_KEYS.ENTRIES, latest);
           }
           // Delete the local Blob only after the server confirms Drive + D1 metadata commit.
