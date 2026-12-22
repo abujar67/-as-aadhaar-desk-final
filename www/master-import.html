@@ -39,7 +39,12 @@
         },
         body: JSON.stringify(body)
       });
-      return r.json();
+      const text = await r.text();
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        throw Error(`Server returned non-JSON response (${r.status}). Import stopped safely. ${text.slice(0,180)}`);
+      }
     }
 
     async function runAction(action) {
@@ -69,7 +74,7 @@
           while(offset<total){
             const b=await post('/api/master-import',{action,offset},token);
             if(!b.ok){out.textContent=JSON.stringify({completedRows:offset,imported,skipped,...b},null,2);return;}
-            if(b.offset!==offset||b.nextOffset!==Math.min(offset+50,total))throw Error('Unexpected batch response at '+offset);
+            if(b.offset!==offset||b.nextOffset<=offset||b.nextOffset>total)throw Error('Unexpected batch response at '+offset);
             imported+=b.importedCount;skipped+=b.skippedDuplicates;offset=b.nextOffset;
             out.textContent='Processed '+offset+' / '+total+'; inserted '+imported+'; existing '+skipped;
           }

@@ -13,6 +13,7 @@ const EXCLUDED_TEST_IDS = new Set([
   "id_1797874054338_4smnm",
   "id_1797923290919_nm9k2"
 ]);
+const IMPORT_BATCH_SIZE = 10;
 
 function toBase64(bytes) {
   let binary = "";
@@ -210,7 +211,7 @@ export async function onRequestPost({ request, env }) {
       if(invalid.length)return jsonRes({ok:false,error:"Master validation failed",totalSheetRows:mapped.length,counts,invalidRows:invalid.slice(0,100),invalidExamples},409);
       const offset=Number(body.offset??0);
       if(!Number.isSafeInteger(offset)||offset<0||offset>=mapped.length||offset%50!==0)return jsonRes({ok:false,error:"Invalid batch offset"},400);
-      const chunk=mapped.slice(offset,offset+50);
+      const chunk=mapped.slice(offset,offset+IMPORT_BATCH_SIZE);
       const statements=[];
       for(const r of chunk){
         const encrypted=await encryptPayload(r.payload,encKey);
