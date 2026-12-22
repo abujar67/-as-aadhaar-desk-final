@@ -162,6 +162,8 @@ export async function onRequestPost({ request, env }) {
         action: "preview",
         totalSheetRows: dataRows.length,
         counts, issues,
+        unknownExamples: mapped.filter(r=>r.record_type==="unknown").slice(0,10).map(r=>({row:r.payload?.sourceRow,type:r.payload?.type,date:r.payload?.sourceDate,source:r.payload?.source})),
+        invalidDateExamples: mapped.filter(r=>!r.created_at).slice(0,10).map(r=>({row:r.payload?.sourceRow,type:r.payload?.type,date:r.payload?.sourceDate,source:r.payload?.source})),
         headers,
         sample: sample.map((s) => ({
           record_id: s.record_id,
