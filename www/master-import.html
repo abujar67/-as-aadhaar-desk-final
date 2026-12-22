@@ -30,7 +30,7 @@
           pin = document.getElementById('pin'),
           out = document.getElementById('out');
 
-    async function post(url, body, token) {
+    async function post(url, body, token, attempt = 0) {
       const r = await fetch(url, {
         method: 'POST',
         headers: {
@@ -40,6 +40,10 @@
         body: JSON.stringify(body)
       });
       const text = await r.text();
+      if (r.status >= 500 && attempt < 4) {
+        await new Promise(resolve => setTimeout(resolve, 800 * (attempt + 1)));
+        return post(url, body, token, attempt + 1);
+      }
       try {
         return JSON.parse(text);
       } catch (_) {
