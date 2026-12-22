@@ -10,7 +10,7 @@
  */
 import { sessionFor, decryptPayload, onRequestPost as authPost } from "./auth.js";
 
-import { deliverEntries } from "./sheets-delivery.js";
+import { deliverEntries, auditSheetEntries } from "./sheets-delivery.js";
 import { notifyTelegram } from "./telegram-notify.js";
 
 const COLLECTIONS = ["staff","entries","agents","payments","salaryPayments","attendance","investments","weeklyFundEvents","weeklyClosings","dailyClosings"];
@@ -261,13 +261,13 @@ export async function onRequestPost({request,env,waitUntil}){
     const authRequest=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
     return await authPost({request:authRequest,env});
   }
-  if(!["deleteEntry","createStaff","loadPage","loadPagePlan","dataRevision","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing","telegramTest"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
+  if(!["deleteEntry","createStaff","loadPage","loadPagePlan","dataRevision","load","adminLoad","sync","adminSync","adminD1PrimaryReadiness","adminSheetSyncStatus","adminSheetSyncAudit","adminReportsLoad","weeklyFundAddEvent","saveDailyClosing","telegramTest"].includes(action))return json({success:false,message:"This legacy action has not yet been migrated to D1."},501);
   const token=request.headers.get("Authorization")?.replace(/^Bearer\s+/i,"")||String(body.sessionToken||"");
   const authRequest=new Request(request.url,{headers:{Authorization:"Bearer "+token,"User-Agent":request.headers.get("User-Agent")||""}});
   const session=await sessionFor(authRequest,env);
   if(!session)return json({success:false,message:"Session expired. Please log in again."},401);
   const user=session.profile;
-  if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing"||action==="telegramTest")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
+  if((action==="adminLoad"||action==="adminSync"||action==="adminD1PrimaryReadiness"||action==="adminSheetSyncStatus"||action==="adminSheetSyncAudit"||action==="adminReportsLoad"||action==="weeklyFundAddEvent"||action==="saveDailyClosing"||action==="telegramTest")&&user.role!=="ADMIN")return json({success:false,message:"Admin access required."},403);
   try{
     if(action==="telegramTest"){
       const { notifyPersonalTelegram, notifyGroupTelegram } = await import("./telegram-notify.js");
@@ -405,6 +405,21 @@ export async function onRequestPost({request,env,waitUntil}){
       await upsertOne(env,"dailyClosings",dateKey,item);
       queueNotification("Daily closing report saved",["Date: "+dateKey,"By: "+String(user.name||"Admin")]);
       return json({success:true,data:{saved:true,dateKey}});
+    }
+    if(action==="adminSheetSyncStatus"){
+      const rows=await env.DB.prepare("SELECT status,COUNT(*) AS total FROM app_sheet_sync_outbox WHERE collection='entries' GROUP BY status").all();
+      const counts={};for(const row of rows.results||[])counts[String(row.status||"UNKNOWN")]=Number(row.total)||0;
+      const d1=await env.DB.prepare("SELECT COUNT(*) AS total FROM app_records WHERE collection='entries'").first();
+      const latest=await env.DB.prepare("SELECT last_error,attempts,updated_at FROM app_sheet_sync_outbox WHERE collection='entries' AND status IN ('RETRY','REVIEW','FAILED') AND last_error IS NOT NULL ORDER BY updated_at DESC LIMIT 1").first();
+      const pending=Object.entries(counts).filter(([status])=>status!=="SENT").reduce((sum,[,count])=>sum+count,0);
+      return json({success:true,data:{d1Entries:Number(d1?.total||0),outbox:counts,pending,lastError:latest?.last_error||"",lastErrorAt:latest?.updated_at||"",lastAttempts:Number(latest?.attempts||0)}});
+    }
+    if(action==="adminSheetSyncAudit"){
+      const before=await auditSheetEntries(env,{requeue:true});
+      let delivery={sent:0,pending:before.missingCount};
+      try{delivery=await deliverEntries(env);}catch(error){delivery={sent:0,pending:before.missingCount,error:String(error?.message||error).slice(0,180)};}
+      const after=await auditSheetEntries(env,{requeue:false});
+      return json({success:true,data:{...after,queued:before.queued,reviewsCreated:before.reviewsCreated,delivery}});
     }
     if(action==="adminD1PrimaryReadiness"){
       const rows=await env.DB.prepare("SELECT collection,COUNT(*) AS total FROM app_records GROUP BY collection ORDER BY collection").all();
