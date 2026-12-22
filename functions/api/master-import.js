@@ -26,6 +26,22 @@ function stripBinaryFields(value) {
   return clean;
 }
 
+const LEGACY_PAYLOAD_KEYS = [
+  "id", "type", "customerName", "customerMobile", "workDetails", "agentName",
+  "status", "amount", "remarks", "bglAmount", "bglDeposit", "slipName",
+  "timestamp", "dateKey", "staffId", "staffName", "bankName", "branchName",
+  "staffMobileNumber", "bank", "branch", "bglPhotoFileId", "bglPhotoLink",
+  "bglSlipUrl", "legacySettled", "bankRecordMode", "legacyBankEntryCount"
+];
+
+function compactLegacyPayload(parsed) {
+  const clean = {};
+  for (const key of LEGACY_PAYLOAD_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(parsed, key)) clean[key] = stripBinaryFields(parsed[key]);
+  }
+  return clean;
+}
+
 function toBase64(bytes) {
   let binary = "";
   const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -86,7 +102,7 @@ function rowToRecord(headers,row,rowIndex){
     try{
       const parsed=JSON.parse(jsonCell);
       if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){
-        const payload=stripBinaryFields(parsed);
+        const payload=compactLegacyPayload(parsed);
         const id=String(payload.id||s("submission id")||("master:sheet1:"+rowIndex));
         payload.id=id; payload.isLegacy=true;
         return {collection:"entries",record_id:id,staff_id:String(payload.staffId||"LEGACY"),bank_name:String(payload.bankName||payload.bank||""),branch_name:String(payload.branchName||payload.branch||""),record_type:String(payload.type||"unknown"),created_at:String(payload.timestamp||payload.dateKey||""),payload};
