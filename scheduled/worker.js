@@ -10,13 +10,58 @@ async function entries(env){
  for(const r of q.results){result.push(await decryptPayload(env,r.payload_json));last=r.record_id;}if(q.results.length<100)break;}
  return result;
 }
-function summary(rows){
- const s={associate:0,executed:0,rejected:0,bank:0,bankAmount:0,bgl:0,bglAmount:0,deposit:0,expenses:0};
- for(const e of rows){if(e.type==="agent"){s.associate++;if(e.status==="Executed")s.executed++;if(e.status==="Rejected")s.rejected++;}
- else if(e.type==="bank"){s.bank++;s.bankAmount+=Number(e.amount)||0;}
- else if(e.type==="bgl"){s.bgl++;s.bglAmount+=Number(e.bglAmount)||0;s.deposit+=Number(e.bglDeposit)||0;}
- else if(e.type==="expense")s.expenses+=Number(e.total)||0;}
- return ["Total entries: "+rows.length,"Associate: "+s.associate+" / Executed: "+s.executed+" / Rejected: "+s.rejected,"Bank: "+s.bank+" / ₹"+s.bankAmount,"BGL: "+s.bgl+" / ₹"+s.bglAmount,"Deposit: ₹"+s.deposit,"BGL Due: ₹"+(s.bglAmount-s.deposit),"Expenses: ₹"+s.expenses];
+function money(value){
+ return "₹"+(Number(value)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+function countBankEntries(records){
+ return records.reduce((sum,e)=>sum+(e.bankRecordMode==="aggregate"&&Number.isSafeInteger(Number(e.legacyBankEntryCount))&&Number(e.legacyBankEntryCount)>0?Number(e.legacyBankEntryCount):1),0);
+}
+function bglBalanceLabel(balance){
+ if(balance>0)return "DUE "+money(balance);
+ if(balance<0)return "EXTRA "+money(Math.abs(balance));
+ return "CLEAR";
+}
+function summary(rows,day){
+ const agentRows=rows.filter(e=>e.type==="agent");
+ const bankRows=rows.filter(e=>e.type==="bank");
+ const bglRows=rows.filter(e=>e.type==="bgl");
+ const validAssociates=agentRows.filter(e=>String(e.status||"").toLowerCase()!=="rejected");
+ const rejected=agentRows.filter(e=>String(e.status||"").toLowerCase()==="rejected");
+ const bankCount=countBankEntries(bankRows);
+ const associateCount=validAssociates.length;
+ const rejectCount=rejected.length;
+ const totalCount=bankCount+associateCount+rejectCount;
+ const byAssociate=new Map();
+ for(const e of agentRows){
+   const name=String(e.agentName||e.associateName||"Unknown Associate").trim()||"Unknown Associate";
+   const key=name.toLocaleLowerCase();
+   const item=byAssociate.get(key)||{name,entry:0,reject:0};
+   if(String(e.status||"").toLowerCase()==="rejected")item.reject++;
+   else item.entry++;
+   byAssociate.set(key,item);
+ }
+ const bglAmount=bglRows.reduce((sum,e)=>sum+(Number(e.bglAmount)||0),0);
+ const deposit=bglRows.reduce((sum,e)=>sum+(Number(e.bglDeposit)||0),0);
+ const balance=bglAmount-deposit;
+ const lines=[
+   "A.S. AADHAAR DESK",
+   "DAILY ENTRY REPORT",
+   "Date: "+day,
+   "",
+   "1. ENTRY SUMMARY",
+   "Bank Entry: "+bankCount,
+   "Associate Entry: "+associateCount,
+   "Reject Entry: "+rejectCount,
+   "Total Entry: "+totalCount,
+   "",
+   "2. ASSOCIATE WISE ENTRY / REJECT"
+ ];
+ const associates=Array.from(byAssociate.values()).sort((a,b)=>a.name.localeCompare(b.name));
+ if(associates.length){
+   for(const a of associates)lines.push(a.name+" — Entry: "+a.entry+" | Reject: "+a.reject);
+ }else lines.push("No Associate Entry");
+ lines.push("","3. BGL ACCOUNT","BGL Amount: "+money(bglAmount),"Deposit: "+money(deposit),bglBalanceLabel(balance));
+ return lines;
 }
 async function once(env,key,run){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_scheduled_jobs (job_key TEXT PRIMARY KEY, completed_at TEXT)").run();
@@ -26,7 +71,7 @@ async function once(env,key,run){
 }
 async function sendDailyReport(env,day,rows){
  await once(env,"daily:"+day,async()=>{
-   const result=await notifyGroupTelegram(env,"DAILY REPORT "+day,summary(rows));
+   const result=await notifyGroupTelegram(env,"DAILY REPORT "+day,summary(rows,day));
    if(!result.sent)throw Error("Group Telegram daily report delivery failed or group chat is not configured.");
    const bgl=rows.filter(e=>String(e.type||"").toLowerCase()==="bgl"&&e.bglPhotoFileId);
    if(!bgl.length){
@@ -46,7 +91,7 @@ async function sendDailyReport(env,day,rows){
        if(!response.ok)throw Error("Drive file fetch failed");
        const bytes=new Uint8Array(await response.arrayBuffer());
        if(!bytes.length||bytes.length>5*1024*1024)throw Error("BGL slip size is invalid");
-       const caption=["BGL SLIP — "+day,"Bank: "+String(entry.bankName||entry.bank||"").slice(0,100),"Branch: "+String(entry.branchName||entry.branch||"").slice(0,100),"Amount: ₹"+Number(entry.bglAmount||0),"Deposit: ₹"+Number(entry.bglDeposit||0),"Due: ₹"+(Number(entry.bglAmount||0)-Number(entry.bglDeposit||0))].join("\n");
+       const caption=["BGL SLIP — "+day,"Bank: "+String(entry.bankName||entry.bank||"").slice(0,100),"Branch: "+String(entry.branchName||entry.branch||"").slice(0,100),"Amount: ₹"+Number(entry.bglAmount||0),"Deposit: ₹"+Number(entry.bglDeposit||0),bglBalanceLabel(Number(entry.bglAmount||0)-Number(entry.bglDeposit||0))].join("\n");
        const delivered=await sendTelegramFile(env,"TELEGRAM_GROUP_CHAT_ID",{bytes,mimeType:meta?.mime_type||"application/pdf"},caption,meta?.file_name||entry.slipName||"bgl-slip");
        if(delivered.sent)sent++;else failed++;
      }catch(_){failed++;}
