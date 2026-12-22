@@ -133,19 +133,24 @@ async function recordFailure(env, key) {
 async function recordSuccess(env, key) {
   await env.DB.prepare("DELETE FROM app_auth_login_attempts WHERE attempt_key=?").bind(key).run();
 }
-async function logLoginFailure(env, request, reason) {
+async function logLoginFailure(env, request, reason, waitUntil) {
   await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,details_json) VALUES(?,?,?,?)")
     .bind(null, null, "LOGIN_FAILED", JSON.stringify({
       reason: String(reason || "Invalid PIN").slice(0, 120),
       userAgent: String(request.headers.get("User-Agent") || "").slice(0, 300)
     })).run();
-  try {
-    const { notifyPersonalTelegram } = await import("./telegram-notify.js");
-    await notifyPersonalTelegram(env, "LOGIN FAILED", ["Reason: "+String(reason || "Invalid PIN").slice(0,100)]);
-  } catch (_) { /* Authentication failure logging must not depend on Telegram. */ }
+  const notification=(async()=>{
+    try {
+      const { notifyPersonalTelegram } = await import("./telegram-notify.js");
+      await notifyPersonalTelegram(env, "LOGIN FAILED", ["Reason: "+String(reason || "Invalid PIN").slice(0,100)]);
+    } catch (_) { /* Authentication failure logging must not depend on Telegram. */ }
+  })();
+  if(typeof waitUntil==="function")waitUntil(notification);
+  else notification.catch(()=>{});
+
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!env?.DB || !env.AUTH_LOOKUP_SECRET || String(env.AUTH_LOOKUP_SECRET).length < 32 || !env.DATA_ENCRYPTION_KEY) {
     return json({ success: false, message: "D1 authentication is not configured: " + [!env?.DB ? "DB binding missing" : "", !env?.AUTH_LOOKUP_SECRET ? "AUTH_LOOKUP_SECRET missing" : String(env.AUTH_LOOKUP_SECRET).length < 32 ? "AUTH_LOOKUP_SECRET too short" : "", !env?.DATA_ENCRYPTION_KEY ? "DATA_ENCRYPTION_KEY missing" : ""].filter(Boolean).join("; ") }, 503);
   }
@@ -157,20 +162,20 @@ export async function onRequestPost({ request, env }) {
   try {
     if (action === "login") {
       const pin = body.pin;
-      if (!validPin(pin)) { await logLoginFailure(env, request, "Invalid PIN format"); return json({ success: false, message: "Enter your 4-digit PIN." }, 400); }
+      if (!validPin(pin)) { await logLoginFailure(env, request, "Invalid PIN format", waitUntil); return json({ success: false, message: "Enter your 4-digit PIN." }, 400); }
       const attempt = await attemptAllowed(env, request);
-      if (!attempt.allowed) { await logLoginFailure(env, request, "Rate limited"); return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429); }
+      if (!attempt.allowed) { await logLoginFailure(env, request, "Rate limited", waitUntil); return json({ success: false, message: "Too many attempts. Try again in 15 minutes." }, 429); }
       const lookup = await hmac(String(env.AUTH_LOOKUP_SECRET), "AS-DESK-PIN:" + pin);
       const credential = await env.DB.prepare("SELECT credential_id,account_id,role,pin_salt,pin_verifier,kdf_iterations FROM app_auth_credentials WHERE lookup_digest=? AND is_active=1 LIMIT 1").bind(lookup).first();
       if (!credential) {
         await recordFailure(env, attempt.key);
-        await logLoginFailure(env, request, "Invalid PIN or inactive account");
+        await logLoginFailure(env, request, "Invalid PIN or inactive account", waitUntil);
         return json({ success: false, message: "PIN is incorrect or the account is inactive." }, 401);
       }
       const candidate = await pinVerifier(pin, credential.pin_salt, Number(credential.kdf_iterations));
       if (!equal(candidate, credential.pin_verifier)) {
         await recordFailure(env, attempt.key);
-        await logLoginFailure(env, request, "Invalid PIN or inactive account");
+        await logLoginFailure(env, request, "Invalid PIN or inactive account", waitUntil);
         return json({ success: false, message: "PIN is incorrect or the account is inactive." }, 401);
       }
       let profile;
@@ -181,7 +186,7 @@ export async function onRequestPost({ request, env }) {
       }
       if (!profile) {
         await recordFailure(env, attempt.key);
-        await logLoginFailure(env, request, "Inactive account");
+        await logLoginFailure(env, request, "Inactive account", waitUntil);
         return json({ success: false, message: "PIN is incorrect or the account is inactive." }, 401);
       }
       const token = b64(crypto.getRandomValues(new Uint8Array(48))).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -192,17 +197,21 @@ export async function onRequestPost({ request, env }) {
       await recordSuccess(env, attempt.key);
       await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,details_json) VALUES(?,?,?,?)")
         .bind(profile.id, credential.role, "LOGIN_SUCCESS", JSON.stringify({ staffId: profile.customId || profile.id, staffName: profile.name || (credential.role === "ADMIN" ? "ADMIN" : ""), mobileNumber: profile.mobileNumber, userAgent: String(request.headers.get("User-Agent") || "").slice(0, 300) })).run();
-      // Telegram delivery is best-effort: a notification failure must never block login.
-      try {
-        const { notifyPersonalTelegram } = await import("./telegram-notify.js");
-        await notifyPersonalTelegram(env, "LOGIN SUCCESS", [
-          "Staff: " + String(profile.name || (credential.role === "ADMIN" ? "ADMIN" : "Unknown")),
-          "Staff ID: " + String(profile.customId || profile.id || ""),
-          "Role: " + String(credential.role || ""),
-          "Bank: " + String(profile.bankName || ""),
-          "Branch: " + String(profile.branchName || "")
-        ]);
-      } catch (_) { /* Login remains successful even when Telegram is unavailable. */ }
+      // Telegram delivery is best-effort and runs after the login response.
+      const loginNotification=(async()=>{
+        try {
+          const { notifyPersonalTelegram } = await import("./telegram-notify.js");
+          await notifyPersonalTelegram(env, "LOGIN SUCCESS", [
+            "Staff: " + String(profile.name || (credential.role === "ADMIN" ? "ADMIN" : "Unknown")),
+            "Staff ID: " + String(profile.customId || profile.id || ""),
+            "Role: " + String(credential.role || ""),
+            "Bank: " + String(profile.bankName || ""),
+            "Branch: " + String(profile.branchName || "")
+          ]);
+        } catch (_) { /* Login remains successful even when Telegram is unavailable. */ }
+      })();
+      if(typeof waitUntil==="function")waitUntil(loginNotification);
+      else loginNotification.catch(()=>{});
       return json({ success: true, sessionToken: token, profile, expiresAt: expires });
     }
 
