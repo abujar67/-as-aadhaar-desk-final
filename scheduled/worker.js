@@ -228,8 +228,7 @@ async function backup(env,day){
  const tables={};for(const name of ["app_records","app_sheet_sync_outbox","app_audit_log","app_sessions","app_login_attempts","app_auth_credentials","app_auth_login_attempts","app_drive_oauth_tokens","app_bgl_drive_uploads","app_migration_state","app_scheduled_jobs"]){try{tables[name]=(await env.DB.prepare("SELECT * FROM "+name).all()).results||[];}catch(e){if(!String(e).includes("no such table"))throw e;}}
  const backupJson=JSON.stringify({createdAt:new Date().toISOString(),date:day,format:"as-aadhaar-desk-d1-backup-v1",tables});
  const saved=await uploadDriveBackup(env,day,backupJson);
- const alert=await notifyTelegram(env,"Daily D1 backup",["Status: SUCCESS","Date: "+day,"Google Drive file: "+saved.name,"File ID: "+saved.id]);
- if(!alert.sent)throw Error("Backup saved and verified, but Personal Telegram alert failed.");
+ await notifyTelegram(env,"Daily D1 backup",["Status: SUCCESS","Date: "+day,"Google Drive file: "+saved.name,"File ID: "+saved.id]);
 }
 export default {async scheduled(event,env){
  const now=new Date(event.scheduledTime||Date.now()),p=parts(now),day=date(p);
