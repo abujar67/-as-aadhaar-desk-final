@@ -57,7 +57,7 @@ function rowToRecord(headers,row,rowIndex){
   const obj=Object.fromEntries(headers.map((h,i)=>[norm(h),row[i]??""]));
   const s=k=>String(obj[k]??"").trim();
   const any=(...keys)=>{for(const key of keys){const direct=s(key);if(direct)return direct;const suffix=": "+norm(key);for(const [header,value] of Object.entries(obj)){if(header.endsWith(suffix)&&String(value??"").trim())return String(value).trim();}}return "";};
-  const n=k=>any(k)===""?0:Number(any(k));
+  const n=k=>{const value=Number(any(k));return Number.isFinite(value)?value:0;};
   const jsonCell=String(row[58]??"").trim();
   if(jsonCell.startsWith("{")){
     try{
@@ -83,12 +83,14 @@ function rowToRecord(headers,row,rowIndex){
   const rawDate=get("date","submission date","submitted at");
   const d=dateKey(rawDate)||(/^(today|yesterday)$/i.test(rawDate)?dateKey(get("submission date","submitted at")):null);
   const id=get("submission id")||("master:sheet1:"+rowIndex);
-  const mode=norm(get("bank record mode"))||"customer";
+  const rawMode=norm(get("bank record mode"));
+  const mode=rawMode==="aggregate"?"aggregate":"customer";
   const rawStatus=norm(get("status","status / category","customer information"));
   const status=rawType.includes("reject")||rawStatus.includes("reject")?"Rejected":({executed:"Executed",rejected:"Rejected"})[rawStatus]||((type==="agent")?"Executed":get("status","status / category"));
   const bankName=get("bank name","bank"),branchName=get("branch name","branch");
   const associate=get("associate name clean","associate name original","associate name","agent name","agent list")||"OTHER";
-  const payload={id,type,staffId:"LEGACY",bankName,branchName,dateKey:d,timestamp:d?d+"T00:00:00+05:30":null,customerName:get("customer name","customer"),customerMobile:get("customer mobile","mobile"),workDetails:get("work / task","work","work detail")?[get("work / task","work","work detail")]:[],agentName:associate,status,remarks:get("remarks"),isLegacy:true,legacySettled:type==="agent",bankRecordMode:mode,legacyBankEntryCount:n("legacy bank entry count"),amount:n("amount","bank amount"),bglAmount:n("bgl amount"),bglDeposit:n("bgl deposit"),bglSlipUrl:get("bgl slip","bgl slip url"),sourceRow:rowIndex,sourceDate:rawDate,source:Object.fromEntries(Object.entries(obj).filter(([k])=>!/(json|base64|photo|slipdata)/i.test(k)))};
+  const legacyCount=Math.max(1,Math.trunc(n("legacy bank entry count")||1));
+  const payload={id,type,staffId:"LEGACY",bankName,branchName,dateKey:d,timestamp:d?d+"T00:00:00+05:30":null,customerName:get("customer name","customer"),customerMobile:get("customer mobile","mobile"),workDetails:get("work / task","work","work detail")?[get("work / task","work","work detail")]:[],agentName:associate,status,remarks:get("remarks"),isLegacy:true,legacySettled:type==="agent",bankRecordMode:mode,legacyBankEntryCount:legacyCount,amount:n("amount","bank amount"),bglAmount:n("bgl amount"),bglDeposit:n("bgl deposit"),bglSlipUrl:get("bgl slip","bgl slip url"),sourceRow:rowIndex,sourceDate:rawDate,source:Object.fromEntries(Object.entries(obj).filter(([k])=>!/(json|base64|photo|slipdata)/i.test(k)))};
   return {collection:"entries",record_id:id,staff_id:"LEGACY",bank_name:bankName,branch_name:branchName,record_type:type,created_at:payload.timestamp,payload};
 }
 
