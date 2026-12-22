@@ -575,15 +575,6 @@ html body #bottomNav#bottomNav#bottomNav .nav-item.active:is([data-tab="dashboar
 
       <!-- 3. PAYMENT TAB -->
       <section id="tabPayment" class="tab-panel hidden">
-        <div class="page-heading">
-          <div>
-            <span class="eyebrow">PAYMENTS &amp; BALANCES</span>
-            <h2>Associate payments</h2>
-          </div>
-          <span class="heading-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 16.9V20h-2v-1.1c-1.7-.3-3-1.4-3.2-3.1h2c.2.9.9 1.4 2.2 1.4 1.2 0 1.9-.5 1.9-1.3 0-.7-.5-1.1-2.2-1.5-2.3-.5-3.5-1.5-3.5-3.2 0-1.6 1.1-2.7 2.8-3.1V7h2v1.1c1.6.3 2.6 1.3 2.8 2.9h-2c-.2-.8-.8-1.2-1.9-1.2-1 0-1.7.5-1.7 1.2s.5 1.1 2.1 1.4c2.4.5 3.6 1.5 3.6 3.3 0 1.7-1.2 2.9-3 3.2Z"/></svg>
-          </span>
-        </div>
         <div id="crystalPaymentTotals" class="crystal-payment-totals"></div><div class="payment-section-tabs" id="paymentSectionTabs" role="tablist" aria-label="Payment sections">
           <button type="button" class="payment-section-tab active" data-payment-section="entry" role="tab" aria-selected="true">Payment</button>
           <button type="button" class="payment-section-tab" data-payment-section="due" role="tab" aria-selected="false">Dues</button>
@@ -1134,6 +1125,63 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)):not(:has(#adminPanelModal
   if (!navigator.onLine) showConnectionNotice(false);
 })();
 </script>
+<style id="staffPaymentViewportFit">
+/* Staff Payment: use the screen area between the app header and fixed bottom nav. */
+@media (max-width:700px) {
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment:not(.hidden) {
+    box-sizing:border-box!important;
+    height:calc(100vh - 142px)!important;
+    height:calc(100dvh - 142px)!important;
+    max-height:calc(100dvh - 142px)!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:4px 6px 3px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    gap:5px!important;
+    overflow:hidden!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > #crystalPaymentTotals,
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > .payment-section-tabs {
+    flex:0 0 auto!important;
+    margin-block:0!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment > .payment-section-panel:not(.hidden) {
+    flex:1 1 0!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-section-panel > .card {
+    box-sizing:border-box!important;
+    height:100%!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:8px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-action-grid {
+    height:100%!important;
+    min-height:0!important;
+    margin:0!important;
+    gap:6px!important;
+    overflow:hidden!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-table-host {
+    flex:1 1 0!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  body:has(#bottomNav:not(.hidden)) #mainApp #tabPayment .payment-table-wrap {
+    box-sizing:border-box!important;
+    height:100%!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+  }
+}
+</style>
 <style id="quickReportOrbDesign">
 #tabDue#tabDue #quickReportGrid button.quick-report-card {
   position:relative!important;
