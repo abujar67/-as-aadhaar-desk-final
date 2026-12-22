@@ -234,7 +234,7 @@ export async function onRequestPost({request,env,waitUntil}){
   const action=String(body.action||"");
   if(action==="login"){
     const authRequest=new Request(request.url,{method:"POST",headers:{"Content-Type":"application/json","User-Agent":request.headers.get("User-Agent")||"","CF-Connecting-IP":request.headers.get("CF-Connecting-IP")||"unknown"},body:JSON.stringify({action:"login",pin:body.pin})});
-    const authResponse=await authPost({request:authRequest,env});
+    const authResponse=await authPost({request:authRequest,env,waitUntil});
     const authResult=await authResponse.json();
     if(!authResponse.ok||authResult.success!==true)return json(authResult,authResponse.status);
     // Login Telegram notification is sent once by auth.js with staff details.
