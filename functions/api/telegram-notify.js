@@ -1,24 +1,62 @@
 /**
- * Telegram notifications for D1-native AS Aadhaar Desk.
- * Cloudflare Pages encrypted secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_ADMIN_CHAT_ID.
- * Never put credentials in browser code, GitHub, or response bodies.
+ * Separate Telegram destinations for A.S. Aadhaar Desk.
+ * Secrets are configured only in Cloudflare: TELEGRAM_BOT_TOKEN,
+ * TELEGRAM_PERSONAL_CHAT_ID and TELEGRAM_GROUP_CHAT_ID.
  */
-export async function notifyTelegram(env, event, lines = []) {
-  const token = String(env?.TELEGRAM_BOT_TOKEN || "").trim();
-  const chatId = String(env?.TELEGRAM_ADMIN_CHAT_ID || "").trim();
-  if (!token || !chatId) return { configured: false, sent: false };
-  const clean = value => String(value == null ? "" : value).replace(/[<>]/g, "").slice(0, 250);
-  const message = ["AS AADHAAR DESK", clean(event), ...lines.map(clean)]
+function clean(value) {
+  return String(value == null ? "" : value).replace(/[<>]/g, "").slice(0, 250);
+}
+function messageText(event, lines = []) {
+  return ["AS AADHAAR DESK", clean(event), ...lines.map(clean)]
     .filter(Boolean).join("\n").slice(0, 3500);
-  if (!message.trim()) return { configured: true, sent: false };
+}
+async function sendMessage(env, chatVariable, event, lines = []) {
+  const token = String(env?.TELEGRAM_BOT_TOKEN || "").trim();
+  const chatId = String(env?.[chatVariable] || "").trim();
+  if (!token || !chatId) return { configured: false, sent: false };
+  const text = messageText(event, lines);
+  if (!text.trim()) return { configured: true, sent: false };
   try {
     const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text: message, disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(5000)
+      body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(8000)
     });
-    return { configured: true, sent: response.ok };
+    let data = {};
+    try { data = await response.json(); } catch (_) {}
+    return { configured: true, sent: response.ok && data.ok === true };
+  } catch (_) {
+    return { configured: true, sent: false };
+  }
+}
+export async function notifyPersonalTelegram(env, event, lines = []) {
+  return sendMessage(env, "TELEGRAM_PERSONAL_CHAT_ID", event, lines);
+}
+export async function notifyGroupTelegram(env, event, lines = []) {
+  return sendMessage(env, "TELEGRAM_GROUP_CHAT_ID", event, lines);
+}
+// Legacy import compatibility: app activity must always route to Personal.
+export async function notifyTelegram(env, event, lines = []) {
+  return notifyPersonalTelegram(env, event, lines);
+}
+export async function sendTelegramFile(env, chatVariable, file, caption = "", fileName = "bgl-slip") {
+  const token = String(env?.TELEGRAM_BOT_TOKEN || "").trim();
+  const chatId = String(env?.[chatVariable] || "").trim();
+  if (!token || !chatId) return { configured: false, sent: false };
+  try {
+    const form = new FormData();
+    form.append("chat_id", chatId);
+    if (caption) form.append("caption", String(caption).slice(0, 900));
+    const mime = String(file?.mimeType || "application/octet-stream");
+    const isPhoto = mime.startsWith("image/");
+    form.append(isPhoto ? "photo" : "document", new Blob([file.bytes], { type: mime }), String(fileName || "bgl-slip").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100));
+    const response = await fetch("https://api.telegram.org/bot" + token + "/" + (isPhoto ? "sendPhoto" : "sendDocument"), {
+      method: "POST", body: form, signal: AbortSignal.timeout(20000)
+    });
+    let data = {};
+    try { data = await response.json(); } catch (_) {}
+    return { configured: true, sent: response.ok && data.ok === true };
   } catch (_) {
     return { configured: true, sent: false };
   }
