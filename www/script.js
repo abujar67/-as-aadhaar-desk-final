@@ -1804,8 +1804,8 @@ function ensureAgentRegistered(agentName) {
       id: staff.id,
       name: staff.name,
       mobileNumber: staff.mobileNumber || staff.id,
-      bankName: staff.bankName || staff.bank || "",
-      branchName: staff.branchName || staff.branchName || staff.branch || "",
+      bankName: paymentBank,
+      branchName: paymentBranch,
       bank: staff.bankName || staff.bank || "",
       branch: staff.branchName || staff.branch || "",
       photo: staff.photo || "",
@@ -5143,6 +5143,13 @@ function handleAgentEntrySubmit(e) {
 
     const agents = readJSON(STORAGE_KEYS.AGENTS, {});
     const agentName = agents[agentKey] ? agents[agentKey].name : agentKey;
+    const associateWork = readJSON(STORAGE_KEYS.ENTRIES, []).find(entry =>
+      entry && entry.type === "agent" &&
+      normalizeKey(entry.agentName || entry.associateName) === normalizeKey(agentName) &&
+      (entry.bankName || entry.bank) && (entry.branchName || entry.branch)
+    );
+    const paymentBank = staff.bankName || staff.bank || associateWork?.bankName || associateWork?.bank || "";
+    const paymentBranch = staff.branchName || staff.branch || associateWork?.branchName || associateWork?.branch || "";
     const payments = readJSON(STORAGE_KEYS.PAYMENTS, []);
     payments.unshift({
       id: uid(),
