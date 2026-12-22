@@ -3560,9 +3560,8 @@ function handleAgentEntrySubmit(e) {
     centered("SERVICE ACTIVITY REPORT",width/2,161,"bold 22px Arial, sans-serif","#ffffff",530);
     rounded(240,184,420,51,22,"#d9f2ff","#a6dffa",true);
     centered(selectedName.toUpperCase(),width/2,219,"bold 30px Arial, sans-serif","#0c3264",400);
-    rounded(135,242,630,50,18,"rgba(238,249,255,.96)","#c5e6f5",true);
-    centered("DATE: "+dateText.toUpperCase(),width/2,261,"bold 14px Arial, sans-serif","#103965",610);
-    centered("SHARE BY: "+staffName.toUpperCase()+" • "+staffMobile,width/2,281,"bold 14px Arial, sans-serif","#103965",610);
+    rounded(135,247,630,40,18,"rgba(238,249,255,.96)","#c5e6f5",true);
+    centered("DATE: "+dateText.toUpperCase()+"   |   SHARE BY: "+staffName.toUpperCase()+" • "+staffMobile,width/2,273,"bold 15px Arial, sans-serif","#103965",610);
 
     rounded(margin,302,width-2*margin,76,18,"rgba(255,255,255,.92)","#c3e9f9",true);
     const statGap=12, statWidth=(width-2*margin-36-2*statGap)/3;
