@@ -1996,18 +1996,41 @@ function ensureAgentRegistered(agentName) {
       closeWelcome = showLoginLoadingWelcome(role === "ADMIN" ? "Dulcis Puer Rex" : profile.name);
       if (pinInput) { pinInput.value = ""; pinInput.blur(); }
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const revision = await getSnapshotRevision();
       let merged;
-      if (snapshotIsCurrent(profile, revision)) {
-        merged = { staff: readJSON(STORAGE_KEYS.STAFF, []) };
+      if (role === "STAFF") {
+        // PIN verification and workspace access must never depend on loading the
+        // complete D1 history. Use the authenticated profile immediately, then
+        // refresh shared data in the background.
+        merged = { staff: [profile] };
+        window.setTimeout(async () => {
+          try {
+            const revision = await getSnapshotRevision();
+            if (!snapshotIsCurrent(profile, revision)) {
+              const data = await loadCloudPages();
+              const refreshed = applyCloudData(data, profile);
+              rememberVerifiedSnapshot(profile, revision, data, refreshed);
+            }
+            cloudSharedLastRefreshAt = Date.now();
+            cloudAgentLastRefreshAt = Date.now();
+            refreshAllViews();
+          } catch (error) {
+            console.warn("Background D1 refresh pending:", error);
+            // Keep the verified Staff session and locally saved work available.
+          }
+        }, 500);
       } else {
-        const data = await loadCloudPages();
-        await new Promise(resolve => setTimeout(resolve, 0));
-        merged = applyCloudData(data, profile);
-        rememberVerifiedSnapshot(profile, revision, data, merged);
+        const revision = await getSnapshotRevision();
+        if (snapshotIsCurrent(profile, revision)) {
+          merged = { staff: readJSON(STORAGE_KEYS.STAFF, []) };
+        } else {
+          const data = await loadCloudPages();
+          await new Promise(resolve => setTimeout(resolve, 0));
+          merged = applyCloudData(data, profile);
+          rememberVerifiedSnapshot(profile, revision, data, merged);
+        }
+        cloudSharedLastRefreshAt = Date.now();
+        cloudAgentLastRefreshAt = Date.now();
       }
-      cloudSharedLastRefreshAt = Date.now();
-      cloudAgentLastRefreshAt = Date.now();
       removeRetiredPlaceholderAssociates();
       const matched = role === "ADMIN" ? profile : merged.staff.find((staff) =>
         String(staff.id || "") === String(profile.id || "") ||
@@ -2028,7 +2051,7 @@ function ensureAgentRegistered(agentName) {
       adminUnlocked = role === "ADMIN";
       adminSessionPin = role === "ADMIN" ? "SESSION" : "";
       document.getElementById("loginForm").reset();
-      showToast(`Welcome, ${role === "ADMIN" ? "Dulcis Puer Rex" : matched.name}! D1 data loaded.`);
+      showToast(`Welcome, ${role === "ADMIN" ? "Dulcis Puer Rex" : matched.name}! Workspace ready.`);
       const staffWelcomeName = document.getElementById("staffWelcomeName");
       if (staffWelcomeName && role === "ADMIN") staffWelcomeName.textContent = "Dulcis Puer Rex";
       const adminWelcomeName = document.getElementById("adminWelcomeName");
