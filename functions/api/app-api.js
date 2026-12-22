@@ -340,6 +340,7 @@ export async function onRequestPost({request,env,waitUntil}){
       const req=new Request(request.url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"setStaffPin",staffId:id,pin:d.pin})});
       const res=await authPost({request:req,env}),result=await res.json();
       if(!result.success){await env.DB.prepare("DELETE FROM app_records WHERE collection='staff' AND record_id=?").bind(id).run();return json(result,res.status);}
+      queueNotification("NEW STAFF CREATED",["Name: "+name,"Staff ID: "+id,"Bank: "+bankName,"Branch: "+branchName]);
       return json({success:true,staff});
     }
     if(action==="adminReportsLoad")return json({success:true,data:await adminReports(env)});
@@ -349,6 +350,7 @@ export async function onRequestPost({request,env,waitUntil}){
       if(kind==="OPENING"&&(await readCollection(env,"weeklyFundEvents")).some(x=>String(x.kind||"").toUpperCase()==="OPENING"))return json({success:false,message:"Opening Balance has already been set."},409);
       const item={id:crypto.randomUUID(),dateKey,kind,amount,createdBy:user.name||"Admin",role:user.role,timestamp:new Date().toISOString()};
       await upsertOne(env,"weeklyFundEvents",item.id,item);
+      queueNotification("WEEKLY FUND "+kind,["Amount: ₹"+amount,"Date: "+dateKey,"By: "+String(user.name||user.id||"Admin")]);
       return json({success:true,data:{saved:true,kind,amount}});
     }
     if(action==="saveDailyClosing"){
@@ -427,6 +429,7 @@ export async function onRequestPost({request,env,waitUntil}){
     const publicTotals=Object.fromEntries(Object.entries(totals).map(([name,result])=>[name,{upserted:result.upserted,skipped:result.skipped}]));
     return json({success:true,role:user.role,syncedAt:new Date().toISOString(),d1Write:publicTotals,sheetSync});
   }catch(error){
+    queueNotification("APP OPERATION ERROR",["Action: "+action,"Error: "+String(error?.message||"D1 data operation failed.").slice(0,180)]);
     return json({success:false,message:String(error?.message||"D1 data operation failed.")},500);
   }
 }
