@@ -53,9 +53,39 @@
   let cloudAutoSyncInFlight = false;
   let applyingCloudData = false;
 
+  function compactLocalEntries(value) {
+    if (!Array.isArray(value)) return value;
+    return value.map(item => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+      const copy = { ...item };
+      // Import-only metadata is not needed for app views and can consume most
+      // of the browser's localStorage quota for legacy Sheet rows.
+      delete copy.source;
+      delete copy.sourceRow;
+      delete copy.sourceDate;
+      return copy;
+    });
+  }
+
   function writeJSON(key, value) {
     if (CLOUD_SYNC_DATA_KEYS.has(key)) localStorage.removeItem(LOGIN_SNAPSHOT_KEY);
-    localStorage.setItem(key, JSON.stringify(value));
+    const prepared = key === STORAGE_KEYS.ENTRIES ? compactLocalEntries(value) : value;
+    const serialized = JSON.stringify(prepared);
+    try {
+      localStorage.setItem(key, serialized);
+    } catch (error) {
+      if (key !== STORAGE_KEYS.ENTRIES) throw error;
+      // Replace the old oversized cache before retrying with compact data.
+      localStorage.removeItem(key);
+      try {
+        localStorage.setItem(key, serialized);
+      } catch (_) {
+        // Keep the app usable even on very small browser quotas. D1 remains
+        // the source of truth and can repopulate the cache on the next refresh.
+        localStorage.removeItem(key);
+        console.warn("Entry cache exceeded browser quota; using D1 on next refresh.");
+      }
+    }
     if (CLOUD_SYNC_DATA_KEYS.has(key) && !applyingCloudData) {
       localStorage.setItem(CLOUD_LOCAL_REVISION_KEY, String(Date.now()) + ":" + Math.random().toString(36).slice(2));
       queueCloudAutoSync();
