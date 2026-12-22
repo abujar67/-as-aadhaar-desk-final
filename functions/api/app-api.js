@@ -324,10 +324,20 @@ export async function onRequestPost({request,env,waitUntil}){
         try { value=await decryptPayload(env,row.payload_json); }
         catch (_) { unreadable++; continue; }
         if(user.role!=="ADMIN"&&["entries","payments"].includes(name)){
-          const globalAdminPayment=name==="payments" &&
-            !normalize(value.bankName||value.bank) && !normalize(value.branchName||value.branch) &&
-            /^(admin|dulcis)/i.test(String(value.staffName||value.recordedBy||"")) ;
-          if(!globalAdminPayment&&!recordBranchScope(value,user,staff))continue;
+          const paymentOwnerIsStaff=name==="payments" && staff.some(member=>{
+            const ownerId=String(value.staffId||"").trim().toLowerCase();
+            const memberId=String(member.id||"").trim().toLowerCase();
+            const memberCustomId=String(member.customId||"").trim().toLowerCase();
+            return (!!ownerId&&(ownerId===memberId||ownerId===memberCustomId)) ||
+              (!!mobile(value.staffMobileNumber||value.staffId)&&
+                mobile(value.staffMobileNumber||value.staffId)===mobile(member.mobileNumber||member.id)) ||
+              (!!value.staffName&&normalize(value.staffName)===normalize(member.name));
+          });
+          // Payments recorded by Admin are global Associate settlements. They
+          // must reduce the Associate balance shown to branch Staff even when
+          // an older record has a missing or stale Bank/Branch value.
+          const adminPayment=name==="payments"&&!paymentOwnerIsStaff;
+          if(!adminPayment&&!recordBranchScope(value,user,staff))continue;
         }
         rows.push({id:row.record_id,value:name==="staff"?cleanStaff(value):value});
       }
