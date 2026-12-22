@@ -13,7 +13,7 @@ const EXCLUDED_TEST_IDS = new Set([
   "id_1797874054338_4smnm",
   "id_1797923290919_nm9k2"
 ]);
-const IMPORT_BATCH_SIZE = 5;
+const IMPORT_BATCH_SIZE = 1;
 
 function stripBinaryFields(value) {
   if (Array.isArray(value)) return value.map(stripBinaryFields);
@@ -245,8 +245,24 @@ export async function onRequestPost({ request, env }) {
         const encrypted=await encryptPayload(r.payload,encKey);
         statements.push(env.DB.prepare("INSERT INTO app_records(collection,record_id,staff_id,bank_name,branch_name,record_type,created_at,updated_at,payload_json) VALUES(?,?,?,?,?,?,?,datetime('now'),?) ON CONFLICT(collection,record_id) DO NOTHING").bind(r.collection,r.record_id,r.staff_id,r.bank_name,r.branch_name,r.record_type,r.created_at,encrypted));
       }
-      const results=await env.DB.batch(statements);
-      const importedCount=results.reduce((n,r)=>n+Number(r.meta?.changes||0),0);
+      let importedCount=0;
+      for (let index=0; index<statements.length; index++) {
+        try {
+          const result=await statements[index].run();
+          importedCount+=Number(result.meta?.changes||0);
+        } catch (error) {
+          return jsonRes({
+            ok:false,
+            action:"import",
+            error:"D1 row write failed",
+            offset,
+            row:offset+2,
+            recordId:chunk[index]?.record_id||null,
+            recordType:chunk[index]?.record_type||null,
+            details:String(error?.message||error)
+          },503);
+        }
+      }
       const nextOffset=offset+chunk.length;
       return jsonRes({ok:true,action:"import",totalSheetRows:dataRows.length,importedCount,skippedDuplicates:chunk.length-importedCount,offset,nextOffset,done:nextOffset===dataRows.length});
     }
