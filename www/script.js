@@ -6336,8 +6336,22 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         }));
       // Legacy Sheet rows are already imported into D1. Sending all of them
       // again as one local sync collection exceeds the app-api limit.
+      const currentUser = getCurrentStaff() || {};
+      const adminSync = String(currentUser.role || "").toUpperCase() === "ADMIN";
+      const belongsToCurrentUser = (record) => {
+        if (adminSync) return true;
+        const recordId = String(record && record.staffId || "");
+        const userId = String(currentUser.id || "");
+        const recordMobile = normalizeMobileNumber(record && (record.staffMobileNumber || record.staffId) || "");
+        const userMobile = normalizeMobileNumber(currentUser.mobileNumber || currentUser.id || "");
+        return (!!recordId && !!userId && recordId === userId) ||
+          (!!recordMobile && !!userMobile && recordMobile === userMobile);
+      };
       const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
-        entry && !entry.isLegacy && String(entry.staffId || "") !== "LEGACY"
+        entry && !entry.isLegacy && String(entry.staffId || "") !== "LEGACY" && belongsToCurrentUser(entry)
+      );
+      const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(payment =>
+        payment && belongsToCurrentUser(payment)
       );
       const payload = {
         version: 3,
@@ -6345,7 +6359,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         staff,
         entries,
         agents: readJSON(STORAGE_KEYS.AGENTS, {}),
-        payments: readJSON(STORAGE_KEYS.PAYMENTS, []),
+        payments,
         salaryPayments: readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []),
         attendance: readJSON(STORAGE_KEYS.ATTENDANCE, []),
         investments: readJSON(STORAGE_KEYS.INVESTMENTS, []),
