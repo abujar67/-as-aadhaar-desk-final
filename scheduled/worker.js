@@ -196,13 +196,40 @@ async function sendDailyReport(env,day,rows){
    if(failed)await notifyGroupTelegram(env,"BGL SLIP DELIVERY WARNING",["Slip photos sent: "+sent,"Slip photos failed: "+failed,"Please check Drive and Telegram group permissions."]);
  });
 }
+async function uploadDriveBackup(env,day,backupJson){
+ const accessToken=await driveAccessToken(env);
+ const folderId="1Xe3Po7mD8Tj_M8Df2nz_m0KSSRsd5I-x";
+ const fileName="A-S-Aadhaar-Desk-D1-Backup-"+day+".json";
+ const boundary="as_aadhaar_backup_"+crypto.randomUUID().replace(/-/g,"");
+ const metadata=JSON.stringify({name:fileName,mimeType:"application/json",parents:[folderId]});
+ const body=new Blob([
+   "--"+boundary+"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n",
+   metadata,
+   "\\r\\n--"+boundary+"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n",
+   backupJson,
+   "\\r\\n--"+boundary+"--"
+ ]);
+ const response=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,parents",{
+   method:"POST",
+   headers:{Authorization:"Bearer "+accessToken,"Content-Type":"multipart/related; boundary="+boundary},
+   body,
+   signal:AbortSignal.timeout(60000)
+ });
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!result.id)throw Error("Google Drive backup upload failed: "+String(result.error?.message||response.status).slice(0,180));
+ const verify=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(result.id)+"?fields=id,name,parents,mimeType",{
+   headers:{Authorization:"Bearer "+accessToken},signal:AbortSignal.timeout(20000)
+ });
+ const checked=await verify.json().catch(()=>({}));
+ if(!verify.ok||checked.id!==result.id||!Array.isArray(checked.parents)||!checked.parents.includes(folderId))throw Error("Google Drive backup verification failed.");
+ return {id:result.id,name:result.name};
+}
 async function backup(env,day){
- if(!env.BACKUP_BUCKET)throw Error("Private R2 bucket binding missing");
  const tables={};for(const name of ["app_records","app_sheet_sync_outbox","app_audit_log","app_sessions","app_login_attempts","app_auth_credentials","app_auth_login_attempts","app_drive_oauth_tokens","app_bgl_drive_uploads","app_migration_state","app_scheduled_jobs"]){try{tables[name]=(await env.DB.prepare("SELECT * FROM "+name).all()).results||[];}catch(e){if(!String(e).includes("no such table"))throw e;}}
- const key="daily/"+day+"/d1-backup.json";
- await env.BACKUP_BUCKET.put(key,JSON.stringify({createdAt:new Date().toISOString(),tables}),{httpMetadata:{contentType:"application/json"}});
- if(!await env.BACKUP_BUCKET.head(key))throw Error("Backup verification failed");
- await notifyTelegram(env,"Daily D1 backup",["Saved to private R2: "+day]);
+ const backupJson=JSON.stringify({createdAt:new Date().toISOString(),date:day,format:"as-aadhaar-desk-d1-backup-v1",tables});
+ const saved=await uploadDriveBackup(env,day,backupJson);
+ const alert=await notifyTelegram(env,"Daily D1 backup",["Status: SUCCESS","Date: "+day,"Google Drive file: "+saved.name,"File ID: "+saved.id]);
+ if(!alert.sent)throw Error("Backup saved and verified, but Personal Telegram alert failed.");
 }
 export default {async scheduled(event,env){
  const now=new Date(event.scheduledTime||Date.now()),p=parts(now),day=date(p);
