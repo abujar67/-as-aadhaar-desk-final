@@ -15,6 +15,17 @@ const EXCLUDED_TEST_IDS = new Set([
 ]);
 const IMPORT_BATCH_SIZE = 50;
 
+function stripBinaryFields(value) {
+  if (Array.isArray(value)) return value.map(stripBinaryFields);
+  if (!value || typeof value !== "object") return value;
+  const clean = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (/(base64|slipdata|photodata|imagedata|binarydata|blobdata|filedata)/i.test(key)) continue;
+    clean[key] = stripBinaryFields(item);
+  }
+  return clean;
+}
+
 function toBase64(bytes) {
   let binary = "";
   const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -75,8 +86,7 @@ function rowToRecord(headers,row,rowIndex){
     try{
       const parsed=JSON.parse(jsonCell);
       if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){
-        const payload={...parsed};
-        delete payload.slipData; delete payload.photoData; delete payload.base64;
+        const payload=stripBinaryFields(parsed);
         const id=String(payload.id||s("submission id")||("master:sheet1:"+rowIndex));
         payload.id=id; payload.isLegacy=true;
         return {collection:"entries",record_id:id,staff_id:String(payload.staffId||"LEGACY"),bank_name:String(payload.bankName||payload.bank||""),branch_name:String(payload.branchName||payload.branch||""),record_type:String(payload.type||"unknown"),created_at:String(payload.timestamp||payload.dateKey||""),payload};
