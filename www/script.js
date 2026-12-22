@@ -880,14 +880,14 @@
     let changed = false;
     if (oldProfile) {
       const profile = canonicalProfile ? canonicalProfile[1] : oldProfile[1];
-      agents[canonicalKey] = { ...(profile || {}), name: "Munna P", rate: Number.isFinite(Number(profile?.rate)) ? Number(profile.rate) : 200 };
+      agents[canonicalKey] = { ...(profile || {}), name: "Munna P", rate: effectiveAssociateRate(profile), ratePolicyVersion: (profile || {}).ratePolicyVersion || ASSOCIATE_RATE_POLICY_VERSION };
       Object.keys(agents).forEach(key => {
         if (normalizeKey(key) === munnaKey) delete agents[key];
       });
       changed = true;
     }
     if (canonicalProfile && canonicalProfile[1] && canonicalProfile[1].name !== "Munna P") {
-      agents[canonicalKey] = { ...agents[canonicalKey], ...canonicalProfile[1], name: "Munna P", rate: canonicalProfile[1].rate ?? 200 };
+      agents[canonicalKey] = { ...agents[canonicalKey], ...canonicalProfile[1], name: "Munna P", rate: effectiveAssociateRate(canonicalProfile[1]), ratePolicyVersion: canonicalProfile[1].ratePolicyVersion || ASSOCIATE_RATE_POLICY_VERSION };
       changed = true;
     }
     if (changed) writeJSON(STORAGE_KEYS.AGENTS, agents);
@@ -1034,7 +1034,39 @@ function ensureAgentRegistered(agentName) {
       }).join("") + '</div>';
   }
 
-  function isLegacyAssociateEntry(entry) { return Boolean(entry && (entry.isLegacy || String(entry.status || "").trim().toUpperCase() === "PAID" || String(entry.id || "").startsWith("LEGACY-"))); } function countBankEntries(records) {
+  const ASSOCIATE_DUE_START_DATE = "2026-12-21";
+  const ASSOCIATE_RATE_POLICY_VERSION = "flat-250-2026-12-21";
+
+  function recordDateKey(record) {
+    const explicit = String(record && (record.dateKey || record.date) || "").slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(explicit)) return explicit;
+    const timestamp = String(record && (record.timestamp || record.createdAt) || "").slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(timestamp) ? timestamp : "";
+  }
+
+  function isLegacyAssociateEntry(entry) {
+    if (!entry) return false;
+    const dateKey = recordDateKey(entry);
+    return Boolean(
+      entry.isLegacy ||
+      String(entry.status || "").trim().toUpperCase() === "PAID" ||
+      String(entry.id || "").startsWith("LEGACY-") ||
+      (dateKey && dateKey < ASSOCIATE_DUE_START_DATE)
+    );
+  }
+
+  function isPaymentBeforeDueStart(payment) {
+    const dateKey = recordDateKey(payment);
+    return !dateKey || dateKey < ASSOCIATE_DUE_START_DATE;
+  }
+
+  function effectiveAssociateRate(profile) {
+    const savedRate = Number(profile && profile.rate);
+    return profile && profile.ratePolicyVersion === ASSOCIATE_RATE_POLICY_VERSION &&
+      Number.isFinite(savedRate) && savedRate > 0 ? savedRate : 250;
+  }
+
+  function countBankEntries(records) {
     return records.reduce((sum,e)=>sum+(e.bankRecordMode==="aggregate" && Number.isSafeInteger(Number(e.legacyBankEntryCount)) && Number(e.legacyBankEntryCount)>0 ? Number(e.legacyBankEntryCount):1),0);
   }
 
@@ -1052,12 +1084,7 @@ function ensureAgentRegistered(agentName) {
 
     const deletedAssociateKeys = new Set(readJSON("as_deleted_associate_keys", []).map(normalizeKey));
     const stats = {};
-    const fallbackAssociateRate = (name) => {
-      const normalized = normalizeKey(name);
-      if (normalized === normalizeKey("Pranab")) return 230;
-      if (normalized === normalizeKey("Munna P")) return 200;
-      return 250;
-    };
+    const fallbackAssociateRate = () => 250;
     Object.keys(agents).forEach((key) => {
       if (deletedAssociateKeys.has(normalizeKey(key)) || ["xxx", "yyy", "zzz"].includes(normalizeKey(key)) || ["xxx", "yyy", "zzz"].includes(normalizeKey(agents[key] && agents[key].name))) return;
       const savedAgent = agents[key] && typeof agents[key] === "object" ? agents[key] : {};
@@ -1067,7 +1094,7 @@ function ensureAgentRegistered(agentName) {
         key,
         name: savedName,
         testOnly: savedAgent.testOnly === true,
-        rate: Number.isFinite(savedRate) && savedRate > 0 ? savedRate : fallbackAssociateRate(savedName),
+        rate: effectiveAssociateRate(savedAgent),
         totalEntries: 0,
         rejectedCount: 0, legacyCount: 0,
         validCount: 0,
@@ -1108,7 +1135,7 @@ function ensureAgentRegistered(agentName) {
 
     payments.forEach((p) => {
       const key = p.agentKey || normalizeKey(p.agentName);
-      if (!stats[key]) return;
+      if (!stats[key] || isPaymentBeforeDueStart(p)) return;
       if (p.type === "waiver") stats[key].waivedAmount += Number(p.waivedAmount) || 0;
       else stats[key].paidAmount += Number(p.amount) || 0;
     });
@@ -1117,8 +1144,8 @@ function ensureAgentRegistered(agentName) {
       const s = stats[key];
       s.validCount = Math.max(0, s.totalEntries - s.rejectedCount - (s.legacyCount || 0));
       s.totalAmount = s.validCount * s.rate;
-      s.legacySettledAmount = s.entries.filter(e => e.legacySettled === true && e.status !== "Rejected").length * s.rate;
-      s.dueAmount = Math.max(0, s.totalAmount - s.legacySettledAmount - s.paidAmount - s.waivedAmount);
+      s.legacySettledAmount = (s.legacyCount || 0) * s.rate;
+      s.dueAmount = Math.max(0, s.totalAmount - s.paidAmount - s.waivedAmount);
     });
 
     return stats;
@@ -1127,9 +1154,7 @@ function ensureAgentRegistered(agentName) {
   function getEntryAmount(entry, statsMap = getAgentStatsMap()) {
     if (entry.type === "agent") {
     if (entry.status === "Rejected") return 0;
-    if (entry.isLegacy || String(entry.status || "").toUpperCase() === "PAID" || String(entry.id || "").startsWith("LEGACY-")) {
-      return 0;
-    }
+    if (isLegacyAssociateEntry(entry)) return 0;
     const agent = statsMap[normalizeKey(entry.agentName)];
     return agent ? agent.rate : (Number(entry.amount || entry.rate) || 0);
     }
@@ -1423,7 +1448,7 @@ function ensureAgentRegistered(agentName) {
       const associateOutstandingBase = agentEntries.reduce((sum,e)=>sum+getEntryAmount(e,stats),0);
       const associateAmount = agentEntries.reduce((sum,e)=>{
         if (!isLegacyAssociateEntry(e)) return sum+getEntryAmount(e,stats);
-        const rate=Number(stats[normalizeKey(e.agentName)]?.rate)||Number(e.rate)||Number(e.amount)|| (normalizeKey(e.agentName)==="pranab"?230:normalizeKey(e.agentName)==="munna p"?200:250);
+        const rate=Number(stats[normalizeKey(e.agentName)]?.rate)||250;
         return sum+rate;
       },0);
       const bglAmount = bglEntries.reduce((sum,e)=>sum+(Number(e.bglAmount)||0),0);
@@ -2335,8 +2360,8 @@ function handleAgentEntrySubmit(e) {
       const agents = readJSON(STORAGE_KEYS.AGENTS, {});
       const newKey = normalizeKey(finalAssociateName);
       if (!Object.values(agents).some((item) => item && normalizeKey(item.name) === newKey)) {
-        const defaultRate = newKey === normalizeKey("Pranab") ? 230 : (newKey === normalizeKey("Munna P") ? 200 : 250);
-        agents[newKey] = { name: finalAssociateName, rate: defaultRate };
+        const defaultRate = 250;
+        agents[newKey] = { name: finalAssociateName, rate: defaultRate, ratePolicyVersion: ASSOCIATE_RATE_POLICY_VERSION };
         writeJSON(STORAGE_KEYS.AGENTS, agents);
       }
     }
@@ -4309,12 +4334,12 @@ function handleAgentEntrySubmit(e) {
 
     agentEntries.forEach((agentWork, agentKey) => {
       const agentPayments = payments
-        .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === agentKey)
+        .filter((payment) => (payment.agentKey || normalizeKey(payment.agentName)) === agentKey && !isPaymentBeforeDueStart(payment))
         .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
       agentWork.sort((a, b) => new Date(a.entry.timestamp) - new Date(b.entry.timestamp));
       let remainingPayments = agentPayments;
       agentWork.forEach(({ entry, group }) => {
-        const workAmount = entry.legacySettled === true ? 0 : getEntryAmount(entry, statsMap);
+        const workAmount = getEntryAmount(entry, statsMap);
         const allocated = Math.min(workAmount, remainingPayments);
         group.paid += allocated;
         group.due += workAmount - allocated;
@@ -5638,15 +5663,14 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
     readJSON(STORAGE_KEYS.ENTRIES,[]).forEach(entry=>{
       if(!entry||entry.type!=="agent")return;
       const name=String(entry.agentName||"").trim(),key=normalizeKey(name);
-      if(name&&key&&!deleted.has(key)&&!agents[key]) recovered[key]={name,rate:key===normalizeKey("Pranab")?230:key===normalizeKey("Munna P")?200:250};
+      if(name&&key&&!deleted.has(key)&&!agents[key]) recovered[key]={name,rate:250,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION};
     });
     const activeAgents={...agents,...recovered};
     let ratesRepaired=Object.keys(recovered).length>0;
     for(const [key,profile] of Object.entries(activeAgents)){
       if(!profile||deleted.has(normalizeKey(key)))continue;
-      const n=normalizeKey(profile.name||key);
-      if(!Number.isFinite(Number(profile.rate))||Number(profile.rate)<=0){
-        activeAgents[key]={...profile,rate:n==="pranab"?230:(n==="munna p"||n==="munna")?200:250};
+      if(profile.ratePolicyVersion!==ASSOCIATE_RATE_POLICY_VERSION || !Number.isFinite(Number(profile.rate)) || Number(profile.rate)<=0){
+        activeAgents[key]={...profile,rate:250,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION,discountPercent:associateDiscountPercent(250)};
         ratesRepaired=true;
       }
     }
@@ -5674,10 +5698,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const name=document.getElementById("associateNameInput").value.trim(),newRate=Number(rate.value),oldKey=document.getElementById("associateOriginalKey").value,key=normalizeKey(name);
       if(!name||!Number.isFinite(newRate)||newRate<0){showToast("Enter Associate Name and a valid Rate.","error");return;}
       const data={...activeAgents};if(Object.entries(data).some(([k,v])=>k!==oldKey&&v&&normalizeKey(v.name)===key)){showToast("This Associate name already exists.","error");return;}
-      if(oldKey&&oldKey!==key){const old=data[oldKey];if(!old){showToast("Associate not found.","error");return;}delete data[oldKey];data[key]={...old,name,rate:newRate,discountPercent:associateDiscountPercent(newRate)};
+      if(oldKey&&oldKey!==key){const old=data[oldKey];if(!old){showToast("Associate not found.","error");return;}delete data[oldKey];data[key]={...old,name,rate:newRate,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION,discountPercent:associateDiscountPercent(newRate)};
         writeJSON(STORAGE_KEYS.ENTRIES,readJSON(STORAGE_KEYS.ENTRIES,[]).map(x=>x&&x.type==="agent"&&normalizeKey(x.agentName)===normalizeKey(old.name)?{...x,agentName:name}:x));
         writeJSON(STORAGE_KEYS.PAYMENTS,readJSON(STORAGE_KEYS.PAYMENTS,[]).map(x=>x&&normalizeKey(x.agentKey||x.agentName)===normalizeKey(oldKey)?{...x,agentKey:key,agentName:name}:x));
-      }else data[key]={...(data[key]||{}),name,rate:newRate,discountPercent:associateDiscountPercent(newRate),testOnly:false};
+      }else data[key]={...(data[key]||{}),name,rate:newRate,ratePolicyVersion:ASSOCIATE_RATE_POLICY_VERSION,discountPercent:associateDiscountPercent(newRate),testOnly:false};
       writeJSON("as_deleted_associate_keys",readJSON("as_deleted_associate_keys",[]).filter(k=>normalizeKey(k)!==key&&normalizeKey(k)!==normalizeKey(oldKey)));
       writeJSON(STORAGE_KEYS.AGENTS,data);box.dataset.editingAssociate="0";box.dataset.addAssociateOpen="0";queueCloudAutoSync(300);populateAgentDatalist();refreshAllViews();renderAdminAgentRatesTab();showToast(oldKey?"Associate updated successfully.":"Associate added successfully.");
     });
@@ -6543,11 +6567,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
             .filter((entry) => String(entry.type || "").toLowerCase() === "agent")
             .map((entry) => String(entry.agentName || entry.associateName || "").trim())
             .filter(Boolean))].sort((a, b) => a.localeCompare(b));
-          const associates = associateNames.map((name) => {
-            const normalized = normalizeKey(name).replace(/[^a-z0-9]/g, "");
-            const rate = normalized === "pranab" ? 230 : normalized === "munnap" ? 200 : 250;
-            return { name, rate };
-          });
+          const associates = associateNames.map((name) => ({
+            name,
+            rate: 250,
+            ratePolicyVersion: ASSOCIATE_RATE_POLICY_VERSION
+          }));
           if (associates.length !== 31) throw new Error("১,১৯৪টি Associate Entry থেকে ৩১টি আলাদা Associate নাম পাওয়া যায়নি। পাওয়া গেছে: " + associates.length + "।");
           const confirmed = window.confirm("১,২৯৩টি local Entry এবং ৩১টি Associate rate যাচাই হয়েছে। প্রথমে বর্তমান Cloud data backup নিয়ে তারপর Google Sheet-এ পাঠানো হবে। এগোবেন?");
           if (!confirmed) return;
