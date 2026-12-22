@@ -74,8 +74,11 @@
           while(offset<total){
             const b=await post('/api/master-import',{action,offset},token);
             if(!b.ok){out.textContent=JSON.stringify({completedRows:offset,imported,skipped,...b},null,2);return;}
-            if(b.offset!==offset||b.nextOffset<=offset||b.nextOffset>total)throw Error('Unexpected batch response at '+offset);
-            imported+=b.importedCount;skipped+=b.skippedDuplicates;offset=b.nextOffset;
+            const responseOffset=Number(b.offset), responseNextOffset=Number(b.nextOffset);
+            if(!Number.isFinite(responseNextOffset)||responseNextOffset<=offset||responseNextOffset>total){
+              throw Error(`Unexpected batch response at ${offset}: ${JSON.stringify({responseOffset,responseNextOffset,total,action:b.action,ok:b.ok,error:b.error})}`);
+            }
+            imported+=Number(b.importedCount||0);skipped+=Number(b.skippedDuplicates||0);offset=responseNextOffset;
             out.textContent='Processed '+offset+' / '+total+'; inserted '+imported+'; existing '+skipped;
           }
           const verification=await post('/api/master-import',{action:'verify'},token);
