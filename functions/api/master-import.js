@@ -73,7 +73,7 @@ function rowToRecord(headers,row,rowIndex){
   }
   const get=(...keys)=>any(...keys);
   const rawType=norm(get("entry type","entry type original","original entry type","status / category","type"));
-  let type=rawType.includes("associate")||rawType.includes("agent")?"agent":rawType.includes("bank")?"bank":rawType.includes("bgl")?"bgl":rawType.includes("expense")?"expense":"unknown";
+  let type=rawType.includes("associate")||rawType.includes("agent")||rawType.includes("other")?"agent":rawType.includes("bank")?"bank":rawType.includes("bgl")?"bgl":rawType.includes("expense")?"expense":"unknown";
   if(type==="unknown"){
     if(get("bgl amount","bgl deposit","upload slip"))type="bgl";
     else if(get("associate name clean","associate name original","a-name","agent name","agent list"))type="agent";
@@ -81,7 +81,7 @@ function rowToRecord(headers,row,rowIndex){
     else if(get("customer name","customer")&&(get("work / task","work","work detail")||get("reject category")))type="agent";
   }
   const rawDate=get("date","submission date","submitted at");
-  const d=dateKey(rawDate);
+  const d=dateKey(rawDate)||(/^(today|yesterday)$/i.test(rawDate)?dateKey(get("submission date","submitted at")):null);
   const id=get("submission id")||("master:sheet1:"+rowIndex);
   const mode=norm(get("bank record mode"))||"customer";
   const status=({executed:"Executed",rejected:"Rejected"})[norm(get("status","status / category"))]||get("status","status / category");
@@ -149,11 +149,12 @@ export async function onRequestPost({ request, env }) {
       return jsonRes({ ok: false, error: "No data rows found in Google Sheet." }, 400);
     }
     const headers = values[0];
-    const dataRows = values.slice(1).filter((r) => r && r.some((cell) => String(cell || "").trim() !== ""));
+    const statusIndex=headers.findIndex(h=>String(h||"").trim().toLowerCase()==="row status");
+    const dataRows = values.slice(1).filter((r) => r && r.some((cell) => String(cell || "").trim() !== "") && String(r[statusIndex]||"").trim().toLowerCase()!=="metadata - do not import");
 
     // 3. PREVIEW (read-only)
     if (action === "preview") {
-      const mapped=values.slice(1).map((r,i)=>({r,i})).filter(({r})=>r.some(v=>String(v??"").trim())).map(({r,i})=>rowToRecord(headers,r,i+2));
+      const mapped=dataRows.map((r,i)=>({r,i})).map(({r,i})=>rowToRecord(headers,r,i+2));
       const counts={}, issues={unknownType:0,missingBranch:0,invalidDate:0,missingIdentity:0,duplicate:0}, seen=new Set();
       for(const r of mapped){counts[r.record_type]=(counts[r.record_type]||0)+1;if(r.record_type==="unknown")issues.unknownType++;if(!r.bank_name||!r.branch_name)issues.missingBranch++;if(!r.created_at)issues.invalidDate++;if(!r.record_id)issues.missingIdentity++;else if(seen.has(r.record_id))issues.duplicate++;else seen.add(r.record_id);}
       const sample=mapped.slice(0,5);
@@ -177,7 +178,7 @@ export async function onRequestPost({ request, env }) {
 
     // 4. IMPORT (Actual write to D1 app_records with A256GCM encryption)
     if (action === "import") {
-      const mapped=values.slice(1).map((r,i)=>({r,i})).filter(({r})=>r.some(v=>String(v??"").trim())).map(({r,i})=>rowToRecord(headers,r,i+2));
+      const mapped=dataRows.map((r,i)=>({r,i})).map(({r,i})=>rowToRecord(headers,r,i+2));
       const counts={}, seen=new Set(), invalid=[];
       for(const r of mapped){
         const p=r.payload;
