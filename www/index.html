@@ -182,6 +182,30 @@ html body #loginSection#loginSection #loginPin:disabled { opacity:.7; cursor:wai
 #tabDue#tabDue #quickReportGrid .quick-report-counts .qe { color:#078346!important; -webkit-text-fill-color:#078346!important; }
 #tabDue#tabDue #quickReportGrid .quick-report-counts .qr { color:#cf1834!important; -webkit-text-fill-color:#cf1834!important; }
 </style>
+<style>
+#staffRecordsNavProxy { display:none!important; }
+#recordsSettingsBack { display:none!important; }
+body:has(#bottomNav:not(.hidden)) #mainApp #tabView #recordsSettingsBack {
+  display:inline-flex!important; align-items:center!important; margin:0 0 8px!important;
+  padding:7px 12px!important; border-radius:9px!important;
+  background:#e7f3ff!important; border:1px solid #a6cdec!important;
+  color:#17578f!important; -webkit-text-fill-color:#17578f!important; font-weight:800!important;
+}
+#staffSettingsPanel#staffSettingsPanel .staff-settings-grid { gap:8px!important; }
+#staffSettingsPanel#staffSettingsPanel .staff-settings-card {
+  min-height:90px!important; box-sizing:border-box!important; text-decoration:none!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(220,239,255,.93))!important;
+  border:1px solid #bbd9ef!important; border-radius:14px!important;
+  box-shadow:0 4px 10px rgba(29,83,137,.18),inset 0 2px 2px #fff,inset 0 -2px 4px rgba(91,153,203,.13)!important;
+}
+#staffSettingsPanel#staffSettingsPanel .setting-sync :is(span,strong) {color:#075fc3!important;-webkit-text-fill-color:#075fc3!important;}
+#staffSettingsPanel#staffSettingsPanel .setting-profile :is(span,strong) {color:#8034b9!important;-webkit-text-fill-color:#8034b9!important;}
+#staffSettingsPanel#staffSettingsPanel .setting-health :is(span,strong) {color:#11804c!important;-webkit-text-fill-color:#11804c!important;}
+#staffSettingsPanel#staffSettingsPanel .setting-view :is(span,strong) {color:#b4640b!important;-webkit-text-fill-color:#b4640b!important;}
+#staffSettingsPanel#staffSettingsPanel .setting-support :is(span,strong) {color:#087d81!important;-webkit-text-fill-color:#087d81!important;}
+#staffSettingsPanel#staffSettingsPanel .setting-logout :is(span,strong) {color:#c51f37!important;-webkit-text-fill-color:#c51f37!important;}
+#staffSettingsPanel#staffSettingsPanel .staff-settings-card small {color:#50657b!important;-webkit-text-fill-color:#50657b!important;}
+</style>
 </head>
 <body>
   <div class="app-container">
@@ -271,6 +295,7 @@ html body #loginSection#loginSection #loginPin:disabled { opacity:.7; cursor:wai
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.5-2-3.5-2.4 1a8 8 0 0 0-1.7-1L15 3H9L8.6 6a8 8 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5a7.8 7.8 0 0 0 0 2l-2 1.5 2 3.5 2.4-1a8 8 0 0 0 1.7 1L9 21h6l.4-3a8 8 0 0 0 1.7-1l2.4 1 2-3.5-2-1.5ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></span>
         <span class="nav-label">Settings</span>
       </button>
+      <button type="button" id="staffRecordsNavProxy" class="nav-item" data-tab="view" aria-hidden="true" tabindex="-1" style="display:none!important">View</button>
     </nav>
 
     <!-- Main Authenticated App -->
@@ -480,6 +505,7 @@ html body #loginSection#loginSection #loginPin:disabled { opacity:.7; cursor:wai
 
       <!-- 2. VIEW TAB -->
       <section id="tabView" class="tab-panel hidden">
+        <button type="button" id="recordsSettingsBack">← Settings</button>
         <div class="page-heading">
           <div>
             <span class="eyebrow">RECORDS &amp; INSIGHTS</span>
@@ -614,6 +640,8 @@ html body #loginSection#loginSection #loginPin:disabled { opacity:.7; cursor:wai
         <button type="button" class="staff-settings-card setting-sync" data-staff-setting="sync"><span aria-hidden="true">↻</span><strong>Full Sync</strong><small>Sync with cloud</small></button>
         <button type="button" class="staff-settings-card setting-profile" data-staff-setting="profile"><span aria-hidden="true">●</span><strong>My Profile</strong><small>View your details</small></button>
         <button type="button" class="staff-settings-card setting-health" data-staff-setting="health"><span aria-hidden="true">♥</span><strong>System Health</strong><small>Connection and sync</small></button>
+        <button type="button" class="staff-settings-card setting-view" data-staff-setting="view"><span aria-hidden="true">✎</span><strong>View &amp; Edit</strong><small>Review entries</small></button>
+        <a class="staff-settings-card setting-support" href="https://wa.me/919144607467" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☎</span><strong>Help &amp; Support</strong><small>WhatsApp helpdesk</small></a>
         <button type="button" class="staff-settings-card setting-logout" data-staff-setting="logout"><span aria-hidden="true">⏻</span><strong>Logout</strong><small>Sign out</small></button>
       </div>
       <div id="staffSettingsDetail" class="staff-settings-detail hidden" role="status" aria-live="polite"></div>
@@ -1179,6 +1207,8 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   }
   document.addEventListener("click",function(event) {
     const target=event.target;
+    const back=target&&target.closest&&target.closest("#recordsSettingsBack");
+    if(back) { document.querySelector('#bottomNav [data-tab="settings"]')?.click();return; }
     const nav=target&&target.closest&&target.closest("#bottomNav [data-tab]");
     if(nav) {
       const selected=nav.dataset.tab==="settings";
@@ -1193,6 +1223,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
       detail.replaceChildren(line("Full Sync","Syncing with cloud…"));
       detail.classList.remove("hidden");detailType="sync";
       syncButton.click();
+      return;
+    }
+    if(button.dataset.staffSetting==="view") {
+      const view=document.getElementById("staffRecordsNavProxy");
+      if(view) view.click();
       return;
     }
     if(button.dataset.staffSetting==="profile") { showProfile();return; }
