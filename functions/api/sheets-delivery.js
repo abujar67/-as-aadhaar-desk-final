@@ -43,20 +43,84 @@ function buildNewMasterRow(header, id, e) {
   header.forEach((h,i)=>{if(String(h).startsWith(prefix)&&Object.prototype.hasOwnProperty.call(fields,h))values[i]=fields[h];});
   return values;
 }
+async function queueUntrackedEntries(env){
+  // Recover non-legacy D1 entries that predate the durable Sheet outbox.
+  // Legacy imports are parked for review: never append historical rows blindly.
+  const q=await env.DB.prepare(`
+    SELECT r.record_id,r.payload_json
+    FROM app_records r
+    LEFT JOIN app_sheet_sync_outbox o
+      ON o.collection='entries' AND o.record_id=r.record_id
+    WHERE r.collection='entries' AND o.record_id IS NULL
+    ORDER BY r.record_id
+    LIMIT 100
+  `).all();
+  let queued=0,review=0;
+  for(const row of q.results||[]){
+    let value;
+    try{value=await decryptPayload(env,row.payload_json);}
+    catch(_){continue;}
+    const legacy=value?.isLegacy===true;
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO app_sheet_sync_outbox
+        (outbox_id,collection,record_id,payload_json,status,next_attempt_at,last_error)
+      VALUES(?, 'entries', ?, ?, ?, datetime('now'), ?)
+    `).bind(
+      crypto.randomUUID(),row.record_id,row.payload_json,
+      legacy?'REVIEW':'PENDING',
+      legacy?'Legacy row requires source-row verification; not auto-appended to avoid duplicates.':null
+    ).run();
+    if(legacy)review++;else queued++;
+  }
+  return {queued,review};
+}
+
+async function markRowsRetry(env,rows,error){
+  const message=String(error?.message||error||"Sheet delivery failed").slice(0,180);
+  for(const row of rows){
+    await env.DB.prepare(`
+      UPDATE app_sheet_sync_outbox
+      SET status='RETRY',attempts=attempts+1,
+          next_attempt_at=datetime('now','+1 minute'),
+          last_error=?,updated_at=datetime('now')
+      WHERE collection='entries' AND record_id=? AND payload_json=? AND status!='SENT'
+    `).bind(message,row.record_id,row.payload_json).run();
+  }
+}
+
 async function deliverUnlocked(env){
-  const q=await env.DB.prepare("SELECT rowid AS slot,record_id,payload_json FROM app_sheet_sync_outbox WHERE collection='entries' AND status IN ('PENDING','RETRY') AND next_attempt_at<=datetime('now') ORDER BY attempts ASC,rowid LIMIT 20").all();
+  const recovery=await queueUntrackedEntries(env);
+  const q=await env.DB.prepare(`
+    SELECT rowid AS slot,record_id,payload_json
+    FROM app_sheet_sync_outbox
+    WHERE collection='entries' AND status IN ('PENDING','RETRY')
+      AND COALESCE(next_attempt_at,datetime('now'))<=datetime('now')
+    ORDER BY attempts ASC,rowid
+    LIMIT 20
+  `).all();
   const rows=q.results||[];
-  if(!rows.length)return {sent:0,pending:0};
+  if(!rows.length){
+    const pending=await env.DB.prepare("SELECT COUNT(*) AS n FROM app_sheet_sync_outbox WHERE collection='entries' AND status!='SENT'").first();
+    return {sent:0,pending:Number(pending?.n||0),recovered:recovery.queued,review:recovery.review};
+  }
   let sent=0;
   try{
     const token=await googleToken(env);
     const base="https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(env.GOOGLE_SPREADSHEET_ID);
     async function api(path,method="GET",body){
-      const res=await fetch(base+path,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
-      if(!res.ok)throw new Error("Sheets HTTP "+res.status);
+      const res=await fetch(base+path,{
+        method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        ...(body?{body:JSON.stringify(body)}:{}),
+        signal:AbortSignal.timeout(12000)
+      });
+      if(!res.ok){
+        let detail="";
+        try{detail=(await res.text()).slice(0,180);}catch(_){}
+        throw new Error("Sheets HTTP "+res.status+(detail?": "+detail:""));
+      }
+      if(res.status===204)return {};
       return res.json();
     }
-    // A single delivery lease serializes lookup and append across app requests.
     const metadata=await api("?fields=sheets(properties(sheetId,title,gridProperties(columnCount)))");
     const tabInfo=(metadata.sheets||[]).map(x=>x.properties).find(x=>x?.title===TAB);
     if(!tabInfo)throw new Error("Master sheet tab missing");
@@ -65,7 +129,7 @@ async function deliverUnlocked(env){
     const values=sheet.values||[];
     const modern=isNewMaster(values[0]);
     if(modern){
-      const expected=[ "SURI: Submission ID", "SURI: Submission Date", "SURI: Entry Type", "SURI: Customer Name", "SURI: Work / Task", "SURI: Amount", "SURI: BGL Amount", "BAZAR: Submission ID", "BAZAR: CUSTOMER NAME", "BAZAR: A-NAME", "BAZAR: AMOUNT" ];
+      const expected=["SURI: Submission ID","SURI: Submission Date","SURI: Entry Type","SURI: Customer Name","SURI: Work / Task","SURI: Amount","SURI: BGL Amount","BAZAR: Submission ID","BAZAR: CUSTOMER NAME","BAZAR: A-NAME","BAZAR: AMOUNT"];
       if(expected.some(h=>!(values[0]||[]).includes(h)))throw new Error("Master source columns mismatch");
       const payloadHeader=String(values[0]?.[58]||"").trim();
       if(payloadHeader!=="App data JSON"){
@@ -77,34 +141,55 @@ async function deliverUnlocked(env){
       }
     }
     if(!modern&&HEAD.some((h,i)=>String(values[0]?.[i]||"").trim().toLowerCase()!==h.toLowerCase()))throw new Error("Master header mismatch");
-    const data=[], delivered=[];
+    const updates=[],delivered=[];
     for(const row of rows){
-      const e=await decryptPayload(env,row.payload_json);
-      if(e.isLegacy===true){
-        // Imported history is already present in the master; do not append a second copy.
-        await env.DB.prepare("UPDATE app_sheet_sync_outbox SET status='RETRY',attempts=attempts+1,next_attempt_at=datetime('now','+1 day'),last_error='Legacy update requires source-row reconciliation' WHERE collection='entries' AND record_id=? AND payload_json=?").bind(row.record_id,row.payload_json).run();
-        continue;
+      try{
+        const e=await decryptPayload(env,row.payload_json);
+        if(e.isLegacy===true){
+          await env.DB.prepare(`
+            UPDATE app_sheet_sync_outbox
+            SET status='REVIEW',next_attempt_at=datetime('now'),
+                last_error='Legacy row requires source-row verification; not auto-appended to avoid duplicates.',
+                updated_at=datetime('now')
+            WHERE collection='entries' AND record_id=? AND payload_json=? AND status!='SENT'
+          `).bind(row.record_id,row.payload_json).run();
+          continue;
+        }
+        const matches=values.map((v,i)=>String(v[0])===row.record_id&&(modern?v[6]==="AS Aadhaar Desk":v[2]==="AS_AADHAAR_DESK")?i+1:0).filter(Boolean);
+        if(modern&&values.slice(1).some(v=>String(v[0])===row.record_id&&v[6]!=="AS Aadhaar Desk"))throw new Error("Historical ID collision; review required");
+        if(matches.length>1)throw new Error("Duplicate master record identity");
+        if(e.deleted===true){
+          if(matches.length)await api("/values/"+encodeURIComponent("Sheet1!A"+matches[0]+":"+(modern?"BG":"AC")+matches[0])+":clear","POST",{});
+          delivered.push(row);continue;
+        }
+        const type=e.type==="agent"?"Agent":e.type==="bank"?"Bank":e.type==="bgl"?"BGL":e.type==="expense"?"Expenses":"";
+        if(!type)throw new Error("Unsupported entry type: "+String(e.type||"unknown"));
+        const v=modern?buildNewMasterRow(values[0],row.record_id,e):[row.record_id,"","AS_AADHAAR_DESK",e.timestamp||"",type,e.customerName||"",Array.isArray(e.workDetails)?e.workDetails.join(", "):"",e.customerMobile||"",e.type==="bank"?Number(e.amount)||0:"",e.remarks||"",e.agentName||"",e.status||"","","",e.type==="bgl"?Number(e.bglDeposit)||0:"",e.bglSlipUrl||"",e.type==="expense"?Number(e.total)||0:"",e.type==="bgl"?Number(e.bglAmount)||0:"",e.dateKey||"","","","","","AS Aadhaar Desk","",type,e.type==="bank"?"customer":"",e.bankName||"",e.branchName||""];
+        if(matches.length)updates.push({range:"Sheet1!A"+matches[0]+":"+(modern?"BG":"AC")+matches[0],values:[v]});
+        else await api("/values/"+encodeURIComponent(modern?"Sheet1!A:BG":"Sheet1!A:AC")+":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS","POST",{values:[v]});
+        delivered.push(row);
+      }catch(rowError){
+        // A malformed row must not block the remaining entries in this batch.
+        await markRowsRetry(env,[row],rowError);
       }
-      const matches=values.map((v,i)=>String(v[0])===row.record_id&&(modern?v[6]==="AS Aadhaar Desk":v[2]==="AS_AADHAAR_DESK")?i+1:0).filter(Boolean);
-      if(modern&&values.slice(1).some(v=>String(v[0])===row.record_id&&v[6]!=="AS Aadhaar Desk"))throw new Error("Historical ID collision; review required");
-      if(matches.length>1)throw new Error("Duplicate master record identity");
-      if(e.deleted===true){if(matches.length)await api("/values/"+encodeURIComponent("Sheet1!A"+matches[0]+":"+(modern?"BG":"AC")+matches[0])+":clear","POST",{});delivered.push(row);continue;}
-      const type=e.type==="agent"?"Agent":e.type==="bank"?"Bank":e.type==="bgl"?"BGL":"Expenses";
-      const v=modern?buildNewMasterRow(values[0],row.record_id,e):[row.record_id,"","AS_AADHAAR_DESK",e.timestamp||"",type,e.customerName||"",Array.isArray(e.workDetails)?e.workDetails.join(", "):"",e.customerMobile||"",e.type==="bank"?Number(e.amount)||0:"",e.remarks||"",e.agentName||"",e.status||"","","",e.type==="bgl"?Number(e.bglDeposit)||0:"",e.bglSlipUrl||"",e.type==="expense"?Number(e.total)||0:"",e.type==="bgl"?Number(e.bglAmount)||0:"",e.dateKey||"","","","","","AS Aadhaar Desk","",type,e.type==="bank"?"customer":"",e.bankName||"",e.branchName||""];
-      if(matches.length)data.push({range:"Sheet1!A"+matches[0]+":"+(modern?"BG":"AC")+matches[0],values:[v]});
-      else await api("/values/"+encodeURIComponent(modern?"Sheet1!A:BG":"Sheet1!A:AC")+":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS","POST",{values:[v]});
-      delivered.push(row);
     }
-    if(data.length)await api("/values:batchUpdate","POST",{valueInputOption:"RAW",data});
+    if(updates.length)await api("/values:batchUpdate","POST",{valueInputOption:"RAW",data:updates});
     for(const row of delivered){
-      const result=await env.DB.prepare("UPDATE app_sheet_sync_outbox SET status='SENT',sent_at=datetime('now'),updated_at=datetime('now'),last_error=NULL WHERE collection='entries' AND record_id=? AND payload_json=?").bind(row.record_id,row.payload_json).run();
+      const result=await env.DB.prepare(`
+        UPDATE app_sheet_sync_outbox
+        SET status='SENT',sent_at=datetime('now'),updated_at=datetime('now'),last_error=NULL
+        WHERE collection='entries' AND record_id=? AND payload_json=?
+      `).bind(row.record_id,row.payload_json).run();
       sent+=Number(result.meta?.changes||0);
     }
-  }catch(e){
-    for(const row of rows)await env.DB.prepare("UPDATE app_sheet_sync_outbox SET status='RETRY',attempts=attempts+1,next_attempt_at=datetime('now','+1 minute'),last_error=?,updated_at=datetime('now') WHERE collection='entries' AND record_id=? AND payload_json=? AND status!='SENT'").bind(String(e.message||"Delivery failed").slice(0,120),row.record_id,row.payload_json).run();
+  }catch(error){
+    // Shared authentication/metadata failures retry the batch; row-level
+    // failures above have already been isolated and recorded independently.
+    await markRowsRetry(env,rows,error);
   }
   const pending=await env.DB.prepare("SELECT COUNT(*) AS n FROM app_sheet_sync_outbox WHERE collection='entries' AND status!='SENT'").first();
-  return {sent,pending:Number(pending?.n||0)};
+  const review=await env.DB.prepare("SELECT COUNT(*) AS n FROM app_sheet_sync_outbox WHERE collection='entries' AND status='REVIEW'").first();
+  return {sent,pending:Number(pending?.n||0),review:Number(review?.n||0),recovered:recovery.queued};
 }
 
 export async function deliverEntries(env){
