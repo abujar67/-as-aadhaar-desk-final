@@ -43,7 +43,7 @@
   }
   const CLOUD_SYNC_PENDING_KEY = "as_cloud_sync_pending";
   const CLOUD_LOCAL_REVISION_KEY = "as_cloud_local_revision_v1";
-  const LOGIN_SNAPSHOT_KEY = "as_verified_login_snapshot_v1";
+  const LOGIN_SNAPSHOT_KEY = "as_verified_login_snapshot_v2";
   const CLOUD_SYNC_DATA_KEYS = new Set([
     STORAGE_KEYS.STAFF, STORAGE_KEYS.ENTRIES, STORAGE_KEYS.AGENTS,
     STORAGE_KEYS.PAYMENTS, STORAGE_KEYS.SALARY_PAYMENTS, STORAGE_KEYS.ATTENDANCE,
