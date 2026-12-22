@@ -139,6 +139,10 @@ async function logLoginFailure(env, request, reason) {
       reason: String(reason || "Invalid PIN").slice(0, 120),
       userAgent: String(request.headers.get("User-Agent") || "").slice(0, 300)
     })).run();
+  try {
+    const { notifyPersonalTelegram } = await import("./telegram-notify.js");
+    await notifyPersonalTelegram(env, "LOGIN FAILED", ["Reason: "+String(reason || "Invalid PIN").slice(0,100)]);
+  } catch (_) { /* Authentication failure logging must not depend on Telegram. */ }
 }
 
 export async function onRequestPost({ request, env }) {
@@ -252,6 +256,10 @@ export async function onRequestPost({ request, env }) {
       await env.DB.prepare("DELETE FROM app_sessions WHERE role='STAFF' AND staff_id=?").bind(staffId).run();
       await env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,collection,record_id) VALUES(?,?,?,?,?)")
         .bind(session.profile.id, "ADMIN", "STAFF_PIN_RESET", "staff", staffId).run();
+      try {
+        const { notifyPersonalTelegram } = await import("./telegram-notify.js");
+        await notifyPersonalTelegram(env, "STAFF PIN RESET", ["Admin: "+String(session.profile.name||session.profile.id||"ADMIN"),"Staff ID: "+staffId]);
+      } catch (_) { /* PIN reset must not depend on Telegram. */ }
       return json({ success: true, message: "Staff PIN updated. Their previous sessions were revoked." });
     }
     return json({ success: false, message: "Unsupported authentication action." }, 400);
