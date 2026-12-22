@@ -106,15 +106,13 @@ async function writeCollection(env,name,rows,user,isAdmin){
 // cannot bypass the global lock.
   let latestWorkDate="";
   if(name==="entries"&&!isAdmin){
-    for(const item of existingMap.values()){
-      try {
-        const value=await decryptPayload(env,item.payload_json);
-        const day=workDate(value);
-        if(day>latestWorkDate)latestWorkDate=day;
-      } catch (_) {
-        // Preserve unreadable historical rows, but never let one row block new staff work.
-      }
-    }
+    // Use indexed record metadata instead of decrypting the entire history.
+    // Decrypting 1,000+ entries made slow-network sync exceed the Worker response window.
+    const latest=await env.DB.prepare(
+      "SELECT MAX(substr(created_at,1,10)) AS day FROM app_records WHERE collection='entries' AND created_at IS NOT NULL"
+    ).first();
+    const persistedDay=String(latest?.day||"");
+    if(/^\d{4}-\d{2}-\d{2}$/.test(persistedDay))latestWorkDate=persistedDay;
     for(const item of rows){
       if(item&&!existingMap.has(idOf(item))){
         const day=workDate(item);
@@ -394,7 +392,15 @@ export async function onRequestPost({request,env,waitUntil}){
     }
     if(user.role!=="ADMIN"&&(!normalize(user.bankName)||!normalize(user.branchName)))return json({success:false,message:"Staff Bank and Branch are not assigned in D1. Contact Admin and log in again."},409);
     const totals=await writeData(env,body.data,user,user.role==="ADMIN");
-    let sheetSync;try{sheetSync=await deliverEntries(env);}catch(_){sheetSync={pending:true,error:"Sheets delivery pending"};}
+    // Return the D1 result immediately. Google Sheets delivery is retried from
+    // the durable outbox in the background so a slow Sheet cannot turn a
+    // successful D1 save into an unreadable/timeout response.
+    let sheetSync={pending:true,queued:true};
+    if(typeof waitUntil==="function"){
+      waitUntil(deliverEntries(env).catch(error=>console.warn("Sheets delivery pending",error?.message||error)));
+    }else{
+      try{sheetSync=await deliverEntries(env);}catch(_){sheetSync={pending:true,error:"Sheets delivery pending"};}
+    }
     const entryCount=Number(totals.entries?.upserted||0);
     const paymentCount=Number(totals.payments?.upserted||0);
     const field=(obj,...keys)=>{for(const key of keys){const value=obj?.[key];if(value!==undefined&&value!==null&&value!=="")return Array.isArray(value)?value.join(", "):String(value);}return "—";};
