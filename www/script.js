@@ -6274,11 +6274,16 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
           branchName: member.branchName || member.branch || "",
           photo: member.photo || ""
         }));
+      // Legacy Sheet rows are already imported into D1. Sending all of them
+      // again as one local sync collection exceeds the app-api limit.
+      const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
+        entry && !entry.isLegacy && String(entry.staffId || "") !== "LEGACY"
+      );
       const payload = {
         version: 3,
         syncedAt: new Date().toISOString(),
         staff,
-        entries: readJSON(STORAGE_KEYS.ENTRIES, []),
+        entries,
         agents: readJSON(STORAGE_KEYS.AGENTS, {}),
         payments: readJSON(STORAGE_KEYS.PAYMENTS, []),
         salaryPayments: readJSON(STORAGE_KEYS.SALARY_PAYMENTS, []),
