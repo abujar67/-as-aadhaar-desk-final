@@ -6358,8 +6358,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         return (!!recordId && !!userId && recordId === userId) ||
           (!!recordMobile && !!userMobile && recordMobile === userMobile);
       };
+      const syncedEntryIds = new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String));
       const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
-        entry && !entry.isLegacy && String(entry.staffId || "") !== "LEGACY" && belongsToCurrentUser(entry)
+        entry && !entry.isLegacy && String(entry.staffId || "") !== "LEGACY" &&
+        belongsToCurrentUser(entry) && (adminSync || !syncedEntryIds.has(String(entry.id)))
       );
       const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(payment =>
         payment && belongsToCurrentUser(payment)
@@ -6378,7 +6380,11 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         weeklyClosings: readJSON(STORAGE_KEYS.WEEKLY_CLOSINGS, [])
       };
       await callCloudApi("sync", payload);
-      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, payload.entries.map((entry) => entry.id));
+      const confirmedEntryIds = new Set([
+        ...readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String),
+        ...payload.entries.map((entry) => String(entry.id))
+      ]);
+      writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, [...confirmedEntryIds]);
       updateCounters();
       if (localStorage.getItem(CLOUD_LOCAL_REVISION_KEY) === syncRevision) {
         localStorage.removeItem(CLOUD_SYNC_PENDING_KEY);
