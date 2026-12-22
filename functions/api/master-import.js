@@ -3,6 +3,17 @@ import { driveAccessToken } from "../../lib/google-drive-auth.js";
 // functions/api/master-import.js
 // Actions: "preflight" | "preview" | "import" | "verify"
 
+// These six rows were created only for app/sync/Drive testing. Keep them in the
+// source Sheet for auditability, but never migrate them into production D1.
+const EXCLUDED_TEST_IDS = new Set([
+  "id_1797854303485_wga25",
+  "id_1797855027850_b5zbx",
+  "id_1797855150362_mx7s8",
+  "id_1797855209047_kjo2y",
+  "id_1797874054338_4smnm",
+  "id_1797923290919_nm9k2"
+]);
+
 function toBase64(bytes) {
   let binary = "";
   const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -153,7 +164,9 @@ export async function onRequestPost({ request, env }) {
     }
     const headers = values[0];
     const statusIndex=headers.findIndex(h=>String(h||"").trim().toLowerCase()==="row status");
-    const dataRows = values.slice(1).filter((r) => r && r.some((cell) => String(cell || "").trim() !== "") && String(r[statusIndex]||"").trim().toLowerCase()!=="metadata - do not import");
+    const submissionIndex=headers.findIndex(h=>String(h||"").trim().toLowerCase()==="submission id");
+    const excludedTestRows=values.slice(1).filter(r=>EXCLUDED_TEST_IDS.has(String(r?.[submissionIndex]??"").trim())).length;
+    const dataRows = values.slice(1).filter((r) => r && r.some((cell) => String(cell || "").trim() !== "") && String(r[statusIndex]||"").trim().toLowerCase()!=="metadata - do not import" && !EXCLUDED_TEST_IDS.has(String(r[submissionIndex]??"").trim()));
 
     // 3. PREVIEW (read-only)
     if (action === "preview") {
@@ -165,6 +178,7 @@ export async function onRequestPost({ request, env }) {
         ok: true,
         action: "preview",
         totalSheetRows: dataRows.length,
+        excludedTestRows,
         counts, issues,
         unknownExamples: mapped.filter(r=>r.record_type==="unknown").slice(0,10).map(r=>({row:r.payload?.sourceRow,type:r.payload?.type,date:r.payload?.sourceDate,source:r.payload?.source})),
         invalidDateExamples: mapped.filter(r=>!r.created_at).slice(0,10).map(r=>({row:r.payload?.sourceRow,type:r.payload?.type,date:r.payload?.sourceDate,source:r.payload?.source})),
@@ -182,14 +196,18 @@ export async function onRequestPost({ request, env }) {
     // 4. IMPORT (Actual write to D1 app_records with A256GCM encryption)
     if (action === "import") {
       const mapped=dataRows.map((r,i)=>({r,i})).map(({r,i})=>rowToRecord(headers,r,i+2));
-      const counts={}, seen=new Set(), invalid=[];
+      const counts={}, seen=new Set(), invalid=[], invalidExamples=[];
       for(const r of mapped){
         const p=r.payload;
         counts[r.record_type]=(counts[r.record_type]||0)+1;
-        if(!r.record_id||seen.has(r.record_id)||!r.created_at||!r.bank_name||!r.branch_name||!["agent","bank","bgl","expense"].includes(r.record_type)||![p.amount,p.bglAmount,p.bglDeposit].every(Number.isFinite)||(p.type==="agent"&&(!p.agentName||!["Executed","Rejected"].includes(p.status)))||(p.type==="bank"&&(!["aggregate","customer"].includes(p.bankRecordMode)||(p.bankRecordMode==="aggregate"&&(!Number.isSafeInteger(p.legacyBankEntryCount)||p.legacyBankEntryCount<1))))) invalid.push(p.sourceRow);
+        const bad=!r.record_id||seen.has(r.record_id)||!r.created_at||!r.bank_name||!r.branch_name||!["agent","bank","bgl","expense"].includes(r.record_type)||![p.amount,p.bglAmount,p.bglDeposit].every(Number.isFinite)||(p.type==="agent"&&(!p.agentName||!["Executed","Rejected"].includes(p.status)))||(p.type==="bank"&&(!["aggregate","customer"].includes(p.bankRecordMode)||(p.bankRecordMode==="aggregate"&&(!Number.isSafeInteger(p.legacyBankEntryCount)||p.legacyBankEntryCount<1))));
+        if(bad){
+          invalid.push(p.sourceRow);
+          if(invalidExamples.length<20)invalidExamples.push({row:p.sourceRow,id:p.id,type:p.type,sourceFile:p.source?.["source file"]||"",sourceRow:p.source?.["source row"]||"",rowStatus:p.source?.["row status"]||"",bankMode:p.bankRecordMode,agent:p.agentName,status:p.status,amount:p.amount,bglAmount:p.bglAmount,bglDeposit:p.bglDeposit});
+        }
         seen.add(r.record_id);
       }
-      if(invalid.length)return jsonRes({ok:false,error:"Master validation failed",totalSheetRows:mapped.length,counts,invalidRows:invalid.slice(0,100)},409);
+      if(invalid.length)return jsonRes({ok:false,error:"Master validation failed",totalSheetRows:mapped.length,counts,invalidRows:invalid.slice(0,100),invalidExamples},409);
       const offset=Number(body.offset??0);
       if(!Number.isSafeInteger(offset)||offset<0||offset>=mapped.length||offset%50!==0)return jsonRes({ok:false,error:"Invalid batch offset"},400);
       const chunk=mapped.slice(offset,offset+50);
