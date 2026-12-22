@@ -1,4 +1,4 @@
-const CACHE_NAME = "as-aadhaar-desk-payment-cutoff-v30-offline";
+const CACHE_NAME = "as-aadhaar-desk-payment-cutoff-v31-offline";
 const ASSETS = [
   './',
   './index.html',
