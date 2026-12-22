@@ -6291,6 +6291,58 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       cloudAgentRefreshInFlight = false;
     }
   }
+  let adminSheetStatusLoadedAt=0;
+  let adminSheetStatusInFlight=false;
+  async function refreshAdminSheetSyncStatus(force=false) {
+    const host=document.getElementById("adminSheetSyncStatus");
+    if(!host||String(getCurrentStaff()?.role||"").toUpperCase()!=="ADMIN")return;
+    if(adminSheetStatusInFlight||(!force&&Date.now()-adminSheetStatusLoadedAt<30000))return;
+    adminSheetStatusInFlight=true;
+    host.textContent="Checking Google Sheet outbox status…";
+    try{
+      const result=await callCloudApi("adminSheetSyncStatus",{});
+      const info=result.data||{},counts=info.outbox||{};
+      host.textContent="D1 Entries: "+Number(info.d1Entries||0).toLocaleString()+
+        " · Sheet Sent: "+Number(counts.SENT||0).toLocaleString()+
+        " · Pending: "+Number(info.pending||0).toLocaleString()+
+        " · Retry: "+Number(counts.RETRY||0).toLocaleString()+
+        " · Review: "+Number(counts.REVIEW||0).toLocaleString()+
+        (info.lastError?" · Last error: "+String(info.lastError).slice(0,180):"");
+      adminSheetStatusLoadedAt=Date.now();
+    }catch(error){
+      host.textContent="Google Sheet status unavailable: "+String(error.message||error);
+    }finally{adminSheetStatusInFlight=false;}
+  }
+
+  async function runAdminSheetSyncAudit() {
+    const button=document.getElementById("adminSheetSyncAuditBtn");
+    const host=document.getElementById("adminSheetSyncStatus");
+    if(button){button.disabled=true;button.textContent="Auditing & retrying…";}
+    if(host)host.textContent="Comparing D1 Entry IDs with Google Sheet. Please wait…";
+    try{
+      const result=await callCloudApi("adminSheetSyncAudit",{});
+      const d=result.data||{},delivery=d.delivery||{},outbox=d.outbox||{};
+      const lines=[
+        "D1 IDs: "+Number(d.d1Count||0),
+        "Google Sheet IDs: "+Number(d.sheetCount||0),
+        "Missing in Sheet: "+Number(d.missingCount||0),
+        "Queued for recovery: "+Number(d.queued||0),
+        "Legacy rows needing review: "+Number(d.reviewsCreated||0),
+        "Delivered this run: "+Number(delivery.sent||0),
+        "Pending outbox: "+Object.entries(outbox).filter(([k])=>k!=="SENT").reduce((n,[,v])=>n+Number(v||0),0),
+        "Duplicate Sheet IDs: "+Number(d.duplicateIds||0),
+        "Extra Sheet IDs: "+Number(d.extraSheetIds||0)
+      ];
+      if(host)host.textContent=lines.join(" · ");
+      adminSheetStatusLoadedAt=0;
+      await refreshAdminSheetSyncStatus(true);
+    }catch(error){
+      if(host)host.textContent="Sheet audit failed: "+String(error.message||error);
+    }finally{
+      if(button){button.disabled=false;button.textContent="Audit & Retry Sheet Sync";}
+    }
+  }
+
   function renderAdminCloudSyncStatus() {
     const state = document.getElementById("adminCloudSyncState");
     const button = document.getElementById("adminSyncDashboardBtn");
@@ -6321,6 +6373,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         }
       });
     }
+    if (String(getCurrentStaff()?.role || "").toUpperCase() === "ADMIN") refreshAdminSheetSyncStatus();
     if (localStorage.getItem(CLOUD_SYNC_PENDING_KEY) === "1") {
       state.textContent = "Saved on this device · Pending Cloud Sync. Keep browser data until Synced.";
       state.classList.add("error-msg");
@@ -7239,6 +7292,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       }
     });
     document.getElementById("adminRefreshGoogleDriveBtn")?.addEventListener("click", refreshGoogleDriveConnectionStatus);
+    document.getElementById("adminSheetSyncAuditBtn")?.addEventListener("click", runAdminSheetSyncAudit);
         document.getElementById("runD1ReadinessBtn")?.addEventListener("click", async () => {
       const button = document.getElementById("runD1ReadinessBtn");
       const output = document.getElementById("d1ReadinessResult");
