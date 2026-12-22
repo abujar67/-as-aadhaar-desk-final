@@ -2,6 +2,7 @@ import { sessionFor, decryptPayload } from "./auth.js";
 import { driveAccessToken } from "../../lib/google-drive-auth.js";
 import { uploadBglSlip } from "../../lib/google-drive-upload.js";
 import { deliverEntries } from "./sheets-delivery.js";
+import { notifyPersonalTelegram } from "./telegram-notify.js";
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" } });
 const norm = value => String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -79,6 +80,17 @@ export async function onRequestPost({ request, env }) {
       ]);
       let sheetSync;
       try { sheetSync = await deliverEntries(env); } catch (_) { sheetSync = { pending: true }; }
+      // Personal alert only; group receives the slip with the scheduled daily report.
+      try {
+        await notifyPersonalTelegram(env, "BGL SLIP UPLOADED", [
+          "Staff: " + String(session.profile.name || session.profile.id || ""),
+          "Bank: " + String(entry.bankName || entry.bank || ""),
+          "Branch: " + String(entry.branchName || entry.branch || ""),
+          "BGL Amount: ₹" + Number(entry.bglAmount || 0),
+          "Deposit: ₹" + Number(entry.bglDeposit || 0),
+          "Slip: " + String(uploaded.name || "")
+        ]);
+      } catch (_) { /* Upload success must not depend on Telegram. */ }
       return json({ success: true, fileId: uploaded.fileId, url: uploaded.url, name: uploaded.name, sheetSync });
     } catch (error) {
       await env.DB.prepare("UPDATE app_bgl_drive_uploads SET status='FAILED',updated_at=datetime('now') WHERE entry_id=? AND checksum=?").bind(entryId, checksum).run();
