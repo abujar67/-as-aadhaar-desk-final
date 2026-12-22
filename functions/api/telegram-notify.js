@@ -25,9 +25,9 @@ async function sendMessage(env, chatVariable, event, lines = []) {
     });
     let data = {};
     try { data = await response.json(); } catch (_) {}
-    return { configured: true, sent: response.ok && data.ok === true };
-  } catch (_) {
-    return { configured: true, sent: false };
+    return { configured: true, sent: response.ok && data.ok === true, error: data.ok === true ? "" : String(data.description || ("HTTP " + response.status)).slice(0, 220), errorCode: data.error_code || response.status || 0 };
+  } catch (error) {
+    return { configured: true, sent: false, error: String(error?.message || "Network error").slice(0, 220), errorCode: 0 };
   }
 }
 export async function notifyPersonalTelegram(env, event, lines = []) {
