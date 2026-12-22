@@ -13,7 +13,7 @@ const EXCLUDED_TEST_IDS = new Set([
   "id_1797874054338_4smnm",
   "id_1797923290919_nm9k2"
 ]);
-const IMPORT_BATCH_SIZE = 1;
+const IMPORT_BATCH_SIZE = 10;
 
 function stripBinaryFields(value) {
   if (Array.isArray(value)) return value.map(stripBinaryFields);
@@ -223,7 +223,7 @@ export async function onRequestPost({ request, env }) {
     // 4. IMPORT (Actual write to D1 app_records with A256GCM encryption)
     if (action === "import") {
       const offset=Number(body.offset??0);
-      if(!Number.isSafeInteger(offset)||offset<0||offset>=dataRows.length||offset%IMPORT_BATCH_SIZE!==0)return jsonRes({ok:false,error:"Invalid batch offset",totalSheetRows:dataRows.length,offset},400);
+      if(!Number.isSafeInteger(offset)||offset<0||offset>=dataRows.length)return jsonRes({ok:false,error:"Invalid batch offset",totalSheetRows:dataRows.length,offset},400);
       // Import only the requested chunk. Preview already validates the full
       // Sheet; remapping all 2,593 rows on every batch can exceed the Pages
       // Function execution window and return an HTML 503 response.
@@ -245,24 +245,21 @@ export async function onRequestPost({ request, env }) {
         const encrypted=await encryptPayload(r.payload,encKey);
         statements.push(env.DB.prepare("INSERT INTO app_records(collection,record_id,staff_id,bank_name,branch_name,record_type,created_at,updated_at,payload_json) VALUES(?,?,?,?,?,?,?,datetime('now'),?) ON CONFLICT(collection,record_id) DO NOTHING").bind(r.collection,r.record_id,r.staff_id,r.bank_name,r.branch_name,r.record_type,r.created_at,encrypted));
       }
-      let importedCount=0;
-      for (let index=0; index<statements.length; index++) {
-        try {
-          const result=await statements[index].run();
-          importedCount+=Number(result.meta?.changes||0);
-        } catch (error) {
-          return jsonRes({
-            ok:false,
-            action:"import",
-            error:"D1 row write failed",
-            offset,
-            row:offset+2,
-            recordId:chunk[index]?.record_id||null,
-            recordType:chunk[index]?.record_type||null,
-            details:String(error?.message||error)
-          },503);
-        }
+      let results;
+      try {
+        results=await env.DB.batch(statements);
+      } catch (error) {
+        return jsonRes({
+          ok:false,
+          action:"import",
+          error:"D1 batch write failed",
+          offset,
+          batchSize:chunk.length,
+          recordIds:chunk.map(item=>item.record_id),
+          details:String(error?.message||error)
+        },503);
       }
+      const importedCount=results.reduce((n,r)=>n+Number(r.meta?.changes||0),0);
       const nextOffset=offset+chunk.length;
       return jsonRes({ok:true,action:"import",totalSheetRows:dataRows.length,importedCount,skippedDuplicates:chunk.length-importedCount,offset,nextOffset,done:nextOffset===dataRows.length});
     }
