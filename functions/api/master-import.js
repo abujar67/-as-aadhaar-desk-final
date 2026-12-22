@@ -73,7 +73,7 @@ function rowToRecord(headers,row,rowIndex){
   }
   const get=(...keys)=>any(...keys);
   const rawType=norm(get("entry type","entry type original","original entry type","status / category","type"));
-  let type=rawType.includes("associate")||rawType.includes("agent")||rawType.includes("other")?"agent":rawType.includes("bank")?"bank":rawType.includes("bgl")?"bgl":rawType.includes("expense")?"expense":"unknown";
+  let type=rawType.includes("associate")||rawType.includes("agent")||rawType.includes("other")||rawType.includes("reject")?"agent":rawType.includes("bank")?"bank":rawType.includes("bgl")?"bgl":rawType.includes("expense")?"expense":"unknown";
   if(type==="unknown"){
     if(get("bgl amount","bgl deposit","upload slip"))type="bgl";
     else if(get("associate name clean","associate name original","a-name","agent name","agent list"))type="agent";
@@ -84,9 +84,10 @@ function rowToRecord(headers,row,rowIndex){
   const d=dateKey(rawDate)||(/^(today|yesterday)$/i.test(rawDate)?dateKey(get("submission date","submitted at")):null);
   const id=get("submission id")||("master:sheet1:"+rowIndex);
   const mode=norm(get("bank record mode"))||"customer";
-  const status=({executed:"Executed",rejected:"Rejected"})[norm(get("status","status / category"))]||get("status","status / category");
+  const rawStatus=norm(get("status","status / category","customer information"));
+  const status=rawType.includes("reject")||rawStatus.includes("reject")?"Rejected":({executed:"Executed",rejected:"Rejected"})[rawStatus]||((type==="agent")?"Executed":get("status","status / category"));
   const bankName=get("bank name","bank"),branchName=get("branch name","branch");
-  const associate=get("associate name clean","associate name original","associate name","agent name","agent list");
+  const associate=get("associate name clean","associate name original","associate name","agent name","agent list")||"OTHER";
   const payload={id,type,staffId:"LEGACY",bankName,branchName,dateKey:d,timestamp:d?d+"T00:00:00+05:30":null,customerName:get("customer name","customer"),customerMobile:get("customer mobile","mobile"),workDetails:get("work / task","work","work detail")?[get("work / task","work","work detail")]:[],agentName:associate,status,remarks:get("remarks"),isLegacy:true,legacySettled:type==="agent",bankRecordMode:mode,legacyBankEntryCount:n("legacy bank entry count"),amount:n("amount","bank amount"),bglAmount:n("bgl amount"),bglDeposit:n("bgl deposit"),bglSlipUrl:get("bgl slip","bgl slip url"),sourceRow:rowIndex,sourceDate:rawDate,source:Object.fromEntries(Object.entries(obj).filter(([k])=>!/(json|base64|photo|slipdata)/i.test(k)))};
   return {collection:"entries",record_id:id,staff_id:"LEGACY",bank_name:bankName,branch_name:branchName,record_type:type,created_at:payload.timestamp,payload};
 }
@@ -183,7 +184,7 @@ export async function onRequestPost({ request, env }) {
       for(const r of mapped){
         const p=r.payload;
         counts[r.record_type]=(counts[r.record_type]||0)+1;
-        if(!r.record_id||seen.has(r.record_id)||!r.created_at||!r.bank_name||!r.branch_name||!["agent","bank","bgl"].includes(r.record_type)||![p.amount,p.bglAmount,p.bglDeposit].every(Number.isFinite)||(p.type==="agent"&&(!p.agentName||!["Executed","Rejected"].includes(p.status)))||(p.type==="bank"&&(!["aggregate","customer"].includes(p.bankRecordMode)||(p.bankRecordMode==="aggregate"&&(!Number.isSafeInteger(p.legacyBankEntryCount)||p.legacyBankEntryCount<1))))) invalid.push(p.sourceRow);
+        if(!r.record_id||seen.has(r.record_id)||!r.created_at||!r.bank_name||!r.branch_name||!["agent","bank","bgl","expense"].includes(r.record_type)||![p.amount,p.bglAmount,p.bglDeposit].every(Number.isFinite)||(p.type==="agent"&&(!p.agentName||!["Executed","Rejected"].includes(p.status)))||(p.type==="bank"&&(!["aggregate","customer"].includes(p.bankRecordMode)||(p.bankRecordMode==="aggregate"&&(!Number.isSafeInteger(p.legacyBankEntryCount)||p.legacyBankEntryCount<1))))) invalid.push(p.sourceRow);
         seen.add(r.record_id);
       }
       if(invalid.length)return jsonRes({ok:false,error:"Master validation failed",totalSheetRows:mapped.length,counts,invalidRows:invalid.slice(0,100)},409);
