@@ -323,7 +323,12 @@ export async function onRequestPost({request,env,waitUntil}){
         let value;
         try { value=await decryptPayload(env,row.payload_json); }
         catch (_) { unreadable++; continue; }
-        if(user.role!=="ADMIN"&&["entries","payments"].includes(name)&&!recordBranchScope(value,user,staff))continue;
+        if(user.role!=="ADMIN"&&["entries","payments"].includes(name)){
+          const globalAdminPayment=name==="payments" &&
+            !normalize(value.bankName||value.bank) && !normalize(value.branchName||value.branch) &&
+            /^(admin|dulcis)/i.test(String(value.staffName||value.recordedBy||"")) ;
+          if(!globalAdminPayment&&!recordBranchScope(value,user,staff))continue;
+        }
         rows.push({id:row.record_id,value:name==="staff"?cleanStaff(value):value});
       }
       return json({success:true,rows,unreadable,next:raw.length===limit&&raw[raw.length-1].record_id!==range?.end?raw[raw.length-1].record_id:null});
