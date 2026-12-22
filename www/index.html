@@ -1134,6 +1134,84 @@ body:has(#mainApp:not(.hidden) #tabEntry:not(.hidden)):not(:has(#adminPanelModal
   if (!navigator.onLine) showConnectionNotice(false);
 })();
 </script>
+<style id="quickReportOrbDesign">
+#tabDue#tabDue #quickReportGrid button.quick-report-card {
+  position:relative!important;
+  display:block!important;
+  overflow:hidden!important;
+  padding:3px!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-report-name {
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  width:calc(100% - 58px)!important;
+  transform:translate(-50%,-50%)!important;
+  text-align:center!important;
+  font-size:clamp(11px,3.45vw,17px)!important;
+  line-height:1.05!important;
+  letter-spacing:.25px!important;
+  z-index:1!important;
+  text-shadow:
+    0 1px 0 rgba(255,255,255,1),
+    0 2px 1px color-mix(in srgb,var(--associate-ink,#164879) 34%,transparent),
+    0 4px 7px color-mix(in srgb,var(--associate-ink,#164879) 30%,transparent),
+    0 0 8px rgba(255,255,255,.98)!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-report-counts {
+  display:contents!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-report-orb {
+  position:absolute!important;
+  width:clamp(23px,7.2vw,31px)!important;
+  height:clamp(23px,7.2vw,31px)!important;
+  border-radius:50%!important;
+  display:grid!important;
+  place-items:center!important;
+  box-sizing:border-box!important;
+  font-size:clamp(8px,2.45vw,11px)!important;
+  line-height:1!important;
+  font-weight:950!important;
+  font-variant-numeric:tabular-nums!important;
+  z-index:2!important;
+  border:1px solid rgba(255,255,255,.94)!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.45)!important;
+  box-shadow:
+    0 3px 7px rgba(16,55,94,.25),
+    inset 0 2px 2px rgba(255,255,255,.88),
+    inset 0 -3px 5px rgba(0,28,75,.24)!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-report-serial {
+  top:5px!important;left:5px!important;
+  color:#101827!important;-webkit-text-fill-color:#101827!important;
+  background:
+    radial-gradient(circle at 34% 25%,#fff 0 13%,rgba(255,255,255,.8) 14% 27%,transparent 28%),
+    linear-gradient(145deg,rgba(255,255,255,.99),rgba(225,235,245,.9))!important;
+  border-color:#cbd9e7!important;
+  text-shadow:0 1px 0 #fff!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-report-counts .qt {
+  top:5px!important;right:5px!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:
+    radial-gradient(circle at 34% 25%,rgba(255,255,255,.96) 0 11%,rgba(255,255,255,.38) 12% 27%,transparent 28%),
+    linear-gradient(145deg,#55c8ff,#0875e8 54%,#0642b9)!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-report-counts .qr {
+  bottom:5px!important;left:5px!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:
+    radial-gradient(circle at 34% 25%,rgba(255,255,255,.96) 0 11%,rgba(255,255,255,.38) 12% 27%,transparent 28%),
+    linear-gradient(145deg,#ff8585,#ed1f3d 54%,#aa0828)!important;
+}
+#tabDue#tabDue #quickReportGrid .quick-report-counts .qe {
+  bottom:5px!important;right:5px!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:
+    radial-gradient(circle at 34% 25%,rgba(255,255,255,.96) 0 11%,rgba(255,255,255,.38) 12% 27%,transparent 28%),
+    linear-gradient(145deg,#76efaa,#08a85d 54%,#05733e)!important;
+}
+</style>
 <script src="script.js?v=adaptive-report-design-36"></script>
 <script src="entry-scroll-fit.js?v=3"></script>
 <script>
@@ -1189,11 +1267,12 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
     items.forEach((item,index)=>{
       const bad=item.entries.filter(e=>String(e.status||"").toLowerCase()==="rejected").length;
       const button=document.createElement("button");button.type="button";button.className="quick-report-card";button.setAttribute("aria-label",item.name+", Total "+item.entries.length+", Executed "+(item.entries.length-bad)+", Rejected "+bad+". Share PNG");
+      const serial=document.createElement("span");serial.className="quick-report-orb quick-report-serial";serial.textContent=countText(index+1);serial.setAttribute("aria-hidden","true");
       const title=document.createElement("span");title.className="quick-report-name";title.textContent=item.name;
       title.style.setProperty("--associate-ink", "hsl(" + Math.round((index * 137.508) % 360) + " 88% 31%)");
       const info=document.createElement("span");info.className="quick-report-counts";
-      [["qt","Total "+countText(item.entries.length)],["qe","Exe "+countText(item.entries.length-bad)],["qr","Rej "+countText(bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className=cl;v.textContent=text;info.appendChild(v);});
-      button.append(title,info);button.addEventListener("click",()=>shareReport(item,date));grid.appendChild(button);
+      [["qt",countText(item.entries.length)],["qr",countText(bad)],["qe",countText(item.entries.length-bad)]].forEach(([cl,text])=>{const v=document.createElement("span");v.className="quick-report-orb "+cl;v.textContent=text;v.setAttribute("aria-hidden","true");info.appendChild(v);});
+      button.append(serial,title,info);button.addEventListener("click",()=>shareReport(item,date));grid.appendChild(button);
     });
   }
   async function shareReport(item,date) {
