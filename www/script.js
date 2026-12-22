@@ -2247,6 +2247,15 @@ function ensureAgentRegistered(agentName) {
   }
 
   // ---------- Entry Tab Logic ----------
+  function markEntriesPending(ids) {
+    const pendingIds = new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean).map(String));
+    if (!pendingIds.size) return;
+    const confirmed = readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String)
+      .filter(id => !pendingIds.has(id));
+    writeJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, confirmed);
+    localStorage.setItem(CLOUD_SYNC_PENDING_KEY, "1");
+  }
+
   function updateCounters() {
     const current = getCurrentStaff();
     const isAdmin = String(current?.role || "").toUpperCase() === "ADMIN";
@@ -2956,6 +2965,7 @@ function handleAgentEntrySubmit(e) {
     }
     entries[index] = updated;
     writeJSON(STORAGE_KEYS.ENTRIES, entries);
+    markEntriesPending(updated.id);
     updateCounters();
     refreshAllViews();
     populateTodayAssociateExportSelect(updated.type === "agent" ? updated.agentName : "");
@@ -3000,6 +3010,9 @@ function handleAgentEntrySubmit(e) {
       return false;
     }
     writeJSON(STORAGE_KEYS.ENTRIES, updatedEntries);
+    markEntriesPending(updatedEntries.filter(item =>
+      item && item.type === "agent" && normalizeKey(item.agentName) === normalizeKey(associateName)
+    ).map(item => item.id));
     updateCounters();
     refreshAllViews();
     populateTodayAssociateExportSelect(associateName);
@@ -6391,7 +6404,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       const syncedEntryIds = new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String));
       const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter(entry =>
         entry && !entry.isLegacy && String(entry.staffId || "") !== "LEGACY" &&
-        belongsToCurrentUser(entry) && (adminSync || !syncedEntryIds.has(String(entry.id)))
+        belongsToCurrentUser(entry) && !syncedEntryIds.has(String(entry.id))
       );
       const payments = readJSON(STORAGE_KEYS.PAYMENTS, []).filter(payment =>
         payment && belongsToCurrentUser(payment)
