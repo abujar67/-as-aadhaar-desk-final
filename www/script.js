@@ -468,6 +468,7 @@
 
   function downloadBglSlip(entryId) {
     const entry = readJSON(STORAGE_KEYS.ENTRIES, []).find((item) => item.id === entryId && item.type === "bgl");
+    if (entry?.bglPhotoLink) { window.open(entry.bglPhotoLink, "_blank", "noopener,noreferrer"); return; }
     const dataUrl = entry && String(entry.slipData || "");
     const match = dataUrl && dataUrl.match(/^data:([^;,]+);base64,([a-z0-9+/=]+)$/i);
     if (!match) {
@@ -1521,7 +1522,7 @@ function ensureAgentRegistered(agentName) {
     const agentDue = Math.max(0,agentAmount-agentPaid);
     const bglAmount = bglEntries.reduce((sum,e) => sum + (Number(e.bglAmount)||0),0);
     const bglDeposit = bglEntries.reduce((sum,e) => sum + (Number(e.bglDeposit)||0),0);
-    const bglSlips = bglEntries.filter(e => Boolean(e.slipData)).length;
+    const bglSlips = bglEntries.filter(e => Boolean(e.slipData || e.bglPhotoLink)).length;
     const bglDue = Math.max(0, bglAmount - bglDeposit);
     const welfare = expenseEntries.reduce((sum,e) => sum + (Number(e.welfare)||0),0);
     const fuel = expenseEntries.reduce((sum,e) => sum + (Number(e.fuel)||0),0);
@@ -2796,7 +2797,7 @@ function handleAgentEntrySubmit(e) {
         <div><strong>BGL Amount:</strong> ${formatMoney(e.bglAmount)} &nbsp;|&nbsp; <strong>Deposit:</strong> ${formatMoney(e.bglDeposit)}</div>
         ${Number(e.expenses) > 0 ? `<div><strong>Legacy BGL Expenses:</strong> ${formatMoney(e.expenses)}</div>` : ""}
         <div><strong>Slip:</strong> ${escapeHtml(e.slipName || "None")}</div>
-        ${e.slipData ? `<button type="button" class="btn btn-outline btn-xs" data-download-slip="${escapeHtml(e.id)}">Download Slip</button>` : ""}
+        ${(e.slipData || e.bglPhotoLink) ? `<button type="button" class="btn btn-outline btn-xs" data-download-slip="${escapeHtml(e.id)}">Open Slip</button>` : ""}
       `;
     }
 

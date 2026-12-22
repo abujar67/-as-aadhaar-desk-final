@@ -1,6 +1,7 @@
 import { sessionFor, decryptPayload } from "./auth.js";
 import { driveAccessToken } from "../../lib/google-drive-auth.js";
 import { uploadBglSlip } from "../../lib/google-drive-upload.js";
+import { deliverEntries } from "./sheets-delivery.js";
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" } });
 const norm = value => String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -49,6 +50,8 @@ export async function onRequestPost({ request, env }) {
       if (!sameStaff || !sameBank || !sameBranch || !session.profile.bankName || !session.profile.branchName) return json({ success: false, message: "You are not authorized to upload a slip for this Bank and Branch entry." }, 403);
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
+    const validSignature = mime === "application/pdf" ? String.fromCharCode(...bytes.slice(0, 4)) === "%PDF" : mime === "image/jpeg" ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 : mime === "image/png" ? bytes.slice(0, 8).join(",") === "137,80,78,71,13,10,26,10" : mime === "image/gif" ? String.fromCharCode(...bytes.slice(0, 3)) === "GIF" : mime === "image/webp" ? String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP" : false;
+    if (!validSignature) return json({ success: false, message: "The uploaded file content does not match its declared type." }, 415);
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     const checksum = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
     const old = await env.DB.prepare("SELECT * FROM app_bgl_drive_uploads WHERE entry_id=?").bind(entryId).first();
@@ -57,7 +60,7 @@ export async function onRequestPost({ request, env }) {
     if (old?.status === "UPLOADING") return json({ success: false, message: "This slip is already being uploaded. It will be checked again shortly." }, 409);
     const claim = await env.DB.prepare(`INSERT INTO app_bgl_drive_uploads(entry_id,checksum,status) VALUES(?,?,'UPLOADING')
       ON CONFLICT(entry_id) DO UPDATE SET status='UPLOADING',updated_at=datetime('now')
-      WHERE app_bgl_drive_uploads.checksum=excluded.checksum AND app_bgl_drive_uploads.status='FAILED'
+      WHERE app_bgl_drive_uploads.checksum=excluded.checksum AND (app_bgl_drive_uploads.status='FAILED' OR (app_bgl_drive_uploads.status='UPLOADING' AND app_bgl_drive_uploads.updated_at < datetime('now','-5 minutes')))
       RETURNING entry_id`).bind(entryId, checksum).first();
     if (!claim) return json({ success: false, message: "Upload is already in progress. Retry shortly." }, 409);
     try {
@@ -74,7 +77,9 @@ export async function onRequestPost({ request, env }) {
         env.DB.prepare(`UPDATE app_bgl_drive_uploads SET status='DONE',file_id=?,file_url=?,file_name=?,mime_type=?,updated_at=datetime('now') WHERE entry_id=? AND checksum=?`).bind(uploaded.fileId, uploaded.url, uploaded.name, uploaded.mimeType, entryId, checksum),
         env.DB.prepare("INSERT INTO app_audit_log(actor_staff_id,actor_role,action,collection,record_id,details_json) VALUES(?,?,?,?,?,?)").bind(session.profile.id, session.profile.role, "BGL_DRIVE_UPLOAD", "entries", entryId, JSON.stringify({ checksum, fileId: uploaded.fileId }))
       ]);
-      return json({ success: true, fileId: uploaded.fileId, url: uploaded.url, name: uploaded.name });
+      let sheetSync;
+      try { sheetSync = await deliverEntries(env); } catch (_) { sheetSync = { pending: true }; }
+      return json({ success: true, fileId: uploaded.fileId, url: uploaded.url, name: uploaded.name, sheetSync });
     } catch (error) {
       await env.DB.prepare("UPDATE app_bgl_drive_uploads SET status='FAILED',updated_at=datetime('now') WHERE entry_id=? AND checksum=?").bind(entryId, checksum).run();
       throw error;
