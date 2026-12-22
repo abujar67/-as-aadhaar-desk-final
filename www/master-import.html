@@ -61,13 +61,17 @@
         token = a.sessionToken || a.token;
         if (!token) throw Error('Session unavailable');
         if(action === 'import'){
+          const preview=await post('/api/master-import',{action:'preview'},token);
+          if(!preview.ok) throw Error(preview.error||'Sheet preview failed');
+          const total=Number(preview.totalSheetRows||0);
+          if(!total) throw Error('No importable rows found in the Sheet.');
           let offset=0, imported=0, skipped=0;
-          while(offset<1359){
+          while(offset<total){
             const b=await post('/api/master-import',{action,offset},token);
             if(!b.ok){out.textContent=JSON.stringify({completedRows:offset,imported,skipped,...b},null,2);return;}
-            if(b.offset!==offset||b.nextOffset!==Math.min(offset+50,1359))throw Error('Unexpected batch response at '+offset);
+            if(b.offset!==offset||b.nextOffset!==Math.min(offset+50,total))throw Error('Unexpected batch response at '+offset);
             imported+=b.importedCount;skipped+=b.skippedDuplicates;offset=b.nextOffset;
-            out.textContent='Processed '+offset+' / 1359; inserted '+imported+'; existing '+skipped;
+            out.textContent='Processed '+offset+' / '+total+'; inserted '+imported+'; existing '+skipped;
           }
           const verification=await post('/api/master-import',{action:'verify'},token);
           out.textContent=JSON.stringify({processed:offset,imported,skipped,verification},null,2);

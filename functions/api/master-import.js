@@ -1,5 +1,5 @@
 import { sessionFor } from "./auth.js";
-import { googleToken } from "./sheets-check.js";
+import { driveAccessToken } from "../../lib/google-drive-auth.js";
 // functions/api/master-import.js
 // Actions: "preflight" | "preview" | "import" | "verify"
 
@@ -29,8 +29,8 @@ async function encryptPayload(dataObj, secret) {
 
 async function fetchSheetValues(env) {
   const sheetId = env.GOOGLE_SPREADSHEET_ID;
-  const token = await googleToken(env);
-  const range = encodeURIComponent("Sheet1!A:AC");
+  const token = await driveAccessToken(env);
+  const range = encodeURIComponent("Sheet1!A:BG");
   const url = "https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(sheetId)+"/values/"+range+"?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER";
   const res = await fetch(url,{headers:{Authorization:"Bearer "+token}});
   if (!res.ok) {
@@ -53,15 +53,30 @@ function rowToRecord(headers,row,rowIndex){
   const obj=Object.fromEntries(headers.map((h,i)=>[norm(h),row[i]??""]));
   const s=k=>String(obj[k]??"").trim();
   const n=k=>s(k)===""?0:Number(obj[k]);
-  const type=({agent:"agent",associate:"agent",bank:"bank",bgl:"bgl"})[norm(obj["entry type"])]||"unknown";
-  const fallback=["","today"].includes(norm(obj.date));
-  const d=dateKey(fallback?obj["submission date"]:obj.date);
-  const identity=s("submission id")?JSON.stringify([s("form id"),s("submission id")]):s("source sheet")&&s("source row")?JSON.stringify([s("source sheet"),s("source row")]):null;
-  const id=identity?"master:"+identity:null;
-  const mode=norm(obj["bank record mode"]);
-  const status=({executed:"Executed",rejected:"Rejected"})[norm(obj.status)]||s("status");
-  const bankName=s("bank name"),branchName=s("branch name");
-  const payload={id,type,staffId:"LEGACY",bankName,branchName,dateKey:d,timestamp:d?d+"T00:00:00+05:30":null,customerName:s("customer name"),customerMobile:s("customer mobile"),workDetails:s("work / task")?[s("work / task")]:[],agentName:s("agent name")||s("agent list"),status,remarks:s("remarks"),isLegacy:true,legacySettled:type==="agent",bankRecordMode:mode,legacyBankEntryCount:n("legacy bank entry count"),amount:type==="bank"&&mode==="aggregate"?n("legacy bank amount"):n("amount"),bglAmount:n("bgl amount"),bglDeposit:n("bgl deposit"),bglSlipUrl:s("bgl slip"),sourceRow:rowIndex,sourceDate:obj.date,dateSource:fallback?"submission date":"date",source:obj};
+  const jsonCell=String(row[58]??"").trim();
+  if(jsonCell.startsWith("{")){
+    try{
+      const parsed=JSON.parse(jsonCell);
+      if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){
+        const payload={...parsed};
+        delete payload.slipData; delete payload.photoData; delete payload.base64;
+        const id=String(payload.id||s("submission id")||("master:sheet1:"+rowIndex));
+        payload.id=id; payload.isLegacy=true;
+        return {collection:"entries",record_id:id,staff_id:String(payload.staffId||"LEGACY"),bank_name:String(payload.bankName||payload.bank||""),branch_name:String(payload.branchName||payload.branch||""),record_type:String(payload.type||"unknown"),created_at:String(payload.timestamp||payload.dateKey||""),payload};
+      }
+    }catch(_){ /* Use columns below when JSON is malformed. */ }
+  }
+  const get=(...keys)=>{for(const key of keys){const value=s(key);if(value)return value;}return "";};
+  const rawType=norm(get("entry type","entry type original","status / category","type"));
+  const type=rawType.includes("associate")||rawType.includes("agent")?"agent":rawType.includes("bank")?"bank":rawType.includes("bgl")?"bgl":rawType.includes("expense")?"expense":"unknown";
+  const rawDate=get("date","submission date");
+  const d=dateKey(rawDate);
+  const id=get("submission id")||("master:sheet1:"+rowIndex);
+  const mode=norm(get("bank record mode"))||"customer";
+  const status=({executed:"Executed",rejected:"Rejected"})[norm(get("status","status / category"))]||get("status","status / category");
+  const bankName=get("bank name","bank"),branchName=get("branch name","branch");
+  const associate=get("associate name clean","associate name original","associate name","agent name","agent list");
+  const payload={id,type,staffId:"LEGACY",bankName,branchName,dateKey:d,timestamp:d?d+"T00:00:00+05:30":null,customerName:get("customer name","customer"),customerMobile:get("customer mobile","mobile"),workDetails:get("work / task","work","work detail")?[get("work / task","work","work detail")]:[],agentName:associate,status,remarks:get("remarks"),isLegacy:true,legacySettled:type==="agent",bankRecordMode:mode,legacyBankEntryCount:n("legacy bank entry count"),amount:n("amount","bank amount"),bglAmount:n("bgl amount"),bglDeposit:n("bgl deposit"),bglSlipUrl:get("bgl slip","bgl slip url"),sourceRow:rowIndex,sourceDate:rawDate,source:Object.fromEntries(Object.entries(obj).filter(([k])=>!/(json|base64|photo|slipdata)/i.test(k)))};
   return {collection:"entries",record_id:id,staff_id:"LEGACY",bank_name:bankName,branch_name:branchName,record_type:type,created_at:payload.timestamp,payload};
 }
 
@@ -157,7 +172,7 @@ export async function onRequestPost({ request, env }) {
         if(!r.record_id||seen.has(r.record_id)||!r.created_at||!r.bank_name||!r.branch_name||!["agent","bank","bgl"].includes(r.record_type)||![p.amount,p.bglAmount,p.bglDeposit].every(Number.isFinite)||(p.type==="agent"&&(!p.agentName||!["Executed","Rejected"].includes(p.status)))||(p.type==="bank"&&(!["aggregate","customer"].includes(p.bankRecordMode)||(p.bankRecordMode==="aggregate"&&(!Number.isSafeInteger(p.legacyBankEntryCount)||p.legacyBankEntryCount<1))))) invalid.push(p.sourceRow);
         seen.add(r.record_id);
       }
-      if(invalid.length||mapped.length!==1359||counts.agent!==1232||counts.bank!==82||counts.bgl!==45)return jsonRes({ok:false,error:"Master validation failed",counts,invalidRows:invalid.slice(0,100)},409);
+      if(invalid.length)return jsonRes({ok:false,error:"Master validation failed",totalSheetRows:mapped.length,counts,invalidRows:invalid.slice(0,100)},409);
       const offset=Number(body.offset??0);
       if(!Number.isSafeInteger(offset)||offset<0||offset>=mapped.length||offset%50!==0)return jsonRes({ok:false,error:"Invalid batch offset"},400);
       const chunk=mapped.slice(offset,offset+50);
