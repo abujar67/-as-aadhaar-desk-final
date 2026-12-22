@@ -2225,9 +2225,13 @@ function ensureAgentRegistered(agentName) {
 
   // ---------- Entry Tab Logic ----------
   function updateCounters() {
-    const entries = readJSON(STORAGE_KEYS.ENTRIES, []);
-    const syncedIds = new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []));
-    const syncedCount = entries.filter((entry) => syncedIds.has(entry.id)).length;
+    const current = getCurrentStaff();
+    const isAdmin = String(current?.role || "").toUpperCase() === "ADMIN";
+    const entries = readJSON(STORAGE_KEYS.ENTRIES, []).filter((entry) =>
+      entry && entry.isLegacy !== true && (isAdmin || belongsToCurrentUser(entry))
+    );
+    const syncedIds = new Set(readJSON(STORAGE_KEYS.SYNCED_ENTRY_IDS, []).map(String));
+    const syncedCount = entries.filter((entry) => syncedIds.has(String(entry.id))).length;
     document.getElementById("syncedCount").textContent = String(syncedCount);
     document.getElementById("unuploadedCount").textContent = String(entries.length - syncedCount);
   }
