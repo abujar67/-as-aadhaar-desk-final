@@ -367,7 +367,9 @@
           sessionToken,
           data,
           ...(action === "login" ? { pin: credentials.pin } : {})
-        })
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000)
       });
       savePerformanceRecord(action, performance.now() - apiStartedAt, response.ok);
     } catch (apiError) {
@@ -375,8 +377,12 @@
       throw apiError;
     }
     let result;
-    try { result = await response.json(); }
-    catch (_) { throw new Error("D1 service returned an unreadable response."); }
+    try {
+      const responseText = await response.text();
+      result = responseText ? JSON.parse(responseText) : null;
+    } catch (_) {
+      throw new Error("D1 service returned a non-JSON response (HTTP " + response.status + "). Please retry; local work remains saved.");
+    }
     if (!response.ok || !result || result.success !== true) {
       throw new Error(result && result.message ? result.message : "D1 service rejected the request (HTTP " + response.status + ").");
     }
@@ -6489,7 +6495,10 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         queueCloudAutoSync();
       }
       renderAdminCloudSyncStatus();
-      await processBglUploadQueue();
+      // BGL Drive upload is an independent service. A Drive outage must not
+      // mark a successful D1 save as failed or block the next app operation.
+      try { await processBglUploadQueue(); }
+      catch (uploadError) { console.warn("BGL upload remains queued:", uploadError?.message || uploadError); }
       if (!silent) showToast("Data saved to D1 cloud.");
     } catch (error) {
       if (String(error.message || "").toLowerCase().includes("session has expired")) {
