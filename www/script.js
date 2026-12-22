@@ -6945,13 +6945,62 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
         showPanel(name);
         if (name === "logs") openAdminCombinedLog("login");
         if (name === "backup") refreshAdminBackupStatus();
-        if (name === "cloud") renderAdminCloudSyncStatus();
+        if (name === "cloud") { renderAdminCloudSyncStatus(); refreshGoogleDriveConnectionStatus(); }
         if (name === "login" || name === "audit") switchSettingsHistory(name);
         if (name === "performance") renderPerformanceMonitor();
         if (name === "health") generateSystemHealthReport();
       }
     });
-    document.getElementById("runD1ReadinessBtn")?.addEventListener("click", async () => {
+    async function refreshGoogleDriveConnectionStatus() {
+      const output = document.getElementById("adminDriveConnectionStatus");
+      const connect = document.getElementById("adminConnectGoogleDriveBtn");
+      if (!output || !connect) return;
+      output.textContent = "Checking Google Drive connection…";
+      connect.disabled = true;
+      try {
+        const token = sessionStorage.getItem(CLOUD_SESSION_KEY);
+        if (!token) throw new Error("Admin session required. Please log in again.");
+        const response = await fetch("/api/drive-oauth-status", {
+          method: "GET",
+          headers: { "Authorization": "Bearer " + token },
+          cache: "no-store"
+        });
+        const result = await response.json();
+        if (!response.ok || result.success !== true) throw new Error(result.message || "Could not check Drive status.");
+        output.textContent = result.connected
+          ? "Connected to " + String(result.accountEmail || "the approved Google account") + "."
+          : "Not connected. Connect the approved Google account to enable BGL slip uploads.";
+        connect.textContent = result.connected ? "Reconnect Google Drive" : "Connect Google Drive";
+      } catch (error) {
+        output.textContent = String(error.message || error);
+      } finally {
+        connect.disabled = false;
+      }
+    }
+    document.getElementById("adminConnectGoogleDriveBtn")?.addEventListener("click", async () => {
+      const button = document.getElementById("adminConnectGoogleDriveBtn");
+      const output = document.getElementById("adminDriveConnectionStatus");
+      const token = sessionStorage.getItem(CLOUD_SESSION_KEY);
+      if (!token) { if (output) output.textContent = "Admin session required. Please log in again."; return; }
+      button.disabled = true;
+      if (output) output.textContent = "Opening Google authorization…";
+      try {
+        const response = await fetch("/api/drive-oauth", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+          body: "{}",
+          cache: "no-store"
+        });
+        const result = await response.json();
+        if (!response.ok || result.success !== true || !result.authorizationUrl) throw new Error(result.message || "Could not start Google authorization.");
+        window.location.assign(result.authorizationUrl);
+      } catch (error) {
+        if (output) output.textContent = String(error.message || error);
+        button.disabled = false;
+      }
+    });
+    document.getElementById("adminRefreshGoogleDriveBtn")?.addEventListener("click", refreshGoogleDriveConnectionStatus);
+        document.getElementById("runD1ReadinessBtn")?.addEventListener("click", async () => {
       const button = document.getElementById("runD1ReadinessBtn");
       const output = document.getElementById("d1ReadinessResult");
       const current = getCurrentStaff();
