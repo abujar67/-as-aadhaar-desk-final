@@ -7044,7 +7044,7 @@ function associateDiscountPercent(rate){const n=Number(rate);return Number.isFin
       } catch (error) {
         output.textContent = String(error.message || error);
       } finally {
-        connect.disabled = false;
+        connect.disabled = true;
       }
     }
     document.getElementById("adminConnectGoogleDriveBtn")?.addEventListener("click", async () => {
