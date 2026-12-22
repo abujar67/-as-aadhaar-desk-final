@@ -98,8 +98,18 @@ async function writeCollection(env,name,rows,user,isAdmin){
   if(isAdmin===false && !["entries","payments"].includes(name))return {upserted:0,skipped:rows.length};
   let statements=[],count=0;
   const notificationRows=[];
-  const existingRows=await env.DB.prepare("SELECT record_id,payload_json FROM app_records WHERE collection=?").bind(name).all();
-  const existingMap=new Map((existingRows.results||[]).map(row=>[row.record_id,row]));
+  // Read only the records present in this request. Loading every encrypted row
+  // made small staff syncs time out once the collection grew past 1,000 rows.
+  const requestedIds=[...new Set(rows.map(idOf).filter(id=>id&&id.length<=200))];
+  const existingMap=new Map();
+  for(let offset=0;offset<requestedIds.length;offset+=80){
+    const ids=requestedIds.slice(offset,offset+80);
+    const placeholders=ids.map(()=>"?").join(",");
+    const existingRows=await env.DB.prepare(
+      "SELECT record_id,payload_json FROM app_records WHERE collection=? AND record_id IN ("+placeholders+")"
+    ).bind(name,...ids).all();
+    for(const row of existingRows.results||[])existingMap.set(row.record_id,row);
+  }
 
 // Determine the latest work date from persisted entries, not the user's device.
 // Include incoming new entries so edits to the previous date in the same sync
