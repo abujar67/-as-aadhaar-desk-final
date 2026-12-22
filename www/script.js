@@ -2216,6 +2216,14 @@ function ensureAgentRegistered(agentName) {
      const key = normalizeKey(name);
      if (name && key && !["xxx", "yyy", "zzz"].includes(key) && !unique.has(key)) unique.set(key, name);
    });
+   // Imported legacy rows already contain the Associate name even when the
+   // separate Associate directory was empty. Use those names for suggestions.
+   readJSON(STORAGE_KEYS.ENTRIES, []).forEach(entry => {
+     if (!entry || entry.type !== "agent") return;
+     const name = String(entry.agentName || entry.associateName || "").trim();
+     const key = normalizeKey(name);
+     if (name && key && !["xxx", "yyy", "zzz"].includes(key) && !unique.has(key)) unique.set(key, name);
+   });
    if (!query) { box.innerHTML = ""; box.classList.add("hidden"); return; }
    const matches = [...unique.entries()].filter(([key,name]) => key.startsWith(normalizeKey(query)) || normalizeKey(name).startsWith(normalizeKey(query))).sort((a,b)=>a[1].localeCompare(b[1]));
    if (!matches.length) { box.innerHTML = ""; box.classList.add("hidden"); return; }
