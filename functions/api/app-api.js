@@ -262,7 +262,7 @@ export async function onRequestPost({request,env,waitUntil}){
         notifyGroupTelegram(env,"GROUP TEST NOTIFICATION",["A.S. Aadhaar Desk group verified","Time: "+stamp])
       ]);
       const success = personal.sent && group.sent;
-      return json({success,personal:{configured:personal.configured,sent:personal.sent},group:{configured:group.configured,sent:group.sent},message:"Personal: "+(personal.sent?"sent":personal.configured?"failed":"not configured")+"; Group: "+(group.sent?"sent":group.configured?"failed":"not configured")},success?200:503);
+      return json({success,personal:{configured:personal.configured,sent:personal.sent},group:{configured:group.configured,sent:group.sent,error:group.error||"",errorCode:group.errorCode||0},message:"Personal: "+(personal.sent?"sent":personal.configured?"failed":"not configured")+"; Group: "+(group.sent?"sent":group.configured?"failed":"not configured")+(group.error?" — "+group.error:"")},success?200:503);
     }
     if(action==="dataRevision"){
       // One indexed lookup instead of fingerprinting every encrypted record.
