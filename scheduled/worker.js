@@ -203,11 +203,11 @@ async function uploadDriveBackup(env,day,backupJson){
  const boundary="as_aadhaar_backup_"+crypto.randomUUID().replace(/-/g,"");
  const metadata=JSON.stringify({name:fileName,mimeType:"application/json",parents:[folderId]});
  const body=new Blob([
-   "--"+boundary+"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n",
+   "--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n",
    metadata,
-   "\\r\\n--"+boundary+"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n",
+   "\r\n--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n",
    backupJson,
-   "\\r\\n--"+boundary+"--"
+   "\r\n--"+boundary+"--"
  ]);
  const response=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,parents",{
    method:"POST",
