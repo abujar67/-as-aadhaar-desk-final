@@ -235,7 +235,16 @@ async function writeData(env,payload,user,isAdmin){
   return totals;
 }
 
-export async function onRequestPost({request,env,waitUntil}){
+export async function onRequestPost(context){
+  try { return await handlePost(context); }
+  catch(error) {
+    const message=String(error?.message||"");
+    const category=/D1|SQLITE|database/i.test(message)?"database request failure":/decrypt|crypto|OperationError/i.test(message)?"encrypted data or authentication failure":"request runtime failure";
+    console.error("App API request failed",category);
+    return json({success:false,message:"Application service error: "+category+". Please retry; local work remains saved."},503);
+  }
+}
+async function handlePost({request,env,waitUntil}){
   // Cloudflare Pages exposes waitUntil directly on the function argument, not as context.waitUntil.
   const queueNotification = (event, lines) => { if (typeof waitUntil === "function") waitUntil(notifyTelegram(env,event,lines)); };
   if(!env?.DB||!env.DATA_ENCRYPTION_KEY)return json({success:false,message:"D1 application database is not configured."},503);
